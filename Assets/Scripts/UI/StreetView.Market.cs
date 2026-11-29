@@ -91,7 +91,9 @@ namespace HayChoriYPaty
             Rect strip = MarketTabsBounds(productCount);
             const int tabCount = 3;
             float gap = 6f, width = (strip.width - gap * (tabCount - 1)) / tabCount;
-            return new Rect(strip.x + Mathf.Clamp(tab, 0, tabCount - 1) * (width + gap), strip.y, width, strip.height);
+            // Keep the existing tab/action IDs; Ingredients, Permits, Extras are screen columns.
+            int column = tab switch { 2 => 1, 1 => 2, _ => 0 };
+            return new Rect(strip.x + column * (width + gap), strip.y, width, strip.height);
         }
         private Rect MarketTabsBounds() => MarketTabsBounds(game.Sim.ProductCount);
         private Rect MarketTabBounds(int tab) => MarketTabBounds(tab, game.Sim.ProductCount);
@@ -357,11 +359,54 @@ namespace HayChoriYPaty
         }
         private void DrawMarketTabs()
         {
-            for (int tab = 0; tab < 3; tab++)
-                DrawStandardButton(MarketTabBounds(tab), tab == 0 ? MarketIngredientsTabAction : tab == 1 ? MarketExtrasTabAction : MarketPermitsTabAction,
-                    tab == 0 ? "INGREDIENTES" : tab == 1 ? "EXTRAS" : "PERMISOS");
+            Rect ingredients = MarketTabBounds(0), permits = MarketTabBounds(2);
+            DrawStandardButton(ingredients, MarketIngredientsTabAction, "INGREDIENTES");
+            DrawStandardButton(permits, MarketPermitsTabAction, "PERMISOS");
+            DrawStandardButton(MarketTabBounds(1), MarketExtrasTabAction, "EXTRAS");
             Rect selected = MarketTabBounds(marketTab);
             FillRect(new Rect(selected.x + 10f, selected.yMax - 4f, selected.width - 20f, 4f), MarketGold);
+            if (Event.current.type != EventType.Repaint) return;
+            DrawMarketTabBadge(ingredients, MarketTabBadgeCount(0));
+            DrawMarketTabBadge(permits, MarketTabBadgeCount(2));
+        }
+
+        private long MarketTabBadgeCount(int tab)
+        {
+            long count = 0;
+            if (tab == 0)
+            {
+                // Same deficit in units as the FALTAN column. Compute required quantities only once.
+                int[] required = game.Market.RequiredUnits(game.Sim);
+                for (int id = 0; id < required.Length; id++)
+                    count += System.Math.Max(0, required[id] - game.Market.Units(id));
+            }
+            else if (tab == 2)
+            {
+                for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
+                    if (!game.IsPreparationPermitPurchased(item)) count++;
+            }
+            return count;
+        }
+
+        private static Rect MarketTabBadgeBounds(Rect tab, int digits)
+        {
+            if (digits <= 0) return Rect.zero;
+            const float height = 22f;
+            float width = Mathf.Max(height, 12f + 10f * digits);
+            // Straddle the top edge without covering the tab's caption.
+            return new Rect(tab.xMax - width - 2f, tab.y - 13f, width, height);
+        }
+
+        private void DrawMarketTabBadge(Rect tab, long count)
+        {
+            if (count <= 0) return;
+            string label = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Rect rim = MarketTabBadgeBounds(tab, label.Length);
+            Rect face = new Rect(rim.x + 1.5f, rim.y + 1.5f, rim.width - 3f, rim.height - 3f);
+            GUI.DrawTexture(rim, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Color.white, 0f, rim.height * .5f);
+            GUI.DrawTexture(face, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                new Color(.78f, .035f, .10f), 0f, face.height * .5f);
+            MarketText(face, label, 16, Color.white);
         }
         private void DrawMarketPermitsBody(Rect body)
         {

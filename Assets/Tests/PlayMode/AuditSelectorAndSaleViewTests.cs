@@ -178,11 +178,18 @@ namespace HayChoriYPaty.Tests
             Set(view, "roundPriceBoardPaused", true);
             string name = level == 8 ? "boca" : level == 5 ? "racing" : "la-renga";
             yield return Capture("610x1356-pizarra-hierro-" + name);
+            Call(view, "AdvanceRoundPriceBoard", 1f);
+            Assert.AreEqual(3, Get(view, "RoundPriceBoardNumber"), "Background pause keeps the whole countdown.");
+            Assert.AreEqual(-1, Get(view, "roundPriceBoardLastSound"), "No tick while paused.");
             Set(view, "roundPriceBoardPaused", false);
+            Call(view, "AdvanceRoundPriceBoard", 0f); // First active frame plays 3.
 
             for (int digit = 3; digit >= 1; digit--)
             {
                 Assert.AreEqual(digit, Get(view, "RoundPriceBoardNumber"));
+                Assert.AreEqual(digit, Get(view, "roundPriceBoardLastSound"), "The tone matches the displayed digit.");
+                Assert.That(((AudioClip)Get(view, "roundPriceBoardTick")).length, Is.EqualTo(.12f).Within(.001f));
+                Assert.IsNull(Get(view, "roundPriceBoardFinalTick"), "1 uses the short sound, not the final tone.");
                 Assert.AreEqual("Ready", Get(Sim, "Phase").ToString());
                 Assert.AreEqual(0f, Get(Sim, "Elapsed"));
                 Assert.AreEqual(before, Attempts);
@@ -192,7 +199,14 @@ namespace HayChoriYPaty.Tests
             }
             Assert.AreEqual("Playing", Get(Sim, "Phase").ToString());
             Assert.IsFalse((bool)Get(view, "RoundPriceBoardActive"));
+            Assert.IsTrue((bool)Get(view, "RoundPriceBoardZeroVisible"), "0 is visible over the live game, not a fourth countdown second.");
+            Assert.AreEqual(0, Get(view, "roundPriceBoardLastSound"));
+            Assert.That(((AudioClip)Get(view, "roundPriceBoardFinalTick")).length, Is.EqualTo(.30f).Within(.001f));
+            Assert.That((float)Get(view, "roundPriceBoardZeroUntil") - Time.unscaledTime, Is.EqualTo(.30f).Within(.005f));
             Assert.AreEqual(before + 1, Attempts);
+            if (level == 8) yield return Capture("610x1356-pizarra-cero-boca");
+            Set(view, "roundPriceBoardZeroUntil", Time.unscaledTime - .01f);
+            Assert.IsFalse((bool)Get(view, "RoundPriceBoardZeroVisible"));
             Call(view, "AdvanceRoundPriceBoard", 3f);
             Assert.AreEqual(before + 1, Attempts);
         }
@@ -210,6 +224,67 @@ namespace HayChoriYPaty.Tests
                 File.WriteAllBytes(Path.Combine(dir, name + ".png"), image.EncodeToPNG());
             }
             finally { UnityEngine.Object.Destroy(image); }
+        }
+
+        [UnityTest]
+        public IEnumerator ChulengoWoodTickPlaysOncePerVisibleEdge()
+        {
+            void At(float seconds) => Call(view, "UpdateChulengoEdgeSound", seconds);
+            AudioClip Tick() => (AudioClip)Get(view, "chulengoWoodTick");
+            void ForgetClip() => Set(view, "chulengoWoodTick", null); // A new play dispatch loads the WAV again.
+
+            At(0f);
+            Assert.IsNull(Tick(), "No tick before the result is pending.");
+            Set(MarketData, "balanceCents", 10000000L);
+            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
+            Assert.IsTrue((bool)Call(game, "TryStartRound"));
+            object sim = Sim;
+            var phase = sim.GetType().GetProperty("Phase", I);
+            phase.SetValue(sim, Enum.Parse(phase.PropertyType, "Won"));
+            sim.GetType().GetProperty("Coins", I).SetValue(sim, 10);
+            sim.GetType().GetProperty("CoinsEarned", I).SetValue(sim, 10);
+            Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
+            Assert.IsTrue((bool)Get(game, "HasPendingChulengo"));
+
+            At(.69f);
+            Assert.IsNull(Tick(), "Opening the visible wheel is not a hit.");
+            At(.701f);
+            Assert.AreEqual("chulengo-edge-wood", Tick().name, "Right edge dispatches the approved single hit.");
+            Assert.That(Tick().length, Is.EqualTo(.064f).Within(.001f));
+            ForgetClip();
+            At(.701f);
+            At(.72f);
+            At(1.399f);
+            Assert.IsNull(Tick(), "Repeated frames near an edge or intermediate sectors do not sound.");
+            At(1.401f);
+            Assert.IsNotNull(Tick(), "Left edge dispatches exactly the same hit.");
+            ForgetClip();
+
+            Call(view, "OnApplicationPause", true);
+            At(2.101f);
+            Assert.IsNull(Tick(), "Background crossings stay silent.");
+            Call(view, "OnApplicationPause", false);
+            At(4.201f);
+            Assert.IsNull(Tick(), "No delayed tick on resume.");
+            At(4.901f);
+            Assert.IsNotNull(Tick());
+            ForgetClip();
+            At(7.001f);
+            Assert.IsNull(Tick(), "No catch-up burst after skipped edges.");
+            At(7.701f);
+            Assert.IsNotNull(Tick(), "The next observed edge is audible.");
+            ForgetClip();
+
+            Set(view, "rewardShutterStarted", 1f);
+            At(8.401f);
+            Assert.IsNull(Tick(), "The closed shutter stops the needle sound.");
+            Set(view, "rewardShutterStarted", -1f);
+            At(8.405f);
+            Assert.IsNull(Tick(), "A revealed wheel starts silently again.");
+            Assert.IsTrue((bool)Call(game, "TrySelectVictoryRewardMultiplierAtPosition", .5f));
+            At(9.101f);
+            Assert.IsNull(Tick(), "The stopped needle never sounds.");
+            yield break;
         }
 
         [UnityTest, Timeout(210000)]
@@ -233,6 +308,8 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(writes + 1, successfulWrites, "Level selection must save successfully first.");
                 Assert.AreEqual(9, Get(game, "SelectedLevel"), key);
                 Assert.AreEqual("Ready", Get(Sim, "Phase").ToString(), key);
+                Assert.IsFalse((bool)Get(view, "RoundPriceBoardZeroVisible"), "A rejected start is not a go signal.");
+                Assert.AreNotEqual(0, Get(view, "roundPriceBoardLastSound"), "No start tone on rejection.");
                 Assert.AreEqual(true, Get(view, "levelSelectActive"), key);
                 Assert.AreEqual(false, Get(view, "towerDefenseActive"), key);
                 Assert.IsNull(Get(view, "towerDefenseMode"), key);
@@ -309,6 +386,14 @@ namespace HayChoriYPaty.Tests
                         found |= !expectOldCollision || bubbles.Any(b => b.Overlaps(old));
                         Rect marker = (Rect)ViewStatic("SaleFeedbackBounds", p, age, clearTop, vertical);
                         var finalVisible = (Rect)ViewStatic("SaleFeedbackBounds", p, 2.19f, clearTop, vertical);
+                        var start = (Rect)ViewStatic("SaleFeedbackBounds", p, 0f, clearTop, vertical);
+                        var end = (Rect)ViewStatic("SaleFeedbackBounds", p, 2.2f, clearTop, vertical);
+                        float oldRise = 72.6f * vertical;
+                        float oldStart = Mathf.Max((p.y - 86f) * vertical, clearTop + 6f + oldRise);
+                        Assert.That(start.yMin, Is.EqualTo(oldStart - oldRise * .25f).Within(.001f), key + ": start a quarter higher.");
+                        Assert.That(end.yMin, Is.EqualTo(oldStart - oldRise).Within(.001f), key + ": same endpoint.");
+                        Assert.That(start.yMin - end.yMin, Is.EqualTo(oldRise * .75f).Within(.001f), key + ": 25% shorter.");
+                        Assert.AreEqual(start.xMin, end.xMin, key + ": no horizontal movement.");
                         Assert.Greater(marker.yMin, top, key);
                         Assert.Greater(finalVisible.yMin, clearTop, key);
                         if (width == height) Assert.GreaterOrEqual(finalVisible.yMin, top + 30f, key + ": compact HUD uses the counter face.");
@@ -322,7 +407,7 @@ namespace HayChoriYPaty.Tests
                     (expectOldCollision ? " and a collision in the old positions." : "."));
                 Assert.Greater((int)Get(simulation, "Delivered"), 0, key);
                 Assert.Greater((int)Get(simulation, "CoinsEarned"), 0, key);
-                yield return Capture(key + "-pedidos-y-moneda");
+                yield return Capture(key + "-pedidos-y-moneda-recorrido25");
                 Assert.IsTrue((bool)Call(game, "ReturnToLevels"), key);
             }
         }

@@ -1031,6 +1031,7 @@ namespace HayChoriYPaty
         }
         private void OnDisable()
         {
+            chulengoObservedEdge = -1;
             ClearRoundPriceBoard();
             roundPriceBoardChalk?.Dispose();
             roundPriceBoardChalk = null;
@@ -1222,8 +1223,13 @@ namespace HayChoriYPaty
 #endif
                 return;
             }
-            if (!viewResourcesReady || game == null || !game.IsPlayerActive || game.Sim == null) return;
+            if (!viewResourcesReady || game == null || !game.IsPlayerActive || game.Sim == null)
+            {
+                chulengoObservedEdge = -1;
+                return;
+            }
             ObserveVictoryTransition();
+            UpdateChulengoEdgeSound(Time.unscaledTime);
             if (introActive && !game.ShowChulengoResult) return;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -1285,6 +1291,7 @@ namespace HayChoriYPaty
                 if (RewardShutterActive) GUI.enabled = false;
                 DrawGameGui();
                 GUI.enabled = enabled;
+                DrawRoundPriceBoardZero();
             }
             DrawRewardShutter();
         }
@@ -1808,12 +1815,13 @@ namespace HayChoriYPaty
 
         private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale)
         {
-            const float width = 72f, risePerSecond = 33f, gap = 6f;
-            float rise = risePerSecond * verticalScale;
-            // Orders are clipped at this same projected counter edge. Keep the whole
-            // ascending coin and amount on the other side, including their last visible frame.
-            float startY = Mathf.Max((handoff.y - 86f) * verticalScale, clearTop + gap + SaleFeedbackDuration * rise);
-            float y = startY - Mathf.Clamp(age, 0f, SaleFeedbackDuration) * rise;
+            const float width = 72f, originalRisePerSecond = 33f, remainingPath = .75f, gap = 6f;
+            float originalRise = originalRisePerSecond * SaleFeedbackDuration * verticalScale;
+            // Preserve the original endpoint below orders (and the compact HUD). Start a quarter
+            // of the way along the old path, without changing the duration or horizontal anchor.
+            float endY = Mathf.Max((handoff.y - 86f) * verticalScale - originalRise, clearTop + gap);
+            float progress = Mathf.Clamp01(age / SaleFeedbackDuration);
+            float y = endY + originalRise * remainingPath * (1f - progress);
             return new Rect(Mathf.Clamp(handoff.x - 27f, gap, W - width - gap), y, width, 25f);
         }
         private void Label(Rect r,string value,GUIStyle style){GUI.Label(LayoutRect(r),value,style);}

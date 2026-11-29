@@ -187,6 +187,57 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        [UnityTest, Timeout(150000)]
+        public IEnumerator MarketOrdersTabsAndShowsOnlyLiveMissingBadges()
+        {
+            foreach (var (width, height, level) in new[] { (540, 960, 8), (600, 600, 5) })
+            {
+                string key = width + "x" + height;
+                yield return Size(width, height);
+                yield return OpenMarket(level);
+                Rect ingredients = (Rect)Call(view, "MarketTabBounds", 0);
+                Rect extras = (Rect)Call(view, "MarketTabBounds", 1);
+                Rect permits = (Rect)Call(view, "MarketTabBounds", 2);
+                Assert.Less(ingredients.xMax, permits.xMin, key + ": Ingredientes to the left of Permisos.");
+                Assert.Less(permits.xMax, extras.xMin, key + ": Permisos to the left of Extras.");
+
+                int[] required = (int[])Call(Market, "RequiredUnits", Get(game, "Sim"));
+                long initial = required.Sum(units => (long)units); // The fixture opens with zero stock.
+                Assert.Greater(initial, 0L, key);
+                Assert.AreEqual(initial, Call(view, "MarketTabBadgeCount", 0), key);
+                Assert.AreEqual(2L, Call(view, "MarketTabBadgeCount", 2), key);
+                Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 1), key);
+                Rect badge = (Rect)RectAt(ViewType, "MarketTabBadgeBounds", ingredients, initial.ToString().Length);
+                Assert.IsTrue(ingredients.Overlaps(badge), key + ": badge attaches to its own tab.");
+                Assert.LessOrEqual(badge.yMax, ingredients.y + 9f, key + ": badge clears the tab label.");
+                Assert.LessOrEqual(badge.xMax, ingredients.xMax, key);
+                Assert.AreEqual(Rect.zero, RectAt(ViewType, "MarketTabBadgeBounds", ingredients, 0), key);
+                yield return Capture("tab-badges", key + "-faltantes");
+
+                int first = Array.FindIndex(required, quantity => quantity > 0);
+                Assert.IsTrue((bool)Call(game, "TryBuyIngredient", first, 1, 0L), key);
+                int boughtUnits = (int)Call(Market, "Units", first);
+                Assert.Greater(boughtUnits, 0, key);
+                Assert.AreEqual(initial - Math.Min(required[first], boughtUnits), Call(view, "MarketTabBadgeCount", 0), key);
+                Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"), key);
+                Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 0), key);
+                Assert.IsTrue((bool)Get(game, "CanStartRound"), key + ": permits remain optional.");
+
+                Tap(permits);
+                Assert.AreEqual(2, Get(view, "marketTab"), key + ": middle tap goes to Permisos.");
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 0), key);
+                Assert.AreEqual(1L, Call(view, "MarketTabBadgeCount", 2), key);
+                yield return Capture("tab-badges", key + "-un-permiso");
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1), key);
+                Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 2), key);
+                Tap(extras);
+                Assert.AreEqual(1, Get(view, "marketTab"), key + ": right tap goes to Extras.");
+                Tap(ingredients);
+                Assert.AreEqual(0, Get(view, "marketTab"), key);
+                if (width != height) yield return Capture("tab-badges", key + "-sin-faltantes");
+            }
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator MarketLayoutUnchangedAtTheNineProtectedSizes()
         {

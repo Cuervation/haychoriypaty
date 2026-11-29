@@ -6,6 +6,22 @@ namespace HayChoriYPaty
     // Pantalla de victoria, Chulengo y recibo del mercado. Extraído de StreetView.cs sin cambios de lógica.
     public sealed partial class StreetView
     {
+        private long chulengoObservedEdge = -1;
+        private AudioClip chulengoWoodTick;
+
+        private void UpdateChulengoEdgeSound(float seconds)
+        {
+            bool visible = !roundPriceBoardPaused && !RewardShutterActive && game.HasPendingChulengo &&
+                !game.ChulengoChoiceLocked && game.Sim.Phase != RoundPhase.Lost &&
+                (!victoryTransition.Active(seconds) || victoryTransition.Elapsed(seconds) >= StreetVictoryTransition.ChulengoRevealStart);
+            long edge = visible ? StreetChulengo.NeedleEdgeIndexAtTime(seconds) : -1;
+            long previous = chulengoObservedEdge;
+            chulengoObservedEdge = edge;
+            // Seed silently when shown, and never replay a backlog after a long frame or pause.
+            if (previous >= 0 && edge > previous && edge - previous == 1)
+                PlayRewardShutterSound(ref chulengoWoodTick, "Audio/chulengo-edge-wood", .42f);
+        }
+
         private const float ChulengoPendingButtonGap = 25f;
         private const float ChulengoPendingButtonSpacing = 8f;
         private const float ChulengoPendingButtonBottomInset = 16f;
