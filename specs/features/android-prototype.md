@@ -1,3 +1,17 @@
+# Android — 2026-11-28: APK con sonido del contador (árbol local sobre `6617183`) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-c8479efa65`: **Build Succeeded en 267,2 s, 0 errores, 7 advertencias**, sobre `6617183` más cambios locales sin commit del sonido del contador. APK: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-6617183-contador-sonido-20261128.apk`, **218.536.315 bytes**, SHA-256 `285a450686c88ebfa904535c0c9794aa7682784df904ae909e93f373b599977d`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que la APK anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. No instalada ni probada en teléfono; sonido sin escuchar en dispositivo.
+
+# Android — 2026-11-28: APK del commit `6617183` (pizarra de precios) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-4a9f260511`: **Build Succeeded en 416,8 s** según `Logs/Editor.log`. MCP se desconectó durante la compilación; la finalización se confirmó en el log y el artefacto. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-6617183-pizarra-precios-20261128.apk`, **218.530.443 bytes**, SHA-256 `446bca108cf7142bea17bdb850d01d04742f0b1bf0eeb25e075df89877995a50`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que la APK previa), `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas durante esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-28 17:42:45`. SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
 # Android — 2026-11-28: APK del commit `2d63a2d` (ajustes de campaña, objetivos de producto y presentación de trabajadores) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `build-53503812e4`): **Build Succeeded en 443,9 s, 0 errores, 11 advertencias** del commit local `2d63a2d`. APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-2d63a2d-campaign-tuning-20261128.apk`, **217.989.861 bytes**, SHA-256 `a30a9fe6e71edb9418ada200dd8080c27d38a3f61c52a1fb2834827c6e756af7`.

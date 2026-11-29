@@ -19,6 +19,9 @@ namespace HayChoriYPaty
         private string[] roundPriceBoardPrices;
         private Texture2D roundPriceBoardArt, roundPriceBoardDefenseBackdrop;
         private RoundPriceBoardChalk roundPriceBoardChalk;
+        private AudioSource roundPriceBoardAudio;
+        private AudioClip roundPriceBoardTick, roundPriceBoardFinalTick;
+        private int roundPriceBoardLastSound;
 
         private bool RoundPriceBoardActive => roundStartAfterPrices != null;
         private int RoundPriceBoardNumber => RoundPriceBoardActive ? Mathf.Clamp(Mathf.CeilToInt(roundPriceBoardRemaining), 1, 3) : 0;
@@ -66,6 +69,7 @@ namespace HayChoriYPaty
                 : null;
             roundPriceBoardChalk ??= new RoundPriceBoardChalk();
             roundPriceBoardRemaining = RoundPriceBoardSeconds;
+            roundPriceBoardLastSound = 0;
             roundStartAfterPrices = start;
             pressedAction = 0;
             marketPointerHeld = marketDragging = levelSelectPointerHeld = levelSelectDragging = false;
@@ -101,11 +105,48 @@ namespace HayChoriYPaty
                 return;
             }
             if (RewardShutterActive || roundPriceBoardPaused) return;
+            int currentNumber = RoundPriceBoardNumber;
+            if (currentNumber != roundPriceBoardLastSound)
+            {
+                roundPriceBoardLastSound = currentNumber;
+                PlayRoundPriceBoardTick(currentNumber == 1);
+            }
             roundPriceBoardRemaining -= Mathf.Max(0f, delta);
             if (roundPriceBoardRemaining > 0f) return;
             Action start = roundStartAfterPrices;
             ClearRoundPriceBoard(); // Revalidate and run the existing start path exactly once.
             start();
+        }
+
+        private void PlayRoundPriceBoardTick(bool final)
+        {
+            if (roundPriceBoardAudio == null)
+            {
+                var audioObject = new GameObject("RoundPriceBoardAudio");
+                audioObject.transform.SetParent(transform, false);
+                roundPriceBoardAudio = audioObject.AddComponent<AudioSource>();
+                roundPriceBoardAudio.playOnAwake = false;
+                roundPriceBoardAudio.spatialBlend = 0f;
+            }
+            if (final && roundPriceBoardFinalTick == null) roundPriceBoardFinalTick = MakeRoundPriceBoardTick(.30f);
+            if (!final && roundPriceBoardTick == null) roundPriceBoardTick = MakeRoundPriceBoardTick(.12f);
+            roundPriceBoardAudio.PlayOneShot(final ? roundPriceBoardFinalTick : roundPriceBoardTick, .18f);
+        }
+
+        private static AudioClip MakeRoundPriceBoardTick(float duration)
+        {
+            const int sampleRate = 44100;
+            int count = Mathf.RoundToInt(sampleRate * duration);
+            var samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float envelope = Mathf.Min(1f, t / .008f) * Mathf.Min(1f, (duration - t) / .035f);
+                samples[i] = Mathf.Sin(2f * Mathf.PI * 660f * t) * Mathf.Clamp01(envelope);
+            }
+            var clip = AudioClip.Create("PriceBoardTick", count, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private static Rect RoundPriceBoardBounds(float canvasHeight)

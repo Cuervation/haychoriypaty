@@ -16,6 +16,8 @@ Al elegir **COBRAR** en Chulengo (incluido el reintento de un cobro congelado), 
 
 **Validación de la pizarra de hierro:** Unity 6000.6.3f1 PlayMode **PASS**: catálogo y orden comprobados en las 15 posiciones; Boca, Racing y La Renga muestran fondos distintos y pasan 3→2→1 sin iniciar ni guardar un intento por adelantado. Se revisaron capturas reales Game View 610×1356 tras el ajuste de contraste, archivos `610x1356-pizarra-hierro-*.png` y XML en `Logs/Acceptance/QA-Selector-And-Sale/`. APK **NOT_RUN**.
 
+**Sonido del contador — 2026-11-28:** al mostrarse cada número suena un tono breve; el del 1 dura 0,30 s frente a 0,12 s para 3 y 2. No cambia la duración de los números ni el inicio de la partida; el sonido espera a que termine la persiana y no se dispara mientras la aplicación está pausada. Validación en Unity y dispositivo **pendiente**.
+
 **Estado:** fuente y compilación Roslyn focalizada disponibles; importación, ejecución, controles y aspecto en Game View Unity pendientes por conexión MCP inaccesible. No se declara aceptación visual ni funcional completa.
 
 ## Domain and persistence
