@@ -352,9 +352,19 @@ namespace HayChoriYPaty.Tests
                 float canvasHeight = (float)Get(view, "logicalCanvasHeight");
                 Rect viewport = (Rect)ViewStatic("CanvasViewport", new Vector2(width, height), Screen.safeArea);
                 float clearTop = (float)Call(view, "SaleFeedbackTop", viewport);
-                Rect upperLane = (Rect)Call(view, "SaleFeedbackUpperLane", viewport, Sim);
-                bool above = upperLane.width > 0f;
-                Assert.AreEqual(width != height, above, key + ": square screens keep the counter-side fallback.");
+                Vector2 upperBand = (Vector2)Call(view, "PrepareSaleFeedbackUpperBand", viewport, Sim);
+                var hud = (IEnumerable)Get(view, "saleFeedbackHudObstacles");
+                foreach (float x in new[] { 45f, 115f, 270f, 425f, 495f })
+                {
+                    float upperEnd = (float)Call(view, "SaleFeedbackUpperEnd", upperBand, x, vertical);
+                    if (level == 11) Assert.GreaterOrEqual(upperEnd, 0f, key + ": phone format must fit all hand-off columns.");
+                    Rect edge = (Rect)ViewStatic("SaleFeedbackBounds", new Vector2(x, 360f), 0f, clearTop, vertical, upperEnd);
+                    Rect label = (Rect)ViewStatic("SaleFeedbackAmountBounds", edge);
+                    Assert.That(edge.center.x, Is.EqualTo(x).Within(.001f));
+                    Assert.GreaterOrEqual(label.xMin, 0f, key + ": amount stays on screen.");
+                    Assert.LessOrEqual(label.xMax, CanvasWidth, key + ": amount stays on screen.");
+                    if (x > 450f) Assert.Less(label.xMax, edge.xMin, "At the right edge the amount switches sides, not the coin.");
+                }
                 var step = Sim.GetType().GetMethod("Step", I);
                 object simulation = Sim;
                 bool found = false;
@@ -383,46 +393,43 @@ namespace HayChoriYPaty.Tests
                     {
                         Vector2 p = (Vector2)Get(sale, "Position");
                         float age = (float)Get(sale, "Age");
-                        Rect At(float t) => (Rect)ViewStatic("SaleFeedbackBounds", p, t, clearTop, vertical, upperLane);
+                        float upperEnd = (float)Call(view, "SaleFeedbackUpperEnd", upperBand, p.x, vertical);
+                        bool above = upperEnd >= 0f;
+                        Assert.AreEqual(width != height, above, key + ": compact square keeps the counter-side fallback.");
+                        Rect At(float t) => (Rect)ViewStatic("SaleFeedbackBounds", p, t, clearTop, vertical, upperEnd);
                         Rect marker = At(age), start = At(0f), end = At(2.2f);
                         Assert.That(start.yMin - end.yMin, Is.EqualTo(43.56f * vertical).Within(.001f), key + ": same travel as before.");
-                        Assert.AreEqual(start.xMin, end.xMin, key + ": no horizontal movement.");
+                        foreach (Rect coin in new[] { start, marker, end })
+                            Assert.That(coin.center.x, Is.EqualTo(p.x).Within(.001f), key + ": same X as the hand-off.");
+                        Rect amount = (Rect)ViewStatic("SaleFeedbackAmountBounds", start);
+                        Rect flight = Rect.MinMaxRect(Mathf.Min(start.xMin, amount.xMin), end.yMin,
+                            Mathf.Max(start.xMax, amount.xMax), start.yMax);
                         if (above)
                         {
-                            Assert.LessOrEqual(start.yMax, bubbles.Min(b => b.yMin), key + ": starts above every visible order.");
-                            Assert.GreaterOrEqual(start.xMin, upperLane.xMin - .001f, key);
-                            Assert.LessOrEqual(start.xMax, upperLane.xMax + .001f, key);
-                            Assert.That(end.yMin, Is.EqualTo(upperLane.yMin).Within(.001f), key);
-                            float scale = viewport.width / width;
-                            var flight = Rect.MinMaxRect((viewport.x + end.xMin * viewport.width / CanvasWidth) * CanvasWidth / width,
-                                viewport.y * CanvasWidth / width + end.yMin * scale,
-                                (viewport.x + start.xMax * viewport.width / CanvasWidth) * CanvasWidth / width,
-                                viewport.y * CanvasWidth / width + start.yMax * scale);
-                            Rect cutout = (Rect)ViewStatic("TopHudCutoutBounds", new Vector2(width, height), Screen.cutouts);
-                            Assert.Greater(flight.yMin, (float)ViewStatic("HudBarHeightFor", cutout), key);
-                            int count = (int)Get(view, "hudQuotaProductCount");
-                            var catalog = (int[])Get(view, "hudQuotaProductIds");
-                            for (int slot = 0; slot < count; slot++)
-                                Assert.IsFalse(flight.Overlaps((Rect)ViewStatic("HudQuotaCellBounds", slot, catalog, count, cutout)),
-                                    key + ": no overlap with any HUD quota during the whole flight.");
+                            Assert.LessOrEqual(start.yMax, (float)ViewStatic("TopProjectedOrderBubbleY", top, vertical, 1f),
+                                key + ": starts above the settled orders.");
+                            if (upperEnd <= upperBand.x + .001f)
+                                Assert.LessOrEqual(start.yMax, bubbles.Min(b => b.yMin), key + ": conservative space above advancing orders.");
+                            foreach (Rect blocker in hud)
+                                Assert.IsFalse(flight.Overlaps(blocker), key + ": coin and amount stay clear of HUD.");
                         }
                         else
                         {
                             Assert.That(end.yMin, Is.EqualTo(Mathf.Max((p.y - 86f - 72.6f) * vertical, clearTop + 6f)).Within(.001f),
                                 key + ": keeps the original safe endpoint when there is no upper lane.");
                             Assert.GreaterOrEqual(end.yMin, top + 30f, key + ": compact HUD uses the counter face.");
+                            Assert.IsFalse(bubbles.Any(b => b.Overlaps(marker)), key);
                         }
                         Assert.LessOrEqual(marker.yMax, canvasHeight, key);
                         Assert.GreaterOrEqual(marker.xMin, 0f, key);
                         Assert.LessOrEqual(marker.xMax, CanvasWidth, key);
-                        Assert.IsFalse(bubbles.Any(b => b.Overlaps(marker)), key);
                     }
                     found = true;
                 }
                 Assert.IsTrue(found, key + ": expected a real sale with active orders.");
                 Assert.Greater((int)Get(simulation, "Delivered"), 0, key);
                 Assert.Greater((int)Get(simulation, "CoinsEarned"), 0, key);
-                yield return Capture(key + "-moneda-sobre-pedidos");
+                yield return Capture(key + "-moneda-x-de-entrega");
                 Assert.IsTrue((bool)Call(game, "ReturnToLevels"), key);
             }
         }

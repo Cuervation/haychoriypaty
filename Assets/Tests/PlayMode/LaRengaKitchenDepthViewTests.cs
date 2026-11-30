@@ -364,10 +364,17 @@ namespace HayChoriYPaty.Tests
             int goals = 0;
             foreach (int product in new[] { 0, 1, 2, 3, 4, 6 }) goals += (int)sim.GetType().GetMethod("GetProductGoal", new[] { typeof(int) }).Invoke(sim, new object[] { product });
             Assert.AreEqual(677, goals);
+            object kitchen = Get(sim, "Kitchen");
+            foreach (int product in new[] { 0, 1, 2, 3 })
+                Assert.AreEqual(24, Call(kitchen, "TableCount", product), "Both tables start stocked with real Market-backed sandwiches.");
+            Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"));
             for (float t = 0f; t < 20f; t += .05f) Call(sim, "Step", .05f);
+            foreach (int product in new[] { 2, 3 })
+                Assert.Greater((int)Call(kitchen, "TableCount", product), 24, "The starter cooks Premium sandwiches before hiring a specialist.");
+            Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"), "The restock does not hire or grant a worker.");
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
             Assert.Greater((float)Get(sim, "Elapsed"), 19f);
-            yield return Capture("huracan-nivel-normal");
+            yield return Capture("huracan-mesas-repuestas");
             Call(game, "ReturnToLevels");
         }
 
@@ -616,9 +623,11 @@ namespace HayChoriYPaty.Tests
             var handoff = new Vector2(121f, 582.04f);
             Rect viewport = (Rect)ViewType.GetMethod("CanvasViewport", S).Invoke(null,
                 new object[] { new Vector2(540f, 960f), Screen.safeArea });
-            Rect lane = (Rect)Call(view, "SaleFeedbackUpperLane", viewport, sim);
+            Vector2 band = (Vector2)Call(view, "PrepareSaleFeedbackUpperBand", viewport, sim);
+            object vertical = Get(view, "layoutVerticalScale");
+            object upperEnd = Call(view, "SaleFeedbackUpperEnd", band, handoff.x, vertical);
             Rect marker = (Rect)ViewType.GetMethod("SaleFeedbackBounds", S).Invoke(null,
-                new object[] { handoff, 0f, Call(view, "SaleFeedbackTop", viewport), Get(view, "layoutVerticalScale"), lane });
+                new object[] { handoff, 0f, Call(view, "SaleFeedbackTop", viewport), vertical, upperEnd });
             var speaker = ((IEnumerable)Get(sim, "Workers")).Cast<object>().Single();
             // This is a deliberate collision fixture: translate the worker with the coin's new lane.
             var post = marker.position + new Vector2(16f, 133f);

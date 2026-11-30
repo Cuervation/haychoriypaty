@@ -72,9 +72,9 @@ namespace HayChoriYPaty
         [Min(1)] public int minOrderQuantity = 999;
         [Min(1)] public int maxOrderQuantity = 999;
         [Min(0f)] public float initialPrice = 5f;
-        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 3, 7, 2, 7 };
+        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 7, 2, 7 };
         [Tooltip("Comma-separated stable product IDs, in each level's display/order priority.")]
-        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,4", "0,1,2,3,4,6,5", "0,4", "0,1,2,3,4,6,5" };
+        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6", "0,1,2,3,4,6,5", "0,4", "0,1,2,3,4,6,5" };
         [HideInInspector, Tooltip("Legacy aggregate goals retained for serialized-scene compatibility; individual levelBalances are authoritative.")]
         public int[] levelGoals = { 200, 200, 65, 85, 110, 121, 133, 146, 161, 177, 195, 0, 195, 0, 0 };
         public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 300f, 340f, 315f, 380f, 315f, 225f, 315f, 0f, 0f };
@@ -611,7 +611,8 @@ namespace HayChoriYPaty
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             string[] tokens = value.Split(',');
-            if (tokens.Length < 1 || tokens.Length > StreetCustomer.MaxOrderProducts && tokens.Length != 7) return null;
+            // A venue can sell more products than a single customer can order.
+            if (tokens.Length > ProductNames.Length) return null;
             var products = new int[tokens.Length];
             for (int i = 0; i < tokens.Length; i++)
             {
@@ -979,12 +980,15 @@ namespace HayChoriYPaty
             }
             return KitchenLayout.PickupPosition(worker.Product, WorkerAccessIndex(worker, 3), 3);
         }
+        // These passive kitchens stock both sandwich tables with their starting Parrillero.
+        // A Premium worker is still required to deliver Bondiola and Vacío.
+        private bool StarterCookStocksPremiumTable => !UsesActiveCooks &&
+            (LevelIndex == 4 || LevelIndex == HuracanBonusLevelId);
+
         private void StepSlice(float dt)
         {
-            // Independiente's traditional kitchen lets its existing Parrillero keep the Premium grill replenishing too.
-            bool independentAutomaticPremiumCook = !UsesActiveCooks && LevelIndex == 4 && ParrilleroCount > 0;
             Kitchen.Advance(dt, CookWorkRate, WorkRate, ParrilleroCount > 0,
-                ParrilleroPremiumCount > 0 || independentAutomaticPremiumCook,
+                ParrilleroPremiumCount > 0 || (StarterCookStocksPremiumTable && ParrilleroCount > 0),
                 CocacoleroCount > 0, FerneteroCount > 0);
             float duration = LevelDuration;
             Elapsed = Mathf.Min(duration, Elapsed + dt);
@@ -1933,9 +1937,8 @@ namespace HayChoriYPaty
             nextNormalCookProduct = 0;
             nextPremiumCookProduct = 2;
             nextCookQueueTicket = 0;
-            bool independentPremiumTableMatchesNormal = !UsesActiveCooks && LevelIndex == 4;
             Kitchen = new StreetKitchenProduction(balance.kitchen, availableProductsByLevel[LevelIndex], ingredientStock,
-                UsesActiveCooks, !UsesActiveCooks && LevelIndex == 2, false, independentPremiumTableMatchesNormal);
+                UsesActiveCooks, !UsesActiveCooks && LevelIndex == 2, false, StarterCookStocksPremiumTable);
             workers.Clear();
             Array.Clear(ticketWorkersByRole, 0, ticketWorkersByRole.Length);
             nextWorker = 1;

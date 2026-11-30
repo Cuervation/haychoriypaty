@@ -211,7 +211,78 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void LujanServiceTargetPredictsTheMovingPilgrimIntercept()
+        public void LujanUsesAllTwentyTwoAuthoredTiers()
+        {
+            var source = Resources.Load("TowerDefense/Peregrinacion-LujanMoreno");
+            Assert.IsNotNull(source);
+            Assert.AreEqual(440, Get<int>(source, "TotalFanCount"));
+            Assert.That(Get<float>(source, "FanSpeed"), Is.EqualTo(.102375f).Within(.000001f));
+            int[] thirds = { 0, 0, 0, 0, 0, 0, 5, 5, 10, 10, 15, 15, 20, 20, 25, 25, 30, 30, 35, 35, 40, 50 };
+            int[] thirdProducts = { 0, 0, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 25, 27, 30, 33, 36, 39, 45, 50, 60 };
+            for (int i = 0; i < 440; i++)
+            {
+                int step = i / 20;
+                object tier = Invoke(source, "DifficultyTierForFan", new object[] { i });
+                Assert.AreEqual(step * 20, Get<int>(tier, "FromFan"), "fan " + (i + 1));
+                float speed = step < 19 ? 1.1f + .05f * step : 2.1f + .1f * (step - 19);
+                Assert.That(Get<float>(tier, "SpeedMultiplier"), Is.EqualTo(speed).Within(.0001f));
+                Assert.AreEqual(Math.Min(100, step * 5), Get<int>(tier, "Quantity2Percent"));
+                Assert.AreEqual(thirds[step], Get<int>(tier, "Quantity3Percent"));
+                Assert.AreEqual(Math.Max(0, (step - 2) * 5), Get<int>(tier, "SecondProductPercent"));
+                Assert.AreEqual(thirdProducts[step], Get<int>(tier, "ThirdProductPercent"));
+            }
+        }
+
+        [TestCase(1, 0, 1, 1, 4)]
+        [TestCase(9, 0, 1, 1, 6)]
+        [TestCase(19, 0, 1, 1, -1)]
+        [TestCase(20, 4, 1, 2, -1)]
+        [TestCase(119, 0, 3, 2, -1)]
+        [TestCase(120, 0, 3, 3, -1)]
+        [TestCase(240, 55, 1, 2, -1)]
+        [TestCase(240, 60, 1, 1, -1)]
+        [TestCase(439, 49, 3, 3, -1)]
+        [TestCase(439, 59, 3, 2, -1)]
+        [TestCase(439, 60, 2, 2, -1)]
+        [TestCase(439, 95, 1, 2, -1)]
+        public void LujanSpawnsOrdersUsingCumulativeThresholds(int index, int roll, int products, int units, int openingProduct)
+        {
+            BuildLujanMode();
+            Set(mode, "spawnedFans", index);
+            Set(mode, "random", new RampRollRandom(roll));
+            MethodInfo spawn = mode.GetType().GetMethod("SpawnNextFan", PrivateInstance);
+            Assert.IsNotNull(spawn);
+            spawn.Invoke(mode, null);
+            IList fans = Get<IList>(mode, "Fans");
+            Assert.AreEqual(1, fans.Count);
+            object fan = fans[0];
+            object tier = Invoke(config, "DifficultyTierForFan", new object[] { index });
+            Assert.AreEqual(Get<float>(tier, "SpeedMultiplier"), Get<float>(fan, "SpeedMultiplier"));
+            IList order = Get<IList>(fan, "Order");
+            Assert.AreEqual(products, order.Count);
+            var seen = new HashSet<int>();
+            foreach (object line in order)
+            {
+                Assert.IsTrue(seen.Add(Get<int>(line, "Product")), "Each product has a distinct line.");
+                Assert.AreEqual(units, Get<int>(line, "Remaining"));
+            }
+            if (openingProduct >= 0) Assert.AreEqual(openingProduct, Get<int>(order[0], "Product"));
+            if (index == 439)
+            {
+                spawn.Invoke(mode, null);
+                Assert.AreEqual(1, fans.Count, "No fan can spawn after number 440.");
+            }
+        }
+
+        private sealed class RampRollRandom : System.Random
+        {
+            private readonly int roll;
+            private int product;
+            public RampRollRandom(int roll) => this.roll = roll;
+            public override int Next(int maxValue) => maxValue == 100 ? roll : product++ % maxValue;
+        }
+
+        private void BuildLujanMode()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             ScriptableObject source = Resources.Load("TowerDefense/Peregrinacion-LujanMoreno", configType) as ScriptableObject;
@@ -225,6 +296,12 @@ namespace HayChoriYPaty.Tests
                 config, balance, route, pixel, Vector2.zero, Vector2.zero, new int[5], new long[5], Get<int>(config, "StartingCoins")
             });
             Invoke(mode, "Begin");
+        }
+
+        [Test]
+        public void LujanServiceTargetPredictsTheMovingPilgrimIntercept()
+        {
+            BuildLujanMode();
             Assert.IsTrue((bool)Invoke(mode, "TrySpawnFan", new object[] { new[] { 4 }, new[] { 1 } }));
             object fan = ((IList)Get<object>(mode, "Fans"))[0];
             object follower = Get<object>(fan, "RouteFollower");

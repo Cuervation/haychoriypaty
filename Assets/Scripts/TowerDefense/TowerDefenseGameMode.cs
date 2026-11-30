@@ -782,21 +782,21 @@ namespace HayChoriYPaty
             if (UsesCamionerosProfiles) { SpawnCamionerosOrder(); return; }
             if (config.FreeConstruction && config.HasDifficultyRamp)
             {
-                // Difficulty ramp (La Renga, Camioneros and, since 2026-11-26, Los Redondos with Racing's seven products, whose orders
-                // used to skip the ramp and only took its speed): the same product rotation as the smaller menu below, but each fan's
-                // quantities and its extra products come from the tier of its spawn index (its speed is applied in CreateFan).
+                // Quantities and extra products come from the tier of the spawn index; CreateFan applies its speed.
                 int index = spawnedFans;
                 TowerDefenseDifficultyTier tier = config.DifficultyTierForFan(index);
                 int[] pool = availableProducts;
-                int product = index < 6 ? pool[index % 2 == 0 ? 0 : pool.Length - 1]
-                    : index < 18 ? pool[(index - 6) % pool.Length] : pool[random.Next(pool.Length)];
+                int product = index >= 18 ? pool[random.Next(pool.Length)]
+                    : config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId
+                        ? SevenProductOpening(index)
+                        : index < 6 ? pool[index % 2 == 0 ? 0 : pool.Length - 1] : pool[(index - 6) % pool.Length];
                 int secondProductRoll = tier.SecondProductPercent > 0 && pool.Length > 1 ? random.Next(100) : 100;
                 if (secondProductRoll < tier.SecondProductPercent)
                 {
                     int second = product;
                     while (second == product) second = pool[random.Next(pool.Length)];
                     var products = new List<int> { product, second };
-                    // La Renga authors the third product as a share of all orders, nested inside the second threshold.
+                    // Some ramps author the third product as a share of all orders, nested inside the second threshold.
                     // Other levels retain their conditional roll; the fourth product is conditional in both modes.
                     if (tier.ThirdProductPercent > 0 && pool.Length > 2 &&
                         (config.ThirdProductChanceOfAllOrders ? secondProductRoll : random.Next(100)) < tier.ThirdProductPercent)
@@ -833,14 +833,7 @@ namespace HayChoriYPaty
             if (config.FreeConstruction)
             {
                 int index = spawnedFans;
-                int product;
-                if (index < 6) product = index % 2 == 0 ? 0 : 4;
-                else if (index < 18)
-                {
-                    int[] early = { 0, 1, 4, 6 };
-                    product = early[(index - 6) % early.Length];
-                }
-                else product = random.Next(7);
+                int product = index < 18 ? SevenProductOpening(index) : random.Next(7);
                 if (index >= 18 && random.Next(4) == 0)
                 {
                     int second = product;
@@ -857,6 +850,18 @@ namespace HayChoriYPaty
                 CreateFan(new[] { random.Next(2) == 0 ? 0 : 4 }, new[] { random.Next(1, 5) });
         }
 
+        private static int SevenProductOpening(int spawnIndex)
+        {
+            if (spawnIndex < 6) return spawnIndex % 2 == 0 ? 0 : 4;
+            switch ((spawnIndex - 6) % 4)
+            {
+                case 0: return 0;
+                case 1: return 1;
+                case 2: return 4;
+                default: return 6;
+            }
+        }
+
         private int RollDistinctProduct(int[] pool, List<int> taken)
         {
             int candidate = taken[0];
@@ -871,7 +876,8 @@ namespace HayChoriYPaty
             if (roll < threshold) return 5;
             if (roll < (threshold += tier.Quantity4Percent)) return 4;
             if (roll < (threshold += tier.Quantity3Percent)) return 3;
-            return roll < threshold + tier.Quantity2Percent ? 2 : 1;
+            int twoUnitThreshold = tier.Quantity2Percent + (config.Quantity2ChanceIncludesLargerOrders ? 0 : threshold);
+            return roll < twoUnitThreshold ? 2 : 1;
         }
 
         private bool CreateFan(int[] products, int[] quantities)

@@ -9,6 +9,12 @@ Pedido del usuario: "el nivel de Huracán debe ser un nivel normal, con la dific
 - **Liga:** sigue sin sumar Puntos de Liga ni canchas ganadas, para respetar el tope de 14 canchas de las reglas de Firestore; cambiarlo exige publicar reglas nuevas.
 - Pruebas del bonus: seis de `StreetBonusTrackTests` (cartas, estrellas, tickets, puntos) y dos PlayMode de navegación con estrellas quedan ignoradas con motivo; las de migración y orden de campaña de esa clase siguen activas. Evidencia (2026-11-27): EditMode completo PASS salvo la falla previa de Racing; PlayMode `HuracanPlaysAsANormalQuotaLevel` PASS (Mercado → partida con 6 cuotas = 677, 225 s, cocina pasiva; captura `Logs/Acceptance/QA-LaRenga-Depth/frames/huracan-nivel-normal.jpg`) y `StreetPointerTests`/`StreetHubViewTests` 78/79 (falla previa `RiotReturn…`). **Balance NO medido**; en el celular: NOT_RUN.
 
+### Reposición de las mesas — 2026-11-29
+
+Huracán usa la reposición automática de Independiente: empieza con las mesas Normal y Premium abastecidas (24 sándwiches reales de cada producto con el balance actual), y el Parrillero inicial mantiene ambas parrillas abasteciendo sus mesas desde el comienzo. El Parrillero Premium sigue siendo necesario para entregar bondiola y vacío, no para reponer la mesa. No se agregan empleados ni se cambia el stock del Mercado: cada sándwich usa una receta real y la reposición depende de que haya ingredientes.
+
+**Validación focalizada:** Unity EditMode PASS 4/4 y PlayMode PASS 1/1 con Mercado real en la escena Main y sin Premium contratado. Game View 610×1356 a los 20 segundos, ambas mesas abastecidas: `Logs/Acceptance/QA-LaRenga-Depth/frames/huracan-mesas-repuestas.jpg`. Partida completa y dispositivo: NOT_RUN.
+
 ## Historial: Bonus Track (hasta el 2026-11-26)
 
 Lo que sigue describe el modo anterior y ya no está activo.

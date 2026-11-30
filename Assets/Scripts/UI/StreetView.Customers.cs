@@ -102,11 +102,11 @@ namespace HayChoriYPaty
             return bubble;
         }
 
-        private static float TopProjectedOrderBubbleY(float counter, float verticalScale)
+        private static float TopProjectedOrderBubbleY(float counter, float verticalScale, float secondRowOffset = 1.5f)
         {
             // The visual row rounds to the nearest slot, so advancing customers can start
             // showing an order half a row behind the usual second row.
-            float customerY = StreetSimulation.FrontQueueY - 1.5f * StreetSimulation.QueueRowSpacing
+            float customerY = StreetSimulation.FrontQueueY - secondRowOffset * StreetSimulation.QueueRowSpacing
                 + StreetSceneLayout.CustomerOffset(counter, verticalScale);
             return OrderBubbleLayoutBounds(OrderBubbleBounds(new Vector2(0f, customerY),
                 StreetCustomer.MaxVisibleOrderProducts + 1), verticalScale).yMin;

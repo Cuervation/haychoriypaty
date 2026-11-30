@@ -2079,19 +2079,28 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         }
 
         [Test]
-        public void IndependientePremiumTableStartsAndRefillsLikeNormalTable()
+        public void IndependientePremiumTableStartsAndRefillsLikeNormalTable() => AssertPassiveTablesRestock(4);
+
+        [Test]
+        public void HuracanPremiumTableStartsAndRefillsLikeNormalTable() => AssertPassiveTablesRestock(11);
+
+        private void AssertPassiveTablesRestock(int level)
         {
             object balance = NewBalance();
             object kitchenBalance = Get(balance, "kitchen");
             kitchenBalance.GetType().GetField("cookSeconds", BindingFlags.Instance | BindingFlags.Public).SetValue(kitchenBalance, .1f);
-            object sim = Make(level: 4, balance: balance);
+            object sim = Make(level: level, balance: balance);
             Start(sim);
 
             Assert.AreEqual(1, Get(sim, "ParrilleroCount"));
             Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"), "The fix must not add or hire a worker.");
             object kitchen = Get(sim, "Kitchen");
+            Assert.IsFalse((bool)Get(sim, "UsesActiveCooks"));
             foreach (int product in new[] { 0, 1, 2, 3 })
                 Assert.AreEqual(24, Call(kitchen, "TableCount", product), "Normal and Premium tables start with the same real sandwich stock.");
+            Type role = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            Assert.IsNull(Call(kitchen, "TryTake", 3, Enum.Parse(role, "Parrillero"), 1),
+                "The worker who stocks the Premium table does not take over Premium delivery.");
 
             simType.GetField("arrival", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(sim, 10000f);
             for (int frame = 0; frame < 40; frame++) Step(sim, .05f);

@@ -39,7 +39,7 @@ namespace HayChoriYPaty
         [Min(0)] public int FromFan;
         [Tooltip("Multiplier on the level's fan speed for fans born in this tier (already-born fans keep theirs).")]
         [Min(0.1f)] public float SpeedMultiplier;
-        [Tooltip("Percent chance that a product line asks for 2 units.")]
+        [Tooltip("Percent chance of exactly 2 units, or at least 2 if the level includes larger quantities in this chance.")]
         [Range(0, 100)] public int Quantity2Percent;
         [Tooltip("Percent chance that a product line asks for 3 units (rolled after 5 and 4, before 2; the rest ask for 1).")]
         [Range(0, 100)] public int Quantity3Percent;
@@ -143,6 +143,8 @@ namespace HayChoriYPaty
         [SerializeField, Min(0)] private int maximumWorkersPerRole = 3;
         [Tooltip("Use the same chance roll for the second and third product, so both percentages are shares of all orders.")]
         [SerializeField] private bool thirdProductChanceOfAllOrders;
+        [Tooltip("The 2-unit percentage includes orders with more units, rather than adding to their percentages.")]
+        [SerializeField] private bool quantity2ChanceIncludesLargerOrders;
         [Tooltip("Optional difficulty ramp by spawn index (ascending FromFan). Empty = the level's fixed difficulty.")]
         [SerializeField] private TowerDefenseDifficultyTier[] difficultyTiers = Array.Empty<TowerDefenseDifficultyTier>();
         [SerializeField] private int[] freeStationCounts = { 1, 1, 1, 1, 1, 1, 1 };
@@ -180,6 +182,7 @@ namespace HayChoriYPaty
         public int StationCost => Mathf.Max(0, stationCost);
         public int MaximumWorkersPerRole => maximumWorkersPerRole <= 0 ? int.MaxValue : maximumWorkersPerRole;
         public bool ThirdProductChanceOfAllOrders => thirdProductChanceOfAllOrders;
+        public bool Quantity2ChanceIncludesLargerOrders => quantity2ChanceIncludesLargerOrders;
         public bool HasDifficultyRamp => difficultyTiers != null && difficultyTiers.Length > 0;
         /// <summary>The tier that governs the fan with this 0-based spawn index (the last one whose FromFan is not above it).</summary>
         public TowerDefenseDifficultyTier DifficultyTierForFan(int spawnIndex)

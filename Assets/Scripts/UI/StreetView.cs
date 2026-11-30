@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -1417,6 +1418,9 @@ namespace HayChoriYPaty
             }
             ResponsiveFooterLayout footer = CurrentResponsiveFooter(sim, logicalCanvasHeight);
             // The baked counter is rendered once by the full-bleed backdrop; queue clipping uses that same projection.
+            PrepareSaleFeedback(sim, v);
+            // An emerging bubble from the back row must stay readable over a coin on the mural.
+            DrawSaleFeedback(true);
             DrawWaitingCrowd(sim);
             if (kitchenRenderer == null)
                 kitchenRenderer = GetComponent<StreetKitchenRenderer>() ?? gameObject.AddComponent<StreetKitchenRenderer>();
@@ -1436,20 +1440,7 @@ namespace HayChoriYPaty
             if (kitchenRenderer.CarriedTexture != null)
                 GUI.DrawTexture(kitchenCanvas, kitchenRenderer.CarriedTexture, ScaleMode.StretchToFill, true);
             if (sim.UsesActiveCooks) DrawCookingProgress(sim);
-            Rect saleFeedbackUpperLane = sim.Sales.Count > 0 && !sim.IsBonusTrack ? SaleFeedbackUpperLane(v, sim) : Rect.zero;
-            float saleFeedbackTop = sim.Sales.Count > 0 ? SaleFeedbackTop(v) : 0f;
-            for (int i = 0; i < sim.Sales.Count; i++)
-            {
-                var sale = sim.Sales[i];
-                float alpha = Mathf.Clamp01(SaleFeedbackDuration - sale.Age);
-                if (alpha <= 0f) continue;
-                Rect bounds = SaleFeedbackBounds(sale.Position, sale.Age, saleFeedbackTop, layoutVerticalScale, saleFeedbackUpperLane);
-                GUI.color = new Color(1f, 1f, 1f, alpha);
-                Item(new Rect(bounds.x, bounds.y / layoutVerticalScale, 23f, 23f), 10);
-                OutlineLabelAtGuiBounds(new Rect(bounds.x + 24f, bounds.y, 48f, bounds.height),
-                    "+" + sale.Amount, text, Color.black, Color.white, new Vector2(1.25f, 1.25f));
-                GUI.color = Color.white;
-            }
+            DrawSaleFeedback(false);
             // Keep the worker's callout legible when a sale marker crosses it.
             DrawCampaignCrewChants(sim);
             if (sim.IsBonusTrack) DrawBonusTrackHud(sim);
@@ -1806,42 +1797,93 @@ namespace HayChoriYPaty
         }
         private static GUIStyle Style(int size){var s=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};s.normal.textColor=new Color(.16f,.10f,.08f);return s;}
         private const float SaleFeedbackDuration = 2.2f;
-        private const float SaleFeedbackWidth = 72f, SaleFeedbackHeight = 25f, SaleFeedbackGap = 6f;
+        private const float SaleCoinSize = 23f, SaleAmountWidth = 48f, SaleFeedbackHeight = 25f, SaleFeedbackGap = 6f;
         private const float SaleFeedbackOriginalRise = 33f * SaleFeedbackDuration;
+        private readonly List<Rect> saleFeedbackHudObstacles = new List<Rect>(8);
+        private readonly List<(Rect Coin, int Amount, float Alpha, bool Above)> saleFeedbackDraws =
+            new List<(Rect, int, float, bool)>(40);
         private static float SaleFeedbackRise(float verticalScale) => SaleFeedbackOriginalRise * .60f * verticalScale;
 
-        private Rect SaleFeedbackUpperLane(Rect viewport, StreetSimulation sim)
+        private void PrepareSaleFeedback(StreetSimulation sim, Rect viewport)
         {
-            // The fixed projected border keeps the animation steady even when the queue advances.
-            float bottom = TopProjectedOrderBubbleY(CustomerCounterTopY(), layoutVerticalScale) - SaleFeedbackGap;
-            float top = bottom - SaleFeedbackHeight - SaleFeedbackRise(layoutVerticalScale);
-            if (top < SaleFeedbackGap) return Rect.zero;
+            saleFeedbackDraws.Clear();
+            if (sim.Sales.Count == 0) return;
+            Vector2 upperBand = PrepareSaleFeedbackUpperBand(viewport, sim);
+            float kitchenTop = SaleFeedbackTop(viewport);
+            for (int i = 0; i < sim.Sales.Count; i++)
+            {
+                var sale = sim.Sales[i];
+                float alpha = Mathf.Clamp01(SaleFeedbackDuration - sale.Age);
+                if (alpha <= 0f) continue;
+                float upperEnd = SaleFeedbackUpperEnd(upperBand, sale.Position.x, layoutVerticalScale);
+                Rect coin = SaleFeedbackBounds(sale.Position, sale.Age, kitchenTop, layoutVerticalScale, upperEnd);
+                saleFeedbackDraws.Add((coin, sale.Amount, alpha, upperEnd >= 0f));
+            }
+        }
+
+        private void DrawSaleFeedback(bool aboveOrders)
+        {
+            foreach (var marker in saleFeedbackDraws)
+            {
+                if (marker.Above != aboveOrders) continue;
+                Rect coin = marker.Coin;
+                GUI.color = new Color(1f, 1f, 1f, marker.Alpha);
+                Item(new Rect(coin.x, coin.y / layoutVerticalScale, SaleCoinSize, SaleCoinSize), 10);
+                OutlineLabelAtGuiBounds(SaleFeedbackAmountBounds(coin), "+" + marker.Amount, text,
+                    Color.black, Color.white, new Vector2(1.25f, 1.25f));
+                GUI.color = Color.white;
+            }
+        }
+
+        private Vector2 PrepareSaleFeedbackUpperBand(Rect viewport, StreetSimulation sim)
+        {
+            saleFeedbackHudObstacles.Clear();
+            if (sim.IsBonusTrack) return new Vector2(-1f, -1f);
+            float span = SaleFeedbackHeight + SaleFeedbackRise(layoutVerticalScale);
+            float counter = CustomerCounterTopY();
+            // Prefer the conservative projection for a moving queue. If a HUD card occupies
+            // the last part of the flight, use the margin above the settled second row instead.
+            float preferred = TopProjectedOrderBubbleY(counter, layoutVerticalScale) - SaleFeedbackGap - span;
+            float latest = TopProjectedOrderBubbleY(counter, layoutVerticalScale, 1f) - SaleFeedbackGap - span;
+            if (latest < SaleFeedbackGap) return new Vector2(preferred, latest);
             Vector2 screen = new Vector2(Screen.width, Screen.height);
             float hudScale = Screen.width / W, viewportScale = viewport.width / W;
-            float hudY = (viewport.y + top * viewportScale) / hudScale;
             Rect cutout = TopHudCutoutBounds(screen, Screen.cutouts);
-            if (hudY < HudBarHeightFor(cutout) + SaleFeedbackGap) return Rect.zero;
-
+            Rect InViewport(Rect r) => new Rect((r.x * hudScale - viewport.x) / viewportScale,
+                (r.y * hudScale - viewport.y) / viewportScale, r.width * hudScale / viewportScale,
+                r.height * hudScale / viewportScale);
             SetHudQuotaProducts(sim);
-            Rect compact = CompactHudQuotaBand(cutout, hudQuotaProductIds, hudQuotaProductCount);
-            if (compact.width > 0f && compact.yMax + SaleFeedbackGap > hudY
-                && compact.yMin < (viewport.y + bottom * viewportScale) / hudScale)
-                return Rect.zero;
+            Rect status = Rect.zero;
+            Rect compact = (sim.Phase == RoundPhase.Playing || VictoryTransitionActive)
+                ? CompactHudQuotaBand(cutout, hudQuotaProductIds, hudQuotaProductCount, out status) : Rect.zero;
+            saleFeedbackHudObstacles.Add(InViewport(status.width > 0f ? status : new Rect(0f, 0f, W, HudBarHeightFor(cutout))));
+            for (int slot = 0; slot < hudQuotaProductCount; slot++)
+                saleFeedbackHudObstacles.Add(InViewport(HudQuotaDisplayBounds(slot, hudQuotaProductIds,
+                    hudQuotaProductCount, cutout, compact)));
+            saleFeedbackHudObstacles.Sort((a, b) => a.yMin.CompareTo(b.yMin));
+            return new Vector2(preferred, latest);
+        }
 
-            // If the flight shares the height of the quota cards, keep to the free part
-            // of the mural. Only the initial X is clamped; the flight is still vertical.
-            float left = SaleFeedbackGap, right = W - SaleFeedbackGap;
-            if (compact.width <= 0f)
-            {
-                float quotaTop = HudBarHeightFor(cutout) + HudObjectiveGap;
-                float QuotaBottom(int column) => quotaTop + HudQuotaRowsInColumn(hudQuotaProductIds, hudQuotaProductCount, column)
-                    * (HudQuotaCardHeight + HudObjectiveGap) - HudObjectiveGap;
-                if (QuotaBottom(0) + SaleFeedbackGap > hudY)
-                    left = Mathf.Max(left, ((HudQuotaCellBounds(1, cutout).xMax + 2f) * hudScale - viewport.x) / viewportScale);
-                if (QuotaBottom(1) + SaleFeedbackGap > hudY)
-                    right = Mathf.Min(right, ((HudQuotaCellBounds(HudQuotaSolidProductCount, cutout).xMin - 2f) * hudScale - viewport.x) / viewportScale);
-            }
-            return right - left >= SaleFeedbackWidth ? Rect.MinMaxRect(left, top, right, bottom) : Rect.zero;
+        private float SaleFeedbackUpperEnd(Vector2 band, float handoffX, float verticalScale)
+        {
+            if (band.y < SaleFeedbackGap) return -1f;
+            float end = Mathf.Max(band.x, SaleFeedbackGap);
+            float height = SaleFeedbackRise(verticalScale) + SaleFeedbackHeight;
+            var coin = new Rect(handoffX - SaleCoinSize * .5f, 0f, SaleCoinSize, SaleFeedbackHeight);
+            Rect amount = SaleFeedbackAmountBounds(coin);
+            float left = Mathf.Min(coin.xMin, amount.xMin), right = Mathf.Max(coin.xMax, amount.xMax);
+            foreach (Rect hud in saleFeedbackHudObstacles)
+                if (hud.xMin < right && hud.xMax > left && hud.yMin - SaleFeedbackGap < end + height &&
+                    hud.yMax + SaleFeedbackGap > end)
+                    end = hud.yMax + SaleFeedbackGap;
+            return end <= band.y ? end : -1f;
+        }
+
+        private static Rect SaleFeedbackAmountBounds(Rect coin)
+        {
+            float x = coin.xMax + 1f;
+            if (x + SaleAmountWidth > W) x = coin.xMin - SaleAmountWidth - 1f;
+            return new Rect(x, coin.y, SaleAmountWidth, coin.height);
         }
 
         private float SaleFeedbackTop(Rect viewport)
@@ -1856,17 +1898,13 @@ namespace HayChoriYPaty
             return top;
         }
 
-        private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale, Rect upperLane)
+        private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale, float upperEnd)
         {
-            bool aboveOrders = upperLane.width > 0f;
-            float endY = aboveOrders ? upperLane.yMin :
+            float endY = upperEnd >= 0f ? upperEnd :
                 Mathf.Max((handoff.y - 86f - SaleFeedbackOriginalRise) * verticalScale, clearTop + SaleFeedbackGap);
             float progress = Mathf.Clamp01(age / SaleFeedbackDuration);
             float y = endY + SaleFeedbackRise(verticalScale) * (1f - progress);
-            float left = aboveOrders ? upperLane.xMin : SaleFeedbackGap;
-            float right = aboveOrders ? upperLane.xMax : W - SaleFeedbackGap;
-            return new Rect(Mathf.Clamp(handoff.x - 27f, left, right - SaleFeedbackWidth),
-                y, SaleFeedbackWidth, SaleFeedbackHeight);
+            return new Rect(handoff.x - SaleCoinSize * .5f, y, SaleCoinSize, SaleFeedbackHeight);
         }
         private void Label(Rect r,string value,GUIStyle style){GUI.Label(LayoutRect(r),value,style);}
         private void Item(Rect r,int id,bool stretch=false)
