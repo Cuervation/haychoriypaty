@@ -120,6 +120,8 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(1, Get(Sim, "LevelIndex"));
             Assert.AreEqual(true, Get(view, "marketActive"));
             Assert.AreEqual("Ready", Phase);
+            Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 0));
+            Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1));
             yield return null; yield return null;
         }
 
@@ -222,5 +224,19 @@ namespace HayChoriYPaty.Tests
             }
         }
     }
+    // Fixtures exercising unrelated gameplay seed the paid preparation, without altering their cash/persistence assertions.
+    internal static class MarketPermitFixture
+    {
+        internal static void Provide(object game, int? levelId = null)
+        {
+            var market = game.GetType().GetProperty("Market").GetValue(game);
+            var data = market.GetType().GetProperty("Data").GetValue(market);
+            var type = data.GetType();
+            type.GetField("preparationLevelId").SetValue(data, levelId ?? (int)game.GetType().GetProperty("SelectedLevel").GetValue(game));
+            type.GetField("municipalPermitPurchased").SetValue(data, true);
+            type.GetField("policeContributionPurchased").SetValue(data, true);
+        }
+    }
+
 }
 #endif

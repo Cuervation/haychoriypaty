@@ -205,6 +205,7 @@ namespace HayChoriYPaty.Tests
         }
         private void StockSelectedLevel()
         {
+            MarketPermitFixture.Provide(game);
             object market = Get("Market");
             // These tests target gameplay/pointer behavior, not Mercado affordability. Keep a
             // fixture-only cash reserve so realistic cash-only purchases can satisfy their setup.

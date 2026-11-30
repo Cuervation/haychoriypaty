@@ -134,6 +134,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Get(view, "viewResourcesReady"));
             Set(view, "introActive", false);
             Time.timeScale = 0f;
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Call(view, "StartTowerDefenseRun"), (string)Get(view, "towerDefenseError"));
             mode = Get(view, "towerDefenseMode");
             receipts.Clear();

@@ -390,6 +390,7 @@ namespace HayChoriYPaty.Tests
 
             Assert.AreEqual(0L, Read(game, "TicketBalance"));
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             CompleteRound(Read(game, "Sim"));
             SetScore(Read(Read(game, "Sim"), "BonusTrack"), 3000);
@@ -437,6 +438,7 @@ namespace HayChoriYPaty.Tests
 
             object game = CreateGame(JsonUtility.ToJson(save));
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             object match = gameType.GetMethod("BuildBonusMatchRecord", AnyInstance)
                 .Invoke(game, new[] { Read(Read(game, "Sim"), "BonusTrack") });

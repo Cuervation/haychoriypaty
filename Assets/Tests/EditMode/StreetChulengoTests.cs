@@ -83,6 +83,7 @@ namespace HayChoriYPaty.Tests
         // Fixture-only transition: this does not claim to simulate a real player victory.
         private void ForgeWonPhase(object game)
         {
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"), "Start a normal, market-backed attempt before injecting the terminal phase.");
             object sim = Read(game, "Sim");
             Type phaseType = Runtime("RoundPhase");

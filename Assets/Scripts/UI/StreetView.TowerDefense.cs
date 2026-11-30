@@ -283,7 +283,7 @@ namespace HayChoriYPaty
             }
             if (!game.CanStartRound)
             {
-                towerDefenseError = "Falta stock para iniciar. Revisá Mercado.";
+                towerDefenseError = game.NeedsPreparationPermits ? MissingRequiredMarketPermits() : "No se pudo iniciar el partido.";
                 return false;
             }
             Camera camera = Camera.main;

@@ -135,6 +135,20 @@ namespace HayChoriYPaty.Tests
             finally { UnityEngine.Object.Destroy(screenshot); }
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator WonLevelShowsNoMissingIngredientOrPermitBadgeWithEmptyMarket()
+        {
+            yield return Size(540, 960);
+            yield return OpenMarket(8);
+            Set(Get(Market, "Data"), "balanceCents", 0L);
+            Assert.IsFalse((bool)Get(game, "CanStartRound"), "An unlocked but unbeaten level has outstanding requirements.");
+            ((long[])Get(Get(game, "PlayerStatistics"), "winsByLevel"))[8] = 1;
+            Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 0));
+            Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 2));
+            Assert.AreEqual("", Call(view, "MarketShortageMessage"));
+            Assert.IsTrue((bool)Get(game, "CanStartRound"));
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator CompactMarketPurchasesThroughVisibleRowAndKeepsTabsAndFooterReachable()
         {
@@ -143,6 +157,7 @@ namespace HayChoriYPaty.Tests
                 string key = width + "x" + height + "-id" + level;
                 yield return Size(width, height);
                 yield return OpenMarket(level);
+                MarketPermitFixture.Provide(game);
                 Assert.Less(Fit, 1f, key);
                 Rect body = (Rect)Call(view, "MarketLocalBodyBounds");
                 Rect footer = (Rect)RectAt(ViewType, "MarketEconomyFooterBounds", Get(view, "MarketContentCanvasHeight"));
@@ -221,15 +236,19 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(initial - Math.Min(required[first], boughtUnits), Call(view, "MarketTabBadgeCount", 0), key);
                 Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"), key);
                 Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 0), key);
-                Assert.IsTrue((bool)Get(game, "CanStartRound"), key + ": permits remain optional.");
+                Assert.IsFalse((bool)Get(game, "CanStartRound"), key + ": stock alone cannot start.");
 
-                Tap(permits);
-                Assert.AreEqual(2, Get(view, "marketTab"), key + ": middle tap goes to Permisos.");
+                Tap((Rect)Call(view, "MarketPlayBounds"));
+                Assert.AreEqual(2, Get(view, "marketTab"), key + ": the blocked play button directs to Permisos.");
+                Assert.AreEqual("Faltan los dos permisos para jugar.", Get(view, "marketMessage"));
+                Assert.AreEqual("Ready", Get(Get(game, "Sim"), "Phase").ToString());
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 0), key);
                 Assert.AreEqual(1L, Call(view, "MarketTabBadgeCount", 2), key);
+                Assert.IsFalse((bool)Get(game, "CanStartRound"), key + ": one permit cannot start.");
                 yield return Capture("tab-badges", key + "-un-permiso");
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1), key);
                 Assert.AreEqual(0L, Call(view, "MarketTabBadgeCount", 2), key);
+                Assert.IsTrue((bool)Get(game, "CanStartRound"), key + ": complete stock and both permits allow play.");
                 Tap(extras);
                 Assert.AreEqual(1, Get(view, "marketTab"), key + ": right tap goes to Extras.");
                 Tap(ingredients);

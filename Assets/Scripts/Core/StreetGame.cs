@@ -195,8 +195,14 @@ namespace HayChoriYPaty
                 return result.earnedCents;
             }
         }
-        public bool CanStartRound => !HasPendingChulengo && !resumedChulengoResult && playerActive && sim != null && sim.Phase == RoundPhase.Ready &&
-            (sim.IsBonusTrack || (market != null && !market.Data.attemptActive && market.CanMeetRequiredStockWithLevelOneFloor(sim)));
+        public bool HasRequiredPreparationPermits => playerActive && sim != null &&
+            market != null && market.HasRequiredPreparationPermits(sim.LevelIndex);
+        public bool IsReplayingCompletedLevel => playerActive && sim != null && HasWonLevel(sim.LevelIndex);
+        internal bool NeedsPreparationPermits => !IsReplayingCompletedLevel && !HasRequiredPreparationPermits;
+        public bool CanStartRound => !HasPendingChulengo && !resumedChulengoResult && playerActive &&
+            sim != null && sim.Phase == RoundPhase.Ready && market != null && !market.Data.attemptActive &&
+            (IsReplayingCompletedLevel || (HasRequiredPreparationPermits &&
+                (sim.IsBonusTrack || market.CanMeetRequiredStockWithLevelOneFloor(sim))));
 
         private void OnEnable()
         {
@@ -248,7 +254,6 @@ namespace HayChoriYPaty
             if (!hasPriorSave) market.InitializeNewGameKit();
             else if (hasPersistedMarket) market.InitializeExistingSave(save.unlockedLevel);
             else market.Initialize(save.unlockedLevel); // One-time compatibility migration for pre-Mercado saves.
-            if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             bool hadInterruptedAttempt = market.Data.attemptActive;
             market.RecoverAbandonedAttempt();
             StreetMatchRecord recoveredAttempt = null;
@@ -291,6 +296,8 @@ namespace HayChoriYPaty
                 save.legacyProgressionRepairLevel = -1;
             }
             if (!market.Data.attemptActive && !resumedChulengoResult) market.SelectPreparationLevel(selectedLevel);
+            if (!HasWonLevel(selectedLevel)) market.EnsureInitialRequiredPermitsCredit(selectedLevel);
+            if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             InitializeDeliverySound();
             bool startupTicketGrantApplied = ShouldGrantTemporaryStartupTickets() &&
                 TryApplyTemporaryStartupTicketGrant(save.tickets);
@@ -736,13 +743,14 @@ namespace HayChoriYPaty
 
             string previousMarket = JsonUtility.ToJson(market.Data);
             string previousTickets = JsonUtility.ToJson(save.tickets);
-            market.EnsureLevelOneStartingStock(sim);
-            if (!market.BeginAttempt(sim))
+            bool replay = IsReplayingCompletedLevel;
+            if (!replay) market.EnsureLevelOneStartingStock(sim);
+            if (!(replay ? market.BeginReplayAttempt(sim) : market.BeginAttempt(sim)))
             {
                 RestoreMarketAfterFailedStart(previousMarket);
                 return false;
             }
-            market.ConsumePreparationPermits(sim.LevelIndex);
+            if (!replay) market.ConsumePreparationPermits(sim.LevelIndex);
             if (eligibleLevel)
                 for (int role = 0; role < ticketGrants.Length; role++)
                     save.tickets.pendingWorkersByRole[role] -= ticketGrants[role];
@@ -760,7 +768,7 @@ namespace HayChoriYPaty
                 RestoreMarketAfterFailedStart(previousMarket);
                 return false;
             }
-            sim.BindIngredientStock(market);
+            sim.BindIngredientStock(replay ? null : market);
             resultSaved = false;
             if (!sim.StartRound(ticketGrants) || (externalTowerDefense && !sim.BeginExternalCampaignRuntime()))
             {
@@ -898,7 +906,7 @@ namespace HayChoriYPaty
         {
             if (!playerActive || sim == null || !sim.IsBonusTrack || !CanStartRound || save.bonusTrack == null) return false;
             string previousMarket = JsonUtility.ToJson(market.Data);
-            market.ConsumePreparationPermits(sim.LevelIndex);
+            if (!IsReplayingCompletedLevel) market.ConsumePreparationPermits(sim.LevelIndex);
             string previousAttempt = save.activeAttemptId;
             long previousStarted = save.statistics.attemptsStarted;
             long previousBonusStarted = save.bonusTrack.attemptsStarted;
@@ -1009,7 +1017,7 @@ namespace HayChoriYPaty
 
         public bool TryBuyMissingIngredients()
         {
-            if (!CanPurchaseIngredients() || market.Data.attemptActive ||
+            if (IsReplayingCompletedLevel || !CanPurchaseIngredients() || market.Data.attemptActive ||
                 market.MinimumPurchaseCostCents(sim) > market.BalanceCents) return false;
             var nextMarket = new StreetMarket(JsonUtility.FromJson<StreetMarketData>(JsonUtility.ToJson(market.Data)), balance);
             var boughtPacks = new int[StreetIngredientCatalog.Names.Length];
@@ -1041,7 +1049,7 @@ namespace HayChoriYPaty
 
         public bool TryBuyPreparationPermit(int itemId)
         {
-            if (!playerActive || HasPendingChulengo || resumedChulengoResult || market == null || sim == null ||
+            if (!playerActive || IsReplayingCompletedLevel || HasPendingChulengo || resumedChulengoResult || market == null || sim == null ||
                 sim.Phase != RoundPhase.Ready || market.Data.attemptActive ||
                 market.Data.preparationLevelId != sim.LevelIndex) return false;
             string before = JsonUtility.ToJson(market.Data);
@@ -1051,7 +1059,7 @@ namespace HayChoriYPaty
             RestoreMarketAfterFailedStart(before);
             return false;
         }
-        public bool BuyMissingIngredient(int ingredient) => market != null &&
+        public bool BuyMissingIngredient(int ingredient) => !IsReplayingCompletedLevel && market != null &&
             TryBuyIngredient(ingredient, market.MissingPacks(sim, ingredient));
         public bool TryHire() { return TryHireParrillero(); }
         public bool TryHireParrillero() { return HireRole(StreetWorkerRole.Parrillero); }
@@ -1442,7 +1450,7 @@ namespace HayChoriYPaty
             {
                 long delivered = sim.GetProductDelivered(product);
                 record.salesByProduct[product] = delivered;
-                if (!sim.IsExternalCampaignRuntime && !(sim.UsesActiveCooks && product < 4))
+                if (!IsReplayingCompletedLevel && !sim.IsExternalCampaignRuntime && !(sim.UsesActiveCooks && product < 4))
                     foreach (int ingredient in StreetIngredientCatalog.Recipe(product))
                         record.stockConsumed[ingredient] += delivered;
             }

@@ -153,6 +153,7 @@ namespace HayChoriYPaty.Tests
             {
                 Set(view, "levelSelectActive", true);
                 int first = (int)ViewType.GetField("LevelSelectFirstAction", S).GetRawConstantValue();
+                MarketPermitFixture.Provide(game, level);
                 Call(view, "EnterSelectedLevel", first + Array.IndexOf(Order, level), level);
             }
             else
@@ -160,6 +161,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level));
                 Set(view, "marketActive", true);
                 Set(MarketData, "balanceCents", 10000000L);
+                MarketPermitFixture.Provide(game);
                 if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
                 if (level == 8) Call(view, "HandleMarketPlay");
                 else Call(view, "StartAfterRoundPriceBoard", (Action)(() => Call(view, "StartTraditionalMarketRound")));
@@ -236,6 +238,7 @@ namespace HayChoriYPaty.Tests
             At(0f);
             Assert.IsNull(Tick(), "No tick before the result is pending.");
             Set(MarketData, "balanceCents", 10000000L);
+            MarketPermitFixture.Provide(game);
             if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             object sim = Sim;
@@ -344,6 +347,7 @@ namespace HayChoriYPaty.Tests
                 string key = width + "x" + height + "-id" + level;
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level), key);
                 Set(MarketData, "balanceCents", 10000000L);
+                MarketPermitFixture.Provide(game);
                 if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"), key);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"), key);
                 yield return null;

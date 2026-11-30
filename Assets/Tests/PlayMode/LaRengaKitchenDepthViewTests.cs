@@ -97,6 +97,7 @@ namespace HayChoriYPaty.Tests
         void EnterFromSelector(int level)
         {
             Set(view, "levelSelectActive", true);
+            MarketPermitFixture.Provide(game, level);
             Call(view, "EnterSelectedLevel", FirstAction + Array.IndexOf(CampaignOrder, level), level);
             Call(view, "AdvanceRoundPriceBoard", 3f); // These cases start behind the presentation.
         }
@@ -290,6 +291,7 @@ namespace HayChoriYPaty.Tests
             {
                 if (!(bool)Call(game, "SelectLevel", level)) return false;
                 Set(Get(Market(), "Data"), "balanceCents", 10000000L);
+                MarketPermitFixture.Provide(game);
                 if (!(bool)Get(game, "CanStartRound")) Call(game, "TryBuyMissingIngredients");
                 return (bool)Call(game, "TryStartRound");
             }
@@ -354,6 +356,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
             object market = Get(game, "Market");
             Set(Get(market, "Data"), "balanceCents", 10000000L);
+            MarketPermitFixture.Provide(game);
             if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             Assert.IsTrue((bool)Call(game, "TryStartRound"), "Huracán starts with Market stock like any level");
             object sim = Get(game, "Sim");
@@ -405,6 +408,7 @@ namespace HayChoriYPaty.Tests
             yield return Shots("ajustes");
             foreach (string f in flags) Set(view, f, false);
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             object sim = Get(game, "Sim");
             for (float t = 0f; t < 8f; t += .05f) Call(sim, "Step", .05f);

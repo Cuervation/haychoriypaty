@@ -141,6 +141,7 @@ namespace HayChoriYPaty.Tests
             failBatchWrite = false;
             Dispatch(150);
             Assert.AreEqual(2, batchSaveCalls);
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
             Assert.AreEqual(0L, Market.GetType().GetProperty("BalanceCents").GetValue(Market));
             Assert.AreEqual(nextId + 3, Market.GetType().GetProperty("NextPurchaseId").GetValue(Market));
@@ -254,6 +255,7 @@ namespace HayChoriYPaty.Tests
             for (int id = 0; id < 10; id++)
                 if ((int)Market.GetType().GetMethod("MissingPacks", Pub).Invoke(Market, new[] { Sim, (object)id }) > 0)
                     Assert.IsTrue((bool)gameType.GetMethod("BuyMissingIngredient", Pub).Invoke(game, new object[] { id }));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
             dispatchRaw.Invoke(view, new object[] { 160 });
             Assert.IsTrue(ShutterActive, "Playing from the Market closes the shutter.");
@@ -307,6 +309,7 @@ namespace HayChoriYPaty.Tests
                 int missing = (int)Market.GetType().GetMethod("MissingPacks", Pub).Invoke(Market, new[] { Sim, (object)id });
                 if (missing > 0) Assert.IsTrue((bool)gameType.GetMethod("BuyMissingIngredient", Pub).Invoke(game, new object[] { id }));
             }
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
             Dispatch(160);
             Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
@@ -684,6 +687,7 @@ namespace HayChoriYPaty.Tests
         {
             yield return WaitForStreetViewResources();
             Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 3 }));
+            MarketPermitFixture.Provide(game);
             viewType.GetField("marketActive", Priv).SetValue(view, true);
             viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
             object data = Market.GetType().GetProperty("Data", Pub).GetValue(Market, null);
@@ -712,6 +716,7 @@ namespace HayChoriYPaty.Tests
             stock[coca] = needed[coca];
             Assert.AreEqual("", message.Invoke(view, null));
             Assert.AreEqual("JUGAR PARTIDO", caption.Invoke(null, new[] { message.Invoke(view, null) }));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
         }
 

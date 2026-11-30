@@ -1311,6 +1311,7 @@ namespace HayChoriYPaty.Tests
 
         private IEnumerator SelectLevelThroughUi(int levelIndex)
         {
+            MarketPermitFixture.Provide(game, levelIndex);
             float logicalHeight = (float)Get(view, "logicalCanvasHeight");
             Assert.Greater(logicalHeight, 0f, "Wait for responsive selector geometry before selecting a level.");
             float verticalScale = logicalHeight / 960f;

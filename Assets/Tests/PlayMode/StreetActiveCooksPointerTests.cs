@@ -135,6 +135,7 @@ namespace HayChoriYPaty.Tests
 
         private void StockSelectedLevel()
         {
+            MarketPermitFixture.Provide(game);
             object market = Get("Market");
             object data = GetProperty(market, "Data");
             FieldInfo balanceCents = data.GetType().GetField("balanceCents");

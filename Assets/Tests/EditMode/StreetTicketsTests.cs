@@ -186,6 +186,7 @@ namespace HayChoriYPaty.Tests
             for (int i = 0; i < 3; i++)
             {
                 if (i > 0) SelectLevel(game, 0);
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
                 ForgeTerminalResult(game, "Won");
                 bool claimed = i == 0 ? (bool)Invoke(game, "TryCollectVictoryReward")
@@ -203,6 +204,7 @@ namespace HayChoriYPaty.Tests
         public void LossDoesNotAwardTicketsAndRepeatedCloseDoesNotChangeWallet()
         {
             object game = NewGame();
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
             ForgeTerminalResult(game, "Lost");
             Assert.AreEqual(0L, Read(game, "TicketBalance"));
@@ -219,6 +221,7 @@ namespace HayChoriYPaty.Tests
             Type simulationType = Runtime("StreetSimulation");
             Assert.IsTrue((bool)simulationType.GetMethod("IsTowerDefenseLevel", PublicStatic).Invoke(null, new object[] { 10 }));
             Assert.IsFalse((bool)Invoke(game, "TryStartRound"), "Legacy ID10 must not be reinterpreted as a traditional round.");
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object sim = Read(game, "Sim");
             Assert.AreEqual(40, Read(sim, "Coins"), "Los Redondos opens with La Renga's 40 coins (2026-11-24).");
@@ -346,6 +349,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Invoke(game, "CanRedeemTicketWorker", parrilleroRole), "Level 9 cannot take a new ticket redemption.");
             Assert.IsFalse((bool)Invoke(game, "TryRedeemTicketWorker", parrilleroRole, Invoke(game, "TicketRedemptionOperationId", parrilleroRole)));
             Assert.IsFalse((bool)Invoke(game, "TryStartRound"), "The traditional Camioneros entry point must be unavailable.");
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
 
             object sim = Read(game, "Sim");
@@ -410,6 +414,7 @@ namespace HayChoriYPaty.Tests
         {
             object game = NewGame(Json(NewLegacySave(9, null, Tickets(4))));
             Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object campaign = Read(game, "Sim");
 
@@ -457,6 +462,7 @@ namespace HayChoriYPaty.Tests
         {
             object game = NewGame(Json(NewLegacySave(9, null, Tickets(4))));
             Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object config = SerpentineCamionerosConfig();
             object route = Read(config, "Route");
@@ -546,6 +552,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "TryRedeemTicketWorker", role, operationId));
             Assert.AreEqual(2L, Read(game, "TicketBalance"));
             Assert.AreEqual(1L, Invoke(game, "PendingTicketWorkers", role));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
 
             Assert.AreEqual(baselineWorkers + 1, Invoke(sim, "WorkerCount", role),
@@ -592,6 +599,7 @@ namespace HayChoriYPaty.Tests
                 object sim = Read(game, "Sim");
                 int[] costs = new int[5];
                 for (int role = 0; role < costs.Length; role++) costs[role] = (int)Invoke(sim, "HireCostForRole", Enum.ToObject(roleType, role));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Invoke(game, "TryStartRound"), "Eligible campaign level index " + level);
                 int baselineParrilleros = level == 6 ? 2 : 1;
                 Assert.AreEqual(baselineParrilleros + 1, Invoke(sim, "WorkerCount", Role(roleType, "Parrillero")));
@@ -613,6 +621,7 @@ namespace HayChoriYPaty.Tests
             object role = Role(roleType, "ParrilleroPremium");
             Assert.IsTrue((bool)Invoke(game, "TryRedeemTicketWorker", role, Invoke(game, "TicketRedemptionOperationId", role)));
             SelectLevel(game, 4);
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
             Assert.AreEqual(1L, Invoke(game, "PendingTicketWorkers", role));
             Assert.AreEqual(3L, Read(game, "TicketTotalSpent"));

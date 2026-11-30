@@ -267,6 +267,7 @@ namespace HayChoriYPaty.Tests
                 SetEditorTestInitialization(gameType, false);
                 object game = NewGame(go); object capturedMatch = null;
                 Assert.IsTrue(Activate(game, null, (json, match) => { if (match != null) capturedMatch = match; return true; }));
+                MarketPermitFixture.Provide(game);
                 if (!(bool)Invoke(game, "TryStartRound")) Assert.Ignore("Default market does not provide the level-one start floor.");
                 Assert.IsTrue((bool)Invoke(game, "ReturnToLevels"));
                 Assert.IsNotNull(capturedMatch);

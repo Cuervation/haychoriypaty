@@ -104,6 +104,7 @@ namespace HayChoriYPaty.Tests
         void EnterFromSelector(int level)
         {
             Set(view, "levelSelectActive", true);
+            MarketPermitFixture.Provide(game, level);
             Call(view, "EnterSelectedLevel", FirstAction + Array.IndexOf(CampaignOrder, level), level);
             Call(view, "AdvanceRoundPriceBoard", 3f);
         }

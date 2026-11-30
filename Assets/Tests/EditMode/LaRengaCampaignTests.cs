@@ -153,6 +153,7 @@ namespace HayChoriYPaty.Tests
         private void WinDefenseRound(object game, int levelId)
         {
             Assert.IsTrue((bool)Invoke(game, "SelectLevel", levelId));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object sim = ReadProperty(game, "Sim");
             int[] deliveries = levelId == 10 ? new[] { 18, 15, 13, 0, 11, 0, 17 } : new[] { 1, 0, 0, 0, 0, 0, 0 };

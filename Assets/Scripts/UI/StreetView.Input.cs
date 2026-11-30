@@ -302,7 +302,10 @@ namespace HayChoriYPaty
             if (selectionSucceeded)
             {
                 levelSelectActive = false;
-                if (StreetSimulation.IsTowerDefenseLevel(level))
+                if (game.NeedsPreparationPermits &&
+                    (level == 0 || StreetSimulation.IsTowerDefenseLevel(level)))
+                    OpenRequiredMarketPermits(true);
+                else if (StreetSimulation.IsTowerDefenseLevel(level))
                 {
                     marketFromSelector = true;
                     if (game.CanStartRound)
@@ -329,13 +332,7 @@ namespace HayChoriYPaty
                     if (game.CanStartRound)
                     {
                         marketMessage = "";
-                        if (RepeatLevelOneTutorialForTesting ||
-                            PlayerPrefs.GetInt(LevelOneTutorialCompletedKey, 0) == 0)
-                        {
-                            levelOneTutorialActive = true;
-                            levelOneTutorialStep = 0;
-                        }
-                        else StartTraditionalWithPriceBoard();
+                        if (!TryShowLevelOneTutorial()) StartTraditionalWithPriceBoard();
                     }
                     else { marketMessage="Falta stock para iniciar. Revisá Mercado."; levelSelectActive=true; }
                 }
@@ -344,10 +341,43 @@ namespace HayChoriYPaty
             lastAction = a; feedbackUntil = Time.unscaledTime + 0.22f; feedbackScale = selectionSucceeded ? 1.04f : 0.97f;
         }
 
+        private void OpenRequiredMarketPermits(bool fromSelector)
+        {
+            marketActive = true;
+            marketFromSelector = fromSelector;
+            hubActive = false;
+            levelSelectActive = false;
+            marketTab = 2;
+            marketScroll = 0f;
+            marketOtherExpanded = false;
+            marketExpandedIngredient = -1;
+            marketMessage = MissingRequiredMarketPermits();
+        }
+
+        private bool TryShowLevelOneTutorial()
+        {
+            if (!game.CanStartRound || game.Sim.LevelIndex != 0 ||
+                (!RepeatLevelOneTutorialForTesting && PlayerPrefs.GetInt(LevelOneTutorialCompletedKey, 0) != 0))
+                return false;
+            marketMessage = "";
+            marketActive = false;
+            hubActive = false;
+            levelSelectActive = false;
+            levelOneTutorialActive = true;
+            levelOneTutorialStep = 0;
+            return true;
+        }
+
         // The Market's JUGAR PARTIDO: Tower Defense run, a level's first-time tutorial or the round itself.
         private void HandleMarketPlay()
         {
             if (game?.Sim == null) return;
+            if (game.NeedsPreparationPermits)
+            {
+                OpenRequiredMarketPermits(marketFromSelector);
+                return;
+            }
+            if (TryShowLevelOneTutorial()) return;
             if (StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex))
             {
                 StartAfterRoundPriceBoard(() =>
@@ -423,7 +453,9 @@ namespace HayChoriYPaty
                 marketMessage = "";
             else if (initialSaveRejected)
                 marketMessage = "No se pudo guardar el inicio. Volvé a intentar.";
-            else if (!game.Sim.IsBonusTrack && game.Market != null &&
+            else if (game.NeedsPreparationPermits)
+                OpenRequiredMarketPermits(marketFromSelector);
+            else if (!game.IsReplayingCompletedLevel && !game.Sim.IsBonusTrack && game.Market != null &&
                 !game.Market.CanMeetRequiredStockWithLevelOneFloor(game.Sim))
                 marketMessage = "Falta stock para iniciar";
             else
@@ -680,7 +712,7 @@ namespace HayChoriYPaty
             }
             if (marketActive)
             {
-                if (a == MarketBackAction) { marketActive=false; marketMessage=game.CanStartRound?"Stock suficiente para jugar.":"Falta stock para iniciar. Revisá Mercado."; if(marketFromSelector)levelSelectActive=true; return; }
+                if (a == MarketBackAction) { marketActive=false; marketMessage=MarketShortageMessage(); if(marketFromSelector)levelSelectActive=true; return; }
                 if (a == MarketIngredientsTabAction || a == MarketExtrasTabAction || a == MarketPermitsTabAction)
                 {
                     int nextTab = a == MarketIngredientsTabAction ? 0 : a == MarketExtrasTabAction ? 1 : 2;
@@ -689,6 +721,11 @@ namespace HayChoriYPaty
                 }
                 if (a == MarketMunicipalPermitAction || a == MarketPoliceContributionAction)
                 {
+                    if (game.IsReplayingCompletedLevel)
+                    {
+                        marketMessage = "Este nivel ya está superado: no hace falta comprar permisos.";
+                        return;
+                    }
                     if (Time.unscaledTime - marketLastPermitPurchaseTime < .25f) return;
                     marketLastPermitPurchaseTime = Time.unscaledTime;
                     int item = a == MarketMunicipalPermitAction ? (int)StreetMarketPermitItem.MunicipalLicense : (int)StreetMarketPermitItem.PoliceContribution;
@@ -744,7 +781,7 @@ namespace HayChoriYPaty
                     if(Time.unscaledTime-marketLastPurchaseTime<.25f)return;
                     marketLastPurchaseTime=Time.unscaledTime;
                     if(!MarketHasMissing()){marketMessage="No hay faltantes pendientes.";return;}
-                    long cost=game.Market.MinimumPurchaseCostCents(game.Sim);
+                    long cost=game.Market.MinimumPurchaseCostCents(MarketPreparationSimulation);
                     if(cost>game.Market.BalanceCents){marketMessage=MarketInsufficientFundsMessage(cost);return;}
                     marketMessage=game.TryBuyMissingIngredients() ? "Compra realizada. Stock completo."
                         : "No se completó la compra. Tu saldo y stock no cambiaron.";
@@ -766,6 +803,12 @@ namespace HayChoriYPaty
             }
             if (a == 1)
             {
+                if (game.NeedsPreparationPermits)
+                {
+                    OpenRequiredMarketPermits(false);
+                    return;
+                }
+                if (TryShowLevelOneTutorial()) return;
                 if (game.Sim.LevelIndex == 2 && game.CanStartRound &&
                     PlayerPrefs.GetInt(LevelThreePatyTutorialCompletedKey, 0) == 0)
                 {

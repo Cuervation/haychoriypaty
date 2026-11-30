@@ -39,6 +39,123 @@ namespace HayChoriYPaty.Tests
         private static object NewMarket(object balance, object data = null) => Activator.CreateInstance(Runtime("StreetMarket"),
             new[] { data ?? Activator.CreateInstance(Runtime("StreetMarketData")), balance });
 
+        [TestCase(5, 0)]
+        [TestCase(5, 1)]
+        [TestCase(9, 0)]
+        [TestCase(9, 1)]
+        public void OnlyBothPermitsForSelectedLevelAllowNormalOrDefenseStart(int level, int firstPermit)
+        {
+            Type type = Runtime("StreetGame");
+            string key = (string)type.GetField("ProgressKey").GetValue(null);
+            bool had = PlayerPrefs.HasKey(key); string prior = PlayerPrefs.GetString(key);
+            var root = new GameObject("Mandatory preparation test");
+            try
+            {
+                PlayerPrefs.SetString(key, "{\"version\":6,\"unlockedLevel\":10,\"price\":5,\"market\":{\"kitGranted\":true,\"initializedUnlockedLevel\":10}}");
+                var game = root.AddComponent(type); type.GetMethod("OnEnable", Private).Invoke(game, null);
+                Assert.IsTrue((bool)Call(game, "SelectLevel", level));
+                object sim = Get(game, "Sim"), market = Get(game, "Market"), data = Get(market, "Data");
+                string start = level == 9 ? "TryStartTowerDefenseRound" : "TryStartRound";
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"));
+                Assert.IsFalse((bool)Call(game, start));
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", firstPermit));
+                Assert.AreEqual(50000L, Get(market, "BalanceCents"));
+                Assert.IsFalse((bool)Call(game, start));
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1 - firstPermit));
+                Assert.AreEqual(0L, Get(market, "BalanceCents"));
+                if (level == 5)
+                {
+                    Assert.IsFalse((bool)Call(game, start), "Both permits must not bypass a stock shortage.");
+                    Assert.IsTrue((bool)Get(game, "HasRequiredPreparationPermits"));
+                    int[] need = (int[])Call(market, "RequiredUnits", sim);
+                    Array.Copy(need, (int[])data.GetType().GetField("stockUnits").GetValue(data), need.Length);
+                }
+                var preparationLevel = data.GetType().GetField("preparationLevelId");
+                preparationLevel.SetValue(data, 0);
+                Assert.IsFalse((bool)Call(game, start), "Permits stored for another stable level must not work.");
+                preparationLevel.SetValue(data, level);
+                Assert.IsTrue((bool)Get(game, "CanStartRound"));
+                Assert.IsTrue((bool)Call(game, start));
+                Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
+                Assert.IsFalse((bool)Get(game, "HasRequiredPreparationPermits"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                if (had) PlayerPrefs.SetString(key, prior); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [TestCase(0)]
+        [TestCase(5)]
+        [TestCase(9)]
+        public void WonLevelReplaysWithEmptyWalletAndInventoryWithoutConsumingPreparation(int level)
+        {
+            Type type = Runtime("StreetGame");
+            string key = (string)type.GetField("ProgressKey").GetValue(null);
+            bool had = PlayerPrefs.HasKey(key); string prior = PlayerPrefs.GetString(key);
+            var root = new GameObject("Already-paid replay test");
+            try
+            {
+                PlayerPrefs.SetString(key, "{\"version\":6,\"unlockedLevel\":10,\"price\":5,\"market\":{\"kitGranted\":true," +
+                    "\"initializedUnlockedLevel\":10,\"requiredPermitsCreditApplied\":true}}");
+                var game = root.AddComponent(type);
+                MethodInfo enable = type.GetMethod("OnEnable", Private);
+                enable.Invoke(game, null);
+                object stats = Get(game, "PlayerStatistics");
+                long[] wins = (long[])stats.GetType().GetField("winsByLevel").GetValue(stats);
+                wins[level] = 1;
+                Assert.IsTrue((bool)Call(game, "SelectLevel", level));
+                enable.Invoke(game, null); // Reload the persisted win, not just the live stats instance.
+                Assert.IsTrue((bool)Call(game, "SelectLevel", level));
+                object sim = Get(game, "Sim"), market = Get(game, "Market"), data = Get(market, "Data");
+                var stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+                Array.Clear(stock, 0, stock.Length);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"));
+                Assert.IsTrue((bool)Get(game, "IsReplayingCompletedLevel"));
+                Assert.IsFalse((bool)Get(game, "HasRequiredPreparationPermits"));
+                Assert.IsFalse((bool)Call(game, "TryBuyMissingIngredients"));
+                Assert.IsFalse((bool)Call(game, "TryBuyPreparationPermit", 0));
+                Assert.IsTrue((bool)Call(game, level == 9 ? "TryStartTowerDefenseRound" : "TryStartRound"));
+                Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
+                if (level == 0)
+                {
+                    for (int i = 0; i < 120; i++) Call(sim, "Step", .25f);
+                    Assert.Greater((int)Get(sim, "Delivered"), 0, "Replay can serve real food with no warehouse inventory.");
+                }
+                CollectionAssert.AreEqual(new int[stock.Length], stock);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                if (had) PlayerPrefs.SetString(key, prior); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [TestCase(0L, false, 100000L)]
+        [TestCase(10000L, true, 50000L)]
+        [TestCase(200000L, false, 200000L)]
+        public void RequiredPermitCreditCoversOnlyUnpaidCostOnce(long balance, bool boughtMunicipal, long expected)
+        {
+            object market = NewMarket(Activator.CreateInstance(Runtime("StreetBalance")));
+            object data = Get(market, "Data");
+            Type type = data.GetType();
+            Call(market, "SelectPreparationLevel", 0);
+            type.GetField("balanceCents").SetValue(data, balance);
+            type.GetField("municipalPermitPurchased").SetValue(data, boughtMunicipal);
+            MethodInfo credit = market.GetType().GetMethod("EnsureInitialRequiredPermitsCredit", Private);
+            credit.Invoke(market, new object[] { 0 });
+            Assert.AreEqual(expected, Get(market, "BalanceCents"));
+            type.GetField("balanceCents").SetValue(data, 0L);
+            object reloaded = NewMarket(Activator.CreateInstance(Runtime("StreetBalance")),
+                JsonUtility.FromJson(JsonUtility.ToJson(data), type));
+            credit.Invoke(reloaded, new object[] { 0 });
+            Assert.AreEqual(0L, Get(reloaded, "BalanceCents"), "Loading again must not reissue the credit.");
+        }
+
         [Test]
         public void KitchenReservesButOnlyValidPhysicalConsumeDebitsOnce()
         {
@@ -68,7 +185,7 @@ namespace HayChoriYPaty.Tests
             try
             {
                 string migrated = "{\"version\":4,\"unlockedLevel\":1,\"price\":5,\"market\":{" +
-                    "\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
+                    "\"requiredPermitsCreditApplied\":true,\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
                     "\"stockUnits\":[0,235,0,0,0,0,85,0,0,0]," +
                     "\"highestRecognizedSalesByLevel\":[50000],\"bonusPaidByLevel\":[true]," +
                     "\"lastResult\":{" +
@@ -112,13 +229,14 @@ namespace HayChoriYPaty.Tests
                 // Migrated paid flags must no longer suppress a real victory. The first-unlock
                 // grant still covers only the shortage after its full sales reward.
                 string migrated = "{\"version\":4,\"unlockedLevel\":0,\"price\":5,\"market\":{" +
-                    "\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
+                    "\"requiredPermitsCreditApplied\":true,\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
                     "\"stockUnits\":[200,200,0,0,0,0,85,0,0,0]," +
                     "\"highestRecognizedSalesByLevel\":[50000],\"bonusPaidByLevel\":[true]," +
                     "\"kitGranted\":true,\"initializedUnlockedLevel\":0}}";
                 PlayerPrefs.SetString(key, migrated); PlayerPrefs.Save();
                 root = new GameObject("Same-session unpaid Level 1 transition repair test");
                 Component game = root.AddComponent(gameType); gameType.GetMethod("OnEnable", Private).Invoke(game, null);
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
 
                 object sim = Get(game, "Sim"), market = Get(game, "Market");
@@ -148,6 +266,7 @@ namespace HayChoriYPaty.Tests
                 market = Get(game, "Market");
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(market, "HasRequiredStock", Get(game, "Sim")));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Get(game, "CanStartRound"));
             }
             finally
@@ -167,7 +286,7 @@ namespace HayChoriYPaty.Tests
             try
             {
                 string migrated = "{\"version\":4,\"unlockedLevel\":10,\"price\":5,\"market\":{" +
-                    "\"balanceCents\":0,\"cumulativePurchaseSpendCents\":78750," +
+                    "\"requiredPermitsCreditApplied\":true,\"balanceCents\":0,\"cumulativePurchaseSpendCents\":78750," +
                     "\"stockUnits\":[0,235,0,0,0,0,85,0,0,0]," +
                     "\"highestRecognizedSalesByLevel\":[50000],\"bonusPaidByLevel\":[true]," +
                     "\"lastResult\":{" +
@@ -192,6 +311,7 @@ namespace HayChoriYPaty.Tests
                 market = Get(game, "Market");
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(market, "HasRequiredStock", Get(game, "Sim")));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Get(game, "CanStartRound"));
             }
             finally
@@ -213,6 +333,7 @@ namespace HayChoriYPaty.Tests
                 PlayerPrefs.DeleteKey(key); PlayerPrefs.Save();
                 root = new GameObject("First-unlock reward and replay test");
                 Component game = root.AddComponent(gameType); gameType.GetMethod("OnEnable", Private).Invoke(game, null);
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 object sim = Get(game, "Sim"), market = Get(game, "Market"), balance = Get(game, "Balance");
                 int[] stock = (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data"));
@@ -229,6 +350,7 @@ namespace HayChoriYPaty.Tests
                 Assert.Greater((long)Get(market, "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(market, "LastResult")), 0L);
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 sim = Get(game, "Sim"); market = Get(game, "Market");
                 stock = (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data"));
@@ -257,7 +379,7 @@ namespace HayChoriYPaty.Tests
             GameObject root = null;
             try
             {
-                string legacy = "{\"version\":4,\"unlockedLevel\":0,\"price\":5,\"market\":{\"balanceCents\":1234,\"debtCents\":987654,\"stockUnits\":[200,200,0,0,0,0,0,0,0,0],\"kitGranted\":true,\"initializedUnlockedLevel\":0}}";
+                string legacy = "{\"version\":4,\"unlockedLevel\":0,\"price\":5,\"market\":{\"requiredPermitsCreditApplied\":true,\"balanceCents\":1234,\"debtCents\":987654,\"stockUnits\":[200,200,0,0,0,0,0,0,0,0],\"kitGranted\":true,\"initializedUnlockedLevel\":0}}";
                 PlayerPrefs.SetString(key, legacy); PlayerPrefs.Save();
                 root = new GameObject("Legacy debt save test");
                 Component game = root.AddComponent(gameType);
@@ -316,7 +438,9 @@ namespace HayChoriYPaty.Tests
                 object market = Get(game, "Market");
                 Assert.AreEqual(145, Call(market, "Units", 0), "Loading alone must not mutate persisted inventory.");
                 Assert.AreEqual(435, Call(market, "Units", 1));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Get(game, "CanStartRound"), "The level-one button should allow its safe top-up.");
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 market = Get(game, "Market"); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(435, Call(market, "Units", 1));
                 int[] snapshot = (int[])market.GetType().GetProperty("Data", Public).GetValue(market).GetType().GetField("attemptStock").GetValue(market.GetType().GetProperty("Data", Public).GetValue(market));
@@ -328,6 +452,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
                 market = Get(game, "Market"); int[] current = (int[])market.GetType().GetProperty("Data", Public).GetValue(market).GetType().GetField("stockUnits").GetValue(market.GetType().GetProperty("Data", Public).GetValue(market));
                 current[0] = 199; current[1] = 100; gameType.GetMethod("Save", Private).Invoke(game, null);
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"), "A partial shortage must be granted before the next first-level attempt.");
                 Assert.AreEqual(200, Call(Get(game, "Market"), "Units", 0)); Assert.AreEqual(200, Call(Get(game, "Market"), "Units", 1));
             }
@@ -353,6 +478,8 @@ namespace HayChoriYPaty.Tests
                 Component sound = root.GetComponent(Runtime("OrderDeliverySound"));
                 if (sound != null) sound.GetType().GetMethod("OnDisable", Private).Invoke(sound, null); // No audible/AudioSource lifecycle in this EditMode fixture.
                 object market = Get(game, "Market"); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(200, Call(market, "Units", 1));
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 0));
+                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1));
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 object sim = Get(game, "Sim"); for (int i = 0; i < 60; i++) Call(sim, "Step", .25f);
                 Assert.Greater((int)Get(sim, "Delivered"), 0);
@@ -362,6 +489,7 @@ namespace HayChoriYPaty.Tests
                 if (sound != null) sound.GetType().GetMethod("OnDisable", Private).Invoke(sound, null);
                 market = Get(game, "Market"); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(200, Call(market, "Units", 1));
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound")); sim = Get(game, "Sim");
                 for (int i = 0; i < 60; i++) Call(sim, "Step", .25f);
                 int gross = (int)Get(sim, "CoinsEarned"); Assert.Greater(gross, 0);
@@ -376,7 +504,9 @@ namespace HayChoriYPaty.Tests
                 gameType.GetMethod("Save", Private).Invoke(game, null);
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null);
                 Assert.AreEqual(0, Call(Get(game, "Market"), "Units", 0), "Loading a save alone must not top up stock.");
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Get(game, "CanStartRound"));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 Assert.AreEqual(200, Call(Get(game, "Market"), "Units", 0), "The missing starter amount is granted on level entry.");
                 Assert.AreEqual(200, Call(Get(game, "Market"), "Units", 1));
@@ -389,4 +519,18 @@ namespace HayChoriYPaty.Tests
             }
         }
     }
+    // Fixtures exercising unrelated gameplay seed the paid preparation, without altering their cash/persistence assertions.
+    internal static class MarketPermitFixture
+    {
+        internal static void Provide(object game, int? levelId = null)
+        {
+            var market = game.GetType().GetProperty("Market").GetValue(game);
+            var data = market.GetType().GetProperty("Data").GetValue(market);
+            var type = data.GetType();
+            type.GetField("preparationLevelId").SetValue(data, levelId ?? (int)game.GetType().GetProperty("SelectedLevel").GetValue(game));
+            type.GetField("municipalPermitPurchased").SetValue(data, true);
+            type.GetField("policeContributionPurchased").SetValue(data, true);
+        }
+    }
+
 }

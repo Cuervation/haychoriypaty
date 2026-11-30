@@ -61,7 +61,7 @@ namespace HayChoriYPaty
         public bool attemptActive, kitGranted, legacyTransitionRepairApplied, legacyZeroBalanceRecoveryApplied;
         // Preparation-only permissions are isolated from merchandise, product stock and player statistics.
         public int preparationLevelId = -1;
-        public bool municipalPermitPurchased, policeContributionPurchased;
+        public bool municipalPermitPurchased, policeContributionPurchased, requiredPermitsCreditApplied;
         public int victoryPayoutVersion; // Additive v4 compatibility: latest receipt reconciled once.
         public StreetMarketResult lastResult;
     }
@@ -155,6 +155,20 @@ namespace HayChoriYPaty
         }
 
         public bool HasPreparationPermitPurchases => Data.municipalPermitPurchased || Data.policeContributionPurchased;
+
+        public bool HasRequiredPreparationPermits(int levelId) => Data.preparationLevelId == levelId &&
+            Data.municipalPermitPurchased && Data.policeContributionPurchased;
+
+        // Once per save, bridge only the cost of unpaid permits when the mandatory rule is introduced.
+        internal void EnsureInitialRequiredPermitsCredit(int levelId)
+        {
+            if (Data.requiredPermitsCreditApplied || Data.attemptActive) return;
+            int missing = StreetMarketPreparationCatalog.ItemCount;
+            if (IsPreparationPermitPurchased((int)StreetMarketPermitItem.MunicipalLicense, levelId)) missing--;
+            if (IsPreparationPermitPurchased((int)StreetMarketPermitItem.PoliceContribution, levelId)) missing--;
+            Data.balanceCents = Math.Max(BalanceCents, missing * StreetMarketPreparationCatalog.ItemPriceCents);
+            Data.requiredPermitsCreditApplied = true;
+        }
 
         /// <summary>Bind preparation-only purchases to the explicitly selected stable level ID.</summary>
         public bool SelectPreparationLevel(int levelId)
@@ -462,9 +476,13 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public bool BeginAttempt(StreetSimulation sim)
+        public bool BeginAttempt(StreetSimulation sim) => BeginAttemptCore(sim, true);
+        internal bool BeginReplayAttempt(StreetSimulation sim) => BeginAttemptCore(sim, false);
+
+        private bool BeginAttemptCore(StreetSimulation sim, bool needsStock)
         {
-            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready || Data.attemptActive || !HasRequiredStock(sim) || Data.nextAttemptId == long.MaxValue) return false;
+            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready ||
+                Data.attemptActive || (needsStock && !HasRequiredStock(sim)) || Data.nextAttemptId == long.MaxValue) return false;
             Data.attemptId = Data.nextAttemptId++; Data.attemptLevel = sim.LevelIndex; Data.attemptStock = (int[])Data.stockUnits.Clone(); Data.attemptActive = true;
             attemptSimulation = sim; Array.Clear(attemptConsumed, 0, 10); Array.Clear(consumedProducts, 0, 7); reservations.Clear(); return true;
         }

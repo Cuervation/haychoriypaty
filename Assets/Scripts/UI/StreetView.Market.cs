@@ -98,11 +98,14 @@ namespace HayChoriYPaty
         private Rect MarketTabsBounds() => MarketTabsBounds(game.Sim.ProductCount);
         private Rect MarketTabBounds(int tab) => MarketTabBounds(tab, game.Sim.ProductCount);
         private static float MarketBodyTop(int productCount) => MarketTabsBounds(productCount).yMax + 8f;
+        // Replays use the already-paid preparation and have no inventory shopping list.
+        private StreetSimulation MarketPreparationSimulation => game.IsReplayingCompletedLevel ? null : game.Sim;
+
         private int[] MarketIngredientIds(bool required)
         {
             // All Boys' opening market is intentionally limited to its two required products.
             if (!required && game.Sim.LevelIndex == 0) return new int[0];
-            int[] need = game.Market.RequiredUnits(game.Sim);
+            int[] need = game.Market.RequiredUnits(MarketPreparationSimulation);
             var ids = new System.Collections.Generic.List<int>();
             for (int i = 0; i < need.Length; i++)
                 if (required ? need[i] > 0 : need[i] == 0 && game.IsIngredientUnlocked(i)) ids.Add(i);
@@ -118,11 +121,11 @@ namespace HayChoriYPaty
         {
             if (marketExpandedIngredient == -2) return -1;
             foreach (int id in MarketVisibleIngredients()) if (id == marketExpandedIngredient && game.IsIngredientUnlocked(id)) return id;
-            foreach (int id in MarketIngredientIds(true)) if (game.Market.MissingUnits(game.Sim, id) > 0) return id;
+            foreach (int id in MarketIngredientIds(true)) if (game.Market.MissingUnits(MarketPreparationSimulation, id) > 0) return id;
             return -1;
         }
         private float MarketRowHeight(int id) =>
-            (game.Market.RequiredUnits(game.Sim)[id] > 0 ? MarketCompactRowHeight : 96f) + (id == MarketExpandedId() ? MarketPurchaseHeight : 0f);
+            (game.Market.RequiredUnits(MarketPreparationSimulation)[id] > 0 ? MarketCompactRowHeight : 96f) + (id == MarketExpandedId() ? MarketPurchaseHeight : 0f);
         private float MarketRequiredContentHeight()
         {
             float height = 0f;
@@ -327,7 +330,8 @@ namespace HayChoriYPaty
             finally { GUI.EndGroup(); }
             DrawMarketScrollBar(body);
             string shortage = MarketShortageMessage();
-            string feedback = string.IsNullOrEmpty(marketMessage) ? shortage : marketMessage;
+            string feedback = !string.IsNullOrEmpty(marketMessage) ? marketMessage : game.IsReplayingCompletedLevel
+                ? "Nivel superado: repetilo sin comprar ingredientes ni permisos." : shortage;
             if (!string.IsNullOrEmpty(feedback))
             {
                 Rect messageBounds = new Rect(20, MarketContentCanvasHeight - 180, W - 40, 22);
@@ -338,24 +342,35 @@ namespace HayChoriYPaty
             if (marketTab == 0) DrawMarketEconomyFooter();
             else if (marketTab == 1) DrawMarketExtrasFooter();
             else DrawMarketPermitsFooter();
-            DrawMarketPlayButton(MarketPlayBounds(), MarketPlayCaption(shortage), game.CanStartRound);
+            string caption = game.NeedsPreparationPermits ? "JUGAR · FALTAN PERMISOS" : MarketPlayCaption(shortage);
+            DrawMarketPlayButton(MarketPlayBounds(), caption, game.CanStartRound);
         }
         private static string MarketPlayCaption(string shortage) =>
             string.IsNullOrEmpty(shortage) ? "JUGAR PARTIDO" : "JUGAR · FALTA STOCK";
 
         private string MarketShortageMessage()
         {
+            if (game.NeedsPreparationPermits) return MissingRequiredMarketPermits();
             if (game.CanStartRound) return "";
             int first = -1, count = 0;
             for (int id = 0; id < StreetIngredientCatalog.Names.Length; id++)
             {
-                if (game.Market.MissingPacks(game.Sim, id) <= 0) continue;
+                if (game.Market.MissingPacks(MarketPreparationSimulation, id) <= 0) continue;
                 if (first < 0) first = id;
                 count++;
             }
             if (first < 0) return "";
             return "FALTA: " + StreetIngredientCatalog.Names[first].ToUpperInvariant()
                 + (count > 1 ? " · +" + (count - 1) + " MÁS" : "");
+        }
+
+        private string MissingRequiredMarketPermits()
+        {
+            bool municipal = game.IsPreparationPermitPurchased((int)StreetMarketPermitItem.MunicipalLicense);
+            bool police = game.IsPreparationPermitPurchased((int)StreetMarketPermitItem.PoliceContribution);
+            if (!municipal && !police) return "Faltan los dos permisos para jugar.";
+            if (!municipal) return "Falta Habilitación Municipal.";
+            return police ? "" : "Falta Contribución Policial.";
         }
         private void DrawMarketTabs()
         {
@@ -376,11 +391,11 @@ namespace HayChoriYPaty
             if (tab == 0)
             {
                 // Same deficit in units as the FALTAN column. Compute required quantities only once.
-                int[] required = game.Market.RequiredUnits(game.Sim);
+                int[] required = game.Market.RequiredUnits(MarketPreparationSimulation);
                 for (int id = 0; id < required.Length; id++)
                     count += System.Math.Max(0, required[id] - game.Market.Units(id));
             }
-            else if (tab == 2)
+            else if (tab == 2 && !game.IsReplayingCompletedLevel)
             {
                 for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
                     if (!game.IsPreparationPermitPurchased(item)) count++;
@@ -426,18 +441,18 @@ namespace HayChoriYPaty
                     23, MarketRoyalBlue, TextAnchor.MiddleLeft);
                 bool purchased = game.IsPreparationPermitPurchased(item);
                 bool enough = game.Market.BalanceCents >= StreetMarketPreparationCatalog.ItemPriceCents;
-                string caption = purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
+                string caption = game.IsReplayingCompletedLevel ? "YA CUBIERTO" : purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
                 int action = item == (int)StreetMarketPermitItem.MunicipalLicense ? MarketMunicipalPermitAction : MarketPoliceContributionAction;
-                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !purchased && enough);
+                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !game.IsReplayingCompletedLevel && !purchased && enough);
             }
         }
         private void DrawMarketPermitsFooter()
         {
             Rect footer = MarketEconomyFooterBounds(MarketContentCanvasHeight);
             DrawMarketBluePanel(footer, new Color(.012f, .075f, .25f));
-            MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), "No modifican la jugabilidad por ahora.", 14, Color.white);
+            MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), game.IsReplayingCompletedLevel ? "No necesitás volver a comprar permisos." : "Los dos permisos son obligatorios hasta superar el nivel.", 14, Color.white);
             MarketText(new Rect(footer.x + 12f, footer.y + 31f, footer.width - 24f, 24f),
-                "Si cambiás de cancha, perdés los permisos sin reembolso.", 17, MarketGold);
+                game.IsReplayingCompletedLevel ? "" : "Si cambiás de cancha, perdés los permisos sin reembolso.", 17, MarketGold);
         }
         private void DrawMarketExtrasBody(Rect body)
         {
@@ -602,7 +617,7 @@ namespace HayChoriYPaty
             MarketText(new Rect(nameX, row.y + 17, 144, 27), MarketIngredientName(id), 28, MarketBlueInk, TextAnchor.MiddleLeft);
             MarketText(new Rect(nameX, row.y + 47, 94, 26), FormatMarketMoney(game.Market.PackPriceCents(id)), 25, MarketRoyalBlue, TextAnchor.MiddleLeft);
             MarketText(new Rect(nameX + 96, row.y + 47, 50, 27), StreetIngredientCatalog.PackUnits[id] == 1 ? "1 u." : "4 porc.", 12, MarketBlueInk, TextAnchor.MiddleLeft);
-            int needed = game.Market.RequiredUnits(game.Sim)[id], stock = game.Market.Units(id), missing = game.Market.MissingUnits(game.Sim, id);
+            int needed = game.Market.RequiredUnits(MarketPreparationSimulation)[id], stock = game.Market.Units(id), missing = game.Market.MissingUnits(MarketPreparationSimulation, id);
             float statsX = row.x + 252, statsWidth = row.width - 264, column = statsWidth / 3f;
             string[] labels = { "NECESITÁS", "TENÉS", "FALTAN" };
             int[] values = { needed, stock, missing };
@@ -634,7 +649,7 @@ namespace HayChoriYPaty
                     long cost = (long)packs * game.Market.PackPriceCents(id);
                     DrawStandardButton(MarketPurchaseControlBounds(row, MarketBuyAction), MarketBuyAction + id,
                         (missing == 0 && needed > 0 ? "COMPRAR MÁS\n" : "COMPRAR\n") + FormatMarketMoney(cost), packs > 0 && cost <= game.Market.BalanceCents);
-                    DrawStandardButton(MarketPurchaseControlBounds(row, MarketRowMissingAction), MarketRowMissingAction + id, "COMPRAR\nFALTANTES", missing > 0 && (long)game.Market.MissingPacks(game.Sim, id) * game.Market.PackPriceCents(id) <= game.Market.BalanceCents);
+                    DrawStandardButton(MarketPurchaseControlBounds(row, MarketRowMissingAction), MarketRowMissingAction + id, "COMPRAR\nFALTANTES", missing > 0 && (long)game.Market.MissingPacks(MarketPreparationSimulation, id) * game.Market.PackPriceCents(id) <= game.Market.BalanceCents);
                 }
                 // Row expansion never buys anything. On Android the hit surface is limited to its compact face.
                 bool prior = GUI.enabled;
@@ -715,11 +730,12 @@ namespace HayChoriYPaty
         {
             Rect footer = MarketEconomyFooterBounds(MarketContentCanvasHeight);
             DrawMarketBluePanel(footer, new Color(.012f, .075f, .25f));
-            long cost = game.Market.MinimumPurchaseCostCents(game.Sim);
+            long cost = game.Market.MinimumPurchaseCostCents(MarketPreparationSimulation);
             MarketText(new Rect(footer.x + 12, footer.y + 7, 230, 23), "COSTO PARA COMPLETAR", 14, Color.white);
             MarketText(new Rect(footer.x + 12, footer.y + 30, 230, 30), FormatMarketMoney(cost), 36, MarketGold);
             bool canBuyMissing = MarketCanBuyMissing();
-            string caption = !MarketHasMissing() ? "STOCK COMPLETO" : canBuyMissing ? "COMPRAR FALTANTES" : "SALDO INSUFICIENTE";
+            string caption = game.IsReplayingCompletedLevel ? "NO REQUIERE STOCK" :
+                !MarketHasMissing() ? "STOCK COMPLETO" : canBuyMissing ? "COMPRAR FALTANTES" : "SALDO INSUFICIENTE";
             DrawStandardButton(MarketBuyMissingBounds(MarketContentCanvasHeight), MarketMissingAction, caption, canBuyMissing);
         }
         private void DrawMarketPlayButton(Rect bounds, string caption, bool enabled)
@@ -825,15 +841,15 @@ namespace HayChoriYPaty
         }
         private string MarketEconomyFooterSummary()
         {
-            long balance = game.Market.BalanceCents, cost = game.Market.MinimumPurchaseCostCents(game.Sim);
+            long balance = game.Market.BalanceCents, cost = game.Market.MinimumPurchaseCostCents(MarketPreparationSimulation);
             return "FALTANTES " + FormatMarketMoney(cost) + " · SALDO DESPUÉS " + (cost <= balance ? FormatMarketMoney(balance - cost) : "INSUFICIENTE");
         }
         private bool MarketHasMissing()
         {
-            for (int i = 0; i < StreetIngredientCatalog.Names.Length; i++) if (game.Market.MissingPacks(game.Sim, i) > 0) return true;
+            for (int i = 0; i < StreetIngredientCatalog.Names.Length; i++) if (game.Market.MissingPacks(MarketPreparationSimulation, i) > 0) return true;
             return false;
         }
-        private bool MarketCanBuyMissing() => MarketHasMissing() && game.Market.MinimumPurchaseCostCents(game.Sim) <= game.Market.BalanceCents;
+        private bool MarketCanBuyMissing() => MarketHasMissing() && game.Market.MinimumPurchaseCostCents(MarketPreparationSimulation) <= game.Market.BalanceCents;
         private string MarketInsufficientFundsMessage(long totalCost) => "Saldo insuficiente: faltan " + FormatMarketMoney(totalCost-game.Market.BalanceCents);
         private static string FormatMarketMoney(long cents) => "$"+(cents/100L)+","+(cents%100L).ToString("00");
     }
