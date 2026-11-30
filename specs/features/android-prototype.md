@@ -1,8 +1,10 @@
-# Android — 2026-11-30: APK del commit `8d1ee30` (Tower Defense y segundo Fernetero) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+# Android — 2026-11-30: APK del commit `8d1ee30` (Tower Defense y segundo Fernetero) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-dec201ab75`: **Build Succeeded en 355,5 s, 0 errores, 7 advertencias** desde `8d1ee30`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-8d1ee30-fernet-tower-defense-20261130.apk`, **218.800.445 bytes**, SHA-256 `2902afb66a4f33845516d8e43b6008c7a53699d8487cbbac9c87b3e33d1cf249`.
 
-**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. No instalada ni probada en teléfono; pruebas Unity no repetidas en esta entrega.
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 12:29:25`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
 
 # Android — 2026-11-30: APK basada en `37643ca` (Tower Defense y contador; árbol cambió durante build) (**BUILD/ARTEFACTO PASS; CONTENIDO EXACTO NO CERTIFICADO; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
 

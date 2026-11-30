@@ -209,6 +209,8 @@ namespace HayChoriYPaty
         private readonly Vector2[] serviceZones = new Vector2[2];
         private float worldUnitsPerLogicalPixel;
         private float elapsed;
+        private StreetLevelRankingClock levelRankingClock;
+        private StreetLevelRankingWaits levelRankingWaits;
         private float nextFanSpawnAt;
         private int nextFanId = 1, nextWorkerId = 1, speedLevel, spawnedFans, servedFans;
         private int coins;
@@ -266,6 +268,23 @@ namespace HayChoriYPaty
         public int TotalDelivered { get; private set; }
         public float WorldUnitsPerLogicalPixel => worldUnitsPerLogicalPixel;
         public event Action<TowerDefenseDelivery> DeliveryCompleted;
+
+        internal int RankedWinningMeanMilliseconds => HasWon
+            ? levelRankingWaits?.WinningMean(TotalFanCount) ?? 0 : 0;
+
+        internal void EnableLevelRankingClock()
+        {
+            if (levelRankingClock != null || spawnedFans != 0) return;
+            levelRankingClock = new StreetLevelRankingClock();
+            levelRankingWaits = new StreetLevelRankingWaits();
+            DeliveryCompleted += RecordRankedDelivery;
+        }
+
+        private void RecordRankedDelivery(TowerDefenseDelivery delivery)
+        {
+            if (delivery.CompletesOrder)
+                levelRankingWaits?.CompleteOrder(delivery.FanId, levelRankingClock.Milliseconds);
+        }
 
         /// <summary>Returns the configured, passable service point for one of the first level's work areas.</summary>
         public Vector2 WorkZone(int zone) => zone >= 0 && zone < serviceZones.Length ? serviceZones[zone] : Vector2.zero;
@@ -614,6 +633,13 @@ namespace HayChoriYPaty
         {
             if (Phase != TowerDefenseRunPhase.Playing || !IsFinite(deltaTime) || deltaTime <= 0f) return;
             float remaining = Mathf.Min(deltaTime, 1f);
+            if (levelRankingClock != null)
+            {
+                levelRankingClock.Accumulate(remaining);
+                while (Phase == TowerDefenseRunPhase.Playing && levelRankingClock.TakeStep())
+                    StepSlice(StreetLevelRankingClock.StepSeconds);
+                return;
+            }
             while (remaining > 0f && Phase == TowerDefenseRunPhase.Playing)
             {
                 float step = Mathf.Min(CampaignStepSliceSeconds, remaining);
@@ -892,6 +918,7 @@ namespace HayChoriYPaty
                 FanSpeedForProfile(profile, worldUnitsPerLogicalPixel) * rampSpeed);
             fans.Add(new TowerDefenseFanState(id, follower, products, quantities)
                 { AppearanceId = appearance, Profile = profile, SpeedMultiplier = rampSpeed });
+            levelRankingWaits?.AddFan(id, levelRankingClock.Milliseconds);
             spawnedFans++;
             if (spawnedFans >= TotalFanCount) stopSpawning = true;
             return true;

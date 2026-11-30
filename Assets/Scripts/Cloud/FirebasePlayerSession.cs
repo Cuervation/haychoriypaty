@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -253,6 +254,11 @@ namespace HayChoriYPaty.Cloud
                 SyncPending();
             // Ranking prefetch (2026-11-26): read once per sign-in as soon as the session is ready (usually behind the splash).
             if (prefetchedLeaderboardGeneration != generation && LeaderboardReady) PrefetchLeaderboard();
+            if (Time.unscaledTime >= nextLevelRankingPublicationCheck)
+            {
+                nextLevelRankingPublicationCheck = Time.unscaledTime + 1f;
+                _ = EnsureLevelLeaderboardPublicationsAsync();
+            }
         }
         private async void SyncPending()
         {
@@ -355,6 +361,89 @@ namespace HayChoriYPaty.Cloud
         private int cachedLeaderboardGeneration = -1, leaderboardLoadGeneration = -1, prefetchedLeaderboardGeneration = -1;
         private const string LeaderboardNicknameKey = "HayChoriYPaty.Leaderboard.Nickname.";
 
+        // Separate publication state from General. A timeout or permission failure here must not stop normal saves or Liga.
+        private sealed class LevelRankingPublication
+        {
+            internal readonly int generation;
+            internal readonly int[] marks = new int[StreetLevelRanking.LevelCount];
+            internal readonly string[] nicknames = new string[StreetLevelRanking.LevelCount];
+            internal long revision = -1;
+            internal string nickname;
+            internal float retryAt;
+            internal Task pending;
+            internal LevelRankingPublication(int generation) { this.generation = generation; }
+        }
+        private LevelRankingPublication levelRankingPublication;
+        private int verifiedLevelRankingNicknameGeneration = -1;
+        private float nextLevelRankingPublicationCheck;
+
+        public async Task<LevelLeaderboardSnapshot> LoadLevelLeaderboardAsync(int levelId)
+        {
+            if (!LeaderboardReady) throw new InvalidOperationException("Ranking unavailable");
+            int ticket = generation;
+            var repository = new FirestoreLevelLeaderboardRepository(firestore, auth.CurrentUser.UserId);
+            await EnsureLevelLeaderboardPublicationsAsync(retryNow: true);
+            if (ticket != generation) throw new OperationCanceledException();
+            LevelLeaderboardSnapshot snapshot = await Within(repository.ReadAsync(levelId));
+            if (ticket != generation) throw new OperationCanceledException();
+            return snapshot;
+        }
+
+        private Task EnsureLevelLeaderboardPublicationsAsync(bool retryNow = false)
+        {
+            if (!LeaderboardReady || verifiedLevelRankingNicknameGeneration != generation ||
+                local == null || local.State.acknowledgedRevision < 1 ||
+                local.State.pending.Count != 0 || string.IsNullOrEmpty(local.State.snapshot)) return Task.CompletedTask;
+            string nickname = LeaderboardNickname;
+            if (nickname == null) return Task.CompletedTask;
+            if (levelRankingPublication == null || levelRankingPublication.generation != generation)
+                levelRankingPublication = new LevelRankingPublication(generation);
+            var publication = levelRankingPublication;
+            if (publication.pending != null && !publication.pending.IsCompleted) return publication.pending;
+            long revision = local.State.acknowledgedRevision;
+            if (publication.revision == revision && publication.nickname == nickname) return Task.CompletedTask;
+            if (!retryNow && Time.unscaledTime < publication.retryAt) return Task.CompletedTask;
+            // Synchronize only records in the confirmed profile. In-memory game stats can be ahead of the outbox.
+            var repository = new FirestoreLevelLeaderboardRepository(firestore, auth.CurrentUser.UserId);
+            return publication.pending = PublishLevelLeaderboardRecordsAsync(repository, publication, local.State.snapshot, revision, nickname);
+        }
+
+        private async Task PublishLevelLeaderboardRecordsAsync(FirestoreLevelLeaderboardRepository repository,
+            LevelRankingPublication publication, string snapshotJson, long revision, string nickname)
+        {
+            try
+            {
+                var stats = JsonUtility.FromJson<StreetGame.SaveData>(snapshotJson)?.statistics;
+                var writes = new List<Task>();
+                for (int levelId = 0; levelId < StreetLevelRanking.LevelCount; levelId++)
+                {
+                    if (publication.generation != generation || this == null) return;
+                    int ms = StreetLevelRanking.BestMilliseconds(stats, levelId);
+                    if (ms == 0 || (publication.marks[levelId] == ms && publication.nicknames[levelId] == nickname)) continue;
+                    writes.Add(PublishLevelRankingRecordAsync(repository, publication, levelId, ms, nickname));
+                }
+                await Task.WhenAll(writes);
+                publication.revision = revision;
+                publication.nickname = nickname;
+                publication.retryAt = 0f;
+            }
+            catch (Exception error)
+            {
+                if (publication.generation != generation || this == null) return;
+                // Let the public board retry later, without discrediting the confirmed private record.
+                publication.retryAt = Time.unscaledTime + 30f;
+                Debug.LogWarning("[FirebasePlayerSession] " + FormatFailureDiagnostic("level-leaderboard-publish", error));
+            }
+        }
+
+        private static async Task PublishLevelRankingRecordAsync(FirestoreLevelLeaderboardRepository repository,
+            LevelRankingPublication publication, int levelId, int milliseconds, string nickname)
+        {
+            await Within(repository.PublishAsync(levelId, milliseconds, nickname));
+            publication.marks[levelId] = milliseconds;
+            publication.nicknames[levelId] = nickname;
+        }
+
         /// <summary>The ranking needs a live Google session and a connection; it never blocks or changes the game.</summary>
         public bool LeaderboardReady => State == PlayerSessionState.Ready && !offline && firestore != null && IsGoogleUser(auth?.CurrentUser);
         // ---- Perfil del barrio (2026-11-26, a pedido): datos de la cuenta que el propio jugador ve en su perfil. ----
@@ -378,6 +467,7 @@ namespace HayChoriYPaty.Cloud
         private void RememberNickname(string nickname)
         {
             leaderboardNickname = nickname;
+            verifiedLevelRankingNicknameGeneration = generation;
             if (auth?.CurrentUser != null) PlayerPrefs.SetString(LeaderboardNicknameKey + auth.CurrentUser.UserId, nickname ?? "");
         }
 

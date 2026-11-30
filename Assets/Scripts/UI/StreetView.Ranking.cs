@@ -10,13 +10,20 @@ namespace HayChoriYPaty
     public sealed partial class StreetView
     {
         private enum RankingState { Idle, Loading, Ready, NeedNickname, Unavailable, Error }
+        private enum RankingTab { General, Level }
         private const int RankingRetryAction = 211, RankingNicknameSaveAction = 212;
+        private const int RankingGeneralTabAction = 213, RankingLevelTabAction = 214;
+        private const int RankingPreviousLevelAction = 215, RankingNextLevelAction = 216;
         private const int RankingListRows = 7;
         private RankingState rankingState;
         private LeaderboardSnapshot rankingSnapshot;
         private string rankingNicknameInput = "", rankingNicknameError;
         private int rankingLoadToken;
         private GUIStyle rankingFieldStyle;
+        private RankingTab rankingTab;
+        private int rankingLevelPosition, levelRankingLoadToken;
+        private LevelLeaderboardSnapshot levelRankingSnapshot;
+        private RankingState levelRankingState;
 
         private static readonly Color RankingGold = new Color(1f, .84f, .38f), RankingSilver = new Color(.80f, .84f, .90f), RankingBronze = new Color(.84f, .54f, .28f);
         private static readonly Color RankingMine = new Color(.62f, .86f, .36f), RankingRowFace = new Color(.93f, .86f, .68f);
@@ -26,11 +33,82 @@ namespace HayChoriYPaty
         private void OpenRanking()
         {
             hubActive = false; rankingActive = true;
+            rankingTab = RankingTab.General;
+            rankingLevelPosition = 0;
             rankingNicknameError = null;
             // Prefetched at startup (2026-11-26): show the last read at once and refresh it silently behind the board.
             LeaderboardSnapshot cached = FirebasePlayerSession.Instance?.CachedLeaderboard;
             if (cached != null) { rankingSnapshot = cached; rankingState = cached.me == null ? RankingState.NeedNickname : RankingState.Ready; }
             LoadRanking(cached != null);
+        }
+
+        private static Rect RankingTabBounds(Rect panel, bool second) =>
+            new Rect(panel.x + 16f + (second ? (panel.width - 40f) * .5f : 0f),
+                panel.y + 91f, (panel.width - 40f) * .5f, 36f);
+
+        private static Rect RankingLevelPreviousBounds(Rect panel) =>
+            new Rect(panel.x + 22f, panel.y + 132f, 48f, 36f);
+
+        private static Rect RankingLevelNextBounds(Rect panel) =>
+            new Rect(panel.xMax - 70f, panel.y + 132f, 48f, 36f);
+
+        private static Rect RankingLevelHeaderBounds(Rect panel) =>
+            new Rect(panel.x + 76f, panel.y + 132f, panel.width - 152f, 36f);
+
+        private static Rect RankingLevelRetryBounds(Rect panel) =>
+            new Rect(panel.center.x - 126f, Mathf.Min(panel.y + 358f, panel.yMax - 62f), 252f, 54f);
+
+        private static Rect RankingBoardBounds(float height) =>
+            new Rect(12f, 16f, W - 24f, height - 16f - 92f);
+
+        private static Rect RankingLevelOwnBounds(Rect panel) =>
+            new Rect(panel.x + 8f, panel.yMax - 82f, panel.width - 16f, 62f);
+
+        private static Rect RankingLevelRowBounds(Rect panel, int index)
+        {
+            float listTop = panel.y + 202f;
+            float available = RankingLevelOwnBounds(panel).y - 24f - listTop;
+            // Two columns on short/square screens, without truncating the Top 10.
+            int perColumn = available < 330f ? 5 : 10;
+            float rowWidth = (panel.width - 32f - (perColumn == 5 ? 8f : 0f)) / (perColumn == 5 ? 2f : 1f);
+            float pitch = Mathf.Clamp(available / perColumn, 16f, 55f);
+            return new Rect(panel.x + 16f + (index / perColumn) * (rowWidth + 8f),
+                listTop + (index % perColumn) * pitch, rowWidth, pitch - 3f);
+        }
+
+        private int CurrentRankingLevel => StreetSimulation.CampaignLevelAt(rankingLevelPosition);
+
+        private void OpenLevelRanking()
+        {
+            if (rankingTab == RankingTab.Level) return;
+            rankingTab = RankingTab.Level;
+            LoadLevelRanking();
+        }
+
+        private async void LoadLevelRanking()
+        {
+            int token = ++levelRankingLoadToken;
+            int levelId = CurrentRankingLevel;
+            levelRankingSnapshot = null;
+            FirebasePlayerSession session = FirebasePlayerSession.Instance;
+            if (session == null || !session.LeaderboardReady)
+            {
+                levelRankingState = RankingState.Unavailable;
+                return;
+            }
+            levelRankingState = RankingState.Loading;
+            try
+            {
+                LevelLeaderboardSnapshot snapshot = await session.LoadLevelLeaderboardAsync(levelId);
+                if (this == null || token != levelRankingLoadToken || levelId != CurrentRankingLevel) return;
+                levelRankingSnapshot = snapshot;
+                levelRankingState = RankingState.Ready;
+            }
+            catch (System.Exception)
+            {
+                if (this != null && token == levelRankingLoadToken && levelId == CurrentRankingLevel)
+                    levelRankingState = RankingState.Error;
+            }
         }
 
         // silent: a board is already on screen, so a failure keeps it instead of switching to Cargando/Error.
@@ -63,9 +141,10 @@ namespace HayChoriYPaty
             }
             FirebasePlayerSession session = FirebasePlayerSession.Instance;
             if (session == null || !session.LeaderboardReady) { rankingState = RankingState.Unavailable; return; }
-            rankingNicknameError = null; rankingState = RankingState.Loading; rankingLoadToken++; // a silent refresh must not reopen the form
+            rankingNicknameError = null; rankingState = RankingState.Loading;
+            int token = ++rankingLoadToken; // a silent refresh must not reopen the form
             bool saved = await session.SaveLeaderboardNicknameAsync(nickname);
-            if (this == null) return;
+            if (this == null || token != rankingLoadToken) return;
             if (saved) LoadRanking();
             else { rankingNicknameError = "No pudimos guardar el apodo. Probá de nuevo."; rankingState = RankingState.NeedNickname; }
         }
@@ -75,6 +154,18 @@ namespace HayChoriYPaty
             float height = logicalCanvasHeight;
             if (RankingBackBounds(height).Contains(p)) return RankingBackAction;
             Rect primary = RankingPrimaryBounds(height);
+            Rect panel = RankingBoardBounds(height);
+            if (RankingTabBounds(panel, false).Contains(p)) return RankingGeneralTabAction;
+            if (RankingTabBounds(panel, true).Contains(p)) return RankingLevelTabAction;
+            if (rankingTab == RankingTab.Level)
+            {
+                if (RankingLevelPreviousBounds(panel).Contains(p)) return RankingPreviousLevelAction;
+                if (RankingLevelNextBounds(panel).Contains(p)) return RankingNextLevelAction;
+                if ((levelRankingState == RankingState.Error || levelRankingState == RankingState.Unavailable) &&
+                    RankingLevelRetryBounds(panel).Contains(p)) return RankingRetryAction;
+                if (PromptLevelRankingNickname && RankingLevelOwnBounds(panel).Contains(p)) return RankingGeneralTabAction;
+                return 0;
+            }
             if (rankingState == RankingState.NeedNickname && primary.Contains(p)) return RankingNicknameSaveAction;
             if ((rankingState == RankingState.Error || rankingState == RankingState.Unavailable) && primary.Contains(p)) return RankingRetryAction;
             return 0;
@@ -82,9 +173,30 @@ namespace HayChoriYPaty
 
         private void DispatchRankingAction(int action)
         {
-            if (action == RankingBackAction) { rankingActive = false; hubActive = true; rankingLoadToken++; }
-            else if (action == RankingRetryAction) LoadRanking();
+            if (action == RankingBackAction) { rankingActive = false; hubActive = true; rankingLoadToken++; levelRankingLoadToken++; }
+            else if (action == RankingRetryAction)
+            {
+                if (rankingTab == RankingTab.Level) LoadLevelRanking();
+                else LoadRanking();
+            }
             else if (action == RankingNicknameSaveAction) SubmitRankingNickname();
+            else if (action == RankingGeneralTabAction)
+            {
+                rankingTab = RankingTab.General;
+                levelRankingLoadToken++;
+            }
+            else if (action == RankingLevelTabAction) OpenLevelRanking();
+            else if (action == RankingPreviousLevelAction)
+            {
+                rankingLevelPosition = (rankingLevelPosition - 1 + StreetSimulation.CampaignOrder.Length) %
+                    StreetSimulation.CampaignOrder.Length;
+                LoadLevelRanking();
+            }
+            else if (action == RankingNextLevelAction)
+            {
+                rankingLevelPosition = (rankingLevelPosition + 1) % StreetSimulation.CampaignOrder.Length;
+                LoadLevelRanking();
+            }
         }
 
         private static string RankingNumber(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("es-AR"));
@@ -95,20 +207,152 @@ namespace HayChoriYPaty
             DrawIntroScreen(Texture2D.whiteTexture, new Color(.025f, .018f, .012f, .72f), ScaleMode.StretchToFill);
             float height = logicalCanvasHeight;
             // Screens with a main button keep room for it above "VOLVER AL BARRIO" instead of overlapping the frame.
-            bool mainButton = rankingState == RankingState.NeedNickname || rankingState == RankingState.Unavailable || rankingState == RankingState.Error;
-            Rect panel = new Rect(12, 16, W - 24, height - 16 - 92 - (mainButton ? 64f : 0f));
+            bool mainButton = rankingTab == RankingTab.General &&
+                (rankingState == RankingState.NeedNickname || rankingState == RankingState.Unavailable || rankingState == RankingState.Error);
+            Rect panel = RankingBoardBounds(height);
+            if (mainButton) panel.height -= 64f;
             DrawMarketWoodPanel(panel, new Color(.11f, .065f, .036f, .97f));
             DrawRankingHeader(panel);
+            DrawRankingTabs(panel);
 
-            switch (rankingState)
+            if (rankingTab == RankingTab.Level)
             {
-                case RankingState.Ready: DrawRankingBoard(panel); break;
-                case RankingState.NeedNickname: DrawRankingNicknameForm(panel, height); break;
-                case RankingState.Loading: case RankingState.Idle:
-                    RankingOutlined(new Rect(panel.x + 20, panel.y + 190, panel.width - 40, 40), "CARGANDO POSICIONES…", 24, Color.white, MarketInk); break;
-                default: DrawRankingUnavailable(panel, height); break;
+                DrawLevelRanking(panel);
+            }
+            else
+            {
+                switch (rankingState)
+                {
+                    case RankingState.Ready: DrawRankingBoard(panel); break;
+                    case RankingState.NeedNickname: DrawRankingNicknameForm(panel, height); break;
+                    case RankingState.Loading: case RankingState.Idle:
+                        RankingOutlined(new Rect(panel.x + 20, panel.y + 190, panel.width - 40, 40), "CARGANDO POSICIONES…", 24, Color.white, MarketInk); break;
+                    default: DrawRankingUnavailable(panel, height); break;
+                }
             }
             DrawStandardButton(RankingBackBounds(height), RankingBackAction, "VOLVER AL BARRIO");
+        }
+
+        private void DrawRankingTabs(Rect panel)
+        {
+            DrawRankingTab(RankingTabBounds(panel, false), "GENERAL", rankingTab == RankingTab.General,
+                RankingGeneralTabAction);
+            DrawRankingTab(RankingTabBounds(panel, true), "POR CANCHA", rankingTab == RankingTab.Level,
+                RankingLevelTabAction);
+        }
+
+        private void DrawRankingTab(Rect bounds, string label, bool selected, int action)
+        {
+            RankingPill(bounds, selected ? new Color(.72f, .43f, .10f) : new Color(0f, 0f, 0f, .42f));
+            MarketText(new Rect(bounds.x + 6, bounds.y, bounds.width - 12, bounds.height), label,
+                16, selected ? Color.white : new Color(.95f, .84f, .65f));
+            if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
+        }
+
+        private bool PromptLevelRankingNickname => levelRankingState == RankingState.Ready &&
+            levelRankingSnapshot?.me == null && FirebasePlayerSession.Instance?.LeaderboardNickname == null;
+
+        private void DrawLevelRanking(Rect panel)
+        {
+            int levelId = CurrentRankingLevel;
+            Rect previous = RankingLevelPreviousBounds(panel), next = RankingLevelNextBounds(panel);
+            DrawRankingLevelArrow(previous, "‹", RankingPreviousLevelAction);
+            DrawRankingLevelArrow(next, "›", RankingNextLevelAction);
+            string club = StreetSimulation.LevelDisplayNames[levelId].Split('/')[0].Trim().ToUpperInvariant();
+            if (StreetSimulation.IsTowerDefenseLevel(levelId)) club = "BONUS TRACK · " + club;
+            else club = "NIVEL " + (rankingLevelPosition + 1) + " · " + club;
+            RankingPill(RankingLevelHeaderBounds(panel), new Color(0f, 0f, 0f, .42f));
+            MarketText(RankingLevelHeaderBounds(panel), club, 17, RankingGold);
+
+            if (levelRankingState == RankingState.Loading || levelRankingState == RankingState.Idle)
+            {
+                RankingOutlined(new Rect(panel.x + 22f, panel.y + 214f, panel.width - 44f, 40f),
+                    "CARGANDO MARCAS…", 22, Color.white, MarketInk);
+                return;
+            }
+            if (levelRankingState == RankingState.Unavailable || levelRankingState == RankingState.Error)
+            {
+                bool failed = levelRankingState == RankingState.Error;
+                RankingOutlined(new Rect(panel.x + 22f, panel.y + 204f, panel.width - 44f, 50f),
+                    failed ? "NO PUDIMOS CARGAR LAS MARCAS" : "RANKING SIN CONEXIÓN",
+                    21, Color.white, MarketInk);
+                MarketText(new Rect(panel.x + 30f, panel.y + 258f, panel.width - 60f, 42f),
+                    failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google.",
+                    15, new Color(.95f, .87f, .72f));
+                int localBest = game == null ? 0 : game.LevelRankingBestMilliseconds(levelId);
+                if (localBest > 0)
+                {
+                    string localMetric = StreetSimulation.IsTowerDefenseLevel(levelId)
+                        ? "TU ESPERA PROMEDIO LOCAL" : "TU RÉCORD LOCAL";
+                    MarketText(new Rect(panel.x + 28f, panel.y + 320f, panel.width - 56f, 30f),
+                        localMetric + " · " + StreetLevelRanking.FormatMilliseconds(localBest), 17, RankingMine);
+                }
+                DrawRankingTab(RankingLevelRetryBounds(panel), "REINTENTAR", true, RankingRetryAction);
+                return;
+            }
+
+            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(levelId);
+            string metric = towerDefense ? "ESPERA PROMEDIO" : "TIEMPO";
+            Rect metricRect = new Rect(panel.x + 20f, panel.y + 174f, panel.width - 40f, 24f);
+            MarketText(metricRect, metric + " · MM:SS.mmm", 15, new Color(.98f, .90f, .74f));
+            Rect ownRow = RankingLevelOwnBounds(panel);
+            float listTop = panel.y + 202f;
+            LevelLeaderboardSnapshot snapshot = levelRankingSnapshot;
+            int count = Mathf.Min(snapshot?.top.Count ?? 0, LeaderboardSnapshot.TopSize);
+            if (count == 0)
+                MarketText(new Rect(panel.x + 18f, listTop + 16f, panel.width - 36f, 40f),
+                    "SIN MARCAS · GANÁ PARA REGISTRAR LA TUYA", 15, new Color(.95f, .87f, .72f));
+            for (int i = 0; i < count; i++)
+            {
+                LevelLeaderboardEntry entry = snapshot.top[i];
+                DrawLevelRankingRow(RankingLevelRowBounds(panel, i), i + 1, entry, entry.uid == snapshot.me?.uid);
+            }
+
+            long local = game == null ? 0 : game.LevelRankingBestMilliseconds(levelId);
+            LevelLeaderboardEntry mine = snapshot?.me;
+            string noRecord = towerDefense ? "TODAVÍA SIN MARCA EN ESTA CANCHA" : "TODAVÍA SIN RÉCORD EN ESTA CANCHA";
+            if (PromptLevelRankingNickname)
+                DrawRankingTab(ownRow, local > 0
+                    ? StreetLevelRanking.FormatMilliseconds(local) + " · ELEGÍ UN APODO PARA PUBLICAR"
+                    : "ELEGÍ UN APODO PARA PUBLICAR TU MARCA", true, RankingGeneralTabAction);
+            else if (local > 0 && (mine == null || local < mine.milliseconds))
+            {
+                DrawLevelRankingRow(ownRow, 0, new LevelLeaderboardEntry
+                    { nickname = "TU MARCA LOCAL", milliseconds = local }, true);
+                MarketText(new Rect(panel.x + 18f, ownRow.y - 23f, panel.width - 36f, 20f),
+                    "PENDIENTE DE PUBLICAR", 13, new Color(.95f, .87f, .72f));
+            }
+            else if (mine != null)
+                DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true);
+            else
+            {
+                RankingPill(ownRow, RankingMine);
+                MarketText(ownRow, noRecord, 16, MarketInk);
+            }
+        }
+
+        private void DrawRankingLevelArrow(Rect bounds, string glyph, int action)
+        {
+            RankingPill(bounds, new Color(.72f, .43f, .10f));
+            RankingOutlined(bounds, glyph, 34, Color.white, MarketInk);
+            if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
+        }
+
+        private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine)
+        {
+            RankingPill(row, mine ? RankingMine : rank >= 1 && rank <= 3 ? RankingMetal((int)rank - 1) : RankingRowFace);
+            bool compact = row.width < 300f;
+            int font = compact ? 13 : 17;
+            string placeValue = rank > 0 ? rank.ToString() : "—";
+            float placeWidth = compact ? 28f : Mathf.Max(47f, placeValue.Length * 11f);
+            Rect place = new Rect(row.x + 4f, row.y, placeWidth, row.height);
+            MarketText(place, placeValue, font, MarketInk);
+            string name = string.IsNullOrEmpty(entry.nickname) ? "HINCHA" : entry.nickname;
+            float timeWidth = compact ? 78f : 108f;
+            Rect timeRect = new Rect(row.xMax - timeWidth - 8f, row.y, timeWidth, row.height);
+            Rect nameRect = new Rect(place.xMax + 3f, row.y, timeRect.x - place.xMax - 8f, row.height);
+            MarketText(nameRect, name, font, MarketInk, TextAnchor.MiddleLeft);
+            MarketText(timeRect, StreetLevelRanking.FormatMilliseconds(entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
         }
 
         // Title in outlined gold between two stars, and the "Puntos de Liga" chip underneath.
@@ -117,10 +361,12 @@ namespace HayChoriYPaty
             float star = 30f;
             DrawRankingStar(new Rect(panel.x + 22, panel.y + 22, star, star));
             DrawRankingStar(new Rect(panel.xMax - 22 - star, panel.y + 22, star, star));
-            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), "RANKING DE LA HINCHADA", 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
+            string title = rankingTab == RankingTab.Level ? "RANKING POR CANCHA" : "RANKING DE LA HINCHADA";
+            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), title, 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
             Rect chip = new Rect(panel.center.x - 150, panel.y + 62, 300, 24);
             RankingPill(chip, new Color(0f, 0f, 0f, .42f));
-            MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), "PUNTOS DE LIGA · TODOS LOS TIEMPOS", 14, new Color(.98f, .90f, .74f));
+            string caption = rankingTab == RankingTab.Level ? "TOP 10 · RÉCORD PERSONAL" : "PUNTOS DE LIGA · TODOS LOS TIEMPOS";
+            MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), caption, 14, new Color(.98f, .90f, .74f));
         }
 
         private void DrawRankingBoard(Rect panel)
@@ -130,10 +376,10 @@ namespace HayChoriYPaty
             float ownRowTop = panel.yMax - 14 - ownRowHeight;
             // Tall phones share the spare height between a taller podium and roomier rows instead of leaving a gap.
             const float baseCard = 246f, basePitch = 62f;
-            float spare = Mathf.Max(0f, ownRowTop - 36f - (panel.y + 96 + baseCard + 10) - RankingListRows * basePitch + 6f);
+            float spare = Mathf.Max(0f, ownRowTop - 36f - (panel.y + 132 + baseCard + 10) - RankingListRows * basePitch + 6f);
             float cardGrow = Mathf.Min(48f, spare * .3f);
             float pitch = Mathf.Min(76f, basePitch + (spare - cardGrow) / RankingListRows), rowHeight = pitch - 6f;
-            Rect card = new Rect(panel.x + 14, panel.y + 96, panel.width - 28, baseCard + cardGrow);
+            Rect card = new Rect(panel.x + 14, panel.y + 132, panel.width - 28, baseCard + cardGrow);
             DrawRankingPodium(card, snapshot, cardGrow);
 
             float rowsTop = card.yMax + 10;
@@ -255,8 +501,8 @@ namespace HayChoriYPaty
 
         private void DrawRankingNicknameForm(Rect panel, float height)
         {
-            RankingOutlined(new Rect(panel.x + 24, panel.y + 120, panel.width - 48, 40), "ELEGÍ TU APODO", 30, Color.white, MarketInk);
-            MarketText(new Rect(panel.x + 28, panel.y + 160, panel.width - 56, 48),
+            RankingOutlined(new Rect(panel.x + 24, panel.y + 134, panel.width - 48, 40), "ELEGÍ TU APODO", 30, Color.white, MarketInk);
+            MarketText(new Rect(panel.x + 28, panel.y + 174, panel.width - 56, 48),
                 "Es lo único que ven los otros hinchas. Nunca publicamos tu nombre ni tu mail de Google.", 15, new Color(.95f, .87f, .72f));
             Rect field = new Rect(panel.x + 56, panel.y + 232, panel.width - 112, 56);
             FillRect(new Rect(field.x - 3, field.y - 3, field.width + 6, field.height + 6), RankingGold);
@@ -281,8 +527,8 @@ namespace HayChoriYPaty
         private void DrawRankingUnavailable(Rect panel, float height)
         {
             bool failed = rankingState == RankingState.Error;
-            RankingOutlined(new Rect(panel.x + 22, panel.y + 120, panel.width - 44, 40), failed ? "NO PUDIMOS CARGAR EL RANKING" : "RANKING SIN CONEXIÓN", 26, Color.white, MarketInk);
-            MarketText(new Rect(panel.x + 28, panel.y + 168, panel.width - 56, 48),
+            RankingOutlined(new Rect(panel.x + 22, panel.y + 134, panel.width - 44, 40), failed ? "NO PUDIMOS CARGAR EL RANKING" : "RANKING SIN CONEXIÓN", 26, Color.white, MarketInk);
+            MarketText(new Rect(panel.x + 28, panel.y + 180, panel.width - 56, 48),
                 failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google para ver las posiciones.", 16, new Color(.95f, .87f, .72f));
             StreetPlayerStatistics stats = game?.PlayerStatistics;
             MarketText(new Rect(panel.x + 26, panel.y + 250, panel.width - 52, 30), "TU PROGRESO", 19, RankingGold);

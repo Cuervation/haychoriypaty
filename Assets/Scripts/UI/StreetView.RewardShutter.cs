@@ -7,8 +7,12 @@ namespace HayChoriYPaty
         // Timing and motion match the approved preview, without its demonstration holds.
         private const float RewardShutterTravel = .54f;
         private const float RewardShutterHold = .60f;
+        // Tint the existing blue metal toward military green without replacing its texture.
+        private static readonly Color BonusTrackShutterTint = new Color(1f, .53f, .09f);
+        private static readonly Color BonusTrackShutterFallback = new Color(.27f, .32f, .17f);
         private float rewardShutterStarted = -1f;
         private bool rewardShutterCommitted;
+        private bool rewardShutterBonusTrack;
         private Texture2D rewardShutterPanel;
         private bool rewardShutterOpenSounded;
         private AudioSource rewardShutterAudio;
@@ -22,10 +26,12 @@ namespace HayChoriYPaty
 
         /// <summary>Closes the shutter over the screen, runs <paramref name="whenCovered"/> once it is fully shut and opens it again.
         /// Without an action it is the reward claim's shutter.</summary>
-        private void StartRewardShutter(System.Action whenCovered = null)
+        private void StartRewardShutter(System.Action whenCovered = null, int levelId = -1)
         {
             if (RewardShutterActive) return;
             rewardShutterWhenCovered = whenCovered;
+            // Keep the same palette through closing and opening, even when navigation changes the current level.
+            rewardShutterBonusTrack = StreetSimulation.IsTowerDefenseLevel(levelId);
             if (rewardShutterPanel == null)
                 rewardShutterPanel = Resources.Load<Texture2D>("street-reward-shutter-v1");
             rewardShutterCommitted = false;
@@ -119,9 +125,11 @@ namespace HayChoriYPaty
             float progress = RewardShutterProgress(elapsed);
             float width = Screen.width, height = Screen.height, half = height * .5f;
             Matrix4x4 matrix = GUI.matrix; Color color = GUI.color;
-            GUI.matrix = Matrix4x4.identity; GUI.color = Color.white;
+            GUI.matrix = Matrix4x4.identity;
             Texture2D panel = rewardShutterPanel != null ? rewardShutterPanel : Texture2D.whiteTexture;
-            if (rewardShutterPanel == null) GUI.color = new Color(.13f, .36f, .56f);
+            GUI.color = rewardShutterPanel == null
+                ? (rewardShutterBonusTrack ? BonusTrackShutterFallback : new Color(.13f, .36f, .56f))
+                : (rewardShutterBonusTrack ? BonusTrackShutterTint : Color.white);
             GUI.DrawTexture(new Rect(0f, -half + progress * half, width, half), panel, ScaleMode.StretchToFill, true);
             // Flip vertically around the screen center, retaining the original riveted leading edge.
             GUI.matrix = Matrix4x4.TRS(new Vector3(0f, height, 0f), Quaternion.identity, new Vector3(1f, -1f, 1f));

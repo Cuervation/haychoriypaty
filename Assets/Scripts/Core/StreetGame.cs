@@ -129,6 +129,7 @@ namespace HayChoriYPaty
             market.IsIngredientUnlocked(ingredientId, save.unlockedLevelIds, save.unlockedLevel);
         /// <summary>Statistics of the active profile (read-only use: Liga points for the ranking); null without a player.</summary>
         public StreetPlayerStatistics PlayerStatistics => playerActive ? save?.statistics : null;
+        public int LevelRankingBestMilliseconds(int levelId) => StreetLevelRanking.BestMilliseconds(PlayerStatistics, levelId);
         public bool HasWonLevel(int levelIndex)
         {
             if (save == null || save.statistics == null || levelIndex < 0 || levelIndex >= StreetSimulation.LevelNames.Length ||
@@ -781,6 +782,8 @@ namespace HayChoriYPaty
                 if (!Save()) FreezeAfterUnpersistedMutation();
                 return false;
             }
+            // The ranking compares every new victory on the same board, including first clears and ticket workers.
+            if (!externalTowerDefense) sim.EnableLevelRankingClock();
             if (!Save())
             {
                 FreezeAfterUnpersistedMutation();
@@ -792,6 +795,7 @@ namespace HayChoriYPaty
         public bool AttachTowerDefenseRuntime(TowerDefenseGameMode mode)
         {
             if (!playerActive || sim == null || !sim.IsExternalCampaignRuntime || mode == null) return false;
+            mode.EnableLevelRankingClock();
             SetTowerDefenseRuntime(mode);
             return PersistTowerDefenseProgress(mode);
         }
@@ -1405,6 +1409,16 @@ namespace HayChoriYPaty
                 rewardCents = receipt.earnedCents,
                 customersAttended = sim.CustomersAttended, customersLost = sim.CustomersLost, ordersCompleted = sim.OrdersCompleted
             };
+            if (receipt.won)
+            {
+                int milliseconds = sim.IsExternalCampaignRuntime
+                    ? towerDefenseMode?.RankedWinningMeanMilliseconds ?? 0 : sim.RankedWinMilliseconds;
+                if (StreetLevelRanking.IsValidMark(milliseconds))
+                {
+                    record.levelRankingVersion = StreetLevelRanking.BalanceVersion;
+                    record.levelRankingMilliseconds = milliseconds;
+                }
+            }
             for (int i = 0; i < 7; i++) record.salesByProduct[i] = sim.GetProductDelivered(i);
             for (int i = 0; i < 10; i++) { record.stockConsumed[i] = At(receipt.consumedUnits, i); record.stockRemaining[i] = At(receipt.remainingUnits, i); }
             record.hiresByRole = (long[])attemptHiresByRole.Clone();

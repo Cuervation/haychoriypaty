@@ -129,7 +129,7 @@ service cloud.firestore {
       allow create: if owner(uid) && validMatch(uid, matchId);
       allow update, delete: if false;
     }
-    // Ranking de la hinchada (2026-11-25): the only public data. One document per player with an apodo and Liga points;
+    // Ranking de la hinchada (2026-11-25). One document per player with an apodo and Liga points;
     // never the Google name, mail or any game state. Readable by any signed-in Google player; each one writes only its own.
     function signedIn() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
@@ -150,6 +150,28 @@ service cloud.firestore {
       allow update: if owner(uid) && leaderboardShape(uid, request.resource.data)
         && request.resource.data.points >= resource.data.points
         && request.resource.data.wonLevels >= resource.data.wonLevels;
+      allow delete: if false;
+    }
+    // Per-court records are separate from Liga. Board ID is balance version + stable campaign ID.
+    function validLevelBoard(board) { return board.matches('^v1-(0|[1-9]|1[0-4])$'); }
+    function levelRecordShape(uid, d) {
+      return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt'])
+        && d.uid == uid
+        && d.nickname is string
+        && d.nickname.matches('^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.-]{1,14}[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]$')
+        && d.milliseconds is int && d.milliseconds > 0 && d.milliseconds <= 3600000
+        && d.achievedAt is timestamp
+        && d.nickname == get(/databases/$(database)/documents/leaderboard/$(uid)).data.nickname;
+    }
+    match /levelLeaderboards/{board}/scores/{uid} {
+      allow read: if signedIn() && validLevelBoard(board);
+      allow create: if owner(uid) && validLevelBoard(board) && levelRecordShape(uid, request.resource.data)
+        && request.resource.data.achievedAt == request.time;
+      allow update: if owner(uid) && validLevelBoard(board) && levelRecordShape(uid, request.resource.data)
+        && ((request.resource.data.milliseconds < resource.data.milliseconds
+            && request.resource.data.achievedAt == request.time)
+          || (request.resource.data.milliseconds == resource.data.milliseconds
+            && request.resource.data.achievedAt == resource.data.achievedAt));
       allow delete: if false;
     }
     // No other public profile, other-player state, deletes, or unscoped writes.

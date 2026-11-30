@@ -433,10 +433,12 @@ namespace HayChoriYPaty.Tests
                 Read(campaign, "WorkerCountsByRole"), Read(campaign, "TicketWorkerCountsByRole"), Read(campaign, "Coins")
             });
             Invoke(mode, "Begin");
+            Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
             Put(mode, "coins", 500); // 2026-11-24: Camioneros opens with 50 coins; this test is about the settlement, not the opening purse.
             Assert.IsTrue((bool)Invoke(game, "TryHireTowerDefense", mode, Role(roleType, "Cocacolero"), 0));
             for (int n = 0; n < 10; n++)
                 Assert.IsTrue((bool)Invoke(mode, "TrySpawnFan", new[] {4}, new[] {1}));
+            Invoke(mode, "Step", .01f); // The earliest possible completed order now has a positive wait.
             for (int n = 0; n < 200 && (int)Read(mode, "ServedFans") < 10; n++) { InvokeAny(mode, "DeliverWithinServiceRanges"); Invoke(mode, "Step", .25f); }
             Put(mode, "elapsed", 500f); // No inherited 380-second terminal or history clamp.
             Invoke(mode, "Step", .5f);
@@ -452,6 +454,7 @@ namespace HayChoriYPaty.Tests
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual(1L, ((long[])Field(stats, "winsByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
+            Assert.Greater((int)Invoke(game, "LevelRankingBestMilliseconds", 9), 0, "The first Defense win also sets a ranking mark.");
             Invoke(mode, "Stop");
         }
 
@@ -483,6 +486,7 @@ namespace HayChoriYPaty.Tests
             else Assert.IsTrue((bool)Invoke(game, entry, mode));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual("Lost", Read(Read(game, "Sim"), "Phase").ToString());
+            Assert.AreEqual(0, Invoke(game, "LevelRankingBestMilliseconds", 9), "A ranked Defense loss has no mark.");
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
             Assert.AreEqual(9, Read(game, "UnlockedLevel"));
@@ -561,6 +565,44 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(3L, Read(game, "TicketTotalSpent"));
             Assert.AreEqual(0L, Invoke(game, "PendingTicketWorkers", role));
             Assert.IsNotNull(persistedJson, "The eligible attempt and reservation consumption are durably saved.");
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(false, true, true)]
+        [TestCase(true, false, false)]
+        [TestCase(true, true, false)]
+        public void RankIncludesFirstAndReplayWinsWithOrWithoutTicketWorkers(bool replay, bool ticketWorker, bool resume)
+        {
+            const int level = 5, milliseconds = 132347;
+            var wins = new long[15];
+            if (replay) wins[level] = 1;
+            var pending = new long[5];
+            if (ticketWorker) pending[0] = 1;
+            object game = NewGame(Json(NewLegacySave(10, wins, Tickets(0, ticketWorker ? 3 : 0, pending))));
+            SelectLevel(game, level);
+            Assert.AreEqual(replay, Read(game, "IsReplayingCompletedLevel"));
+            if (!replay) MarketPermitFixture.Provide(game);
+            object sim = Read(game, "Sim"), role = Role(roleType, "Parrillero");
+            int baseline = (int)Invoke(sim, "WorkerCount", role);
+            Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
+            Assert.AreEqual(baseline + (ticketWorker ? 1 : 0), Invoke(sim, "WorkerCount", role));
+            Assert.AreEqual(0L, Invoke(game, "PendingTicketWorkers", role));
+            object clock = Field(sim, "levelRankingClock");
+            Assert.IsNotNull(clock, "Every successful start starts the ranking clock.");
+            if (resume)
+            {
+                InvokeAny(game, "RecordBackgroundTime", true);
+                Put(game, "backgroundSinceUtc", (DateTime?)DateTime.UtcNow.AddSeconds(-2));
+                InvokeAny(game, "RecordBackgroundTime", false);
+                Assert.AreSame(clock, Field(sim, "levelRankingClock"));
+                Assert.Greater((float)Read(game, "PendingBackgroundCatchUpSeconds"), 1f);
+            }
+            // Inject a measured final handoff; use the real campaign settlement and Chulengo to save the record.
+            Put(sim, "rankedWinningMilliseconds", milliseconds);
+            ForgeTerminalResult(game, "Won");
+            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
+            Assert.AreEqual(milliseconds, Invoke(game, "LevelRankingBestMilliseconds", level));
+            Assert.AreEqual(milliseconds, Field(persistedMatch, "levelRankingMilliseconds"));
         }
 
         [Test]

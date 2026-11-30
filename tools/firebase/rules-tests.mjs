@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const base=dirname(fileURLToPath(import.meta.url));
 const require=createRequire(process.env.FIREBASE_TEST_PACKAGE || resolve(base,'package.json'));
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
+const {collection,doc,endBefore,getCountFromServer,getDoc,getDocs,limit,orderBy,query,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8085') throw Error('Refusing tests without the isolated localhost Firestore emulator.');
 const env=await initializeTestEnvironment({projectId:'haychoriypaty',firestore:{host:'127.0.0.1',port:8085,rules:readFileSync(resolve(base,'../../firebase/firestore.rules'),'utf8')}});
 const alice=env.authenticatedContext('alice',{firebase:{sign_in_provider:'google.com'}}).firestore();
@@ -26,6 +26,48 @@ function commit(db,revision,id,options={}) {
 let passed=0; const names=new Set();
 async function check(name,action){assert(!names.has(name),'duplicate check name: '+name);names.add(name);await action();passed++;console.log('PASS '+name);}
 try {
+  const leagueRow=(db,uid)=>doc(db,'leaderboard/'+uid);
+  const setNickname=(db,uid,nickname)=>setDoc(leagueRow(db,uid),
+    {schemaVersion:1,uid,nickname,points:0,wonLevels:0,updatedAt:serverTimestamp()});
+  const levelRow=(db,uid='alice',board='v1-11')=>doc(db,'levelLeaderboards/'+board+'/scores/'+uid);
+  const score=(uid='alice',nickname='Hincha Alice',milliseconds=132340)=>({uid,nickname,milliseconds,achievedAt:serverTimestamp()});
+  await check('level board rejects unpublished nickname',()=>assertFails(setDoc(levelRow(alice),score())));
+  await check('level board accepts a first eligible shape for its owner',async()=>{
+    await assertSucceeds(setNickname(alice,'alice','Hincha Alice'));
+    await assertSucceeds(setDoc(levelRow(alice),score()));
+  });
+  await check('level board readable by signed-in Google players only',async()=>{
+    await assertSucceeds(getDoc(levelRow(bob)));
+    await assertFails(getDoc(levelRow(unauth))); await assertFails(getDoc(levelRow(anonymous)));
+  });
+  await check('level board rejects other UID, invalid board, and private fields',async()=>{
+    await assertFails(setDoc(levelRow(bob),score()));
+    await assertFails(setDoc(levelRow(alice,'alice','v1-15'),score()));
+    await assertFails(setDoc(levelRow(alice,'alice','v1-0'),{...score(),email:'not allowed'}));
+  });
+  await check('level board rejects a worse time, a tie timestamp reset, and deletion',async()=>{
+    await assertFails(setDoc(levelRow(alice),score('alice','Hincha Alice',132350)));
+    await assertFails(setDoc(levelRow(alice),score()));
+    await assertFails(deleteDoc(levelRow(alice)));
+  });
+  await check('level board allows improvement and published rename without retimestamping',async()=>{
+    await assertSucceeds(setDoc(levelRow(alice),score('alice','Hincha Alice',132330)));
+    const before=(await getDoc(levelRow(alice))).data().achievedAt;
+    await assertFails(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
+    await assertSucceeds(setNickname(alice,'alice','Otro Apodo'));
+    await assertSucceeds(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
+    assert(before.isEqual((await getDoc(levelRow(alice))).data().achievedAt));
+  });
+  await check('level board sorts equal marks by earlier registration and counts the same order',async()=>{
+    await assertSucceeds(setNickname(bob,'bob','Hincha Bob'));
+    await assertSucceeds(setDoc(levelRow(bob,'bob'),score('bob','Hincha Bob',132330)));
+    const board=query(collection(alice,'levelLeaderboards/v1-11/scores'),orderBy('milliseconds'),orderBy('achievedAt'));
+    const top=await getDocs(query(board,limit(10)));
+    assert.deepEqual(top.docs.map(row=>row.id),['alice','bob']);
+    const own=await getDoc(levelRow(bob,'bob'));
+    const above=await getCountFromServer(query(board,endBefore(own)));
+    assert.equal(above.data().count+1,2);
+  });
   await check('anonymous/no session cannot read',()=>assertFails(getDoc(current(unauth))));
   await check('owner atomic create with receipt',()=>assertSucceeds(commit(alice,1,'a'.repeat(32))));
   await check('owner can read',()=>assertSucceeds(getDoc(current(alice))));

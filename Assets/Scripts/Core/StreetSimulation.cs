@@ -326,6 +326,12 @@ namespace HayChoriYPaty
         private IStreetKitchenStock ingredientStock;
         private StreetBonusTrackState bonusTrack;
         private bool externalCampaignRuntime;
+        private StreetLevelRankingClock levelRankingClock;
+        private int rankedWinningMilliseconds;
+
+        internal int RankedWinMilliseconds => Phase == RoundPhase.Won && levelRankingClock != null
+            ? rankedWinningMilliseconds : 0;
+        internal void EnableLevelRankingClock() => levelRankingClock = new StreetLevelRankingClock();
 
         public static int CampaignLevelAt(int position) => position >= 0 && position < CampaignOrder.Length ? CampaignOrder[position] : -1;
         public static bool IsTowerDefenseLevel(int levelId) =>
@@ -676,6 +682,8 @@ namespace HayChoriYPaty
             customers.Clear(); sales.Clear();
             Coins = GetStartingCoinsForLevel(balance, LevelIndex); CoinsEarned = 0; // Opening balance is a configured attempt grant, not earned revenue.
             Elapsed = 0f; Delivered = 0; customersAttended = ordersCompleted = 0;
+            levelRankingClock = null;
+            rankedWinningMilliseconds = 0;
             Array.Clear(deliveredByProduct, 0, deliveredByProduct.Length);
             // Every round entry is a fresh attempt; ticket workers augment, never replace, its baseline.
             ResetTeamAndSpeed();
@@ -844,6 +852,13 @@ namespace HayChoriYPaty
             if (externalCampaignRuntime || Phase != RoundPhase.Playing || delta <= 0f) return;
             if (IsBonusTrack && bonusTrack != null && bonusTrack.SelectionPending) return;
             float remaining = Mathf.Min(delta, 10f);
+            if (levelRankingClock != null)
+            {
+                levelRankingClock.Accumulate(remaining);
+                while (Phase == RoundPhase.Playing && levelRankingClock.TakeStep())
+                    StepSlice(StreetLevelRankingClock.StepSeconds);
+                return;
+            }
             while (remaining > 0f && Phase == RoundPhase.Playing)
             {
                 float dt = Mathf.Min(0.05f, remaining);
@@ -1156,6 +1171,7 @@ namespace HayChoriYPaty
         private void AdvanceWorkers(float dt)
         {
             if (UsesActiveCooks) AssignAvailableCookStations();
+            float lastRankedQuotaHandoff = 0f;
             foreach (StreetWorker w in workers)
             {
                 w.AnimationTime += dt;
@@ -1215,13 +1231,22 @@ namespace HayChoriYPaty
                 }
                 else if (w.State == StreetWorkerState.Handoff)
                 {
+                    float untilHandoff = w.Delay;
                     w.Delay -= dt;
                     if (w.Delay <= 0f)
                     {
+                        int product = w.Product;
+                        int before = levelRankingClock != null ? GetProductDelivered(product) : 0;
                         Deliver(w);
+                        // Worker iteration order can differ from timer expiry inside the same step.
+                        // Record the latest contributing expiry, not the end of the render frame or the step.
+                        if (levelRankingClock != null && GetProductDelivered(product) > before && before < GetProductGoal(product))
+                            lastRankedQuotaHandoff = Mathf.Max(lastRankedQuotaHandoff, untilHandoff);
                         // Stop at the goal handoff, before another worker can sell in this slice.
                         if (GoalReached)
                         {
+                            if (levelRankingClock != null)
+                                rankedWinningMilliseconds = levelRankingClock.MarkWithinStep(lastRankedQuotaHandoff);
                             Phase = RoundPhase.Won;
                             return;
                         }

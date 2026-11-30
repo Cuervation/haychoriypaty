@@ -702,7 +702,7 @@ namespace HayChoriYPaty
                     {
                         // The shutter closes over the selector, the level is entered behind it and the shutter opens on the result.
                         int tappedAction = a;
-                        StartRewardShutter(() => EnterSelectedLevel(tappedAction, level));
+                        StartRewardShutter(() => EnterSelectedLevel(tappedAction, level), level);
                         return;
                     }
                     lastAction = a; feedbackUntil = Time.unscaledTime + 0.22f; feedbackScale = 0.97f;
@@ -790,7 +790,8 @@ namespace HayChoriYPaty
                 if (a == MarketPlayAction)
                 {
                     // Going from the Market to play closes the shutter too, unless there is nothing to start (the message shows at once).
-                    if (game.CanStartRound) StartRewardShutter(HandleMarketPlay); else HandleMarketPlay();
+                    if (game.CanStartRound) StartRewardShutter(HandleMarketPlay, game.Sim.LevelIndex);
+                    else HandleMarketPlay();
                     return;
                 }
             }

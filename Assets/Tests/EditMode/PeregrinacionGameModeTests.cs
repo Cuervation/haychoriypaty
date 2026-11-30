@@ -328,6 +328,57 @@ namespace HayChoriYPaty.Tests
                 AssertLegalBandSpot(worker, Spot(worker));
         }
 
+        [Test]
+        public void LujanPaidSpeedUpgradesIncreaseWalkingForAllFiveRoles()
+        {
+            BuildLujanMode();
+            Set(mode, "coins", 100000);
+            Type roleType = RuntimeType("StreetWorkerRole");
+            foreach (string name in new[] { "ParrilleroPremium", "Cocacolero", "Fernetero" })
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", new[] { Enum.Parse(roleType, name) }));
+
+            IList workers = Get<IList>(mode, "Workers");
+            Assert.AreEqual(5, workers.Count);
+            Rect area = Get<Rect>(mode, "WorkBounds");
+            float pixel = Get<float>(mode, "WorldUnitsPerLogicalPixel");
+            const float delta = .05f;
+            var type = mode.GetType();
+            var clear = type.GetMethod("FreeSegmentClear", PrivateInstance);
+            var path = type.GetMethod("QueueFreeWorkerPath", PrivateInstance);
+            var advance = type.GetMethod("AdvanceWorkers", PrivateInstance);
+            for (int level = 0; level <= 9; level++)
+            {
+                if (level > 0)
+                {
+                    int coins = Get<int>(mode, "Coins"), cost = Get<int>(mode, "SpeedUpgradeCost");
+                    Assert.IsTrue((bool)Invoke(mode, "TryUpgradeSpeed"));
+                    Assert.AreEqual(coins - cost, Get<int>(mode, "Coins"));
+                    Assert.AreEqual(level, Get<int>(mode, "SpeedLevel"));
+                }
+                if (level > 2 && level != 9) continue;
+                foreach (object worker in workers)
+                {
+                    object role = Get<object>(worker, "Role");
+                    Vector2 start = default, finish = default;
+                    bool canWalk = false;
+                    for (float y = 55f; y < 230f && !canWalk; y += 10f)
+                    {
+                        start = new Vector2(area.center.x - 35f * pixel, area.yMax - y * pixel);
+                        finish = start + Vector2.right * 70f * pixel;
+                        canWalk = (bool)clear.Invoke(mode, new object[] { start, finish, role, worker, Rect.zero, false });
+                    }
+                    Assert.IsTrue(canWalk, "Needs a clear stretch of the service area.");
+                    worker.GetType().GetProperty("Position", PublicInstance).SetValue(worker, start);
+                    Assert.IsTrue((bool)path.Invoke(mode, new object[] { worker, finish }));
+                    advance.Invoke(mode, new object[] { delta });
+                    float actual = Vector2.Distance(start, Get<Vector2>(worker, "Position")) / (delta * pixel);
+                    bool cook = role.ToString() == "Parrillero" || role.ToString() == "ParrilleroPremium";
+                    Assert.That(actual, Is.EqualTo(300f * (1f + level * (cook ? .06f : .10f))).Within(.01f),
+                        "Walking at speed level " + level + " for " + role);
+                }
+            }
+        }
+
         private void BuildLujanMode()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");

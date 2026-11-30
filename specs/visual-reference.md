@@ -553,6 +553,12 @@ Cada tarjeta usa marco crema redondeado, texto azul marino alineado a la izquier
 
 **Corrección de scroll táctil Android — 2026-10-27:** `Update` dejaba el puntero táctil nativo fuera del selector y solo lo procesaba durante la transición de victoria; por eso el arrastre funcionaba en PlayMode/desktop pero no en la lista real del teléfono. Se agregó una ruta de arrastre móvil mientras el selector está abierto, conservando los taps nativos IMGUI y suprimiendo el tap accidental de una tarjeta al terminar un swipe. Cuatro pruebas PlayMode focalizadas pasaron, incluida una que recorre hasta Los Redondos y verifica que el gesto no selecciona tarjetas ni inicia ronda. APK/dispositivo físico: NOT_RUN.
 
+### Identificación de los Bonus Track Tower Defense — 2026-11-30
+
+En el selector de 15 tarjetas, Camioneros, La Renga, Los Redondos y Peregrinación a Luján muestran «Bonus Track» sin número, tanto disponibles como bloqueados. Las demás tarjetas, incluido Huracán, conservan «NIVEL N» con su posición visible actual. El cierre y la apertura de la persiana de entrada de esos cuatro niveles usan verde militar tanto desde el selector como desde JUGAR PARTIDO en Mercado. Las transiciones normales y el cobro de Chulengo conservan la persiana azul; no cambian orden, desbloqueos, gameplay ni el timing de la animación.
+
+**Validación:** **PASS** compilación con Roslyn de Unity, 15/15 rótulos y destinos de paleta, 7/7 puntos del movimiento de persiana (ejecutados fuera del Editor) y conexión estática de ambas rutas de entrada. **BLOCKED** captura de Game View: el Editor no tenía sesión de Unity MCP. **NOT_RUN** dispositivo físico.
+
 ## Señales pulsables del hub — 2026-11-02
 
 El cartel Mercado se fija al muro del almacén por encima de su toldo, sin vaivén. Insignias se compone como un banderín de tela azul sujeto al cercado de venta; mantiene el recorte original del rótulo centrado y legible. JUGAR conserva su arte original pegado en perspectiva al mostrador. Los tres puntos de acceso reciben destellos dorados pulsantes como llamada a la acción. La revisión actual deja visible el comprador que forma parte del master junto a JUGAR; no ocultarlo con una placa o parche que dañe la continuidad de la ilustración.

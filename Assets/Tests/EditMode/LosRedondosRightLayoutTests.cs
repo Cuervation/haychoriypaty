@@ -376,6 +376,60 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(960f)]
         [TestCase(1356f * 540f / 610f)]
+        public void PaidSpeedUpgradesIncreaseActualWalkingByCampaignRole(float logicalHeight)
+        {
+            object mode = CreateLosRedondosMode(logicalHeight, out _, out float pixel);
+            Invoke(mode, "Begin");
+            try
+            {
+                SetPrivate(mode, "coins", 100000);
+                Type roleType = RuntimeType("StreetWorkerRole");
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", Enum.Parse(roleType, "Cocacolero")));
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", Enum.Parse(roleType, "Fernetero")));
+                var workers = (IList)Read<object>(mode, "Workers");
+                Assert.AreEqual(5, workers.Count);
+                Rect area = Read<Rect>(mode, "WorkBounds");
+                const float delta = .05f;
+                float baseSpeed = Read<float>(Read<object>(mode, "sourceBalance"), "workerSpeed");
+                for (int level = 0; level <= 9; level++)
+                {
+                    if (level > 0)
+                    {
+                        int coins = Read<int>(mode, "Coins"), cost = Read<int>(mode, "SpeedUpgradeCost");
+                        Assert.IsTrue((bool)Invoke(mode, "TryUpgradeSpeed"));
+                        Assert.AreEqual(coins - cost, Read<int>(mode, "Coins"));
+                        Assert.AreEqual(level, Read<int>(mode, "SpeedLevel"));
+                    }
+                    if (level > 2 && level != 9) continue;
+                    foreach (object worker in workers)
+                    {
+                        object role = Read<object>(worker, "Role");
+                        Vector2 start = default, finish = default;
+                        bool clear = false;
+                        for (float offset = 95f; offset < 245f && !clear; offset += 10f)
+                        {
+                            start = new Vector2(area.center.x - 35f * pixel, area.yMax - offset * pixel);
+                            finish = start + Vector2.right * 70f * pixel;
+                            clear = (bool)Invoke(mode, "FreeSegmentClear", start, finish, role, worker, Rect.zero, false);
+                        }
+                        Assert.IsTrue(clear, "Needs a straight walk on the service side.");
+                        worker.GetType().GetProperty("Position", PublicInstance).SetValue(worker, start);
+                        Assert.IsTrue((bool)Invoke(mode, "QueueFreeWorkerPath", worker, finish));
+                        Invoke(mode, "AdvanceWorkers", delta);
+                        bool cook = role.ToString() == "Parrillero" || role.ToString() == "ParrilleroPremium";
+                        float expected = baseSpeed * (1f + level * (cook ? .06f : .1f));
+                        float actual = Vector2.Distance(start, Read<Vector2>(worker, "Position")) / (pixel * delta);
+                        Assert.That(actual, Is.EqualTo(expected).Within(.01f), "Walking at speed level " + level + " for " + role);
+                    }
+                }
+                Assert.AreEqual(0, Read<int>(mode, "SpeedUpgradeCost"));
+                Assert.IsFalse((bool)Invoke(mode, "TryUpgradeSpeed"), "No purchase beyond the cap.");
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1356f * 540f / 610f)]
         public void TwoFerneterosCanReachTheirTableAndDeliverWithAFullCrew(float logicalHeight)
         {
             object mode = CreateLosRedondosMode(logicalHeight, out _, out _);
