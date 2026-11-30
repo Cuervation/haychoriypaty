@@ -255,6 +255,11 @@ namespace HayChoriYPaty
         // La Renga: Huracán's kitchen inside the pocket of a "C"-shaped fence; the fans walk around the outside of it.
         internal bool IsCShapedLevel => config.FreeConstruction && config.RouteKind == TowerDefenseRouteKind.CShapedSingleFence;
         internal bool UsesCampaignIdleCrew => config.FreeConstruction && StreetSimulation.IsTowerDefenseLevel(config.SourceCampaignLevelId);
+        // Like Kitchen.ActiveCooks, this includes Luján's original active kitchen;
+        // only the C-shaped variants rely on the newer ActiveKitchen configuration flag.
+        private bool UsesCampaignMozoPickup => config.FreeConstruction && IsBocaKitchenLevel && !IsPassiveKitchenLevel;
+        private bool UsesCampaignMozoPickupFor(StreetWorkerRole role, int product) =>
+            UsesCampaignMozoPickup && role == StreetWorkerRole.Mozo && product >= 0 && product < 4;
         // Kitchen-derived horizontal levels that copy a traditional (passive) campaign kitchen: Camioneros (Nueva Chicago's)
         // and Los Redondos (Ferro's), plus La Renga on its C-shaped fence (Huracán's kitchen layout, the same two products as
         // Camioneros). Nobody cooks, the tables are always full and each worker only serves.
@@ -377,6 +382,15 @@ namespace HayChoriYPaty
 
         /// <summary>Boca's vertical stretch (screen height / 960) used by Luján's kitchen art.</summary>
         public float KitchenVerticalScale => BocaVerticalScale;
+
+        internal Vector2 MapBocaKitchenPointToStation(Vector2 point, Rect sourceBounds,
+            TowerDefensePlacedStation station, float fitScale, float pixelScale)
+        {
+            Vector2 offset = point - sourceBounds.center;
+            // Redondos reflects the layout in world space; the screen mirrors it back.
+            return station.Bounds.center + new Vector2(ReflectKitchen ? -offset.x : offset.x, -offset.y * BocaVerticalScale)
+                * (fitScale * pixelScale);
+        }
 
         private Vector2 BocaStationCenter(TowerDefenseStationKind kind)
         {
@@ -543,8 +557,20 @@ namespace HayChoriYPaty
             return new Rect(bounds.xMin, bounds.yMin, bounds.width, depth);
         }
 
-        private bool WorkerHitsStation(Vector2 position, Rect body, TowerDefensePlacedStation station) =>
-            IsBocaKitchenLevel ? Overlaps(WorkerFeet(position), StationSolidRect(station.Kind, station.Bounds))
+        private Rect StationSolidRectForWorker(TowerDefenseStationKind kind, Rect bounds, StreetWorkerRole role)
+        {
+            if (UsesCampaignMozoPickup && role == StreetWorkerRole.Mozo &&
+                (kind == TowerDefenseStationKind.NormalTable || kind == TowerDefenseStationKind.PremiumTable))
+            {
+                // The campaign Mozo can reach under the overhang, but cannot cross the solid bases.
+                float depth = bounds.height * (StreetKitchenLayout.TableSolidBaseDepth / StreetKitchenLayout.SandwichTableHeight);
+                return new Rect(bounds.xMin, bounds.yMin, bounds.width, depth);
+            }
+            return StationSolidRect(kind, bounds);
+        }
+
+        private bool WorkerHitsStation(Vector2 position, Rect body, TowerDefensePlacedStation station, StreetWorkerRole role) =>
+            IsBocaKitchenLevel ? Overlaps(WorkerFeet(position), StationSolidRectForWorker(station.Kind, station.Bounds, role))
                 : Overlaps(body, station.Bounds);
 
         private Rect BocaKitchenSourceBounds()
@@ -1057,10 +1083,17 @@ namespace HayChoriYPaty
                     if (order.Product < 4 && Kitchen.AvailableTableCount(order.Product) <= 0) continue;
                     TowerDefenseWorkerState worker = FindWorkerForFreeService(role, fan, order.Product);
                     if (worker == null || !HasStationForRole(role)) continue;
-                    if (order.Product < 4 && Kitchen.ActiveCooks && Kitchen.ReserveTableUnit(order.Product, worker.Id) == null) continue;
+                    StreetFoodUnit reserved = null;
+                    if (order.Product < 4 && Kitchen.ActiveCooks)
+                    {
+                        reserved = Kitchen.ReserveTableUnit(order.Product, worker.Id);
+                        if (reserved == null) continue;
+                    }
+                    worker.ReservedPickupUnitId = reserved?.Id ?? 0;
                     worker.PendingFanId = fan.Id; worker.PendingProduct = order.Product; worker.ServiceStage = 1; worker.ReturningToPost = false;
                     fan.ReservedByWorker = worker.Id;
                     if (!QueueWorkerToPickup(worker)) ReleaseFreeService(worker, fan);
+                    else if (!worker.IsMoving) AdvanceFreeConstructionServiceStage(worker);
                     break;
                 }
                 if (fan.ReservedByWorker != 0) continue;
@@ -1090,8 +1123,9 @@ namespace HayChoriYPaty
             float fanSpeed = fan.RouteFollower.Speed;
             float timeToExit = fanSpeed <= .0001f ? 0f :
                 (fan.RouteFollower.TotalDistance - fan.RouteFollower.Progress) / fanSpeed;
+            Vector2 pickup = ProspectivePickup(station, role, product);
             for (int i = 0; i < workers.Count; i++)
-                if (workers[i].Role == role && TryEstimateFreeServiceEta(workers[i], station, fan, workerSpeed, timeToExit, out _)) return true;
+                if (workers[i].Role == role && TryEstimateFreeServiceEta(workers[i], station, pickup, product, fan, workerSpeed, timeToExit, out _)) return true;
             return false;
         }
 
@@ -1165,6 +1199,7 @@ namespace HayChoriYPaty
         {
             TowerDefensePlacedStation station = FindPlacedStation(StationForProduct(product));
             if (station == null) return null;
+            Vector2 pickup = ProspectivePickup(station, role, product);
             float workerSpeed = Mathf.Max(.001f, FreeWorkerSpeed(role));
             float fanSpeed = fan.RouteFollower.Speed;
             float timeToExit = fanSpeed <= .0001f ? 0f :
@@ -1175,7 +1210,7 @@ namespace HayChoriYPaty
             {
                 TowerDefenseWorkerState worker = workers[i];
                 if (worker.Role != role || (worker.IsMoving && !worker.ReturningToPost) || worker.ServiceStage != 0 || worker.DeliveryCooldownSeconds > 0f) continue;
-                if (!TryEstimateFreeServiceEta(worker, station, fan, workerSpeed, timeToExit, out float eta) || eta >= bestEta) continue;
+                if (!TryEstimateFreeServiceEta(worker, station, pickup, product, fan, workerSpeed, timeToExit, out float eta) || eta >= bestEta) continue;
                 best = worker;
                 bestEta = eta;
             }
@@ -1185,52 +1220,108 @@ namespace HayChoriYPaty
         // The walk to a station only depends on where the worker stands and on the furniture, so it is kept while an idle worker stays on its spot.
         private readonly Dictionary<(int, int, int, int, int, int, long), float> pickupDistanceCache = new Dictionary<(int, int, int, int, int, int, long), float>();
 
-        private bool TryGetPickupDistance(TowerDefenseWorkerState worker, TowerDefensePlacedStation station, out float distance)
+        private bool TryGetPickupDistance(TowerDefenseWorkerState worker, TowerDefensePlacedStation station, Vector2 pickup, out float distance)
         {
             var key = (worker.Id, station.Id, Mathf.RoundToInt(worker.Position.x * 1000f), Mathf.RoundToInt(worker.Position.y * 1000f),
-                Mathf.RoundToInt(station.WorkPosition.x * 1000f), Mathf.RoundToInt(station.WorkPosition.y * 1000f), PathLatticeSignature());
+                Mathf.RoundToInt(pickup.x * 1000f), Mathf.RoundToInt(pickup.y * 1000f), PathLatticeSignature());
             if (pickupDistanceCache.TryGetValue(key, out float cached)) { distance = cached; return cached >= 0f; }
-            bool ok = TryBuildWorkerPath(worker, worker.Position, station.WorkPosition, Rect.zero, out Vector2[] pickupPath);
+            bool ok = TryBuildWorkerPath(worker, worker.Position, pickup, Rect.zero, out Vector2[] pickupPath);
             distance = ok ? PathDistance(worker.Position, pickupPath) : -1f;
             if (pickupDistanceCache.Count > 4096) pickupDistanceCache.Clear();
             pickupDistanceCache[key] = distance;
             return ok;
         }
 
-        private bool TryEstimateFreeServiceEta(TowerDefenseWorkerState worker, TowerDefensePlacedStation station,
+        private bool TryEstimateFreeServiceEta(TowerDefenseWorkerState worker, TowerDefensePlacedStation station, Vector2 pickup, int product,
             TowerDefenseFanState fan, float workerSpeed, float timeToExit, out float eta)
         {
             eta = float.PositiveInfinity;
             // 2026-11-24: the walk to the station cannot be shorter than the straight line, so a fan that leaves before even that is covered is out of reach
             // without searching a single path (late fans near the exit used to cost ~5 path searches per worker, every step).
-            if (Vector2.Distance(worker.Position, station.WorkPosition) / workerSpeed + .12f >= timeToExit) return false;
-            if (!TryGetPickupDistance(worker, station, out float pickupDistance)) return false;
-            float pickupEta = pickupDistance / workerSpeed;
+            if (Vector2.Distance(worker.Position, pickup) / workerSpeed + .12f >= timeToExit) return false;
+            if (!TryGetPickupDistance(worker, station, pickup, out float pickupDistance)) return false;
+            float pickupEta = pickupDistance / workerSpeed +
+                (UsesCampaignMozoPickupFor(worker.Role, product) ? ChicagoDwellSeconds(worker.Role) : 0f);
             Vector2 target = GetFanServiceAnchor(fan);
             float deliveryEta = 0f;
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                if (!TryBuildWorkerPath(worker, station.WorkPosition, target, Rect.zero, out Vector2[] deliveryPath)) return false;
-                deliveryEta = PathDistance(station.WorkPosition, deliveryPath) / workerSpeed;
+                if (!TryBuildWorkerPath(worker, pickup, target, Rect.zero, out Vector2[] deliveryPath)) return false;
+                deliveryEta = PathDistance(pickup, deliveryPath) / workerSpeed;
                 eta = pickupEta + deliveryEta;
                 if (eta + .12f >= timeToExit) return false;
                 target = GetPredictedFanServiceAnchor(fan, eta);
             }
-            if (!TryBuildWorkerPath(worker, station.WorkPosition, target, Rect.zero, out Vector2[] finalPath)) return false;
-            deliveryEta = PathDistance(station.WorkPosition, finalPath) / workerSpeed;
+            if (!TryBuildWorkerPath(worker, pickup, target, Rect.zero, out Vector2[] finalPath)) return false;
+            deliveryEta = PathDistance(pickup, finalPath) / workerSpeed;
             eta = pickupEta + deliveryEta;
             return eta + .12f < timeToExit;
         }
 
+        private Vector2 ProspectivePickup(TowerDefensePlacedStation station, StreetWorkerRole role, int product)
+        {
+            if (!UsesCampaignMozoPickupFor(role, product)) return station.WorkPosition;
+            // Missing stock still needs a geometrically reachable anchor for the waiting cue.
+            return CampaignMozoPickupPosition(station, product, Kitchen.PeekTableUnitForPickup(product)?.Slot ?? 0);
+        }
+
+        private Vector2 CampaignMozoPickupPosition(TowerDefensePlacedStation station, int product, int slot)
+        {
+            Vector2 point = BocaKitchenLayout.TableSlotPickupPosition(product, slot, Kitchen.TableCapacity(product ^ 1) > 0,
+                Kitchen.TableCapacity(product));
+            return MapBocaKitchenPointToStation(point, BocaKitchenSourceBounds(station.Kind), station,
+                BocaKitchenFitScale(), worldUnitsPerLogicalPixel);
+        }
+
+        private StreetFoodUnit ReservedMozoPickupUnit(TowerDefenseWorkerState worker)
+        {
+            StreetFoodUnit unit = Kitchen.Find(worker.ReservedPickupUnitId);
+            return unit != null && unit.WorkerId == worker.Id && unit.Product == worker.PendingProduct &&
+                unit.Location == StreetFoodLocation.Table && unit.State == StreetFoodState.Cooked && unit.Slot >= 0 ? unit : null;
+        }
+
+        internal bool TryGetCampaignMozoPickupFoodPosition(TowerDefenseWorkerState worker, out Vector2 position)
+        {
+            position = Vector2.zero;
+            if (!UsesCampaignMozoPickupFor(worker.Role, worker.PendingProduct)) return false;
+            StreetFoodUnit unit = ReservedMozoPickupUnit(worker);
+            if (unit == null) return false;
+            TowerDefensePlacedStation station = FindPlacedStation(StationForProduct(unit.Product));
+            if (station == null) return false;
+            Vector2 point = BocaKitchenLayout.TableSlotPosition(unit.Product, unit.Slot, Kitchen.TableCapacity(unit.Product ^ 1) > 0,
+                Kitchen.TableCapacity(unit.Product));
+            position = MapBocaKitchenPointToStation(point, BocaKitchenSourceBounds(station.Kind), station,
+                BocaKitchenFitScale(), worldUnitsPerLogicalPixel);
+            return true;
+        }
+
         private bool QueueWorkerToPickup(TowerDefenseWorkerState worker)
         {
-            TowerDefenseStationKind kind = StationForProduct(worker.PendingProduct);
-            TowerDefensePlacedStation station = null;
-            for (int i = 0; i < placedStations.Count; i++) if (placedStations[i].Kind == kind) { station = placedStations[i]; break; }
-            if (station == null || !TryBuildWorkerPath(worker, worker.Position, station.WorkPosition, Rect.zero, out Vector2[] path)) return false;
-            worker.TargetZone = 0; worker.TransferRoute = path; worker.TransferIndex = 0; worker.IsMoving = path.Length > 0;
-            if (!worker.IsMoving) AdvanceFreeConstructionServiceStage(worker);
-            return true;
+            TowerDefensePlacedStation station = FindPlacedStation(StationForProduct(worker.PendingProduct));
+            if (station == null) return false;
+            Vector2 pickup = station.WorkPosition;
+            if (UsesCampaignMozoPickupFor(worker.Role, worker.PendingProduct))
+            {
+                StreetFoodUnit unit = ReservedMozoPickupUnit(worker);
+                if (unit == null) return false;
+                worker.ReservedPickupSlot = unit.Slot;
+                pickup = CampaignMozoPickupPosition(station, unit.Product, unit.Slot);
+            }
+            return QueueFreeWorkerPath(worker, pickup);
+        }
+
+        private bool RefreshCampaignMozoPickupRoute(TowerDefenseWorkerState worker)
+        {
+            if ((worker.ServiceStage != 1 && worker.ServiceStage != 3) ||
+                !UsesCampaignMozoPickupFor(worker.Role, worker.PendingProduct)) return true;
+            StreetFoodUnit unit = ReservedMozoPickupUnit(worker);
+            if (unit != null && unit.Slot == worker.ReservedPickupSlot) return true;
+            // Compaction moves a slot, not the reservation. Re-approach and restart the reach.
+            worker.ServiceDwelling = false;
+            worker.ServiceDwellSeconds = 0f;
+            if (unit != null && QueueWorkerToPickup(worker)) return true;
+            ReleaseFreeService(worker, FindFan(worker.PendingFanId));
+            return false;
         }
 
         private void AdvanceFreeConstructionServiceStage(TowerDefenseWorkerState worker)
@@ -1243,22 +1334,37 @@ namespace HayChoriYPaty
             {
                 var source = FindPlacedStation(StationForProduct(worker.PendingProduct));
                 if (source == null) { ReleaseFreeService(worker,fan); return; }
-                if (!WorkerAt(worker,source.WorkPosition)) { QueueFreeWorkerPath(worker,source.WorkPosition); return; }
-                if (IsPassiveKitchenLevel)
+                bool campaignMozo = UsesCampaignMozoPickupFor(worker.Role, worker.PendingProduct);
+                StreetFoodUnit reserved = campaignMozo ? ReservedMozoPickupUnit(worker) : null;
+                if (campaignMozo && reserved == null) { ReleaseFreeService(worker, fan); return; }
+                Vector2 pickup = campaignMozo ? CampaignMozoPickupPosition(source, reserved.Product, reserved.Slot) : source.WorkPosition;
+                if (!WorkerAt(worker, pickup))
                 {
-                    // Chicago's worker reaches the station, then spends pickupSeconds grabbing the product.
+                    if (campaignMozo)
+                    {
+                        worker.ServiceDwelling = false;
+                        worker.ServiceDwellSeconds = 0f;
+                        if (!QueueWorkerToPickup(worker)) ReleaseFreeService(worker, fan);
+                    }
+                    else QueueFreeWorkerPath(worker, pickup);
+                    return;
+                }
+                if (IsPassiveKitchenLevel || campaignMozo)
+                {
+                    // Like campaign, stay at the destination for pickupSeconds before lifting the item.
                     if (!worker.ServiceDwelling) { worker.ServiceDwelling = true; worker.ServiceDwellSeconds = ChicagoDwellSeconds(worker.Role); return; }
                     if (worker.ServiceDwellSeconds > 0f) return;
                     worker.ServiceDwelling = false;
                 }
-                StreetFoodUnit unit;
-                if (worker.PendingProduct < 4 && Kitchen.ActiveCooks)
-                {
+                if (!campaignMozo && worker.PendingProduct < 4 && Kitchen.ActiveCooks)
                     Kitchen.ReserveTableUnit(worker.PendingProduct, worker.Id);
-                    unit = Kitchen.TryTake(worker.PendingProduct, worker.Role, worker.Id);
+                StreetFoodUnit unit = Kitchen.TryTake(worker.PendingProduct, worker.Role, worker.Id);
+                if (unit == null)
+                {
+                    if (campaignMozo) ReleaseFreeService(worker, fan);
+                    else worker.ServiceStage = 3;
+                    return;
                 }
-                else unit = Kitchen.TryTake(worker.PendingProduct, worker.Role, worker.Id);
-                if (unit == null) { worker.ServiceStage = 3; return; }
                 worker.ServiceUnitId = unit.Id; worker.ServiceStage = 2;
                 if (!TryBuildFreeConstructionInterceptPath(worker, fan, out Vector2[] path))
                 {
@@ -1329,6 +1435,7 @@ namespace HayChoriYPaty
             if (worker.ServiceUnitId > 0) Kitchen.ReturnCarried(worker.ServiceUnitId, worker.Id);
             Kitchen.ReleaseTableReservation(worker.Id);
             worker.PendingFanId = 0; worker.PendingProduct = -1; worker.ServiceStage = 0; worker.ServiceUnitId = 0;
+            worker.ReservedPickupUnitId = 0; worker.ReservedPickupSlot = -1;
             worker.WaitJitter = float.NaN; // a new stop: a new random spot in the waiting band
             worker.ServiceDwelling = false; worker.ServiceDwellSeconds = 0f;
             worker.TransferRoute = Array.Empty<Vector2>(); worker.TransferIndex = 0; worker.IsMoving = false;
@@ -1563,8 +1670,8 @@ namespace HayChoriYPaty
                 if (!Contains(IsCShapedLevel ? WorkerArea() : WorkBounds, worker) || Overlaps(worker, extraObstacle)) return false;
                 Rect feet = WorkerFeet(position);
                 foreach (var station in placedStations)
-                    if (Overlaps(feet, StationSolidRect(station.Kind, station.Bounds))) return false;
-                return !Overlaps(feet, StationSolidRect(kind, bounds));
+                    if (Overlaps(feet, StationSolidRectForWorker(station.Kind, station.Bounds, role))) return false;
+                return !Overlaps(feet, StationSolidRectForWorker(kind, bounds, role));
             }
             if (!Contains(WorkBounds, worker) || Overlaps(worker, bounds) || Overlaps(worker, extraObstacle)) return false;
             for (int i = 0; i < placedStations.Count; i++)
@@ -1667,7 +1774,7 @@ namespace HayChoriYPaty
             Rect body = WorkerBounds(position, role);
             if (!Contains(WorkerArea(), body) || Overlaps(body, extra)) return false;
             if (UsesBarrelKeepOut(role) && CookKeepOut().Contains(position)) return false;
-            foreach (var station in placedStations) if (WorkerHitsStation(position, body, station)) return false;
+            foreach (var station in placedStations) if (WorkerHitsStation(position, body, station, role)) return false;
             if (avoidWorkers)
                 foreach (var worker in workers) if (worker != ignore && Overlaps(body, WorkerBounds(worker.Position, worker.Role))) return false;
             return true;
@@ -1686,7 +1793,7 @@ namespace HayChoriYPaty
                 Rect sweptFeet = Rect.MinMaxRect(Mathf.Min(feetA.xMin, feetB.xMin), Mathf.Min(feetA.yMin, feetB.yMin),
                     Mathf.Max(feetA.xMax, feetB.xMax), Mathf.Max(feetA.yMax, feetB.yMax));
                 foreach (var station in placedStations)
-                    if (Overlaps(sweptFeet, StationSolidRect(station.Kind, station.Bounds))) return false;
+                    if (Overlaps(sweptFeet, StationSolidRectForWorker(station.Kind, station.Bounds, role))) return false;
             }
             else foreach (var station in placedStations) if (Overlaps(swept, station.Bounds)) return false;
             if (avoidWorkers)

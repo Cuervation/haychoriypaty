@@ -292,7 +292,7 @@ namespace HayChoriYPaty
                     if (carrier == null) continue;
                     // Carried objects follow their worker in world units rather than table-space.
                     logicalPosition = carrier.Position + new Vector2(18f, 40f) * pixel;
-                    if (UsesKitchenGroundDepth) carrierDepth = KitchenGroundSortingOrder(carrier.Position.y) + 2;
+                    if (UsesCampaignCrewBodies) carrierDepth = KitchenGroundSortingOrder(carrier.Position.y) + 2;
                     // The campaign crew body holds the unit in its palm, behind the body when walking away.
                     WorkerView carrierView;
                     if (workerViews.TryGetValue(carrier.Id, out carrierView) && carrierView.Group != null)
@@ -302,7 +302,7 @@ namespace HayChoriYPaty
                     }
                     sourceBounds = Rect.zero;
                 }
-                else logicalPosition = MapBocaKitchenPointToStation(logicalPosition, sourceBounds, station, kitchenScale, pixel);
+                else logicalPosition = mode.MapBocaKitchenPointToStation(logicalPosition, sourceBounds, station, kitchenScale, pixel);
                 if (!pilgrimFood.TryGetValue(unit.Id, out obj))
                 {
                     string prefab = inGrill ? GrillFoodPrefabs[unit.Product] : ProductPrefabs[unit.Product];
@@ -334,7 +334,7 @@ namespace HayChoriYPaty
                             !carried && (unit.Product == 4 || unit.Product == 6)) productDepth -= 14;
                         renderer.sortingOrder = onGroupedStation
                             ? Mathf.Max(KitchenGroundSortingOrder(station.Bounds.yMin) + 3, productDepth)
-                            : UsesLaRengaKitchenDepth && carried ? carrierDepth : productDepth;
+                            : (UsesLaRengaKitchenDepth || UsesLujanCampaignCrew) && carried ? carrierDepth : productDepth;
                     }
                     string prefab = inGrill ? GrillFoodPrefabs[unit.Product] : ProductPrefabs[unit.Product];
                     var source = Resources.Load<GameObject>("ModularKitchen/Prefabs/" + prefab);
@@ -363,15 +363,6 @@ namespace HayChoriYPaty
             foreach (TowerDefensePlacedStation station in mode.PlacedStations)
                 if (station.Kind == kind) return station;
             return null;
-        }
-
-        private Vector2 MapBocaKitchenPointToStation(Vector2 point, Rect sourceBounds,
-            TowerDefensePlacedStation station, float fitScale, float pixelScale)
-        {
-            // Boca's item positions are stretched vertically with the screen height, like its stations.
-            Vector2 offset = point - sourceBounds.center;
-            // The kitchen is reflected in world space (Los Redondos): a piece's contents mirror about its own centre too.
-            return station.Bounds.center + new Vector2(mode.ReflectKitchen ? -offset.x : offset.x, -offset.y * mode.KitchenVerticalScale) * (fitScale * pixelScale);
         }
 
         private void SyncPilgrimAmbientGrillMeat(StreetKitchenLayout layout, float kitchenScale)
@@ -411,7 +402,7 @@ namespace HayChoriYPaty
                     visual.Renderer.color = Color.white;
                     FitPilgrimDisplayToLogicalSize(visual.Object.transform, visual.Renderer, meatSize);
                     Vector2 sourcePoint = layout.GrillSlotPosition(product, slot, companionAvailable, capacity);
-                    Vector2 worldPosition = MapBocaKitchenPointToStation(sourcePoint, sourceBounds, station,
+                    Vector2 worldPosition = mode.MapBocaKitchenPointToStation(sourcePoint, sourceBounds, station,
                         kitchenScale, mode.WorldUnitsPerLogicalPixel);
                     visual.Object.transform.position = worldPosition;
                     visual.Renderer.sortingOrder = PilgrimAmbientGrillSortingOrder(worldPosition.y, station, slot);
@@ -433,7 +424,7 @@ namespace HayChoriYPaty
         {
             Vector2 sourcePoint = mode.SourceKitchenLayout.GrillSlotPosition(product, slot,
                 mode.Kitchen.GrillCapacity(product ^ 1) > 0, mode.Kitchen.GrillCapacity(product));
-            Vector2 position = MapBocaKitchenPointToStation(sourcePoint, sourceBounds, station, kitchenScale,
+            Vector2 position = mode.MapBocaKitchenPointToStation(sourcePoint, sourceBounds, station, kitchenScale,
                 mode.WorldUnitsPerLogicalPixel);
             Transform parent = UsesLaRengaKitchenDepth && pilgrimStations.TryGetValue(station.Id, out GameObject grill)
                 ? grill.transform : presentationRoot.transform;

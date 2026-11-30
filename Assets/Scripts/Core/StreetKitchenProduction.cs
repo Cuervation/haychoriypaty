@@ -216,13 +216,19 @@ namespace HayChoriYPaty
             foreach (StreetFoodUnit unit in units)
                 if (unit.WorkerId == workerId)
                     return unit.Location == StreetFoodLocation.Table && unit.Product == product ? unit : null;
-            // Cook creation order can differ from arrival order: claim the last actual deposit.
+            StreetFoodUnit latest = PeekTableUnitForPickup(product);
+            if (latest != null) latest.WorkerId = workerId;
+            return latest;
+        }
+
+        internal StreetFoodUnit PeekTableUnitForPickup(int product)
+        {
+            // Cook creation order can differ from arrival order: prefer the last actual deposit.
             StreetFoodUnit latest = null;
             foreach (StreetFoodUnit unit in units)
                 if (unit.Location == StreetFoodLocation.Table && unit.Product == product &&
                     unit.State == StreetFoodState.Cooked && unit.WorkerId == 0 &&
                     (latest == null || unit.TableDepositSequence > latest.TableDepositSequence)) latest = unit;
-            if (latest != null) latest.WorkerId = workerId;
             return latest;
         }
         public void ReleaseTableReservation(int workerId)

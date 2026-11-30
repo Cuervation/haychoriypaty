@@ -320,6 +320,8 @@ namespace HayChoriYPaty.Tests
 
         [UnityTest] public IEnumerator StartupPresentationAndHubRenderBeforeFirebaseActivatesThePlayer()
         {
+            vt.GetField("splashClockStarted", P).SetValue(view, true);
+            vt.GetField("introStarted", P).SetValue(view, Time.unscaledTime + 30f);
             float deadline = Time.realtimeSinceStartup + 20f;
             while (!(bool)Field("viewResourcesReady") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsTrue((bool)Field("viewResourcesReady"), "Startup art should finish loading.");
@@ -338,12 +340,85 @@ namespace HayChoriYPaty.Tests
 
             vt.GetField("introStarted", P).SetValue(view, Time.unscaledTime - duration - .1f);
             vt.GetMethod("Update", P).Invoke(view, null);
+            Assert.IsTrue(((AudioSource)Field("introArrivalVoiceSource")).isPlaying, "The announcement does not wait for login.");
+            Assert.IsFalse((bool)Field("hubActive"));
+            yield return Capture("startup-voice-before-hub-1080x1920");
+            deadline = Time.realtimeSinceStartup + 5f;
+            while ((bool)Field("introActive") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsFalse((bool)Field("introActive"));
             Assert.IsTrue((bool)Field("hubActive"), "The hub must appear before Firebase login.");
             Assert.IsFalse((bool)gt.GetProperty("IsPlayerActive").GetValue(game));
             Assert.IsFalse((bool)vt.GetProperty("HubAccountActionRendered").GetValue(view),
                 "No separate account button is shown on the hub.");
             yield return Capture("hub-before-auth-1080x1920");
+        }
+
+        [UnityTest] public IEnumerator IntroVoiceFinishesBeforeTheLoadedPresentationOpensTheHub()
+        {
+            var flags = BindingFlags.NonPublic | BindingFlags.Static;
+            string musicKey = (string)vt.GetField("HubMusicEnabledPlayerPrefKey", flags).GetRawConstantValue();
+            bool hadMusic = PlayerPrefs.HasKey(musicKey);
+            int oldMusic = PlayerPrefs.GetInt(musicKey, 1);
+            FieldInfo started = vt.GetField("introStarted", P), ready = vt.GetField("viewResourcesReady", P);
+            MethodInfo update = vt.GetMethod("Update", P);
+            try
+            {
+                PlayerPrefs.SetInt(musicKey, 1);
+                vt.GetField("splashClockStarted", P).SetValue(view, true);
+                started.SetValue(view, Time.unscaledTime + 30f);
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (!(bool)ready.GetValue(view) && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsTrue((bool)ready.GetValue(view));
+                Assert.IsTrue((bool)Field("introActive"));
+                Assert.IsNull(Field("introArrivalVoiceSource"), "Loading the clip must not play it.");
+
+                float duration = (float)vt.GetField("IntroDuration", flags).GetRawConstantValue();
+                started.SetValue(view, Time.unscaledTime - duration - .1f);
+                ready.SetValue(view, false);
+                update.Invoke(view, null);
+                Assert.IsTrue((bool)Field("introActive"), "Elapsed time alone cannot open the hub before loading finishes.");
+                Assert.IsNull(Field("introArrivalVoiceSource"));
+                ready.SetValue(view, true);
+                update.Invoke(view, null);
+                Assert.IsTrue((bool)Field("introActive"));
+                Assert.IsFalse((bool)Field("hubActive"), "The Barrio must not appear when the voice starts.");
+
+                var voice = (AudioSource)Field("introArrivalVoiceSource");
+                Assert.NotNull(voice);
+                Assert.IsTrue(voice.isPlaying);
+                Assert.IsFalse(voice.loop);
+                Assert.AreEqual("intro-hay-chori-y-paty", voice.clip.name);
+                Assert.That(voice.clip.length, Is.EqualTo(2.3535f).Within(.01f));
+                vt.GetMethod("ContinueToGameAfterGoogleSignIn").Invoke(view, null);
+                update.Invoke(view, null);
+                Assert.IsTrue(voice.isPlaying);
+                Assert.IsFalse(((AudioSource)Field("hubMusicAudioSource"))?.isPlaying ?? false,
+                    "The background music must not cover the phrase.");
+
+                deadline = Time.realtimeSinceStartup + 5f;
+                while (voice.isPlaying && Time.realtimeSinceStartup < deadline)
+                {
+                    Assert.IsTrue((bool)Field("introActive"));
+                    Assert.IsFalse((bool)Field("hubActive"), "Neither Update nor the sign-in callback may open the Barrio mid-phrase.");
+                    yield return null;
+                }
+                Assert.IsFalse(voice.isPlaying, "The phrase is a single non-looping sound.");
+                update.Invoke(view, null);
+                Assert.IsFalse((bool)Field("introActive"));
+                Assert.IsTrue((bool)Field("hubActive"), "The Barrio should open as soon as the phrase ends.");
+                update.Invoke(view, null);
+                Assert.IsTrue(((AudioSource)Field("hubMusicAudioSource"))?.isPlaying ?? false,
+                    "The usual hub loop starts after the phrase.");
+                vt.GetMethod("ContinueToGameAfterGoogleSignIn").Invoke(view, null);
+                vt.GetMethod("ReturnToHubAfterAuthenticationRequired").Invoke(view, null);
+                update.Invoke(view, null);
+                Assert.IsFalse(voice.isPlaying, "Reentering the hub or repeating the callback must not replay the voice.");
+            }
+            finally
+            {
+                if (hadMusic) PlayerPrefs.SetInt(musicKey, oldMusic);
+                else PlayerPrefs.DeleteKey(musicKey);
+            }
         }
 
         [Test] public void LoginRequiredHubActionOpensAccountAndReadyJugarOpensSelector()

@@ -127,7 +127,8 @@ namespace HayChoriYPaty
         internal int PendingFanId;
         internal int PendingProduct = -1;
         internal int ServiceStage;
-        // Nueva Chicago's grab and hand-over dwell (StreetSimulation Pickup/Handoff states).
+        internal int ReservedPickupUnitId, ReservedPickupSlot = -1;
+        // Campaign-style pickup and hand-over dwell for the appropriate roles/modes.
         internal bool ServiceDwelling;
         internal float ServiceDwellSeconds;
         internal Vector2 PostPosition;
@@ -1074,6 +1075,7 @@ namespace HayChoriYPaty
                 worker.ServeAnimationSeconds = Mathf.Max(0f, worker.ServeAnimationSeconds - deltaTime);
                 worker.DeliveryCooldownSeconds = Mathf.Max(0f, worker.DeliveryCooldownSeconds - deltaTime);
                 worker.ServiceDwellSeconds = Mathf.Max(0f, worker.ServiceDwellSeconds - deltaTime);
+                if (config.FreeConstruction && !RefreshCampaignMozoPickupRoute(worker)) continue;
                 if (!worker.IsMoving)
                 {
                     if (config.FreeConstruction && worker.ServiceStage > 0) AdvanceFreeConstructionServiceStage(worker);

@@ -193,9 +193,10 @@ namespace HayChoriYPaty
         {
             if (!configured || gameMode == null) return;
             mode = gameMode;
-            if (gameMode.FreeConstruction) SyncPilgrimStations();
             SyncFans(gameMode);
             SyncWorkers(gameMode);
+            // The carried unit follows this frame's palm, not the last pose or a fallback offset.
+            if (gameMode.FreeConstruction) SyncPilgrimStations();
             SyncDeliveryCues(gameMode.Elapsed);
             SyncSecurityGuard(gameMode);
         }
@@ -458,10 +459,9 @@ namespace HayChoriYPaty
         private void OnDeliveryCompleted(TowerDefenseDelivery receipt)
         {
             if (!configured || receipt.Product < 0 || receipt.Product > 6 || (!mode.FreeConstruction && receipt.Product != 0 && receipt.Product != 4)) return;
-            // La Renga (2026-11-23, a pedido): the delivery looks exactly like the regular levels, where the carried product stays in the
-            // worker's hand and disappears when it is consumed; no extra sprite crosses over to the fan. Camioneros plays on the same
-            // C-shaped fence and delivers the same way.
-            if (mode.RouteConfig.RouteKind == TowerDefenseRouteKind.CShapedSingleFence) return;
+            // Campaign-style handover: the physical unit stays in the hand until consumed.
+            // Luján shares the gesture without using the C-shaped route or moving its fence.
+            if (mode.RouteConfig.RouteKind == TowerDefenseRouteKind.CShapedSingleFence || UsesLujanCampaignCrew) return;
             DeliveryCue cue = pooledDeliveryCues.Count > 0 ? pooledDeliveryCues.Pop() : new DeliveryCue();
             if (cue.GameObject == null)
             {

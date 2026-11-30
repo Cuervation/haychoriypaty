@@ -605,6 +605,68 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest, Timeout(120000)]
+        public IEnumerator CampaignCrewChantRendersInFrontOfOverlappingSale()
+        {
+            yield return SetSize(540, 960);
+            Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
+            Set(view, "levelSelectActive", false);
+            object sim = Sim;
+            Call(sim, "StartRound");
+            yield return new WaitForEndOfFrame();
+            var handoff = new Vector2(121f, 582.04f);
+            Rect viewport = (Rect)ViewType.GetMethod("CanvasViewport", S).Invoke(null,
+                new object[] { new Vector2(540f, 960f), Screen.safeArea });
+            Rect lane = (Rect)Call(view, "SaleFeedbackUpperLane", viewport, sim);
+            Rect marker = (Rect)ViewType.GetMethod("SaleFeedbackBounds", S).Invoke(null,
+                new object[] { handoff, 0f, Call(view, "SaleFeedbackTop", viewport), Get(view, "layoutVerticalScale"), lane });
+            var speaker = ((IEnumerable)Get(sim, "Workers")).Cast<object>().Single();
+            // This is a deliberate collision fixture: translate the worker with the coin's new lane.
+            var post = marker.position + new Vector2(16f, 133f);
+            foreach (string property in new[] { "Position", "WaitPosition", "Target" })
+                speaker.GetType().GetProperty(property, I).SetValue(speaker, post);
+            Set(sim, "<Elapsed>k__BackingField", 12f);
+            yield return new WaitForEndOfFrame();
+            var starts = (IDictionary)Get(view, "campaignCrewChantStart");
+            starts[Get(speaker, "Id")] = 12f;
+            yield return new WaitForEndOfFrame();
+
+            Color32[] Pixels()
+            {
+                var image = ScreenCapture.CaptureScreenshotAsTexture();
+                try { return image.GetPixels32(); }
+                finally { UnityEngine.Object.Destroy(image); }
+            }
+
+            var bubble = Pixels();
+            var sale = Activator.CreateInstance(RuntimeType("StreetSale"));
+            sale.GetType().GetProperty("Position", I).SetValue(sale, handoff);
+            sale.GetType().GetProperty("Amount", I).SetValue(sale, 5);
+            ((IList)Get(sim, "sales")).Add(sale);
+            yield return new WaitForEndOfFrame();
+            var both = Pixels();
+            yield return Capture("campaign-pregon-delante-de-moneda");
+            starts.Clear();
+            yield return new WaitForEndOfFrame();
+            var onlySale = Pixels();
+
+            int overlap = 0, covered = 0;
+            static int Difference(Color32 a, Color32 b) =>
+                Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b);
+            // At 540x960, sample the coin's interior where the test worker speaks.
+            int pixelTop = Mathf.RoundToInt(marker.yMin) + 1, pixelX = Mathf.RoundToInt(marker.xMin) + 2;
+            for (int top = pixelTop; top < pixelTop + 20; top++)
+            for (int x = pixelX; x < pixelX + 18; x++)
+            {
+                int pixel = (959 - top) * 540 + x;
+                if (Difference(bubble[pixel], onlySale[pixel]) <= 85) continue;
+                overlap++;
+                if (Difference(bubble[pixel], both[pixel]) <= 12) covered++;
+            }
+            Assert.Greater(overlap, 30, "The coin and the speech body must actually overlap in Game View.");
+            Assert.GreaterOrEqual(covered, overlap * .85f, "The overlap must look like the speech bubble, not the coin.");
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator LosRedondosBothRegularCooksReturnToGrillAfterSecondHire()
         {
             yield return SetSize(610, 1356);
@@ -648,6 +710,141 @@ namespace HayChoriYPaty.Tests
             Assert.GreaterOrEqual(Math.Min(deposits[0], deposits[1]), 2, $"Each cook must deliver at least twice ({deposits[0]} and {deposits[1]}).");
             yield return Capture("redondos-dos-parrilleros-610x1356");
             Return(mode);
+        }
+
+        [UnityTest, Timeout(150000)]
+        public IEnumerator RedondosAndLujanMozosReachTheClaimedSandwichAndFollowCompaction()
+        {
+            yield return SetSize(610, 1356);
+            object regularLayout = Activator.CreateInstance(RuntimeType("StreetKitchenLayout"),
+                new object[] { new[] { 0, 1, 2, 3, 4, 5, 6 }, true });
+            foreach (int level in new[] { 10, 14 })
+            {
+                EnterFromSelector(level);
+                object mode = Get(view, "towerDefenseMode");
+                Assert.IsNotNull(mode, Get(view, "towerDefenseError")?.ToString());
+                Set(mode, "nextFanSpawnAt", float.MaxValue);
+                object kitchen = Get(mode, "Kitchen"), layout = Get(mode, "BocaKitchenLayout");
+                object presentation = Get(view, "towerDefensePresentation");
+                float pixel = (float)Get(mode, "WorldUnitsPerLogicalPixel");
+                object mozo = ((IEnumerable)Get(mode, "Workers")).Cast<object>()
+                    .Single(w => Get(w, "Role").ToString() == "Mozo");
+                int owner = (int)Get(mozo, "Id");
+                object FindTable(int p) => ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
+                    .Single(station => Get(station, "Kind").ToString() == (p < 2 ? "NormalTable" : "PremiumTable"));
+                Vector2 CampaignPoint(int p, int slot, string method, object kitchenLayout) => (Vector2)Call(
+                    kitchenLayout, method, p, slot, true, Call(kitchen, "TableCapacity", p));
+                Vector2 Pickup(int p, int slot)
+                {
+                    var table = FindTable(p);
+                    Rect actual = (Rect)Get(table, "Bounds"), source = (Rect)Call(layout, "BoundsForProduct", p);
+                    float scale = (float)Call(mode, "BocaKitchenFitScale") * pixel;
+                    Vector2 offset = CampaignPoint(p, slot, "TableSlotPickupPosition", layout) - source.center;
+                    return actual.center + new Vector2(level == 10 ? -offset.x : offset.x,
+                        -offset.y * (float)Get(mode, "KitchenVerticalScale")) * scale;
+                }
+                for (int p = 0; p < 4; p++)
+                {
+                    float Reach(object source) => CampaignPoint(p, 0, "TableSlotPickupPosition", source).y
+                        - CampaignPoint(p, 0, "TableSlotPosition", source).y;
+                    Assert.That(Reach(layout), Is.EqualTo(Reach(regularLayout)).Within(.02f), "Campaign reach for product " + p);
+                    int baseSlots = level == 10 ? 3 : 6;
+                    for (int slot = 0; slot < baseSlots; slot++)
+                        Assert.IsTrue((bool)Call(mode, "FreePositionClear", Pickup(p, slot), Role(4), mozo, Rect.zero, false),
+                            $"TD {level} slot {slot} of product {p} must be reachable without standing on a solid base.");
+                }
+
+                int product = level == 10 ? 3 : 1;
+                int cookId = 8000;
+                object Deposit(int p)
+                {
+                    int cook = cookId++;
+                    object unit = Call(kitchen, "ReserveCook", p, cook);
+                    Assert.IsNotNull(unit);
+                    int id = (int)Get(unit, "Id");
+                    Assert.IsTrue((bool)Call(kitchen, "AdvanceCook", id, cook, 10f, 1f));
+                    Assert.IsTrue((bool)Call(kitchen, "TakeCooked", id, cook));
+                    Assert.IsTrue((bool)Call(kitchen, "DepositCooked", id, cook));
+                    return unit;
+                }
+                Deposit(product ^ 1); // other recipe on the same table is not the requested one
+                Deposit(product);
+                object earlier = Deposit(product);
+                const int otherMozo = 9100;
+                Assert.AreSame(earlier, Call(kitchen, "ReserveTableUnit", product, otherMozo));
+                Deposit(product);
+                object claimed = Deposit(product);
+                Assert.AreEqual(3, Get(claimed, "Slot"));
+                int claimedId = (int)Get(claimed, "Id");
+                Assert.IsTrue((bool)Call(mode, "TrySpawnFan", new[] { product }, new[] { 1 }));
+                object fan = ((IEnumerable)Get(mode, "Fans")).Cast<object>().Single();
+
+                bool Dwelling() => (bool)Get(mozo, "ServiceDwelling") && (int)Get(mozo, "ServiceStage") == 1;
+                for (int tick = 0; tick < 240 && !Dwelling(); tick++) Call(mode, "Step", .025f);
+                Assert.IsTrue(Dwelling(), "Mozo reaches the reserved slot and holds for the grab in TD " + level);
+                Assert.AreEqual(claimedId, Get(mozo, "ReservedPickupUnitId"), "Chooses the latest deposit of the requested recipe.");
+                Assert.AreEqual(owner, Get(claimed, "WorkerId"));
+                Vector2 old = Pickup(product, 3);
+                Assert.That(Vector2.Distance(old, (Vector2)Get(mozo, "Position")), Is.LessThan(.2f * pixel));
+
+                Assert.AreSame(earlier, Call(kitchen, "TryTake", product, Role(4), otherMozo));
+                Assert.IsTrue((bool)Call(kitchen, "Consume", Get(earlier, "Id"), product, otherMozo));
+                Assert.AreEqual(2, Get(claimed, "Slot"));
+                object newer = Deposit(product);
+                Vector2 next = Pickup(product, 2);
+                Assert.Greater(Vector2.Distance(old, next), .2f * pixel);
+                Assert.IsTrue((bool)Call(mode, "RefreshCampaignMozoPickupRoute", mozo));
+                Assert.IsFalse(Dwelling(), "The slot changed during the reach; the Mozo must re-approach.");
+                var route = (Vector2[])Get(mozo, "TransferRoute");
+                Assert.That(Vector2.Distance(route.Last(), next), Is.LessThan(.2f * pixel));
+                Assert.AreEqual(claimedId, Get(mozo, "ReservedPickupUnitId"));
+                for (int tick = 0; tick < 120 && !Dwelling(); tick++) Call(mode, "Step", .025f);
+                Assert.IsTrue(Dwelling(), "The same sandwich must be reached at its new slot.");
+                Assert.That(Vector2.Distance(next, (Vector2)Get(mozo, "Position")), Is.LessThan(.2f * pixel));
+                Assert.AreEqual("Table", Get(claimed, "Location").ToString());
+                Call(presentation, "Sync", mode);
+                object body = ((IDictionary)Get(presentation, "workerViews"))[owner];
+                Assert.IsNotNull(Get(body, "Group"), "Both TDs must use the common campaign body, not a whole-sprite fallback.");
+                var torso = (SpriteRenderer)Get(body, "Torso");
+                Assert.IsTrue(torso.enabled && ((SpriteRenderer)Get(body, "LeftLeg")).enabled &&
+                    ((SpriteRenderer)Get(body, "RightLeg")).enabled, "The body uses the same separate torso and gait parts.");
+                float preReach = torso.transform.localPosition.y;
+                Call(mode, "Step", .10f);
+                Assert.IsTrue(Dwelling(), "The campaign reach lasts longer than a single frame.");
+                Call(presentation, "Sync", mode);
+                Assert.Less(torso.transform.localPosition.y, preReach, "The common pickup pose leans toward the table.");
+                yield return Capture("mozo-td-" + level + "-recoge-del-slot-610x1356");
+
+                bool carried = false;
+                int coins = (int)Get(mode, "Coins");
+                for (int tick = 0; tick < 550 && !(bool)Get(fan, "OrderComplete"); tick++)
+                {
+                    Call(mode, "Step", .025f);
+                    if (!carried && (int)Get(mozo, "CurrentFoodId") == claimedId)
+                    {
+                        carried = true;
+                        Call(presentation, "Sync", mode);
+                        Assert.IsTrue((bool)Get(mozo, "IsMoving"), "The Mozo walks toward its fan with the sandwich.");
+                        var display = (GameObject)((IDictionary)Get(presentation, "pilgrimFood"))[claimedId];
+                        Assert.That(Vector2.Distance(display.transform.position, (Vector2)Get(body, "PalmWorld")),
+                            Is.LessThan(.05f * pixel), "The real sandwich follows the hand in the current gait frame.");
+                        if (level == 14) yield return Capture("lujan-mozo-sandwich-en-mano-610x1356");
+                    }
+                }
+                Assert.IsTrue(carried, "Must carry the reserved unit, not the later deposit.");
+                Assert.AreEqual("Table", Get(newer, "Location").ToString());
+                Assert.IsTrue((bool)Get(fan, "OrderComplete"));
+                Assert.AreEqual(1, Get(mode, "TotalDelivered"), "Exactly one piece is sold to the fan.");
+                Call(presentation, "Sync", mode);
+                Assert.Greater((float)Get(mozo, "ServeAnimationSeconds"), 0f);
+                Assert.IsFalse(((IDictionary)Get(presentation, "pilgrimFood")).Contains(claimedId),
+                    "The carried sandwich disappears when the same physical unit is consumed.");
+                Assert.IsEmpty((IList)Get(presentation, "deliveryCues"), "Luján and Redondos do not animate a second flying sandwich.");
+                if (level == 14) yield return Capture("lujan-mozo-entrega-directa-610x1356");
+                int price = Mathf.RoundToInt((float)SimType.GetMethod("OfficialProductPrice", S).Invoke(null, new object[] { product }));
+                Assert.AreEqual(coins + price, Get(mode, "Coins"));
+                Return(mode);
+            }
         }
 
         // 2026-11-26 (user report on Los Redondos): with the user's crew a Parrillero stood forever by the barrels holding a cooked sandwich

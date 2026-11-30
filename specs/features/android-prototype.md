@@ -1,3 +1,11 @@
+# Android — 2026-11-29: APK del commit `103fe46` (pizarra, Mercado y Chulengo) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-6e7b47861e`: **Build Succeeded en 287,0 s, 0 errores, 7 advertencias** desde `103fe46`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-103fe46-mercado-chulengo-20261129.apk`, **218.545.428 bytes**, SHA-256 `c77f67bdc6c265c43dcdbb40608993fd4cce2694c2260f21b1331e853c2aa4a3`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-29 17:18:02`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
 # Android — 2026-11-29: APK del commit `4907422` (sonido del contador) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, build incremental `build-301ea2c547`: **Build Succeeded en 24,8 s, 0 errores, 1 advertencia** desde `4907422`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-4907422-contador-sonido-20261129.apk`, **218.536.315 bytes**, SHA-256 `285a450686c88ebfa904535c0c9794aa7682784df904ae909e93f373b599977d` (idéntica a la compilación previa del mismo contenido Unity).

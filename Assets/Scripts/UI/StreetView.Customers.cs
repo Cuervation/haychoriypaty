@@ -9,7 +9,7 @@ namespace HayChoriYPaty
         private void DrawWaitingCrowd(StreetSimulation sim)
         {
             // Clip the crowd at the shared counter edge; custom later-level backdrops draw the counter after it.
-            // Workers, products and sale effects stay on the player side and outside this group.
+            // Workers, products and sale effects are drawn independently, outside this group.
             GUI.BeginGroup(new Rect(0, 0, W, CustomerCounterTopY()));
             try
             {
@@ -100,6 +100,16 @@ namespace HayChoriYPaty
             bubble.height *= scale;
             bubble.y = anchoredBottom - bubble.height;
             return bubble;
+        }
+
+        private static float TopProjectedOrderBubbleY(float counter, float verticalScale)
+        {
+            // The visual row rounds to the nearest slot, so advancing customers can start
+            // showing an order half a row behind the usual second row.
+            float customerY = StreetSimulation.FrontQueueY - 1.5f * StreetSimulation.QueueRowSpacing
+                + StreetSceneLayout.CustomerOffset(counter, verticalScale);
+            return OrderBubbleLayoutBounds(OrderBubbleBounds(new Vector2(0f, customerY),
+                StreetCustomer.MaxVisibleOrderProducts + 1), verticalScale).yMin;
         }
 
         private static Rect OrderLineBounds(Rect bubble, int row, int visibleRows, float contentScale) =>

@@ -61,9 +61,7 @@ namespace HayChoriYPaty
                     return;
                 }
                 EnsureHudBarTexture(cutoutGap);
-                hudQuotaProductCount = Mathf.Min(sim.ProductCount, hudQuotaProductIds.Length);
-                for (int slot = 0; slot < hudQuotaProductCount; slot++)
-                    hudQuotaProductIds[slot] = sim.GetAvailableProduct(slot);
+                SetHudQuotaProducts(sim);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(Screen.width / W, Screen.width / W, 1f));
                 GUI.color = Color.white;
                 Rect compactStatus = Rect.zero;
@@ -90,6 +88,13 @@ namespace HayChoriYPaty
                     DrawQuotaChip(sim, slot, HudQuotaDisplayBounds(slot, hudQuotaProductIds, hudQuotaProductCount, cutoutGap, compactQuotaBand), quotaFontSize);
             }
             finally { GUI.matrix = previous; GUI.color = color; layoutVerticalScale = previousVertical; }
+        }
+
+        private void SetHudQuotaProducts(StreetSimulation sim)
+        {
+            hudQuotaProductCount = Mathf.Min(sim.ProductCount, hudQuotaProductIds.Length);
+            for (int slot = 0; slot < hudQuotaProductCount; slot++)
+                hudQuotaProductIds[slot] = sim.GetAvailableProduct(slot);
         }
 
         private static Rect HudStatusCellBounds(int slot, Rect cutoutGap)
@@ -224,13 +229,7 @@ namespace HayChoriYPaty
             float safeScale = safe.width / W, screenScale = size.x / W;
             float queueScale = height / H;
             float counter = StreetSceneLayout.CounterTopInViewport(size.x, size.y, safe);
-            // DrawWaitingCrowd rounds to the nearest visual row. Reserve the tallest
-            // bubble even at the rear edge of the second row while a customer advances.
-            float clientY = StreetSimulation.FrontQueueY - 1.5f * StreetSimulation.QueueRowSpacing
-                + StreetSceneLayout.CustomerOffset(counter, queueScale);
-            Rect backBubble = OrderBubbleLayoutBounds(OrderBubbleBounds(new Vector2(0f, clientY),
-                StreetCustomer.MaxVisibleOrderProducts + 1), queueScale);
-            float firstBubbleTop = (safe.y + backBubble.yMin * safeScale) / screenScale;
+            float firstBubbleTop = (safe.y + TopProjectedOrderBubbleY(counter, queueScale) * safeScale) / screenScale;
             const float clearance = 2f, bandHeight = 28f;
             if (HudQuotaGridBounds(cutoutGap, products, count).yMax + clearance <= firstBubbleTop) return Rect.zero;
             float top = HudBarHeightFor(cutoutGap) + HudObjectiveGap;

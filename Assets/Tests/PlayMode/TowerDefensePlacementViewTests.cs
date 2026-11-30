@@ -1297,8 +1297,9 @@ namespace HayChoriYPaty.Tests
             int mozoId = (int)Get(mozo, "Id");
             float pixel = (float)Get(mode, "worldUnitsPerLogicalPixel");
             int coinsBefore = (int)Get(mode, "Coins");
-            Vector2 sandwichTable = (Vector2)Get(((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
-                .First(st => Get(st, "Kind").ToString() == "NormalTable"), "WorkPosition");
+            object normalTable = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
+                .First(st => Get(st, "Kind").ToString() == "NormalTable");
+            Vector2 sandwichTable = (Vector2)Get(normalTable, "WorkPosition");
             // Only Chori pilgrims in this focused check (no Cocacolero is hired), injected on the real screen route.
             Set(mode, "nextFanSpawnAt", float.MaxValue);
             if (((ICollection)Get(mode, "Fans")).Count == 0) Assert.IsTrue((bool)Call(mode, "TrySpawnFan", new[] { 0 }, new[] { 1 }));
@@ -1317,13 +1318,18 @@ namespace HayChoriYPaty.Tests
                     Call(follower, "Advance", (float)Get(follower, "TotalDistance") * .6f / (float)Get(follower, "Speed"));
                 }
                 float travelBefore = (float)Get(mozo, "TravelDistance");
-                float closestToTable = float.PositiveInfinity;
+                bool reachedReservedSlot = false;
                 string lastDiagnostic = DescribeLujanService(mode, mozo);
                 object receipt = null;
                 for (int tick = 0; tick < 1200 && receipt == null; tick++)
                 {
                     Call(mode, "Step", .05f);
-                    closestToTable = Mathf.Min(closestToTable, Vector2.Distance((Vector2)Get(mozo, "Position"), sandwichTable));
+                    if ((bool)Get(mozo, "ServiceDwelling") && (int)Get(mozo, "ServiceStage") == 1)
+                    {
+                        int slot = (int)Get(mozo, "ReservedPickupSlot");
+                        Vector2 pickup = (Vector2)Call(mode, "CampaignMozoPickupPosition", normalTable, 0, slot);
+                        reachedReservedSlot |= Vector2.Distance((Vector2)Get(mozo, "Position"), pickup) <= .2f * pixel;
+                    }
                     if ((bool)Get(mode, "HasLost")) Assert.Fail("Pilgrim " + expected + " escaped without the Mozo delivering. " + lastDiagnostic);
                     if (tick % 10 == 0) lastDiagnostic = DescribeLujanService(mode, mozo);
                     object[] mine = receipts.Cast<object>().Where(r => (int)Get(r, "WorkerId") == mozoId).ToArray();
@@ -1337,7 +1343,7 @@ namespace HayChoriYPaty.Tests
                 Assert.LessOrEqual(Mathf.Abs(handOver.x - pilgrim.x), 64f * pixel,
                     "The Mozo hands the order over beside pilgrim " + expected + ", not from the kitchen.");
                 Assert.Less(handOver.y, pilgrim.y, "The Mozo stays in the worker area below the fence.");
-                Assert.LessOrEqual(closestToTable, 2f * pixel, "The Mozo picked the sandwich up at the table, not remotely.");
+                Assert.IsTrue(reachedReservedSlot, "The Mozo reached and grabbed at the actual sandwich slot, not remotely.");
                 if (expected == 2)
                 {
                     float walked = ((float)Get(mozo, "TravelDistance") - travelBefore) / pixel;
@@ -1370,7 +1376,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(7, workers.Count);
             Set(mode, "nextFanSpawnAt", float.MaxValue);
             Call(mode, "Step", .05f);
-            Call(Get(view, "towerDefensePresentation"), "Sync", mode);
+            object presentation = Get(view, "towerDefensePresentation");
+            Call(presentation, "Sync", mode);
+            var bodyViews = (IDictionary)Get(presentation, "workerViews");
+            Assert.AreEqual(workers.Count, bodyViews.Count);
+            foreach (object body in bodyViews.Values)
+                Assert.IsNotNull(Get(body, "Group"), "Every role in Luján uses the shared directional worker renderer.");
             var report = new System.Text.StringBuilder();
             Rect wb = (Rect)Get(mode, "WorkBounds");
             report.Append("WB y=" + Mathf.RoundToInt(wb.yMin / pixel) + ".." + Mathf.RoundToInt(wb.yMax / pixel) + " | ");

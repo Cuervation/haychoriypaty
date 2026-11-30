@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 namespace HayChoriYPaty
 {
     /// <summary>
-    /// The passive campaign-kitchen Defense levels (Camioneros, Los Redondos, La Renga) draw their crew with the campaign kitchen bodies (torso over legs, eight gait directions,
+    /// Campaign-kitchen Defense levels draw their crew with the campaign kitchen bodies (torso over legs, eight gait directions,
     /// carry, pickup reach) sampled from <see cref="StreetWorkerProjection"/>, so walking towards
     /// the fence shows the worker's back instead of a front pose sliding upwards. Presentation only.
     /// </summary>
@@ -12,7 +12,9 @@ namespace HayChoriYPaty
     {
         private StreetWorkerProjection campaignCrewProjection;
 
-        private bool UsesCampaignCrewBodies => UsesKitchenGroundDepth;
+        private bool UsesLujanCampaignCrew => mode.FreeConstruction &&
+            visualLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId;
+        private bool UsesCampaignCrewBodies => UsesKitchenGroundDepth || UsesLujanCampaignCrew;
 
         private StreetWorkerProjection CampaignCrewProjection()
         {
@@ -76,6 +78,8 @@ namespace HayChoriYPaty
             bool pickingUp = dwelling && (worker.ServiceStage == 1 || worker.ServiceStage == 3);
             TowerDefensePlacedStation source = worker.PendingProduct >= 0
                 ? FindCampaignCrewStation(gameMode, TowerDefenseGameMode.StationForProduct(worker.PendingProduct)) : null;
+            Vector2 pickupFood = Vector2.zero;
+            bool slotPickup = pickingUp && gameMode.TryGetCampaignMozoPickupFoodPosition(worker, out pickupFood);
 
             // Face like the campaign crew: the walking direction, the fan while carrying or
             // handing over, the station while picking up; otherwise keep the last facing.
@@ -94,6 +98,7 @@ namespace HayChoriYPaty
                 TowerDefenseFanState fan = FindCampaignCrewFan(gameMode, worker.PendingFanId);
                 if (fan != null) look = fan.RouteFollower.Position - worker.Position;
             }
+            else if (slotPickup) look = pickupFood - worker.Position;
             else if (pickingUp && source != null) look = source.Bounds.center - worker.Position;
             // All idle roles look at the first (upper) fence, including a Cocacolero by its barrel.
             else if (gameMode.UsesCampaignIdleCrew && worker.IsIdle) look = Vector2.up;
@@ -118,7 +123,7 @@ namespace HayChoriYPaty
                 bob = Mathf.Sin(worker.AnimationTime * 1.6f + worker.Id * .83f) * .55f;
             bool barrelPickup = pickingUp && worker.Role == StreetWorkerRole.Cocacolero &&
                 (worker.PendingProduct == 4 || worker.PendingProduct == 6);
-            bool pickupFlip = source != null && worker.Position.x < source.Bounds.center.x;
+            bool pickupFlip = slotPickup ? worker.Position.x < pickupFood.x : source != null && worker.Position.x < source.Bounds.center.x;
             float dwellTotal = gameMode.ChicagoDwellSeconds(worker.Role);
             float pickupProgress = pickingUp && dwellTotal > 0f ? 1f - worker.ServiceDwellSeconds / dwellTotal : 0f;
             // A sale keeps the arm out with the product until the hand-over cue leaves it.

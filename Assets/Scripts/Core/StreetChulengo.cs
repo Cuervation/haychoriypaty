@@ -6,13 +6,17 @@ namespace HayChoriYPaty
     public static class StreetChulengo
     {
         public const int SectorCount = 7;
+        public const int BaseMultiplierNumerator = 2;
+        private const int MaxMultiplierNumerator = 8;
         private const double NeedleHalfSweepSeconds = .7d;
-        private static readonly int[] Numerators = { 0, 3, 2, 4, 2, 3, 0 };
+        private static readonly int[] Numerators = { 3, 5, 6, 8, 6, 5, 3 };
+        private static readonly string[] LabelsByNumerator = { "×0", "×0.5", "×1", "×1.5", "×2", "×2.5", "×3", "×3.5", "×4" };
         public static int MultiplierNumerator(int sector)
         {
             if (sector < 0 || sector >= SectorCount) throw new ArgumentOutOfRangeException(nameof(sector));
             return Numerators[sector];
         }
+        public static string MultiplierLabel(int numerator) => LabelsByNumerator[numerator];
         public static int SectorAtPosition(float position)
         {
             if (float.IsNaN(position) || float.IsInfinity(position)) return -1;
@@ -33,7 +37,7 @@ namespace HayChoriYPaty
 
         public static long ScaleCents(long cents, int numerator)
         {
-            if (cents < 0 || numerator < 0 || numerator > 4) throw new ArgumentOutOfRangeException();
+            if (cents < 0 || numerator < 0 || numerator > MaxMultiplierNumerator) throw new ArgumentOutOfRangeException();
             return checked((cents / 2L) * numerator + (cents % 2L) * numerator / 2L);
         }
     }

@@ -835,7 +835,7 @@ namespace HayChoriYPaty
                 ? levelCrests[levelIndex] : null;
         }
 
-        private const int TotalStartupResourceRequests = 68;
+        private const int TotalStartupResourceRequests = 69;
         private Coroutine startupResourceRoutine;
         private int startupResourcesCompleted;
         private float startupLoadProgress, startupLoadStartedAt;
@@ -956,6 +956,7 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Texture2D>(RiotImpactCloudResource, loaded => riotImpactCloud = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(ChulengoBowlResource, loaded => chulengoBowl = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-grill-premium-v1", loaded => premiumGrill = loaded);
+            yield return LoadStartupResourceAsync<AudioClip>(IntroArrivalVoiceResource, loaded => introArrivalVoice = loaded);
 
             chulengoMeter = CreateChulengoMeterTexture();
             yield return null;
@@ -1007,6 +1008,7 @@ namespace HayChoriYPaty
             startupResourcesCompleted = 0;
             startupLoadProgress = 0f;
             introActive = true;
+            introArrivalVoiceStarted = false;
             levelSelectActive = false;
             levelOneTutorialActive = false;
             levelOneTutorialStep = 0;
@@ -1039,6 +1041,7 @@ namespace HayChoriYPaty
             rewardShutterWhenCovered = null;
             DisposeTowerDefenseUi();
             if (hubMusicAudioSource != null) hubMusicAudioSource.Stop();
+            if (introArrivalVoiceSource != null) introArrivalVoiceSource.Stop();
             ReleaseHubSignageResources();
             ReleaseHubAmbientEffectsResources();
             ReleaseHubLayeredEnvironmentResources();
@@ -1199,7 +1202,7 @@ namespace HayChoriYPaty
             if (introActive && startupArtReady)
             {
                 if (!splashClockStarted) { introStarted = Time.unscaledTime; splashClockStarted = true; }
-                if (viewResourcesReady && SplashComplete) OpenHubFromIntro();
+                AdvanceIntroToHub();
             }
             if (IsTowerDefenseNavigationActive)
             {
@@ -1433,20 +1436,22 @@ namespace HayChoriYPaty
             if (kitchenRenderer.CarriedTexture != null)
                 GUI.DrawTexture(kitchenCanvas, kitchenRenderer.CarriedTexture, ScaleMode.StretchToFill, true);
             if (sim.UsesActiveCooks) DrawCookingProgress(sim);
-            DrawCampaignCrewChants(sim);
+            Rect saleFeedbackUpperLane = sim.Sales.Count > 0 && !sim.IsBonusTrack ? SaleFeedbackUpperLane(v, sim) : Rect.zero;
             float saleFeedbackTop = sim.Sales.Count > 0 ? SaleFeedbackTop(v) : 0f;
             for (int i = 0; i < sim.Sales.Count; i++)
             {
                 var sale = sim.Sales[i];
                 float alpha = Mathf.Clamp01(SaleFeedbackDuration - sale.Age);
                 if (alpha <= 0f) continue;
-                Rect bounds = SaleFeedbackBounds(sale.Position, sale.Age, saleFeedbackTop, layoutVerticalScale);
+                Rect bounds = SaleFeedbackBounds(sale.Position, sale.Age, saleFeedbackTop, layoutVerticalScale, saleFeedbackUpperLane);
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 Item(new Rect(bounds.x, bounds.y / layoutVerticalScale, 23f, 23f), 10);
                 OutlineLabelAtGuiBounds(new Rect(bounds.x + 24f, bounds.y, 48f, bounds.height),
                     "+" + sale.Amount, text, Color.black, Color.white, new Vector2(1.25f, 1.25f));
                 GUI.color = Color.white;
             }
+            // Keep the worker's callout legible when a sale marker crosses it.
+            DrawCampaignCrewChants(sim);
             if (sim.IsBonusTrack) DrawBonusTrackHud(sim);
             else DrawCounters(sim);
             // The same footer geometry drives rendering, touch targets and the decorative pennant gap.
@@ -1701,7 +1706,7 @@ namespace HayChoriYPaty
             // Sign-in resolves the player profile but must not replay the presentation or
             // bypass the hub's explicit Jugar -> selector -> Mercado flow.
             if (game == null || !game.IsPlayerActive) return;
-            if (introActive && viewResourcesReady && SplashComplete) OpenHubFromIntro();
+            AdvanceIntroToHub();
         }
 
         public void ReturnToHubAfterAuthenticationRequired()
@@ -1801,6 +1806,44 @@ namespace HayChoriYPaty
         }
         private static GUIStyle Style(int size){var s=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};s.normal.textColor=new Color(.16f,.10f,.08f);return s;}
         private const float SaleFeedbackDuration = 2.2f;
+        private const float SaleFeedbackWidth = 72f, SaleFeedbackHeight = 25f, SaleFeedbackGap = 6f;
+        private const float SaleFeedbackOriginalRise = 33f * SaleFeedbackDuration;
+        private static float SaleFeedbackRise(float verticalScale) => SaleFeedbackOriginalRise * .60f * verticalScale;
+
+        private Rect SaleFeedbackUpperLane(Rect viewport, StreetSimulation sim)
+        {
+            // The fixed projected border keeps the animation steady even when the queue advances.
+            float bottom = TopProjectedOrderBubbleY(CustomerCounterTopY(), layoutVerticalScale) - SaleFeedbackGap;
+            float top = bottom - SaleFeedbackHeight - SaleFeedbackRise(layoutVerticalScale);
+            if (top < SaleFeedbackGap) return Rect.zero;
+            Vector2 screen = new Vector2(Screen.width, Screen.height);
+            float hudScale = Screen.width / W, viewportScale = viewport.width / W;
+            float hudY = (viewport.y + top * viewportScale) / hudScale;
+            Rect cutout = TopHudCutoutBounds(screen, Screen.cutouts);
+            if (hudY < HudBarHeightFor(cutout) + SaleFeedbackGap) return Rect.zero;
+
+            SetHudQuotaProducts(sim);
+            Rect compact = CompactHudQuotaBand(cutout, hudQuotaProductIds, hudQuotaProductCount);
+            if (compact.width > 0f && compact.yMax + SaleFeedbackGap > hudY
+                && compact.yMin < (viewport.y + bottom * viewportScale) / hudScale)
+                return Rect.zero;
+
+            // If the flight shares the height of the quota cards, keep to the free part
+            // of the mural. Only the initial X is clamped; the flight is still vertical.
+            float left = SaleFeedbackGap, right = W - SaleFeedbackGap;
+            if (compact.width <= 0f)
+            {
+                float quotaTop = HudBarHeightFor(cutout) + HudObjectiveGap;
+                float QuotaBottom(int column) => quotaTop + HudQuotaRowsInColumn(hudQuotaProductIds, hudQuotaProductCount, column)
+                    * (HudQuotaCardHeight + HudObjectiveGap) - HudObjectiveGap;
+                if (QuotaBottom(0) + SaleFeedbackGap > hudY)
+                    left = Mathf.Max(left, ((HudQuotaCellBounds(1, cutout).xMax + 2f) * hudScale - viewport.x) / viewportScale);
+                if (QuotaBottom(1) + SaleFeedbackGap > hudY)
+                    right = Mathf.Min(right, ((HudQuotaCellBounds(HudQuotaSolidProductCount, cutout).xMin - 2f) * hudScale - viewport.x) / viewportScale);
+            }
+            return right - left >= SaleFeedbackWidth ? Rect.MinMaxRect(left, top, right, bottom) : Rect.zero;
+        }
+
         private float SaleFeedbackTop(Rect viewport)
         {
             float top = CustomerCounterTopY();
@@ -1813,16 +1856,17 @@ namespace HayChoriYPaty
             return top;
         }
 
-        private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale)
+        private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale, Rect upperLane)
         {
-            const float width = 72f, originalRisePerSecond = 33f, remainingPath = .75f, gap = 6f;
-            float originalRise = originalRisePerSecond * SaleFeedbackDuration * verticalScale;
-            // Preserve the original endpoint below orders (and the compact HUD). Start a quarter
-            // of the way along the old path, without changing the duration or horizontal anchor.
-            float endY = Mathf.Max((handoff.y - 86f) * verticalScale - originalRise, clearTop + gap);
+            bool aboveOrders = upperLane.width > 0f;
+            float endY = aboveOrders ? upperLane.yMin :
+                Mathf.Max((handoff.y - 86f - SaleFeedbackOriginalRise) * verticalScale, clearTop + SaleFeedbackGap);
             float progress = Mathf.Clamp01(age / SaleFeedbackDuration);
-            float y = endY + originalRise * remainingPath * (1f - progress);
-            return new Rect(Mathf.Clamp(handoff.x - 27f, gap, W - width - gap), y, width, 25f);
+            float y = endY + SaleFeedbackRise(verticalScale) * (1f - progress);
+            float left = aboveOrders ? upperLane.xMin : SaleFeedbackGap;
+            float right = aboveOrders ? upperLane.xMax : W - SaleFeedbackGap;
+            return new Rect(Mathf.Clamp(handoff.x - 27f, left, right - SaleFeedbackWidth),
+                y, SaleFeedbackWidth, SaleFeedbackHeight);
         }
         private void Label(Rect r,string value,GUIStyle style){GUI.Label(LayoutRect(r),value,style);}
         private void Item(Rect r,int id,bool stretch=false)

@@ -43,7 +43,7 @@ namespace HayChoriYPaty
         public int[] consumedUnits, remainingUnits;
         // Additive v4 fields: absent on legacy receipts, which retain their original payout policy.
         public bool chulengoManaged, chulengoPending, chulengoChoiceLocked;
-        public int chulengoSector = -1, chulengoMultiplierNumerator = 2;
+        public int chulengoSector = -1, chulengoMultiplierNumerator = StreetChulengo.BaseMultiplierNumerator;
         public long chulengoBaseRewardCents;
         public bool chulengoHasNeedlePosition;
         public float chulengoNeedlePosition;
@@ -517,7 +517,7 @@ namespace HayChoriYPaty
             if (r == null || !r.won || !r.chulengoManaged || !r.chulengoPending ||
                 sector < -1 || sector >= StreetChulengo.SectorCount) return false;
             if (r.chulengoChoiceLocked) return r.chulengoSector == sector;
-            int numerator = sector < 0 ? 2 : StreetChulengo.MultiplierNumerator(sector);
+            int numerator = sector < 0 ? StreetChulengo.BaseMultiplierNumerator : StreetChulengo.MultiplierNumerator(sector);
             try
             {
                 long amount = StreetChulengo.ScaleCents(r.chulengoBaseRewardCents, numerator);

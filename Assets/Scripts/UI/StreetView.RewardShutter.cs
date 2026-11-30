@@ -35,13 +35,11 @@ namespace HayChoriYPaty
             PlayRewardShutterSound(ref rewardShutterCloseClip, "Audio/reward-shutter-close", RewardShutterSoundVolume);
         }
 
-        /// <summary>Coins only when the claim pays: base or x1 claims are plain, x1.5/x2 are bright, a zero sector is silent.</summary>
-        public static int RewardClaimSoundKind(bool hasPendingChulengo, bool choiceLocked, int selectedSector)
+        /// <summary>Base claims are plain, multiplied claims are bright, and old zero-payout choices remain silent.</summary>
+        public static int RewardClaimSoundKind(bool hasPendingChulengo, int numerator)
         {
-            if (!hasPendingChulengo) return ClaimSoundNone;
-            if (!choiceLocked || selectedSector < 0) return ClaimSoundCoins;
-            int numerator = StreetChulengo.MultiplierNumerator(selectedSector);
-            return numerator == 0 ? ClaimSoundNone : numerator > 2 ? ClaimSoundBright : ClaimSoundCoins;
+            if (!hasPendingChulengo || numerator == 0) return ClaimSoundNone;
+            return numerator > StreetChulengo.BaseMultiplierNumerator ? ClaimSoundBright : ClaimSoundCoins;
         }
 
         private void PlayRewardShutterSound(ref AudioClip clip, string resourcePath, float volume)
@@ -80,7 +78,7 @@ namespace HayChoriYPaty
                 }
                 if (game == null) return;
 
-                int soundKind = RewardClaimSoundKind(game.HasPendingChulengo, game.ChulengoChoiceLocked, game.ChulengoSelectedSector);
+                int soundKind = RewardClaimSoundKind(game.HasPendingChulengo, game.ChulengoSelectedMultiplierNumerator);
                 bool claimed = !game.HasPendingChulengo ||
                     (game.ChulengoChoiceLocked && game.ChulengoSelectedSector >= 0
                         ? game.TryCollectSelectedVictoryReward()

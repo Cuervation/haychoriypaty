@@ -27,13 +27,14 @@ IDs exactos: **0 Chori,1 Paty,2 Bondiola,3 Vacío,4 Coca,5 Fernet con Coca,6 cer
 |---|---|
 | Parrillero | Cocina0/1 en parrilla normal, transporta y deposita en mesa normal |
 | Parrillero Premium | Cocina2/3 y deposita en mesa premium |
-| Mozo | Reserva y retira sandwiches0–3 de su mesa, camina al punto inferior de atención y lanza por encima de valla |
-| Cocacolero | Prepara/retira Coca4 y cerveza6 en sus barriles, camina y lanza |
-| Fernetero | Prepara/retira Fernet5 en mesa existente, camina y lanza |
+| Mozo | [Se acerca al sándwich reservado (0–3) con el alcance de campaña](tower-defense.md#retiro-de-sándwich-del-mozo-como-en-campaña--2026-11-29), luego camina al punto inferior de atención y entrega por encima de la valla |
+| Cocacolero | Retira Coca4 y cerveza6 en sus barriles, camina y entrega |
+| Fernetero | Retira Fernet5 en la mesa existente, camina y entrega |
 
 - Reusar **una** `StreetKitchenProduction` y unidades `StreetFoodUnit` con IDs únicos. Cocina activa con separación cocinero/Mozo; no crear producción, inventario o cobro paralelos. Cocinar exige estación y acceso reales; beber exige estación/rol real. Estación ausente impide preparar/retirar su producto.
 - APIs existentes: `ReserveCook→AdvanceCook→TakeCooked→DepositCooked`; Mozo `ReserveTableUnit→TryTake`; entrega válida `Consume` una sola vez. Cancelar/abandonar libera reservas o devuelve unidad mediante APIs existentes. Las animaciones sin ID físico no generan stock, entregas ni ventas.
-- Cada recibo físico producto/unidad/trabajador/peregrino origina un lanzamiento visible y una sola actualización de pedido, monedas, contadores y estadísticas. Prioridad por avance/urgencia y reservas evitan doble retiro/cobro. Recepción/salida existentes liberan al atendido; llegada con pedido incompleto causa derrota inmediata.
+- Cada recibo físico producto/unidad/trabajador/peregrino origina una sola actualización de pedido, monedas, contadores y estadísticas. Prioridad por avance/urgencia y reservas evitan doble retiro/cobro. Recepción/salida existentes liberan al atendido; llegada con pedido incompleto causa derrota inmediata.
+- **Movimientos de trabajadores — 2026-11-29:** Luján comparte el renderer de La Renga y Los Redondos para todos los roles: caminata direccional con piernas separadas, poses de cocina, agarre, transporte y gesto de entrega. El producto físico se dibuja en la palma de la pose actual hasta entregarlo y no reaparece como sprite interpolado hacia el peregrino. Este ajuste reemplaza la presentación propia de la entrega descrita el 2026-11-17. No cambian valla, profundidad de muebles, ruta de peregrinos, tiempos, stock ni cobro. Unity **PASS 4/4 PlayMode**: todos los roles, toma y palma física, entrega sin sprite adicional, dos entregas a peregrinos y mirada de espera. Game View 610×1356 en `Logs/Acceptance/QA-LaRenga-Depth/frames/` (toma, transporte, entrega); APK/dispositivo **NOT_RUN**.
 - Catálogo0–6, pedidos simples o mixtos, iconos/cantidades/globos largos existentes. El globo va unos px sobre bounds reales de cabeza sin taparla. En la entrada progresiva de ID14 se recorta y aparece junto al peregrino, no antes: se revela al entrar al menos media silueta (39 px lógicos), igual que en Camioneros; nunca se fija al margen de pantalla durante esa entrada. Todo producto puede aparecer en la ola completa; onboarding gradual no debe permitir ganar evitando para siempre un rol o producto.
 - Sin deadline, cuotas tradicionales ni paciencia. Victoria sólo tras atender la ola finita y finalizar salidas, no por reloj.
 

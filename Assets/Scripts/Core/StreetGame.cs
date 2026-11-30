@@ -179,6 +179,8 @@ namespace HayChoriYPaty
             (sim != null && sim.Phase == RoundPhase.Won && market?.LastResult != null && market.LastResult.chulengoManaged)));
         public bool ChulengoChoiceLocked => market?.LastResult != null && market.LastResult.chulengoChoiceLocked;
         public int ChulengoSelectedSector => market?.LastResult == null ? -1 : market.LastResult.chulengoSector;
+        public int ChulengoSelectedMultiplierNumerator => ChulengoChoiceLocked
+            ? market.LastResult.chulengoMultiplierNumerator : StreetChulengo.BaseMultiplierNumerator;
         public float ChulengoSelectedPosition => market?.LastResult != null && market.LastResult.chulengoHasNeedlePosition
             ? market.LastResult.chulengoNeedlePosition : (ChulengoSelectedSector + .5f) / StreetChulengo.SectorCount;
         public long ChulengoBaseRewardCents => market?.LastResult == null ? 0L : market.LastResult.chulengoBaseRewardCents;

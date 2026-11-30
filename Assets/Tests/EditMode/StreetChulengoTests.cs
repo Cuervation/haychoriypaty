@@ -98,11 +98,16 @@ namespace HayChoriYPaty.Tests
             Type chulengo = Runtime("StreetChulengo");
             Assert.AreEqual(7, chulengo.GetField("SectorCount", StaticPublic).GetValue(null));
             MethodInfo multiplier = chulengo.GetMethod("MultiplierNumerator", StaticPublic);
-            CollectionAssert.AreEqual(new[] { 0, 3, 2, 4, 2, 3, 0 }, new[] {
-                (int)multiplier.Invoke(null, new object[] { 0 }), (int)multiplier.Invoke(null, new object[] { 1 }),
-                (int)multiplier.Invoke(null, new object[] { 2 }), (int)multiplier.Invoke(null, new object[] { 3 }),
-                (int)multiplier.Invoke(null, new object[] { 4 }), (int)multiplier.Invoke(null, new object[] { 5 }),
-                (int)multiplier.Invoke(null, new object[] { 6 }) });
+            MethodInfo label = chulengo.GetMethod("MultiplierLabel", StaticPublic);
+            var numerators = new int[7];
+            var labels = new string[7];
+            for (int i = 0; i < numerators.Length; i++)
+            {
+                numerators[i] = (int)multiplier.Invoke(null, new object[] { i });
+                labels[i] = (string)label.Invoke(null, new object[] { numerators[i] });
+            }
+            CollectionAssert.AreEqual(new[] { 3, 5, 6, 8, 6, 5, 3 }, numerators);
+            CollectionAssert.AreEqual(new[] { "×1.5", "×2.5", "×3", "×4", "×3", "×2.5", "×1.5" }, labels);
             MethodInfo at = chulengo.GetMethod("SectorAtPosition", StaticPublic);
             Assert.AreEqual(0, at.Invoke(null, new object[] { 0f }));
             Assert.AreEqual(0, at.Invoke(null, new object[] { 1f / 7f - .0001f }));
@@ -111,10 +116,13 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0, at.Invoke(null, new object[] { -1f }));
             Assert.AreEqual(6, at.Invoke(null, new object[] { 2f }));
             Assert.AreEqual(-1, at.Invoke(null, new object[] { float.NaN }));
-            MethodInfo scale = chulengo.GetMethod("ScaleCents", StaticPublic);
-            Assert.AreEqual(151L, scale.Invoke(null, new object[] { 101L, 3 }), "Odd cent values use deterministic floor rounding.");
-            Assert.AreEqual(202L, scale.Invoke(null, new object[] { 101L, 4 }));
-            Assert.Throws<OverflowException>(() => scale.Invoke(null, new object[] { long.MaxValue, 4 }));
+            var scale = (Func<long, int, long>)Delegate.CreateDelegate(typeof(Func<long, int, long>),
+                chulengo.GetMethod("ScaleCents", StaticPublic));
+            Assert.AreEqual(151L, scale(101L, 3), "Odd cent values use deterministic floor rounding.");
+            Assert.AreEqual(252L, scale(101L, 5), "The new half factor floors only a final half cent.");
+            Assert.AreEqual(404L, scale(101L, 8));
+            Assert.AreEqual(long.MaxValue - 3L, scale(long.MaxValue / 4L, 8));
+            Assert.Throws<OverflowException>(() => scale(long.MaxValue / 4L + 1L, 8));
         }
 
         [Test]
@@ -205,30 +213,30 @@ namespace HayChoriYPaty.Tests
 
             long originalBalance = (long)Read(market, "BalanceCents");
             long baseReward = (long)Read(game, "ChulengoBaseRewardCents");
-            const float x2Position = .5f;
-            Assert.IsTrue((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", x2Position));
+            const float x4Position = .5f;
+            Assert.IsTrue((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", x4Position));
             Assert.IsTrue((bool)Read(game, "HasPendingChulengo"), "Stopping the needle must not pay before the player presses COBRAR.");
             Assert.IsTrue((bool)Read(game, "ChulengoChoiceLocked"));
             Assert.AreEqual(3, Read(game, "ChulengoSelectedSector"));
-            Assert.AreEqual(baseReward * 2L, Read(game, "ChulengoFinalRewardCents"));
+            Assert.AreEqual(baseReward * 4L, Read(game, "ChulengoFinalRewardCents"));
             Assert.AreEqual(originalBalance, Read(market, "BalanceCents"), "The multiplied amount stays in escrow until collection.");
             Assert.IsNull(capturedMatch, "No finalized match/outbox record is emitted before COBRAR.");
 
             object persistedSave = JsonUtility.FromJson(savedJson, gameType.GetNestedType("SaveData", BindingFlags.Public));
             object persistedResult = Field(Field(persistedSave, "market"), "lastResult");
             Assert.IsTrue(Field(persistedResult, "chulengoPending") is bool && (bool)Field(persistedResult, "chulengoPending"));
-            Assert.AreEqual(x2Position, Field(persistedResult, "chulengoNeedlePosition"));
+            Assert.AreEqual(x4Position, Field(persistedResult, "chulengoNeedlePosition"));
             Assert.IsTrue((bool)Invoke(game, "TryCollectSelectedVictoryReward"));
             Assert.IsFalse((bool)Read(game, "HasPendingChulengo"));
-            Assert.AreEqual(originalBalance + baseReward * 2L, Read(market, "BalanceCents"));
+            Assert.AreEqual(originalBalance + baseReward * 4L, Read(market, "BalanceCents"));
             Assert.IsNotNull(capturedMatch);
-            Assert.AreEqual(baseReward * 2L, Field(capturedMatch, "rewardCents"));
+            Assert.AreEqual(baseReward * 4L, Field(capturedMatch, "rewardCents"));
         }
 
         [Test]
-        public void EachSectorFreezesExactOutcomeAndZeroLosesOnlyTurnReward()
+        public void EachSectorPaysItsNewMultiplierOnce()
         {
-            int[] numerators = { 0, 3, 2, 4, 2, 3, 0 };
+            int[] numerators = { 3, 5, 6, 8, 6, 5, 3 };
             foreach (int sector in new[] { 0, 1, 2, 3, 4, 5, 6 })
             {
                 GameObject isolated = new GameObject("Chulengo sector " + sector);
@@ -238,33 +246,58 @@ namespace HayChoriYPaty.Tests
                 Put(Read(Read(game, "Market"), "Data"), "balanceCents", 1_000_000L);
                 ForgeWonPhase(game);
                 long baseReward = (long)Read(game, "ChulengoBaseRewardCents");
+                long expected = baseReward * numerators[sector] / 2L;
                 object market = Read(game, "Market");
                 long oldBank = (long)Read(market, "BalanceCents");
                 Assert.IsTrue((bool)Invoke(game, "TryMultiplyVictoryReward", sector));
                 Assert.AreEqual(sector, Read(game, "ChulengoSelectedSector"));
-                Assert.AreEqual(baseReward * numerators[sector] / 2L, Read(game, "ChulengoFinalRewardCents"));
+                Assert.AreEqual(expected, Read(game, "ChulengoFinalRewardCents"));
                 Assert.IsFalse((bool)Invoke(game, "TryMultiplyVictoryReward", (sector + 1) % 7));
                 Assert.IsFalse((bool)Invoke(game, "TryCollectVictoryReward"));
-                Assert.AreEqual(oldBank + baseReward * numerators[sector] / 2L, Read(market, "BalanceCents"));
+                Assert.AreEqual(oldBank + expected, Read(market, "BalanceCents"));
+                Assert.AreEqual(expected, Field(capturedMatch, "rewardCents"));
+                Assert.AreEqual(expected, (long)Field(capturedMatch, "halfSalesRewardCents") +
+                    (long)Field(capturedMatch, "leftoverBonusCents") + (long)Field(capturedMatch, "progressionBonusCents"));
                 object statistics = Field(Field(game, "save"), "statistics");
                 Assert.AreEqual(1L, (long)Field(statistics, "wins"), "The won match is recorded once after the choice.");
                 Assert.AreEqual(1L, ((long[])Field(statistics, "winsByLevel"))[0]);
-                if (sector == 0)
-                {
-                    string zeroSave = savedJson;
-                    long zeroBank = (long)Read(market, "BalanceCents");
-                    GameObject reopenedHost = new GameObject("Chulengo zero result recovery fixture");
-                    object reopened = reopenedHost.AddComponent(gameType);
-                    Assert.IsTrue((bool)gameType.GetMethod("ActivatePlayer", PublicInstance).Invoke(reopened,
-                        new object[] { zeroSave, PersistDelegate() }));
-                    Assert.AreEqual(zeroBank, Read(Read(reopened, "Market"), "BalanceCents"), "Legacy zero-payout repair must not refund an intentionally lost Chulengo turn reward.");
-                    Assert.IsFalse((bool)Read(reopened, "HasPendingChulengo"));
-                    Assert.AreEqual(1L, (long)Field(Field(reopened, "save"), "statistics").GetType()
-                        .GetField("wins", AnyInstance).GetValue(Field(Field(reopened, "save"), "statistics")));
-                    UnityEngine.Object.DestroyImmediate(reopenedHost);
-                }
                 UnityEngine.Object.DestroyImmediate(isolated);
             }
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(3, 4)]
+        public void OldLockedChoiceKeepsItsSavedMultiplierThroughCollectAndReload(int sector, int oldNumerator)
+        {
+            object game = NewGame();
+            Put(Read(Read(game, "Market"), "Data"), "balanceCents", 1_000_000L);
+            ForgeWonPhase(game);
+            long oldBank = (long)Read(Read(game, "Market"), "BalanceCents");
+            long expected = (long)Read(game, "ChulengoBaseRewardCents") * oldNumerator / 2L;
+            float position = (sector + .5f) / 7f;
+            Assert.IsTrue((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", position));
+            object snapshot = JsonUtility.FromJson(savedJson, gameType.GetNestedType("SaveData", BindingFlags.Public));
+            Put(Field(Field(snapshot, "market"), "lastResult"), "chulengoMultiplierNumerator", oldNumerator);
+
+            UnityEngine.Object.DestroyImmediate(host);
+            host = new GameObject("Previously locked Chulengo");
+            game = NewGame(JsonUtility.ToJson(snapshot));
+            Assert.IsTrue((bool)Read(game, "ChulengoChoiceLocked"));
+            Assert.AreEqual(sector, Read(game, "ChulengoSelectedSector"));
+            Assert.AreEqual(oldNumerator, Read(game, "ChulengoSelectedMultiplierNumerator"));
+            Assert.AreEqual(expected, Read(game, "ChulengoFinalRewardCents"));
+            Assert.IsFalse((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", .95f));
+            Assert.IsTrue((bool)Invoke(game, "TryCollectSelectedVictoryReward"));
+            Assert.AreEqual(expected, Field(capturedMatch, "rewardCents"));
+            Assert.AreEqual(1L, Read(game, "TicketBalance"));
+
+            string collected = savedJson;
+            UnityEngine.Object.DestroyImmediate(host);
+            host = new GameObject("Previously collected Chulengo");
+            game = NewGame(collected);
+            Assert.AreEqual(oldBank + expected, Read(Read(game, "Market"), "BalanceCents"));
+            Assert.IsFalse((bool)Read(game, "HasPendingChulengo"));
+            Assert.AreEqual(1L, Read(game, "TicketBalance"));
         }
 
         [Test]

@@ -19,19 +19,18 @@ public class StreetRewardShutterTests
         float progress = (float)view.GetMethod("RewardShutterProgress").Invoke(null, new object[] { elapsed });
         Assert.That(progress, Is.EqualTo(expected).Within(.0001f));
     }
-    // sector numerators: 0 -> x0, 1 -> x1.5, 2 -> x1, 3 -> x2, 4 -> x1, 5 -> x1.5, 6 -> x0
-    [TestCase(false, false, -1, 0)]
-    [TestCase(true, false, -1, 1)]
-    [TestCase(true, true, -1, 1)]
-    [TestCase(true, true, 0, 0)]
-    [TestCase(true, true, 1, 2)]
-    [TestCase(true, true, 2, 1)]
-    [TestCase(true, true, 3, 2)]
-    [TestCase(true, true, 6, 0)]
-    public void ClaimSoundMatchesPayout(bool pending, bool locked, int sector, int expected)
+    [TestCase(false, 2, 0)]
+    [TestCase(true, 0, 0)] // Previously locked ×0
+    [TestCase(true, 2, 1)] // Direct collect, or previously locked ×1
+    [TestCase(true, 3, 2)]
+    [TestCase(true, 4, 2)] // Previously locked ×2
+    [TestCase(true, 5, 2)]
+    [TestCase(true, 6, 2)]
+    [TestCase(true, 8, 2)]
+    public void ClaimSoundMatchesPayout(bool pending, int numerator, int expected)
     {
         Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-        int kind = (int)view.GetMethod("RewardClaimSoundKind").Invoke(null, new object[] { pending, locked, sector });
+        int kind = (int)view.GetMethod("RewardClaimSoundKind").Invoke(null, new object[] { pending, numerator });
         Assert.That(kind, Is.EqualTo(expected));
     }
 

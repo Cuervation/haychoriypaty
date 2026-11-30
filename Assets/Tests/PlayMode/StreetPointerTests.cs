@@ -1480,7 +1480,6 @@ namespace HayChoriYPaty.Tests
             const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
             MethodInfo positionAtTime = chulengoType.GetMethod("PositionAtTime", PublicStatic);
             MethodInfo sectorAtPosition = chulengoType.GetMethod("SectorAtPosition", PublicStatic);
-            MethodInfo multiplierNumerator = chulengoType.GetMethod("MultiplierNumerator", PublicStatic);
             viewType.GetField("introActive", PrivateInstance).SetValue(view, false);
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, false);
             object save = gameType.GetField("save", PrivateInstance).GetValue(game);
@@ -1553,19 +1552,9 @@ namespace HayChoriYPaty.Tests
                 "COBRAR is the available way to settle the ordinary turn reward.");
             Assert.AreEqual(multiplyAction, hit.Invoke(view, new object[] { new Vector2(multiply.center.x, multiply.center.y / verticalScale) }),
                 "MULTIPLICAR is the second pending choice and must have a distinct hit target.");
-            int expectedSector = -1;
-            for (int frame = 0; frame < 120; frame++)
-            {
-                float position = (float)positionAtTime.Invoke(null, new object[] { Time.unscaledTime });
-                int currentSector = (int)sectorAtPosition.Invoke(null, new object[] { position });
-                if ((int)multiplierNumerator.Invoke(null, new object[] { currentSector }) > 2)
-                {
-                    expectedSector = currentSector;
-                    break;
-                }
-                yield return null;
-            }
-            Assert.GreaterOrEqual(expectedSector, 0, "Wait for a >×1 needle sector so the final COBRAR amount is visibly multiplied.");
+            int expectedSector = (int)sectorAtPosition.Invoke(null, new[] { positionAtTime.Invoke(null, new object[] { Time.unscaledTime }) });
+            int[] expectedNumerators = { 3, 5, 6, 8, 6, 5, 3 };
+            long expectedReward = (long)Get("ChulengoBaseRewardCents") * expectedNumerators[expectedSector] / 2L;
             // Exercise the production screen-to-layout pointer path directly. InputSystem mouse
             // events can be swallowed by the Editor Game View when the fixture has timeScale=0.
             MethodInfo handlePointer = viewType.GetMethod("HandlePointer", PrivateInstance);
@@ -1577,8 +1566,8 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Get("HasPendingChulengo"), "Selecting the multiplier records the outcome but keeps its payout escrowed until COBRAR.");
             Assert.IsTrue((bool)Get("ChulengoChoiceLocked"), "The chosen multiplier cannot be rerolled while waiting for collection.");
             Assert.AreEqual(expectedSector, Get("ChulengoSelectedSector"), "The pointer locks the moving needle's exact selected sector.");
-            Assert.Greater((long)Get("ChulengoFinalRewardCents"), (long)Get("ChulengoBaseRewardCents"),
-                "The green COBRAR action must show a genuinely multiplied amount for this fixture.");
+            Assert.AreEqual(expectedReward, Get("ChulengoFinalRewardCents"),
+                "The green COBRAR amount must match the new multiplier at the stopped position.");
             yield return new WaitForEndOfFrame();
             Texture2D multipliedCapture = ScreenCapture.CaptureScreenshotAsTexture();
             Assert.IsNotNull(multipliedCapture);

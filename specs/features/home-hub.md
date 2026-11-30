@@ -24,6 +24,8 @@ La autenticación Firebase sigue siendo obligatoria para perfiles, progreso y ju
 
 La pista proporcionada Muchachos_16bit_20pct_mas_lento_LOOP.wav acompaña en loop únicamente la pantalla principal del barrio. Se inicia al entrar al hub y se detiene al abrir Mercado, selector, Insignias, Ranking, presentación, partida o resultado; permanece activa si se abre el modal de Cuenta sobre el hub. Es audio 2D con volumen moderado y compresión Vorbis, conservando el estéreo original.
 
+**Pregón de arranque — 2026-11-29:** al completar el tiempo mínimo y la carga, la portada sigue visible mientras suena una sola vez «Hay Chori y Paty» con el WAV original (`Assets/Resources/Audio/intro-hay-chori-y-paty.wav`, 2,35 s). Al terminar el audio, aparece el Barrio y, si está habilitada, comienza su música de fondo. No se añade otra espera ni se aguarda al login. Volver al Barrio no repite el pregón; un resultado restaurado tiene prioridad. PlayMode **PASS 2/2**: la portada sigue visible durante toda la frase, el callback de Google no adelanta la entrada y el Barrio también abre al terminar el audio sin login. Dispositivo **NOT_RUN**.
+
 - [x] Reproducción en loop condicionada al estado visible del hub, sin solaparse con otras páginas del juego.
 - [x] AudioSource 2D, sin autoplay, y detención también al deshabilitar StreetView.
 - [ ] Escucha/revisión de loop en Unity: **NOT_RUN** (el editor/MCP no estuvo disponible en esta sesión).

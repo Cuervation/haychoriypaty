@@ -31,6 +31,12 @@ Validación 2026-11-27: **PASS** compilación C# del runtime Android y de los ar
 
 **Validación del cambio de voz del pregón:** compilación del runtime y los dos fixtures con Roslyn de Unity y prueba directa del selector **PASS 10/10** fuera del Editor. El primer intento de Editor fue **BLOCKED**; revalidación 2026-11-28: **PASS 9/9** EditMode (`CrewChantMatchesTheRoleAndKitchen`) y **PASS 1/1** PlayMode (`LosRedondosAndLujanShowCrewChantsAtTheirExistingPosts`).
 
+## Retiro de sándwich del Mozo como en campaña — 2026-11-29
+
+En **Los Redondos** y **Peregrinación a Luján**, el Mozo reserva la última unidad depositada disponible de la receta que pidió el hincha. Camina hasta la celda de esa unidad con el alcance de campaña (`TableSlotPickupPosition`, ajustado a la mesa angosta y al espejo de Redondos), mira el sándwich y hace el gesto de levantarlo antes de llevarlo al mismo hincha. Si se compacta la mesa, sigue el mismo ID a su nueva celda y vuelve a iniciar el gesto al llegar. Sigue evitando las bases sólidas; como en campaña, el área de voladizo del tablero permite la aproximación del Mozo. La estimación de alcance usa ese mismo destino y tiempo de recoger. El resto del servicio, los muebles, la prioridad de hinchas, los precios y las olas no cambian. **Camioneros y La Renga** conservan su cocina pasiva sin Mozo.
+
+Validación focalizada en Unity: **PASS 4/4 PlayMode** (retira la receta correcta y la misma unidad al compactarse en ambos niveles, recorre hasta el peregrino, conserva la mirada al faltar stock y no se atasca el equipo de Redondos); **PASS 2/2 EditMode** para anclas y compactación de campaña. Game View de ambos TD a 610×1356: `mozo-td-{10,14}-recoge-del-slot-610x1356.jpg` en `Logs/Acceptance/QA-LaRenga-Depth/frames/`. Dispositivo/APK **NOT_RUN**.
+
 ## Ciclo de piernas visible en todos los niveles TD — 2026-11-26, a pedido (vigente; supersede "ID10 sigue en su pose única")
 
 Pedido: "en todos los niveles Tower Defense los hinchas que avanzan tienen que mostrar que caminan: las piernas se mueven, nunca se deslizan con las piernas quietas". Diagnóstico por nivel: Camioneros ID9 ya ciclaba tres poses (laterales y frontales) y La Renga ID13 alternaba las dos columnas de su atlas pareado; **Los Redondos ID10** tenía un solo cuadro de caminata (zancada fija) y **Peregrinación ID14**, aunque su atlas pareado trae dos poses reales (zancada y paso), siempre dibujaba la misma porque `FanSpriteForFacing` exigía un atlas descendente para alternar.

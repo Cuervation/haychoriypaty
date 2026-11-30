@@ -16,6 +16,7 @@ namespace HayChoriYPaty
         // Food tables use a compact, separate board-and-trestle composition while keeping
         // the same front/service edge used by workers and deposits.
         public const float SandwichTableHeight = 80f;
+        public const float TableSolidBaseDepth = 20f * Scale;
         public const float BarrelAuthoredWidth = 72f * 1.15f * 1.10f, BarrelAuthoredHeight = 117.6f;
         public const float BarrelWidth = BarrelAuthoredWidth * Scale, BarrelHeight = BarrelAuthoredHeight * Scale;
         public const float StandardGrillWidth = 352f * Scale, StandardGrillHeight = 117.3333f * Scale;
@@ -311,7 +312,7 @@ namespace HayChoriYPaty
             Rect station = BoundsForProduct(product);
             if (station.width <= 0f) return Rect.zero;
             if (product == 0 || product == 1 || product == 2 || product == 3 || product == 5)
-                return new Rect(station.x, station.yMax - 20f * Scale, station.width, 20f * Scale);
+                return new Rect(station.x, station.yMax - TableSolidBaseDepth, station.width, TableSolidBaseDepth);
             return station;
         }
 
@@ -417,8 +418,17 @@ namespace HayChoriYPaty
             float maximumRowOffset = TableSlotPosition(product, lastBaseSlot, companionAvailable, capacity).y - firstItem.y;
             // Keep every row's Mozo approach outside the table's solid front/base while
             // still tracking the reserved item's depth; the front row sets the safe limit.
-            float safeFrontApproachY = table.yMax - 20f * Scale - 2f;
-            float pickupBaseY = Mathf.Min(standard.y, safeFrontApproachY - maximumRowOffset);
+            float defaultApproachY = standard.y;
+            if (activeCooks && NarrowTables)
+            {
+                // Redondos uses smaller tables. Preserve the campaign reach from the food's
+                // first row, not the grille-side pickup point used by passive narrow kitchens.
+                Rect standardTable = new Rect(table.x, table.y, TableWidth, table.height);
+                defaultApproachY = LayoutTableY + 36f + SandwichRowContactY(FoodTableVisualBounds(table), 0)
+                    - SandwichRowContactY(FoodTableVisualBounds(standardTable), 0);
+            }
+            float safeFrontApproachY = table.yMax - TableSolidBaseDepth - 2f;
+            float pickupBaseY = Mathf.Min(defaultApproachY, safeFrontApproachY - maximumRowOffset);
             float safeX = Mathf.Clamp(item.x, StreetWorkstationLayout.WorkerHalfWidth,
                 StreetSceneLayout.Width - StreetWorkstationLayout.WorkerHalfWidth);
             // Stack height/scatter is cosmetic: feet approach the base row, not an upper layer.
@@ -751,11 +761,14 @@ namespace HayChoriYPaty
                 ((product & 1) == 0 ? localColumn == columns - 1 : localColumn == 0);
             if (pairedInnerColumn) scatterXOffset = ((product & 1) == 0 ? -1f : 1f) * Mathf.Abs(scatterXOffset);
             itemX += (column < columns * .5f ? stackOffset : -stackOffset) + scatterXOffset;
-            float contactY = visual.y + visual.height * SandwichTableTopDepthRatio * (.14f + .28f * rowIndex);
+            float contactY = SandwichRowContactY(visual, rowIndex);
             // Canvas Y points down: upper sandwiches rise above their supporting layer.
             float stackRise = stackLayer * footprint.y * .62f;
             return new Vector2(itemX, contactY - footprint.y * .5f - stackRise + scatterYOffset);
         }
+
+        private static float SandwichRowContactY(Rect visual, int row) =>
+            visual.y + visual.height * SandwichTableTopDepthRatio * (.14f + .28f * row);
 
         /// <summary>Small repeatable in-plane rotation for the loose upper sandwiches on a table.</summary>
         public static float TableSlotRotation(int product, int slot, bool companionAvailable) =>

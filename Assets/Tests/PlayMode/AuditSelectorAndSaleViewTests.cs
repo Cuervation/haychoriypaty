@@ -336,9 +336,9 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest, Timeout(210000)]
-        public IEnumerator NaturalSaleStaysAwayFromPendingOrdersAtTraditionalSizes()
+        public IEnumerator NaturalSaleRisesAboveOrdersWithoutChangingItsFlight()
         {
-            foreach (var (width, height, level) in new[] { (540, 960, 0), (610, 1356, 2), (600, 600, 0) })
+            foreach (var (width, height, level) in new[] { (540, 960, 0), (610, 1356, 11), (600, 600, 0) })
             {
                 yield return Size(width, height);
                 string key = width + "x" + height + "-id" + level;
@@ -352,14 +352,15 @@ namespace HayChoriYPaty.Tests
                 float canvasHeight = (float)Get(view, "logicalCanvasHeight");
                 Rect viewport = (Rect)ViewStatic("CanvasViewport", new Vector2(width, height), Screen.safeArea);
                 float clearTop = (float)Call(view, "SaleFeedbackTop", viewport);
+                Rect upperLane = (Rect)Call(view, "SaleFeedbackUpperLane", viewport, Sim);
+                bool above = upperLane.width > 0f;
+                Assert.AreEqual(width != height, above, key + ": square screens keep the counter-side fallback.");
                 var step = Sim.GetType().GetMethod("Step", I);
                 object simulation = Sim;
                 bool found = false;
-                bool expectOldCollision = width != height; // The square case guards against a new overlap.
                 for (int i = 0; i < 1100 && !found; i++)
                 {
                     step.Invoke(simulation, new object[] { .05f });
-                    // The old trajectory actually touches a still-visible order in this captured frame.
                     var customers = ((IEnumerable)Get(simulation, "Customers")).Cast<object>().Where(c =>
                     {
                         var position = (Vector2)Get(c, "Position");
@@ -370,7 +371,7 @@ namespace HayChoriYPaty.Tests
                                     (float)Runtime("StreetSimulation").GetField("QueueRowSpacing", S).GetRawConstantValue()), 0, 2));
                     }).ToArray();
                     if (customers.Length < 5) continue;
-                    var sales = ((IEnumerable)Get(simulation, "Sales")).Cast<object>().Where(s => (float)Get(s, "Age") < 1.45f).ToArray();
+                    var sales = ((IEnumerable)Get(simulation, "Sales")).Cast<object>().Where(s => (float)Get(s, "Age") < .4f).ToArray();
                     if (sales.Length == 0) continue;
                     var bubbles = customers.Select(c =>
                     {
@@ -382,32 +383,46 @@ namespace HayChoriYPaty.Tests
                     {
                         Vector2 p = (Vector2)Get(sale, "Position");
                         float age = (float)Get(sale, "Age");
-                        var old = new Rect(p.x - 27f, (p.y - 86f - age * 33f) * vertical, 72f, 25f);
-                        found |= !expectOldCollision || bubbles.Any(b => b.Overlaps(old));
-                        Rect marker = (Rect)ViewStatic("SaleFeedbackBounds", p, age, clearTop, vertical);
-                        var finalVisible = (Rect)ViewStatic("SaleFeedbackBounds", p, 2.19f, clearTop, vertical);
-                        var start = (Rect)ViewStatic("SaleFeedbackBounds", p, 0f, clearTop, vertical);
-                        var end = (Rect)ViewStatic("SaleFeedbackBounds", p, 2.2f, clearTop, vertical);
-                        float oldRise = 72.6f * vertical;
-                        float oldStart = Mathf.Max((p.y - 86f) * vertical, clearTop + 6f + oldRise);
-                        Assert.That(start.yMin, Is.EqualTo(oldStart - oldRise * .25f).Within(.001f), key + ": start a quarter higher.");
-                        Assert.That(end.yMin, Is.EqualTo(oldStart - oldRise).Within(.001f), key + ": same endpoint.");
-                        Assert.That(start.yMin - end.yMin, Is.EqualTo(oldRise * .75f).Within(.001f), key + ": 25% shorter.");
+                        Rect At(float t) => (Rect)ViewStatic("SaleFeedbackBounds", p, t, clearTop, vertical, upperLane);
+                        Rect marker = At(age), start = At(0f), end = At(2.2f);
+                        Assert.That(start.yMin - end.yMin, Is.EqualTo(43.56f * vertical).Within(.001f), key + ": same travel as before.");
                         Assert.AreEqual(start.xMin, end.xMin, key + ": no horizontal movement.");
-                        Assert.Greater(marker.yMin, top, key);
-                        Assert.Greater(finalVisible.yMin, clearTop, key);
-                        if (width == height) Assert.GreaterOrEqual(finalVisible.yMin, top + 30f, key + ": compact HUD uses the counter face.");
+                        if (above)
+                        {
+                            Assert.LessOrEqual(start.yMax, bubbles.Min(b => b.yMin), key + ": starts above every visible order.");
+                            Assert.GreaterOrEqual(start.xMin, upperLane.xMin - .001f, key);
+                            Assert.LessOrEqual(start.xMax, upperLane.xMax + .001f, key);
+                            Assert.That(end.yMin, Is.EqualTo(upperLane.yMin).Within(.001f), key);
+                            float scale = viewport.width / width;
+                            var flight = Rect.MinMaxRect((viewport.x + end.xMin * viewport.width / CanvasWidth) * CanvasWidth / width,
+                                viewport.y * CanvasWidth / width + end.yMin * scale,
+                                (viewport.x + start.xMax * viewport.width / CanvasWidth) * CanvasWidth / width,
+                                viewport.y * CanvasWidth / width + start.yMax * scale);
+                            Rect cutout = (Rect)ViewStatic("TopHudCutoutBounds", new Vector2(width, height), Screen.cutouts);
+                            Assert.Greater(flight.yMin, (float)ViewStatic("HudBarHeightFor", cutout), key);
+                            int count = (int)Get(view, "hudQuotaProductCount");
+                            var catalog = (int[])Get(view, "hudQuotaProductIds");
+                            for (int slot = 0; slot < count; slot++)
+                                Assert.IsFalse(flight.Overlaps((Rect)ViewStatic("HudQuotaCellBounds", slot, catalog, count, cutout)),
+                                    key + ": no overlap with any HUD quota during the whole flight.");
+                        }
+                        else
+                        {
+                            Assert.That(end.yMin, Is.EqualTo(Mathf.Max((p.y - 86f - 72.6f) * vertical, clearTop + 6f)).Within(.001f),
+                                key + ": keeps the original safe endpoint when there is no upper lane.");
+                            Assert.GreaterOrEqual(end.yMin, top + 30f, key + ": compact HUD uses the counter face.");
+                        }
                         Assert.LessOrEqual(marker.yMax, canvasHeight, key);
                         Assert.GreaterOrEqual(marker.xMin, 0f, key);
                         Assert.LessOrEqual(marker.xMax, CanvasWidth, key);
                         Assert.IsFalse(bubbles.Any(b => b.Overlaps(marker)), key);
                     }
+                    found = true;
                 }
-                Assert.IsTrue(found, key + ": expected a real sale with active orders" +
-                    (expectOldCollision ? " and a collision in the old positions." : "."));
+                Assert.IsTrue(found, key + ": expected a real sale with active orders.");
                 Assert.Greater((int)Get(simulation, "Delivered"), 0, key);
                 Assert.Greater((int)Get(simulation, "CoinsEarned"), 0, key);
-                yield return Capture(key + "-pedidos-y-moneda-recorrido25");
+                yield return Capture(key + "-moneda-sobre-pedidos");
                 Assert.IsTrue((bool)Call(game, "ReturnToLevels"), key);
             }
         }
