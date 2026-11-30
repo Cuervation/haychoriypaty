@@ -810,12 +810,13 @@ namespace HayChoriYPaty
         internal Vector2 CampaignWaitSpot(TowerDefenseWorkerState worker)
         {
             int order = workers.IndexOf(worker);
-            // Only Mozos use Luján's band; cooks and beverage workers don't take up its columns.
-            if (order >= 0 && UsesLujanMozoWaitingBand(worker))
+            // On active kitchens, only count the crew that actually waits in the band. Staff
+            // stationed at grills or barrels should not push a second Fernetero behind the tables.
+            if (order >= 0 && (UsesLujanMozoWaitingBand(worker) || (IsCShapedLevel && config.ActiveKitchen && UsesWaitingBand(worker))))
             {
-                int mozoOrder = 0;
-                for (int i = 0; i < order; i++) if (workers[i].Role == StreetWorkerRole.Mozo) mozoOrder++;
-                order = mozoOrder;
+                int bandOrder = 0;
+                for (int i = 0; i < order; i++) if (UsesWaitingBand(workers[i])) bandOrder++;
+                order = bandOrder;
             }
             long signature = PathLatticeSignature();
             if (!float.IsNaN(worker.WaitJitter) && waitSpotCache.TryGetValue(worker.Id, out WaitSpotEntry cached) && cached.Order == order &&
@@ -832,6 +833,11 @@ namespace HayChoriYPaty
             float column = CocacoleroVisualWidthLogical * pixel, row = ConstructionWorkerHeightLogical * pixel;
             float serviceY = GetFanServiceAnchor(routeGeometry.Centerline[0]).y;
             bool lujanMozo = UsesLujanMozoWaitingBand(worker);
+            TowerDefensePlacedStation fernet = IsCShapedLevel && config.ActiveKitchen && worker.Role == StreetWorkerRole.Fernetero
+                ? FindPlacedStation(TowerDefenseStationKind.FernetTable) : null;
+            // A point can have room for the worker's feet but still be cut off from the table.
+            bool HasPickupRoute(Vector2 point) =>
+                fernet == null || TryBuildWorkerPath(worker, point, fernet.WorkPosition, Rect.zero, out _);
             float bandTop = lujanMozo ? routeGeometry.RightBoundary[0].y : serviceY;
             StreetWorkerRole clearanceRole = lujanMozo ? worker.Role : StreetWorkerRole.Cocacolero;
             // La Renga's C (2026-11-23, a pedido): the crew waits in the open band between the fence and the sandwich tables, never beside
@@ -867,15 +873,22 @@ namespace HayChoriYPaty
                     (stackZones.Exists(zone => zone.Contains(spot)) ? stackedColumns : openColumns).Add(spot);
                 }
                 openColumns.AddRange(stackedColumns);
-                if (openColumns.Count > 0 && (lujanMozo || order < openColumns.Count))
+                if (openColumns.Count > 0 && (lujanMozo || fernet != null || order < openColumns.Count))
                 {
-                    // Luján has no role cap: reuse a lane for overflow instead of sending a Mozo back to the table.
-                    Vector2 chosen = openColumns[order % openColumns.Count];
+                    // Keep Ferneteros on the service side if the band fills. Try another lane if
+                    // furniture cuts the selected one off from the actual pickup point.
                     float margin = lujanMozo ? LujanWaitingBandMarginFraction : WaitingBandMarginFraction;
-                    var jittered = new Vector2(chosen.x, middle + worker.WaitJitter * margin * span);
-                    return FreePositionClear(jittered, clearanceRole, worker, Rect.zero, false) ? jittered : chosen;
+                    int probes = fernet != null ? openColumns.Count : 1;
+                    for (int i = 0; i < probes; i++)
+                    {
+                        Vector2 chosen = openColumns[(order + i) % openColumns.Count];
+                        var jittered = new Vector2(chosen.x, middle + worker.WaitJitter * margin * span);
+                        if (FreePositionClear(jittered, clearanceRole, worker, Rect.zero, false) && HasPickupRoute(jittered))
+                            return jittered;
+                        if (HasPickupRoute(chosen)) return chosen;
+                    }
                 }
-                order -= openColumns.Count; // the rest wait in the old rows
+                order = Mathf.Max(0, order - openColumns.Count); // the rest wait in the old rows
             }
             int found = 0;
             for (int line = 0; line < 4; line++)
@@ -886,11 +899,11 @@ namespace HayChoriYPaty
                     float x = WorkBounds.xMin + column * (.5f + slot + ((line & 1) == 1 ? .5f : 0f));
                     if (x > WorkBounds.xMax - column * .5f) break;
                     var spot = new Vector2(x, y);
-                    if (!FreePositionClear(spot, StreetWorkerRole.Cocacolero, worker, Rect.zero, false)) continue;
+                    if (!FreePositionClear(spot, StreetWorkerRole.Cocacolero, worker, Rect.zero, false) || !HasPickupRoute(spot)) continue;
                     if (found++ == order) return spot;
                 }
             }
-            return worker.PostPosition;
+            return fernet != null ? fernet.WorkPosition : worker.PostPosition;
         }
 
         private void QueueWorkerToPost(TowerDefenseWorkerState worker)

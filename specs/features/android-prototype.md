@@ -1,3 +1,9 @@
+# Android — 2026-11-30: APK basada en `37643ca` (Tower Defense y contador; árbol cambió durante build) (**BUILD/ARTEFACTO PASS; CONTENIDO EXACTO NO CERTIFICADO; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-5f8c487489`: **Build Succeeded en 558,3 s** según `Logs/Editor.log`; MCP se desconectó durante la compilación. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-37643ca-tower-defense-20261130.apk`, **218.802.785 bytes**, SHA-256 `10374eacd03667d18fa5252f0207ff93be8edaee3b3aa757528ba32797d0b158`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. **Contenido exacto no certificado:** `TowerDefenseGameMode.Peregrinacion.cs` y pruebas fueron modificados por otra actividad durante la build; no se puede asegurar si el cambio de código quedó incluido. No instalada ni probada en teléfono.
+
 # Android — 2026-11-30: APK del commit `7b158dd` (permisos y repetición) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, escena única `Assets/Scenes/Main.unity`: **Build Succeeded en 596,1 s, 0 errores, 7 advertencias**. Snapshot del commit publicado `7b158dd`, sin los cambios pendientes del checkout. Se verificaron los hashes de los 962 archivos originales de la exportación después del build.

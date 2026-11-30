@@ -20,6 +20,7 @@ namespace HayChoriYPaty.Tests
         private GameObject cameraObject;
         private RenderTexture target;
         private UnityEngine.Object runtimeConfig;
+        private readonly HashSet<int> fernetDeliverers = new HashSet<int>();
 
         [TearDown]
         public void TearDown()
@@ -371,6 +372,76 @@ namespace HayChoriYPaty.Tests
                 Invoke(mode, "SpawnNextFan");
                 Assert.AreEqual(1, fans.Count, "no fan can spawn after number 440");
             }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1356f * 540f / 610f)]
+        public void TwoFerneterosCanReachTheirTableAndDeliverWithAFullCrew(float logicalHeight)
+        {
+            object mode = CreateLosRedondosMode(logicalHeight, out _, out _);
+            Invoke(mode, "Begin");
+            try
+            {
+                SetPrivate(mode, "coins", 10000);
+                Type roleType = RuntimeType("StreetWorkerRole");
+                object fernet = Enum.Parse(roleType, "Fernetero");
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", fernet));
+                var workers = (IList)Read<object>(mode, "Workers");
+                foreach (var item in new[] { ("Parrillero", 2), ("Cocacolero", 3), ("ParrilleroPremium", 2), ("Mozo", 5) })
+                {
+                    object role = Enum.Parse(roleType, item.Item1);
+                    int count = 0;
+                    foreach (object worker in workers) if (Equals(Read<object>(worker, "Role"), role)) count++;
+                    for (; count < item.Item2; count++) Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", role), item.Item1);
+                }
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", fernet));
+                object table = null;
+                foreach (object station in (IList)Read<object>(mode, "PlacedStations"))
+                    if (Read<object>(station, "Kind").ToString() == "FernetTable") table = station;
+                Assert.IsNotNull(table);
+
+                var fernetIds = new List<int>();
+                foreach (object worker in workers)
+                {
+                    if (!Equals(Read<object>(worker, "Role"), fernet)) continue;
+                    fernetIds.Add(Read<int>(worker, "Id"));
+                    Vector2 home = (Vector2)Invoke(mode, "WaitSpot", worker);
+                    Assert.IsTrue((bool)Invoke(mode, "TryBuildWorkerPath", worker, home,
+                        Read<Vector2>(table, "WorkPosition"), Rect.zero, null, fernet),
+                        "The assigned waiting spot must be connected to the real Fernet pickup.");
+                }
+                Assert.AreEqual(2, fernetIds.Count);
+
+                // Put a burst of reachable Fernet-only orders on the entrance run so the second hire
+                // cannot spend the whole test waiting merely because the first has no competition.
+                SetPrivate(mode, "nextFanSpawnAt", float.PositiveInfinity);
+                Vector2[] path = Read<Vector2[]>(mode, "fanRouteWaypoints");
+                Type follower = RuntimeType("TowerDefenseFanRouteFollower");
+                ConstructorInfo fanConstructor = RuntimeType("TowerDefenseFanState").GetConstructor(PrivateInstance,
+                    null, new[] { typeof(int), follower, typeof(int[]), typeof(int[]) }, null);
+                IList fans = (IList)Read<object>(mode, "Fans");
+                for (int i = 0; i < 4; i++)
+                {
+                    object mover = Activator.CreateInstance(follower, new object[] { 100 + i, path, .12f });
+                    Invoke(mover, "Advance", (4 + i * 2) * 1f);
+                    fans.Add(fanConstructor.Invoke(new object[] { 100 + i, mover, new[] { 5 }, new[] { 1 } }));
+                }
+                EventInfo delivery = mode.GetType().GetEvent("DeliveryCompleted");
+                Type receipt = delivery.EventHandlerType.GetGenericArguments()[0];
+                var handler = GetType().GetMethod(nameof(RecordFernetDelivery), PrivateInstance).MakeGenericMethod(receipt)
+                    .CreateDelegate(delivery.EventHandlerType, this);
+                fernetDeliverers.Clear();
+                delivery.AddEventHandler(mode, handler);
+                for (int i = 0; i < 480 && fernetDeliverers.Count < 2; i++) Invoke(mode, "Step", .05f);
+                delivery.RemoveEventHandler(mode, handler);
+                CollectionAssert.AreEquivalent(fernetIds, fernetDeliverers, "Both hires must finish a real delivery.");
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        private void RecordFernetDelivery<T>(T delivery)
+        {
+            if (Read<int>(delivery, "Product") == 5) fernetDeliverers.Add(Read<int>(delivery, "WorkerId"));
         }
 
         private sealed class OrderRollRandom : System.Random
