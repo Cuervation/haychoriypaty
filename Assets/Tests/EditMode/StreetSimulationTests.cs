@@ -50,14 +50,27 @@ namespace HayChoriYPaty.Tests
             Type role = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
             Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
             MethodInfo select = view.GetMethod("CampaignCrewChantTextFor", BindingFlags.Static | BindingFlags.NonPublic);
-            string Line(string namedRole) => (string)select.Invoke(null, new[] { sim, Enum.Parse(role, namedRole) });
+            string Line(string namedRole, bool choosePremium = false) =>
+                (string)select.Invoke(null, new[] { sim, Enum.Parse(role, namedRole), (object)choosePremium });
             bool Sells(int product) => (bool)Call(sim, "IsProductAvailable", product);
 
             Assert.AreEqual(activeCooks, Get(sim, "UsesActiveCooks"));
-            string sandwich = Line(activeCooks ? "Mozo" : "Parrillero");
+            if (activeCooks)
+            {
+                Assert.AreEqual("¡Hay\nchori y Paty!", Line("Mozo"));
+                Assert.AreEqual("¡Hay Bondio\ny Vacío!", Line("Mozo", true));
+                foreach (string namedRole in Enum.GetNames(role))
+                    if (namedRole != "Mozo")
+                    {
+                        Assert.IsNull(Line(namedRole), namedRole);
+                        Assert.IsNull(Line(namedRole, true), namedRole);
+                    }
+                return;
+            }
+            string sandwich = Line("Parrillero");
             StringAssert.Contains("chori", sandwich);
             Assert.AreEqual(Sells(1), sandwich.Contains("Paty"));
-            Assert.IsNull(Line(activeCooks ? "Parrillero" : "Mozo"));
+            Assert.IsNull(Line("Mozo"));
             Assert.AreEqual(Sells(2), Line("ParrilleroPremium")?.Contains("Bondio") == true);
             Assert.AreEqual(Sells(3), Line("ParrilleroPremium")?.Contains("Vacío") == true);
             Assert.AreEqual(Sells(4), Line("Cocacolero")?.Contains("coca") == true);

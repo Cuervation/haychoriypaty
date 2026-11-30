@@ -335,13 +335,18 @@ namespace HayChoriYPaty.Tests
         }
 
         // The third-product percentage is measured over all orders, not only double orders.
-        [TestCase(199, 0, 2)]
-        [TestCase(200, 4, 3)]
-        [TestCase(200, 5, 2)]
-        [TestCase(200, 74, 2)]
-        [TestCase(200, 75, 1)]
-        [TestCase(439, 99, 3)]
-        public void LosRedondosRollsTheCumulativeProductChances(int spawnIndex, int roll, int expectedProducts)
+        [TestCase(199, 44, 2, 3)]
+        [TestCase(199, 45, 1, 3)]
+        [TestCase(199, 55, 1, 2)]
+        [TestCase(199, 95, 1, 1)]
+        [TestCase(200, 4, 3, 3)]
+        [TestCase(200, 5, 2, 3)]
+        [TestCase(200, 49, 2, 3)]
+        [TestCase(200, 50, 1, 3)]
+        [TestCase(240, 9, 3, 3)]
+        [TestCase(240, 10, 2, 3)]
+        [TestCase(439, 99, 3, 3)]
+        public void LosRedondosRollsTheCumulativeProductChances(int spawnIndex, int roll, int expectedProducts, int expectedUnits)
         {
             object mode = CreateLosRedondosMode(1200f, out _, out _);
             SetPrivate(mode, "spawnedFans", spawnIndex);
@@ -359,7 +364,7 @@ namespace HayChoriYPaty.Tests
                 int product = (int)line.GetType().GetProperty("Product").GetValue(line);
                 int remaining = (int)line.GetType().GetProperty("Remaining").GetValue(line);
                 Assert.IsTrue(seen.Add(product), "products are different");
-                Assert.AreEqual(3, remaining);
+                Assert.AreEqual(expectedUnits, remaining);
             }
             if (spawnIndex == 439)
             {

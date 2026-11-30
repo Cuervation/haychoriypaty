@@ -91,8 +91,8 @@ namespace HayChoriYPaty.Tests
         {
             Assert.IsTrue((bool)Call(game, "SelectLevel", level));
             Set(Get(Market, "Data"), "balanceCents", 10000000L);
+            MarketPermitFixture.Provide(game);            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             MarketPermitFixture.Provide(game);
-            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             object sim = Get(game, "Sim");
             Type role = Runtime("StreetWorkerRole");

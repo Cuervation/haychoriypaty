@@ -142,6 +142,7 @@ namespace HayChoriYPaty.Tests
             while ((bool)Get(view, "RewardShutterActive") && Time.realtimeSinceStartup < end) yield return null;
             Assert.IsFalse((bool)Get(view, "RewardShutterActive"));
             Call(view, "AdvanceRoundPriceBoard", 3f);
+            Call(view, "AdvanceRoundPriceBoard", .12f);
         }
 
         IEnumerator Capture(string name)

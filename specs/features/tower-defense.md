@@ -1,8 +1,39 @@
 # Tower Defense — Camioneros, Los Redondos, La Renga y Peregrinación
 
-## Rampa compartida de La Renga y Los Redondos — 2026-11-28
+## Rampa de hinchas de Los Redondos — 2026-11-30
 
-**Vigente:** ambos niveles usan la [misma rampa de 440 hinchas](la-renga.md#rampa-de-hinchas-vigente--2026-11-28), con 22 tramos y multiplicadores de ×1,00 a ×2,68. Sustituye los valores de 240 hinchas y hasta cuatro productos/cinco unidades de los registros anteriores de Los Redondos. Cada nivel mantiene su velocidad base, cocina, menú y economía propios; Camioneros y Peregrinación no cambian.
+**Los Redondos (ID10):** cambia solo la tabla de pedidos. Se mantienen 440 hinchas en 22 tramos de 20, los multiplicadores ×1,00 a ×2,68, la velocidad base `fanSpeed: 0.1535625` y la separación mínima de 70 px lógicos. Menú, cocina, plantel, economía y recorrido no cambian. La [rampa de La Renga](la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) es independiente.
+
+«Al menos 2 productos» incluye a los pedidos de tres. Las cantidades de 2 y 3 unidades son exclusivas por producto; el porcentaje que queda pide una unidad. No hay cuatro productos ni cantidades de 4 o 5 unidades.
+
+| Hinchas | Velocidad | 2 unidades por producto | 3 unidades por producto | Al menos 2 productos | 3 productos |
+|---|---:|---:|---:|---:|---:|
+| 1–20 | ×1,00 | 0% | 0% | 20% | 0% |
+| 21–40 | ×1,08 | 30% | 0% | 20% | 0% |
+| 41–60 | ×1,16 | 40% | 20% | 25% | 0% |
+| 61–80 | ×1,24 | 40% | 25% | 25% | 0% |
+| 81–100 | ×1,32 | 40% | 30% | 30% | 0% |
+| 101–120 | ×1,40 | 40% | 35% | 30% | 0% |
+| 121–140 | ×1,48 | 40% | 40% | 35% | 0% |
+| 141–160 | ×1,56 | 40% | 45% | 35% | 0% |
+| 161–180 | ×1,64 | 40% | 50% | 40% | 0% |
+| 181–200 | ×1,72 | 40% | 55% | 45% | 0% |
+| 201–220 | ×1,80 | 40% | 60% | 50% | 5% |
+| 221–240 | ×1,88 | 35% | 65% | 55% | 5% |
+| 241–260 | ×1,96 | 25% | 70% | 60% | 10% |
+| 261–280 | ×2,04 | 20% | 75% | 65% | 20% |
+| 281–300 | ×2,12 | 15% | 80% | 70% | 30% |
+| 301–320 | ×2,20 | 10% | 85% | 75% | 40% |
+| 321–340 | ×2,28 | 5% | 90% | 80% | 50% |
+| 341–360 | ×2,36 | 5% | 95% | 85% | 60% |
+| 361–380 | ×2,44 | 0% | 100% | 90% | 70% |
+| 381–400 | ×2,52 | 0% | 100% | 95% | 80% |
+| 401–420 | ×2,60 | 0% | 100% | 100% | 90% |
+| 421–440 | ×2,68 | 0% | 100% | 100% | 100% |
+
+**Validación:** comprobación estática **PASS** de los 22 tramos y de los umbrales en los 11 casos límite; los demás assets TD no cambiaron. Compila el fixture actualizado. Unity, ganabilidad y APK **NOT_RUN**.
+
+La [tabla compartida del 2026-11-28](la-renga.md#rampa-de-hinchas-vigente--2026-11-28) queda como referencia histórica.
 
 ## Prueba visual: panel de 60° en el tramo vertical de Los Redondos — 2026-11-27
 
@@ -16,14 +47,16 @@ Solo la vertical de la C invertida de **Los Redondos (ID10)** usa el PNG transpa
 
 Los Redondos y Peregrinación a Luján reutilizan el globo de Camioneros y La Renga: texto sin voz, anclado al trabajador, visible **1 s** al volver a quedar quieto y libre en su lugar habitual (puesto o franja según el rol). No se dispara al aparecer o contratarlo, ni mientras cocina, tiene un producto asignado o está entregando. No se repite mientras sigue esperando. Mantiene los puestos, rutas, espejo y cocina de cada nivel.
 
-- «¡Hay chori y Paty!»: lo anuncia el **Mozo** en cocinas activas (Los Redondos y Luján), no el Parrillero. En cocinas pasivas (Camioneros y La Renga), lo sigue anunciando el **Parrillero** que atiende; el Mozo no tiene pregón allí.
-- Parrillero Premium: «¡Hay Bondio y Vacío!» si el catálogo del nivel vende Vacío (Los Redondos y Luján); si no, «¡Hay Bondio!».
-- Cocacolero: «¡Hay coca y birra!», sin cambio.
-- Fernetero: «¡Hay Fernet!» si el trabajador está en el equipo.
+- **Cocina activa — Los Redondos y Luján (2026-11-30):** solo el **Mozo** pregona. En cada regreso habilitado elige al azar, 50/50, «¡Hay chori y Paty!» o «¡Hay Bondio y Vacío!». No vuelve a sortear mientras el globo está visible. Parrillero, Premium, Cocacolero y Fernetero quedan en silencio.
+- **Cocina pasiva — Camioneros y La Renga:** sin cambios. El Parrillero que atiende anuncia «¡Hay chori y Paty!», el Premium anuncia Bondio (y Vacío si corresponde), el Cocacolero anuncia coca y birra y el Fernetero anuncia Fernet si está presente.
+
+Validación 2026-11-30: **PASS 13/13 EditMode** para roles y frases; **PASS 1/1 PlayMode** en Los Redondos y Luján, con ambas variantes, una sola tirada por globo, un segundo de duración y sin pregón de los otros roles. Game View 575×1280: `Logs/Acceptance/QA-LaRenga-Depth/frames/solo-mozo-level-{10,14}-{chori-paty,bondio-vacio}.jpg`.
 
 En los cuatro niveles, **todos los roles ociosos miran hacia el primer tramo de valla** (la valla de arriba, o la única en Luján), incluso el Cocacolero al lado de su barril y el Mozo. Se conserva la pose de trabajo mientras caminan, cocinan, recogen o entregan. Esto reemplaza la excepción antigua del Cocacolero quieto. Luján usa la pose trasera del atlas existente solo para el reposo; los niveles en C conservan sus cuerpos direccionales.
 
 **Excepción del Mozo enojado — 2026-11-27:** en Los Redondos y Luján, un Mozo quieto, libre y ya en su puesto muestra la misma cara de enojo de los niveles normales al faltar una unidad de sándwich para un pedido pendiente, no reservado y alcanzable por su rol. Apunta a la mesa física del primer faltante según el despacho vigente (hincha más avanzado, luego orden de las líneas; Redondos conserva su prioridad por producto y Luján por rol). Sin faltante elegible vuelve a mirar la primera valla; no cambia de puesto ni pierde su orientación al trabajar. No hay señal en Camioneros y La Renga, que no tienen Mozos.
+
+**Puesto de espera de los Mozos de Luján — 2026-11-30:** sus Mozos [esperan en la franja entre la valla y las mesas](peregrinacion-lujan.md#producción-y-servicio-siete-ids-existentes), con desvío de hasta ±25 %. Ante un faltante giran desde ese mismo puesto hacia la mesa correspondiente y muestran el icono de enojo, al igual que Los Redondos. Sin faltante miran a la valla.
 
 Validación de la excepción del Mozo: **PASS** compilación C# del runtime Android y del fixture PlayMode. **BLOCKED** `LosRedondosAndLujanMozoLooksAtTheMissingSandwichTable` (Unity MCP sin respuesta); capturas y dispositivo **NOT_RUN**.
 
@@ -782,7 +815,7 @@ Resultado con la rampa exigente: antes de las correcciones esa estrategia perdí
 
 **Camioneros arranca con 20 monedas (2026-11-24, a pedido, "con 20, nada más"):** `startingCoins: 20` (antes 50 y, antes de eso, 500). Alcanza para un solo trabajador (20); el segundo hay que ganarlo. No se tocó la rampa ni el resto. Pruebas de EditMode ajustadas a 20 (`StreetMarketTests`, `StreetSimulationTests`, `LaRengaCampaignTests`). Balance NO medido con 20 monedas.
 
-**Tope de 3 por rol muestra MAX (2026-11-26, a pedido):** en los niveles de construcción libre con tope por rol (Camioneros y Peregrinación, `maximumWorkersPerRole: 3`), cuando un rol llega al tope `TowerDefenseGameMode.HireCost` devuelve 0: la tarjeta del footer dice **MAX**, sin moneda ni precio, y queda apagada y no se puede tocar (antes seguía mostrando el precio y se veía disponible aunque la contratación ya no se podía hacer). Las contrataciones, precios y el tope no cambian. Evidencia: PlayMode `CamionerosWorkersCostWhatNuevaChicagoChargesAndGrowTheSameWay` (20, 20, 50, 50, 100, 100 y luego costo 0 sin poder contratar) PASS; captura y celu NOT_RUN.
+**Tope de 3 por rol muestra MAX (2026-11-26, a pedido):** en los niveles de construcción libre con tope por rol (Camioneros y Peregrinación, `maximumWorkersPerRole: 3`), cuando un rol llega al tope `TowerDefenseGameMode.HireCost` devuelve 0: la tarjeta del footer dice **MAX**, sin moneda ni precio, y queda apagada y no se puede tocar (antes seguía mostrando el precio y se veía disponible aunque la contratación ya no se podía hacer). La mejora visual no cambió el tope en ese momento. Desde el 2026-11-30, [Peregrinación ya no tiene tope por rol](peregrinacion-lujan.md#economía-inicial-y-mercado); el indicador MAX se mantiene para el tope de Camioneros. Evidencia: PlayMode `CamionerosWorkersCostWhatNuevaChicagoChargesAndGrowTheSameWay` (20, 20, 50, 50, 100, 100 y luego costo 0 sin poder contratar) PASS; captura y celu NOT_RUN.
 
 **La Renga: análisis de "trabajadores parados y un hincha que se escapó" (2026-11-26, reporte del usuario; solo análisis, sin cambios de juego):** prueba explícita de diagnóstico `LaRengaCrewStallTrace` (el equipo de la auditoría, 24 contrataciones en ciclo P/C/Pr con mejoras de velocidad, a 540×960 y a 610×1356, la proporción del Motorola; trazas en `Logs/Acceptance/RengaStall-20261126/`).
 

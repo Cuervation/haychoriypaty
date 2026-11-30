@@ -18,15 +18,37 @@ namespace HayChoriYPaty
         private StreetSimulation campaignCrewChantSimulation;
         private float campaignCrewChantLastTime;
         private readonly HashSet<int> campaignCrewChantWorked = new HashSet<int>();
-        private readonly Dictionary<int, float> campaignCrewChantStart = new Dictionary<int, float>();
+        private readonly Dictionary<int, CrewChant> campaignCrewChantStart = new Dictionary<int, CrewChant>();
+        private readonly System.Random crewChantRandom = new System.Random();
         private GUIStyle crewChantStyle;
 
-        private static string CampaignCrewChantTextFor(StreetSimulation sim, StreetWorkerRole role)
+        private readonly struct CrewChant
         {
+            public readonly float Started;
+            public readonly string Text;
+
+            public CrewChant(float started, string text) { Started = started; Text = text; }
+        }
+
+        private static bool CanGiveCrewChant(StreetWorkerRole role, bool activeCooks) =>
+            activeCooks ? role == StreetWorkerRole.Mozo : role != StreetWorkerRole.Mozo;
+
+        private static string MozoCrewChantText(bool sellsChoriAndPaty, bool sellsBondioAndVacio, bool choosePremium)
+        {
+            if (sellsBondioAndVacio && (choosePremium || !sellsChoriAndPaty)) return "¡Hay Bondio\ny Vacío!";
+            return sellsChoriAndPaty ? "¡Hay\nchori y Paty!" : null;
+        }
+
+        private static string CampaignCrewChantTextFor(StreetSimulation sim, StreetWorkerRole role, bool choosePremium)
+        {
+            if (!CanGiveCrewChant(role, sim.UsesActiveCooks)) return null;
+            if (sim.UsesActiveCooks)
+                return MozoCrewChantText(sim.IsProductAvailable(0) && sim.IsProductAvailable(1),
+                    sim.IsProductAvailable(2) && sim.IsProductAvailable(3), choosePremium);
+
             switch (role)
             {
-                case StreetWorkerRole.Parrillero when !sim.UsesActiveCooks:
-                case StreetWorkerRole.Mozo when sim.UsesActiveCooks:
+                case StreetWorkerRole.Parrillero:
                     if (!sim.IsProductAvailable(0)) return sim.IsProductAvailable(1) ? "¡Hay Paty!" : null;
                     return sim.IsProductAvailable(1) ? "¡Hay\nchori y Paty!" : "¡Hay chori!";
                 case StreetWorkerRole.ParrilleroPremium:
@@ -42,9 +64,9 @@ namespace HayChoriYPaty
             }
         }
 
-        private bool TryGetCampaignCrewChantAge(StreetWorker worker, float now, out float age)
+        private bool TryGetCampaignCrewChant(StreetSimulation sim, StreetWorker worker, float now, out CrewChant chant)
         {
-            age = 0f;
+            chant = default;
             // A new hire, a cook walking to a grill, or a worker whose home position changes is not a completed trip.
             if (worker.CarriedItemId > 0 && (worker.State == StreetWorkerState.ToCounter || worker.State == StreetWorkerState.Handoff ||
                 worker.State == StreetWorkerState.ToTable || worker.State == StreetWorkerState.Deposit))
@@ -54,9 +76,13 @@ namespace HayChoriYPaty
                 campaignCrewChantStart.Remove(worker.Id);
                 return false;
             }
-            if (campaignCrewChantWorked.Remove(worker.Id)) campaignCrewChantStart[worker.Id] = now;
-            if (!campaignCrewChantStart.TryGetValue(worker.Id, out float start)) return false;
-            age = now - start;
+            if (campaignCrewChantWorked.Remove(worker.Id))
+            {
+                string line = CampaignCrewChantTextFor(sim, worker.Role, sim.UsesActiveCooks && crewChantRandom.Next(2) == 1);
+                if (line != null) campaignCrewChantStart[worker.Id] = new CrewChant(now, line);
+            }
+            if (!campaignCrewChantStart.TryGetValue(worker.Id, out chant)) return false;
+            float age = now - chant.Started;
             if (age >= 0f && age < CrewChantSeconds) return true;
             campaignCrewChantStart.Remove(worker.Id);
             return false;
@@ -76,13 +102,13 @@ namespace HayChoriYPaty
 
             foreach (StreetWorker worker in sim.Workers)
             {
-                string chant = CampaignCrewChantTextFor(sim, worker.Role);
-                if (chant == null || !TryGetCampaignCrewChantAge(worker, now, out float age) ||
+                if (!CanGiveCrewChant(worker.Role, sim.UsesActiveCooks) ||
+                    !TryGetCampaignCrewChant(sim, worker, now, out CrewChant chant) ||
                     StreetWorkerProjection.IsObscuredIdleWorker(sim.Workers, worker, layoutVerticalScale, sim.UsesActiveCooks) ||
                     StreetWorkerProjection.TryGetMozoWaitingSandwichTable(sim, worker, out _)) continue;
                 Vector2 foot = StreetWorkerProjection.PresentationPosition(sim, worker);
                 float height = StreetWorkerProjection.Height * StreetWorkerProjection.PresentationScale(sim, worker);
-                DrawCrewChantBubble(chant, foot.x, foot.y * layoutVerticalScale - height, age);
+                DrawCrewChantBubble(chant.Text, foot.x, foot.y * layoutVerticalScale - height, now - chant.Started);
             }
         }
 

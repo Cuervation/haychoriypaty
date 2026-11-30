@@ -67,7 +67,7 @@ MonoBehaviour:
   startingCoins: 1200
   fanSpawnIntervalSeconds: 0.1
   stationCost: 80
-  maximumWorkersPerRole: 3
+  maximumWorkersPerRole: 0
   thirdProductChanceOfAllOrders: 1
   quantity2ChanceIncludesLargerOrders: 1
   difficultyTiers:

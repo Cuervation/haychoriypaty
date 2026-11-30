@@ -282,6 +282,52 @@ namespace HayChoriYPaty.Tests
             public override int Next(int maxValue) => maxValue == 100 ? roll : product++ % maxValue;
         }
 
+        [Test]
+        public void LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint()
+        {
+            BuildLujanMode();
+            IList workers = Get<IList>(mode, "Workers");
+            object mozo = workers.Cast<object>().Single(w => Get<object>(w, "Role").ToString() == "Mozo");
+            var role = Get<object>(mozo, "Role");
+            MethodInfo waitSpot = mode.GetType().GetMethod("WaitSpot", PrivateInstance);
+            MethodInfo isClear = mode.GetType().GetMethod("FreePositionClear", PrivateInstance);
+            Assert.IsNotNull(waitSpot);
+            Vector2 Spot(object worker) => (Vector2)waitSpot.Invoke(mode, new[] { worker });
+            float fence = Get<Vector2[]>(Get<object>(mode, "RouteGeometry"), "RightBoundary")[0].y;
+            float tables = Get<IList>(mode, "PlacedStations").Cast<object>()
+                .Where(item => new[] { "NormalTable", "PremiumTable" }.Contains(Get<object>(item, "Kind").ToString()))
+                .Max(item => Get<Rect>(item, "Bounds").yMax);
+            float distance = fence - tables, middle = (fence + tables) * .5f;
+            Assert.Greater(distance, 0f);
+
+            void AssertLegalBandSpot(object worker, Vector2 spot)
+            {
+                Assert.That(spot.y, Is.InRange(middle - .25f * distance - .0001f, middle + .25f * distance + .0001f));
+                Assert.IsTrue((bool)isClear.Invoke(mode, new[] { (object)spot, role, worker, Rect.zero, false }));
+            }
+
+            Assert.AreEqual(Spot(mozo), Get<Vector2>(mozo, "Position"), "The initial Mozo starts in the waiting band.");
+            Assert.AreNotEqual(Get<Vector2>(mozo, "PostPosition"), Spot(mozo), "Waiting does not use the table access.");
+            Vector2 first = Spot(mozo);
+            Set(mozo, "WaitJitter", -1f);
+            Vector2 lower = Spot(mozo);
+            Set(mozo, "WaitJitter", 1f);
+            Vector2 upper = Spot(mozo);
+            AssertLegalBandSpot(mozo, first);
+            AssertLegalBandSpot(mozo, lower);
+            AssertLegalBandSpot(mozo, upper);
+            Assert.That(upper.y, Is.GreaterThan(lower.y), "Changing the random factor changes the resting height.");
+            Assert.AreEqual(upper, Spot(mozo), "A rendered frame doesn't change the assignment.");
+
+            object cook = workers.Cast<object>().Single(w => Get<object>(w, "Role").ToString() == "Parrillero");
+            Assert.AreEqual(Get<Vector2>(cook, "PostPosition"), Spot(cook), "Other roles keep their posts.");
+
+            Set(mode, "coins", 1000000);
+            for (int i = 0; i < 4; i++) Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", new[] { role }));
+            foreach (object worker in workers.Cast<object>().Where(w => Equals(Get<object>(w, "Role"), role)))
+                AssertLegalBandSpot(worker, Spot(worker));
+        }
+
         private void BuildLujanMode()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");

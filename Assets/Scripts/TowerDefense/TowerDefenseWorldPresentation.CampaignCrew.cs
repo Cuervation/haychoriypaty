@@ -78,6 +78,10 @@ namespace HayChoriYPaty
             bool pickingUp = dwelling && (worker.ServiceStage == 1 || worker.ServiceStage == 3);
             TowerDefensePlacedStation source = worker.PendingProduct >= 0
                 ? FindCampaignCrewStation(gameMode, TowerDefenseGameMode.StationForProduct(worker.PendingProduct)) : null;
+            bool lujanBarrel = source != null && gameMode.UsesLujanFrontBarrelPickup(worker.Role, worker.PendingProduct);
+            bool finalBarrelApproach = lujanBarrel && worker.IsMoving &&
+                (worker.ServiceStage == 1 || worker.ServiceStage == 3) &&
+                gameMode.RemainingWorkerPathDistance(worker) <= StreetWorkerProjection.BarrelDrinkApproachFacingDistance * pixel;
             Vector2 pickupFood = Vector2.zero;
             bool slotPickup = pickingUp && gameMode.TryGetCampaignMozoPickupFoodPosition(worker, out pickupFood);
 
@@ -112,6 +116,7 @@ namespace HayChoriYPaty
                 (worker.PendingProduct == 4 || worker.PendingProduct == 6))
                 workerView.Facing = !gameMode.BarrelsFromTheSide ? StreetFacing.Down
                     : source.Bounds.center.x < worker.Position.x ? StreetFacing.Left : StreetFacing.Right;
+            if (finalBarrelApproach) workerView.Facing = StreetFacing.Down;
             workerView.LastPosition = worker.Position;
             workerView.WasMoving = worker.IsMoving;
 
@@ -131,6 +136,7 @@ namespace HayChoriYPaty
 
             // Same visual height as the rest of the Tower Defense crew.
             float unit = pixel * TowerDefenseGameMode.WorkerVisualHeightLogical / StreetWorkerProjection.Height;
+            float frontBarrelHeight = lujanBarrel && barrelPickup ? source.Bounds.height / Mathf.Max(1e-6f, unit) : 0f;
             // A cook at its grill is drawn sunk into the grill art like in the kitchen levels (render only; sorting keeps its real ground line,
             // so the grill covers its legs).
             Vector3 root = new Vector3(worker.Position.x, worker.Position.y - gameMode.CookGrillContactDepth(worker), 0f);
@@ -138,13 +144,15 @@ namespace HayChoriYPaty
             workerView.GameObject.transform.localRotation = Quaternion.identity;
             workerView.GameObject.transform.localScale = Vector3.one;
             workerView.Group.sortingOrder = KitchenGroundSortingOrder(worker.Position.y) + 1;
+            if (frontBarrelHeight > 0f)
+                workerView.Group.sortingOrder = Mathf.Min(workerView.Group.sortingOrder, KitchenGroundSortingOrder(source.Bounds.yMin) - 1);
 
             bool cooking = gameMode.FreeConstruction && worker.IsCooking && workerView.HandoffFrames != null && workerView.HandoffFrames.Length > 0;
             StreetWorkerProjection.BodyPart torso, leftLeg, rightLeg;
             Vector2 palm;
             bool rear;
             if (cooking || projection == null || !projection.TrySampleBody(worker.Role, workerView.Facing, worker.IsMoving, frame,
-                    carryPose, pickingUp && !carryPose, pickupFlip, barrelPickup, pickupProgress, bob,
+                    carryPose, pickingUp && !carryPose, pickupFlip, barrelPickup, frontBarrelHeight, pickupProgress, bob,
                     out torso, out leftLeg, out rightLeg, out palm, out rear))
             {
                 // The campaign's integrated grill pose (same cooking atlas as the kitchen levels).

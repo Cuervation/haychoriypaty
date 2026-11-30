@@ -1098,6 +1098,7 @@ namespace HayChoriYPaty.Tests
             yield return Click(skipBounds.center.x, skipBounds.center.y);
             Assert.AreEqual("Ready", Phase, "Skip shows the price board before the match.");
             viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
+            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
             Assert.AreEqual("Playing", Phase);
             Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
                 "Temporary QA repetition must not persist the completion marker.");
@@ -1120,6 +1121,7 @@ namespace HayChoriYPaty.Tests
             int skipAction = (int)viewType.GetField("LevelOneTutorialSkipAction", StaticPrivate).GetRawConstantValue();
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { skipAction });
             viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
+            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
             Assert.AreEqual("Playing", Phase, "Skipping still starts the round.");
             Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
                 "The testing override must leave the prior marker unchanged.");
@@ -1911,6 +1913,7 @@ namespace HayChoriYPaty.Tests
             {
                 yield return Tap(screen, 270, 585, 1);
                 view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
+                view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
                 Assert.AreEqual("Playing", Phase);
                 ((Behaviour)game).enabled = false;
                 Assert.AreEqual(0, Sim.GetType().GetProperty("Coins").GetValue(Sim, null));

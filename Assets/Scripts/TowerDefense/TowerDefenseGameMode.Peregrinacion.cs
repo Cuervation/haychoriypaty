@@ -260,6 +260,9 @@ namespace HayChoriYPaty
         private bool UsesCampaignMozoPickup => config.FreeConstruction && IsBocaKitchenLevel && !IsPassiveKitchenLevel;
         private bool UsesCampaignMozoPickupFor(StreetWorkerRole role, int product) =>
             UsesCampaignMozoPickup && role == StreetWorkerRole.Mozo && product >= 0 && product < 4;
+        internal bool UsesLujanFrontBarrelPickup(StreetWorkerRole role, int product) =>
+            config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId &&
+            role == StreetWorkerRole.Cocacolero && (product == 4 || product == 6);
         // Kitchen-derived horizontal levels that copy a traditional (passive) campaign kitchen: Camioneros (Nueva Chicago's)
         // and Los Redondos (Ferro's), plus La Renga on its C-shaped fence (Huracán's kitchen layout, the same two products as
         // Camioneros). Nobody cooks, the tables are always full and each worker only serves.
@@ -484,7 +487,7 @@ namespace HayChoriYPaty
                 Vector2 post = RolePost(role, index++, count);
                 if (!IsFinite(post.x) || !IsFinite(post.y)) continue;
                 worker.PostPosition = post;
-                if (snap) worker.Position = post;
+                if (snap) worker.Position = UsesLujanMozoWaitingBand(worker) ? WaitSpot(worker) : post;
                 else if ((!IsCookRole(role) || IsPassiveKitchenLevel) && !worker.IsMoving && worker.ServiceStage == 0) QueueWorkerToPost(worker);
             }
         }
@@ -775,11 +778,16 @@ namespace HayChoriYPaty
         internal Vector2 WaitSpot(TowerDefenseWorkerState worker) =>
             UsesWaitingBand(worker) ? CampaignWaitSpot(worker) : worker.PostPosition;
 
+        private bool UsesLujanMozoWaitingBand(TowerDefenseWorkerState worker) =>
+            config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId &&
+            worker.Role == StreetWorkerRole.Mozo;
+
         // The passive crews wait in the open band between the fence and the tables. On the C-shaped fence the active kitchen's Mozos do too (2026-11-24):
         // their Boca post, in front of the tables, is inside the solid furniture of the C, from where no route can start.
         // 2026-11-25: the Fernetero too: its Boca post is the middle of the Fernet table, which is solid on the C, so it never left it (no route can start there).
         private bool UsesWaitingBand(TowerDefenseWorkerState worker) =>
-            IsPassiveKitchenLevel || (IsCShapedLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero));
+            UsesLujanMozoWaitingBand(worker) || IsPassiveKitchenLevel ||
+            (IsCShapedLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero));
 
         // The passive Defense kitchens wait like the traditional passive kitchens (StreetSimulation.WorkerWaitPosition): each worker owns a fixed
         // spot by hire order, in rows along the service line next to the fence (the top run here, the counter there), each
@@ -787,6 +795,7 @@ namespace HayChoriYPaty
         // waiting crew never blocks itself; a spot on furniture is skipped (behind a table, the stacks hide the body, as in the campaign).
         private const float WaitingBandStackHeightLogical = 130f;
         private const float WaitingBandMarginFraction = .3f, WaitingBandColumnSpacing = .75f;
+        private const float LujanWaitingBandMarginFraction = .25f;
         private readonly System.Random waitRandom = new System.Random(1311);
 
         // 2026-11-24: a worker's waiting spot only depends on its place in the crew, the furniture, the screen scale and its random offset, so it is kept
@@ -801,6 +810,13 @@ namespace HayChoriYPaty
         internal Vector2 CampaignWaitSpot(TowerDefenseWorkerState worker)
         {
             int order = workers.IndexOf(worker);
+            // Only Mozos use Luján's band; cooks and beverage workers don't take up its columns.
+            if (order >= 0 && UsesLujanMozoWaitingBand(worker))
+            {
+                int mozoOrder = 0;
+                for (int i = 0; i < order; i++) if (workers[i].Role == StreetWorkerRole.Mozo) mozoOrder++;
+                order = mozoOrder;
+            }
             long signature = PathLatticeSignature();
             if (!float.IsNaN(worker.WaitJitter) && waitSpotCache.TryGetValue(worker.Id, out WaitSpotEntry cached) && cached.Order == order &&
                 cached.Signature == signature && cached.Pixel == worldUnitsPerLogicalPixel && cached.Jitter == worker.WaitJitter) return cached.Spot;
@@ -815,9 +831,12 @@ namespace HayChoriYPaty
             float pixel = worldUnitsPerLogicalPixel;
             float column = CocacoleroVisualWidthLogical * pixel, row = ConstructionWorkerHeightLogical * pixel;
             float serviceY = GetFanServiceAnchor(routeGeometry.Centerline[0]).y;
+            bool lujanMozo = UsesLujanMozoWaitingBand(worker);
+            float bandTop = lujanMozo ? routeGeometry.RightBoundary[0].y : serviceY;
+            StreetWorkerRole clearanceRole = lujanMozo ? worker.Role : StreetWorkerRole.Cocacolero;
             // La Renga's C (2026-11-23, a pedido): the crew waits in the open band between the fence and the sandwich tables, never beside
             // the tables or behind their stacks, so the band above each table (stack height) and everything below the tables' top edge is off limits.
-            bool band = IsCShapedLevel;
+            bool band = IsCShapedLevel || lujanMozo;
             float tablesTop = float.NegativeInfinity;
             var stackZones = new List<Rect>();
             if (band)
@@ -829,11 +848,11 @@ namespace HayChoriYPaty
                     tablesTop = Mathf.Max(tablesTop, b.yMax);
                     stackZones.Add(new Rect(b.xMin - column * .5f, b.yMin, b.width + column, b.height + WaitingBandStackHeightLogical * pixel));
                 }
-            if (band && serviceY - tablesTop > row * .5f)
+            if (band && bandTop - tablesTop > (lujanMozo ? 0f : row * .5f))
             {
                 // The crew waits halfway between the fence and the tables (a pedido), one column each so nobody overlaps; every stop lands
                 // up to WaitingBandMarginFraction of that distance above or below the middle, at random. Columns are 3/4 of a body apart (shoulder to shoulder).
-                float middle = (serviceY + tablesTop) * .5f, span = serviceY - tablesTop;
+                float middle = (bandTop + tablesTop) * .5f, span = bandTop - tablesTop;
                 if (float.IsNaN(worker.WaitJitter)) worker.WaitJitter = (float)(waitRandom.NextDouble() * 2.0 - 1.0);
                 var openColumns = new List<Vector2>();
                 var stackedColumns = new List<Vector2>();
@@ -843,16 +862,18 @@ namespace HayChoriYPaty
                     float x = WorkBounds.xMin + column * .5f + step * slot;
                     if (x > WorkBounds.xMax - column * .5f) break;
                     var spot = new Vector2(x, middle);
-                    if (!FreePositionClear(spot, StreetWorkerRole.Cocacolero, worker, Rect.zero, false)) continue;
+                    if (!FreePositionClear(spot, clearanceRole, worker, Rect.zero, false)) continue;
                     // Columns in front of a table's stack come last: there the body is partly hidden behind the sandwiches.
                     (stackZones.Exists(zone => zone.Contains(spot)) ? stackedColumns : openColumns).Add(spot);
                 }
                 openColumns.AddRange(stackedColumns);
-                if (order < openColumns.Count)
+                if (openColumns.Count > 0 && (lujanMozo || order < openColumns.Count))
                 {
-                    Vector2 chosen = openColumns[order];
-                    var jittered = new Vector2(chosen.x, middle + worker.WaitJitter * WaitingBandMarginFraction * span);
-                    return FreePositionClear(jittered, StreetWorkerRole.Cocacolero, worker, Rect.zero, false) ? jittered : chosen;
+                    // Luján has no role cap: reuse a lane for overflow instead of sending a Mozo back to the table.
+                    Vector2 chosen = openColumns[order % openColumns.Count];
+                    float margin = lujanMozo ? LujanWaitingBandMarginFraction : WaitingBandMarginFraction;
+                    var jittered = new Vector2(chosen.x, middle + worker.WaitJitter * margin * span);
+                    return FreePositionClear(jittered, clearanceRole, worker, Rect.zero, false) ? jittered : chosen;
                 }
                 order -= openColumns.Count; // the rest wait in the old rows
             }
@@ -1171,7 +1192,7 @@ namespace HayChoriYPaty
             }
         }
 
-        private float RemainingWorkerPathDistance(TowerDefenseWorkerState worker)
+        internal float RemainingWorkerPathDistance(TowerDefenseWorkerState worker)
         {
             float distance = 0f;
             Vector2 from = worker.Position;
@@ -1240,8 +1261,8 @@ namespace HayChoriYPaty
             // without searching a single path (late fans near the exit used to cost ~5 path searches per worker, every step).
             if (Vector2.Distance(worker.Position, pickup) / workerSpeed + .12f >= timeToExit) return false;
             if (!TryGetPickupDistance(worker, station, pickup, out float pickupDistance)) return false;
-            float pickupEta = pickupDistance / workerSpeed +
-                (UsesCampaignMozoPickupFor(worker.Role, product) ? ChicagoDwellSeconds(worker.Role) : 0f);
+            bool campaignPickup = UsesCampaignMozoPickupFor(worker.Role, product) || UsesLujanFrontBarrelPickup(worker.Role, product);
+            float pickupEta = pickupDistance / workerSpeed + (campaignPickup ? ChicagoDwellSeconds(worker.Role) : 0f);
             Vector2 target = GetFanServiceAnchor(fan);
             float deliveryEta = 0f;
             for (int attempt = 0; attempt < 3; attempt++)
@@ -1349,7 +1370,7 @@ namespace HayChoriYPaty
                     else QueueFreeWorkerPath(worker, pickup);
                     return;
                 }
-                if (IsPassiveKitchenLevel || campaignMozo)
+                if (IsPassiveKitchenLevel || campaignMozo || UsesLujanFrontBarrelPickup(worker.Role, worker.PendingProduct))
                 {
                     // Like campaign, stay at the destination for pickupSeconds before lifting the item.
                     if (!worker.ServiceDwelling) { worker.ServiceDwelling = true; worker.ServiceDwellSeconds = ChicagoDwellSeconds(worker.Role); return; }

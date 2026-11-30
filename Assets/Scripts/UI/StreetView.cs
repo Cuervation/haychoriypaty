@@ -1295,7 +1295,6 @@ namespace HayChoriYPaty
                 if (RewardShutterActive) GUI.enabled = false;
                 DrawGameGui();
                 GUI.enabled = enabled;
-                DrawRoundPriceBoardZero();
             }
             DrawRewardShutter();
         }

@@ -107,6 +107,7 @@ namespace HayChoriYPaty.Tests
             MarketPermitFixture.Provide(game, level);
             Call(view, "EnterSelectedLevel", FirstAction + Array.IndexOf(CampaignOrder, level), level);
             Call(view, "AdvanceRoundPriceBoard", 3f);
+            Call(view, "AdvanceRoundPriceBoard", .12f);
         }
 
         [UnityTest, Timeout(150000)]

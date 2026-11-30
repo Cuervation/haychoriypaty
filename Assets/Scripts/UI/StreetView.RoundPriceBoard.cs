@@ -7,7 +7,6 @@ namespace HayChoriYPaty
     {
         private const float RoundPriceBoardSeconds = 3f;
         private const float RoundPriceBoardShortTickSeconds = .12f;
-        private const float RoundPriceBoardZeroSeconds = .30f;
         private const string PriceBoardResource = "Menu/street-price-board-iron-v1";
         private const float PriceBoardWidth = 476f, PriceBoardHeight = PriceBoardWidth * 1.5f;
         private static readonly string[] PriceBoardProductNames = { "CHORI", "PATY", "BONDIOLA", "VACÍO", "COCA", "FERNET", "CERVEZA" };
@@ -16,19 +15,17 @@ namespace HayChoriYPaty
         private Action roundStartAfterPrices;
         private StreetSimulation roundPriceBoardSimulation;
         private int[] roundPriceBoardProducts;
-        private float roundPriceBoardRemaining, roundPriceBoardZeroUntil;
+        private float roundPriceBoardRemaining, roundPriceBoardZeroRemaining;
         private bool roundPriceBoardPaused;
         private string[] roundPriceBoardPrices;
         private Texture2D roundPriceBoardArt, roundPriceBoardDefenseBackdrop;
         private RoundPriceBoardChalk roundPriceBoardChalk;
         private AudioSource roundPriceBoardAudio;
-        private AudioClip roundPriceBoardTick, roundPriceBoardFinalTick;
+        private AudioClip roundPriceBoardTick;
         private int roundPriceBoardLastSound;
 
         private bool RoundPriceBoardActive => roundStartAfterPrices != null;
-        private int RoundPriceBoardNumber => RoundPriceBoardActive ? Mathf.Clamp(Mathf.CeilToInt(roundPriceBoardRemaining), 1, 3) : 0;
-        private bool RoundPriceBoardZeroVisible => !RoundPriceBoardActive && !roundPriceBoardPaused && !RewardShutterActive &&
-            roundPriceBoardZeroUntil > Time.unscaledTime && game != null && game.IsPlayerActive && game.Sim?.Phase == RoundPhase.Playing;
+        private int RoundPriceBoardNumber => Mathf.Clamp(Mathf.CeilToInt(roundPriceBoardRemaining), 0, 3);
 
         private static TowerDefenseLevelConfig PriceBoardDefenseConfig(int level) =>
             StreetSimulation.IsTowerDefenseLevel(level)
@@ -73,7 +70,7 @@ namespace HayChoriYPaty
                 : null;
             roundPriceBoardChalk ??= new RoundPriceBoardChalk();
             roundPriceBoardRemaining = RoundPriceBoardSeconds;
-            roundPriceBoardZeroUntil = 0f;
+            roundPriceBoardZeroRemaining = 0f;
             roundPriceBoardLastSound = -1;
             roundStartAfterPrices = start;
             pressedAction = 0;
@@ -102,7 +99,7 @@ namespace HayChoriYPaty
             roundPriceBoardPrices = null;
             roundPriceBoardDefenseBackdrop = null;
             roundPriceBoardRemaining = 0f;
-            roundPriceBoardZeroUntil = 0f;
+            roundPriceBoardZeroRemaining = 0f;
         }
 
         private void AdvanceRoundPriceBoard(float delta)
@@ -116,29 +113,26 @@ namespace HayChoriYPaty
             }
             if (RewardShutterActive || roundPriceBoardPaused) return;
             PlayRoundPriceBoardTick(RoundPriceBoardNumber);
-            roundPriceBoardRemaining -= Mathf.Max(0f, delta);
             if (roundPriceBoardRemaining > 0f)
             {
-                // Play the next tone on the same frame its digit changes.
+                roundPriceBoardRemaining = Mathf.Max(0f, roundPriceBoardRemaining - Mathf.Max(0f, delta));
+                // Zero replaces one on the board and keeps it visible for the entire short beep.
+                if (roundPriceBoardRemaining <= 0f) roundPriceBoardZeroRemaining = RoundPriceBoardShortTickSeconds;
                 PlayRoundPriceBoardTick(RoundPriceBoardNumber);
                 return;
             }
 
+            roundPriceBoardZeroRemaining -= Mathf.Max(0f, delta);
+            if (roundPriceBoardZeroRemaining > 0f) return;
             Action start = roundStartAfterPrices;
-            var simulation = roundPriceBoardSimulation;
             ClearRoundPriceBoard(); // Revalidate and run the existing start path exactly once.
             start();
-            if (!isActiveAndEnabled || game == null || !ReferenceEquals(game.Sim, simulation) ||
-                simulation.Phase != RoundPhase.Playing) return;
-            roundPriceBoardZeroUntil = Time.unscaledTime + RoundPriceBoardZeroSeconds;
-            PlayRoundPriceBoardTick(0);
         }
 
         private void PlayRoundPriceBoardTick(int digit)
         {
             if (digit == roundPriceBoardLastSound) return;
             roundPriceBoardLastSound = digit;
-            bool final = digit == 0;
             if (roundPriceBoardAudio == null)
             {
                 var audioObject = new GameObject("RoundPriceBoardAudio");
@@ -147,9 +141,8 @@ namespace HayChoriYPaty
                 roundPriceBoardAudio.playOnAwake = false;
                 roundPriceBoardAudio.spatialBlend = 0f;
             }
-            if (final && roundPriceBoardFinalTick == null) roundPriceBoardFinalTick = MakeRoundPriceBoardTick(RoundPriceBoardZeroSeconds);
-            if (!final && roundPriceBoardTick == null) roundPriceBoardTick = MakeRoundPriceBoardTick(RoundPriceBoardShortTickSeconds);
-            roundPriceBoardAudio.PlayOneShot(final ? roundPriceBoardFinalTick : roundPriceBoardTick, .18f);
+            if (roundPriceBoardTick == null) roundPriceBoardTick = MakeRoundPriceBoardTick(RoundPriceBoardShortTickSeconds);
+            roundPriceBoardAudio.PlayOneShot(roundPriceBoardTick, .18f);
         }
 
         private static AudioClip MakeRoundPriceBoardTick(float duration)
@@ -166,38 +159,6 @@ namespace HayChoriYPaty
             var clip = AudioClip.Create("PriceBoardTick", count, 1, sampleRate, false);
             clip.SetData(samples, 0);
             return clip;
-        }
-
-        private void DrawRoundPriceBoardZero()
-        {
-            if (Event.current.type != EventType.Repaint || !RoundPriceBoardZeroVisible || roundPriceBoardChalk == null) return;
-            Rect viewport = CanvasViewport(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            if (viewport.width <= 0f || viewport.height <= 0f) return;
-
-            float scale = viewport.width / W;
-            float height = CanvasLogicalHeight(viewport);
-            float size = Mathf.Min(108f, height * .30f);
-            float x = W * .5f, y = (height - size) * .5f;
-            float alpha = Mathf.Clamp01((roundPriceBoardZeroUntil - Time.unscaledTime) / (RoundPriceBoardZeroSeconds * .5f));
-            Matrix4x4 previousMatrix = GUI.matrix;
-            Color previousColor = GUI.color;
-            try
-            {
-                // Draw on top of the live game without creating a control or reserving any space.
-                GUI.matrix = Matrix4x4.TRS(viewport.position, Quaternion.identity, new Vector3(scale, scale, 1f));
-                GUI.color = new Color(.05f, .04f, .03f, alpha);
-                for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++)
-                    if (i != 0 || j != 0)
-                        roundPriceBoardChalk.Write("0", x + 2f * i, y + 2f * j, size, TextAnchor.MiddleCenter);
-                GUI.color = new Color(PriceBoardChalk.r, PriceBoardChalk.g, PriceBoardChalk.b, alpha);
-                roundPriceBoardChalk.Write("0", x, y, size, TextAnchor.MiddleCenter);
-            }
-            finally
-            {
-                GUI.color = previousColor;
-                GUI.matrix = previousMatrix;
-            }
         }
 
         private static Rect RoundPriceBoardBounds(float canvasHeight)

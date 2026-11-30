@@ -6,7 +6,42 @@
 
 > Delta posterior del mismo día: [Peregrinación ID14](peregrinacion-lujan.md) se inserta entre13 y4; campaña vigente15 y sucesión13→14→4. El resto de este registro conserva el alcance original de la incorporación de La Renga. No cambia su balance ni sus assets.
 
+## Rampa de hinchas de La Renga — 2026-11-30
+
+**La Renga (ID13):** actualiza solo las cantidades y la variedad de los pedidos. Conserva los **440 hinchas** en 22 tramos de 20, los multiplicadores ×1,00 a ×2,68, la velocidad base `fanSpeed: 0.1875` y los 70 px lógicos mínimos entre entradas. No cambia el menú, el equipo, la economía ni la condición de victoria/derrota. **Los Redondos tiene [su propia tabla](tower-defense.md#rampa-de-hinchas-de-los-redondos--2026-11-30)**; este cambio aplica solo a La Renga.
+
+Las columnas de 2 y 3 unidades son exclusivas para cada producto; el resto pide una unidad. «Al menos 2 productos» incluye a los que piden 3 y ambas columnas se calculan sobre todos los pedidos. No se piden 4 productos ni 4 o 5 unidades.
+
+| Hinchas | Velocidad | 2 unidades por producto | 3 unidades por producto | Al menos 2 productos | 3 productos |
+|---|---:|---:|---:|---:|---:|
+| 1–20 | ×1,00 | 0% | 0% | 20% | 0% |
+| 21–40 | ×1,08 | 30% | 0% | 20% | 0% |
+| 41–60 | ×1,16 | 40% | 20% | 25% | 0% |
+| 61–80 | ×1,24 | 40% | 25% | 25% | 0% |
+| 81–100 | ×1,32 | 40% | 30% | 30% | 0% |
+| 101–120 | ×1,40 | 40% | 35% | 30% | 0% |
+| 121–140 | ×1,48 | 40% | 40% | 35% | 0% |
+| 141–160 | ×1,56 | 40% | 45% | 35% | 0% |
+| 161–180 | ×1,64 | 40% | 50% | 40% | 0% |
+| 181–200 | ×1,72 | 40% | 55% | 45% | 0% |
+| 201–220 | ×1,80 | 40% | 60% | 50% | 5% |
+| 221–240 | ×1,88 | 35% | 65% | 55% | 5% |
+| 241–260 | ×1,96 | 25% | 70% | 60% | 5% |
+| 261–280 | ×2,04 | 20% | 75% | 65% | 10% |
+| 281–300 | ×2,12 | 15% | 80% | 70% | 10% |
+| 301–320 | ×2,20 | 10% | 85% | 75% | 10% |
+| 321–340 | ×2,28 | 5% | 90% | 80% | 20% |
+| 341–360 | ×2,36 | 5% | 95% | 85% | 30% |
+| 361–380 | ×2,44 | 0% | 100% | 90% | 40% |
+| 381–400 | ×2,52 | 0% | 100% | 95% | 50% |
+| 401–420 | ×2,60 | 0% | 100% | 100% | 60% |
+| 421–440 | ×2,68 | 0% | 100% | 100% | 70% |
+
+**Validación:** comprobación estática **PASS** de los 22 tramos del asset y su correspondencia con la tabla; Los Redondos no cambió. El fixture EditMode actualizado compila. Ejecución de Unity, balance de partida completa y APK **NOT_RUN**.
+
 ## Rampa de hinchas vigente — 2026-11-28
+
+**Tabla histórica compartida, reemplazada el 2026-11-30 por las tablas propias de La Renga y Los Redondos.** Los resultados de validación de esta sección corresponden al cuadro histórico.
 
 **La Renga (ID13) y Los Redondos (ID10):** 440 hinchas en 22 tramos de 20. La velocidad se fija al entrar, de ×1,00 a ×2,68, con incrementos de 0,08. Cada nivel conserva su velocidad base (`fanSpeed` 0,1875 / 0,1535625, respectivamente), el mínimo de 70 px lógicos entre entradas, su recorrido, cocina, menú, plantel y precios. No cambia la regla terminal: sin plazo, hay que servir a todos y se pierde al primer hincha que llega a la salida con pedido pendiente.
 

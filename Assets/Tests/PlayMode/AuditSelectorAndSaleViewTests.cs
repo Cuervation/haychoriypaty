@@ -117,6 +117,7 @@ namespace HayChoriYPaty.Tests
             while ((bool)Get(view, "RewardShutterActive") && Time.realtimeSinceStartup < end) yield return null;
             Assert.IsFalse((bool)Get(view, "RewardShutterActive"));
             Call(view, "AdvanceRoundPriceBoard", 3f);
+            Call(view, "AdvanceRoundPriceBoard", .12f);
             yield return null;
         }
 
@@ -144,7 +145,7 @@ namespace HayChoriYPaty.Tests
         static readonly int[] PriceBoardLevels = { 8, 5, 13 };
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator RoundPriceBoardShowsTheLiveMenuAndDoesNotOpenAnAttemptUntilOneEnds([ValueSource(nameof(PriceBoardLevels))] int level)
+        public IEnumerator RoundPriceBoardShowsTheLiveMenuAndStartsAfterTheShortZeroBeep([ValueSource(nameof(PriceBoardLevels))] int level)
         {
             yield return Size(610, 1356);
             long before = Attempts;
@@ -161,8 +162,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level));
                 Set(view, "marketActive", true);
                 Set(MarketData, "balanceCents", 10000000L);
-                MarketPermitFixture.Provide(game);
-                if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
+                MarketPermitFixture.Provide(game);                if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
                 if (level == 8) Call(view, "HandleMarketPlay");
                 else Call(view, "StartAfterRoundPriceBoard", (Action)(() => Call(view, "StartTraditionalMarketRound")));
             }
@@ -185,13 +185,14 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(-1, Get(view, "roundPriceBoardLastSound"), "No tick while paused.");
             Set(view, "roundPriceBoardPaused", false);
             Call(view, "AdvanceRoundPriceBoard", 0f); // First active frame plays 3.
+            var tick = (AudioClip)Get(view, "roundPriceBoardTick");
+            Assert.That(tick.length, Is.EqualTo(.12f).Within(.001f));
 
             for (int digit = 3; digit >= 1; digit--)
             {
                 Assert.AreEqual(digit, Get(view, "RoundPriceBoardNumber"));
                 Assert.AreEqual(digit, Get(view, "roundPriceBoardLastSound"), "The tone matches the displayed digit.");
-                Assert.That(((AudioClip)Get(view, "roundPriceBoardTick")).length, Is.EqualTo(.12f).Within(.001f));
-                Assert.IsNull(Get(view, "roundPriceBoardFinalTick"), "1 uses the short sound, not the final tone.");
+                Assert.AreSame(tick, Get(view, "roundPriceBoardTick"));
                 Assert.AreEqual("Ready", Get(Sim, "Phase").ToString());
                 Assert.AreEqual(0f, Get(Sim, "Elapsed"));
                 Assert.AreEqual(before, Attempts);
@@ -199,16 +200,29 @@ namespace HayChoriYPaty.Tests
                 Call(view, "DispatchAction", 160); // A second tap cannot restart the countdown.
                 Call(view, "AdvanceRoundPriceBoard", 1f);
             }
+            Assert.IsTrue((bool)Get(view, "RoundPriceBoardActive"), "The same board stays up when 0 replaces 1.");
+            Assert.AreEqual(0, Get(view, "RoundPriceBoardNumber"));
+            Assert.AreEqual(0, Get(view, "roundPriceBoardLastSound"));
+            Assert.AreSame(tick, Get(view, "roundPriceBoardTick"), "0 uses exactly the same short clip as 3–2–1.");
+            Assert.That((float)Get(view, "roundPriceBoardZeroRemaining"), Is.EqualTo(tick.length).Within(.001f));
+            Assert.AreEqual("Ready", Get(Sim, "Phase").ToString());
+            Assert.AreEqual(0f, Get(Sim, "Elapsed"));
+            Assert.AreEqual(before, Attempts);
+            Assert.IsFalse((bool)Get(MarketData, "attemptActive"));
+            Call(view, "DispatchAction", 160);
+            Set(view, "roundPriceBoardPaused", true);
+            if (level == 8) yield return Capture("610x1356-pizarra-cero-en-cartel-boca");
+            Call(view, "AdvanceRoundPriceBoard", 1f);
+            Assert.AreEqual("Ready", Get(Sim, "Phase").ToString(), "Pause must hold the 0 too.");
+            Set(view, "roundPriceBoardPaused", false);
+            Call(view, "AdvanceRoundPriceBoard", .06f);
+            Assert.AreEqual("Ready", Get(Sim, "Phase").ToString(), "Do not enter while the short zero phase is still running.");
+            Assert.AreEqual(0, Get(view, "RoundPriceBoardNumber"));
+            Assert.AreEqual(before, Attempts);
+            Call(view, "AdvanceRoundPriceBoard", .06f);
             Assert.AreEqual("Playing", Get(Sim, "Phase").ToString());
             Assert.IsFalse((bool)Get(view, "RoundPriceBoardActive"));
-            Assert.IsTrue((bool)Get(view, "RoundPriceBoardZeroVisible"), "0 is visible over the live game, not a fourth countdown second.");
-            Assert.AreEqual(0, Get(view, "roundPriceBoardLastSound"));
-            Assert.That(((AudioClip)Get(view, "roundPriceBoardFinalTick")).length, Is.EqualTo(.30f).Within(.001f));
-            Assert.That((float)Get(view, "roundPriceBoardZeroUntil") - Time.unscaledTime, Is.EqualTo(.30f).Within(.005f));
             Assert.AreEqual(before + 1, Attempts);
-            if (level == 8) yield return Capture("610x1356-pizarra-cero-boca");
-            Set(view, "roundPriceBoardZeroUntil", Time.unscaledTime - .01f);
-            Assert.IsFalse((bool)Get(view, "RoundPriceBoardZeroVisible"));
             Call(view, "AdvanceRoundPriceBoard", 3f);
             Assert.AreEqual(before + 1, Attempts);
         }
@@ -238,8 +252,8 @@ namespace HayChoriYPaty.Tests
             At(0f);
             Assert.IsNull(Tick(), "No tick before the result is pending.");
             Set(MarketData, "balanceCents", 10000000L);
+            MarketPermitFixture.Provide(game);            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             MarketPermitFixture.Provide(game);
-            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             Assert.IsTrue((bool)Call(game, "TryStartRound"));
             object sim = Sim;
             var phase = sim.GetType().GetProperty("Phase", I);
@@ -311,8 +325,8 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(writes + 1, successfulWrites, "Level selection must save successfully first.");
                 Assert.AreEqual(9, Get(game, "SelectedLevel"), key);
                 Assert.AreEqual("Ready", Get(Sim, "Phase").ToString(), key);
-                Assert.IsFalse((bool)Get(view, "RoundPriceBoardZeroVisible"), "A rejected start is not a go signal.");
-                Assert.AreNotEqual(0, Get(view, "roundPriceBoardLastSound"), "No start tone on rejection.");
+                Assert.IsFalse((bool)Get(view, "RoundPriceBoardActive"), "A rejected start returns to the selector, without a lingering 0.");
+                Assert.AreEqual(0, Get(view, "roundPriceBoardLastSound"), "The 0 is a countdown tick, never an extra start sound.");
                 Assert.AreEqual(true, Get(view, "levelSelectActive"), key);
                 Assert.AreEqual(false, Get(view, "towerDefenseActive"), key);
                 Assert.IsNull(Get(view, "towerDefenseMode"), key);
@@ -347,8 +361,7 @@ namespace HayChoriYPaty.Tests
                 string key = width + "x" + height + "-id" + level;
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level), key);
                 Set(MarketData, "balanceCents", 10000000L);
-                MarketPermitFixture.Provide(game);
-                if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"), key);
+                MarketPermitFixture.Provide(game);                if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"), key);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"), key);
                 yield return null;
                 float vertical = (float)Get(view, "layoutVerticalScale");

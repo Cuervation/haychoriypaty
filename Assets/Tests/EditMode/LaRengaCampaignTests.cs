@@ -343,7 +343,7 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(13, .1875f)]
         [TestCase(10, .1535625f)]
-        public void RengaAndRedondosUseTheSameTwentyTwoTierRamp(int level, float baseSpeed)
+        public void RengaAndRedondosUseTheirOwnTwentyTwoTierRamps(int level, float baseSpeed)
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             string path = (string)configType.GetMethod("ResourcesPathForCampaignLevel", PublicStatic)
@@ -354,19 +354,23 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(70f, ReadProperty(config, "MinimumEntrySpacingLogical"));
             Assert.AreEqual(baseSpeed, (float)ReadProperty(config, "FanSpeed"), .00001f);
             Assert.AreEqual(true, ReadProperty(config, "ThirdProductChanceOfAllOrders"));
+            Assert.AreEqual(false, ReadProperty(config, "Quantity2ChanceIncludesLargerOrders"));
             var tierFor = configType.GetMethod("DifficultyTierForFan");
-            int[] two = { 0, 30, 40, 30, 20, 10, 10 };
-            int[] three = { 0, 0, 20, 40, 60, 80, 90 };
-            int[] second = { 20, 25, 30, 35, 40, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100, 100, 100, 100 };
-            int[] third = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+            bool laRenga = level == 13;
+            int[] two = { 0, 30, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 25, 20, 15, 10, 5, 5, 0, 0, 0, 0 };
+            int[] three = { 0, 0, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100 };
+            int[] second = { 20, 20, 25, 25, 30, 30, 35, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100 };
+            int[] third = laRenga
+                ? new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 10, 10, 10, 20, 30, 40, 50, 60, 70 }
+                : new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
             for (int fan = 0; fan < 440; fan++)
             {
                 int i = fan / 20;
                 object tier = tierFor.Invoke(config, new object[] { fan });
                 Assert.AreEqual(i * 20, Get(tier, "FromFan"), "fan " + (fan + 1));
                 Assert.AreEqual(1f + .08f * i, (float)Get(tier, "SpeedMultiplier"), .0001f);
-                Assert.AreEqual(i < two.Length ? two[i] : 0, Get(tier, "Quantity2Percent"));
-                Assert.AreEqual(i < three.Length ? three[i] : 100, Get(tier, "Quantity3Percent"));
+                Assert.AreEqual(two[i], Get(tier, "Quantity2Percent"));
+                Assert.AreEqual(three[i], Get(tier, "Quantity3Percent"));
                 Assert.AreEqual(0, Get(tier, "Quantity4Percent"));
                 Assert.AreEqual(0, Get(tier, "Quantity5Percent"));
                 Assert.AreEqual(second[i], Get(tier, "SecondProductPercent"));

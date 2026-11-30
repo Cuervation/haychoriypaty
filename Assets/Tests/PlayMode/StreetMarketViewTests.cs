@@ -79,6 +79,7 @@ namespace HayChoriYPaty.Tests
                 update.Invoke(view, null);
             }
             viewType.GetMethod("AdvanceRoundPriceBoard", Priv).Invoke(view, new object[] { 3f });
+            viewType.GetMethod("AdvanceRoundPriceBoard", Priv).Invoke(view, new object[] { .12f });
         }
         private Vector2 Pixel(float x, float y)
         {
@@ -268,6 +269,8 @@ namespace HayChoriYPaty.Tests
             viewType.GetField("rewardShutterStarted", Priv).SetValue(view, Time.unscaledTime - 5f);
             viewType.GetMethod("UpdateRewardShutter", Priv).Invoke(view, null);
             advance.Invoke(view, new object[] { 3f });
+            Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString(), "0 stays on the board for its short beep.");
+            advance.Invoke(view, new object[] { .12f });
             Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
             Assert.IsFalse((bool)viewType.GetField("marketActive", Priv).GetValue(view));
             yield return null;

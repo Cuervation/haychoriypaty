@@ -794,15 +794,18 @@ namespace HayChoriYPaty
 
         // A worker calls out once after coming back to its own waiting spot or work post, never just for being hired.
         private readonly Dictionary<int, bool> crewWasSettled = new Dictionary<int, bool>();
-        private readonly Dictionary<int, float> crewChantStart = new Dictionary<int, float>();
+        private readonly Dictionary<int, CrewChant> crewChantStart = new Dictionary<int, CrewChant>();
         private TowerDefenseGameMode crewChantMode;
 
-        private static string CrewChantTextFor(StreetWorkerRole role, bool activeCooks, bool sellsVacio)
+        private static string CrewChantTextFor(StreetWorkerRole role, bool activeCooks, bool sellsVacio,
+            bool sellsChoriAndPaty, bool sellsBondio, bool choosePremium)
         {
+            if (!CanGiveCrewChant(role, activeCooks)) return null;
+            if (activeCooks) return MozoCrewChantText(sellsChoriAndPaty, sellsBondio && sellsVacio, choosePremium);
+
             switch (role)
             {
-                case StreetWorkerRole.Parrillero when !activeCooks:
-                case StreetWorkerRole.Mozo when activeCooks:
+                case StreetWorkerRole.Parrillero:
                     return "¡Hay\nchori y Paty!";
                 case StreetWorkerRole.ParrilleroPremium: return sellsVacio ? "¡Hay Bondio\ny Vacío!" : "¡Hay Bondio!";
                 case StreetWorkerRole.Cocacolero: return "¡Hay coca\ny birra!";
@@ -830,25 +833,35 @@ namespace HayChoriYPaty
                 IReadOnlyList<TowerDefenseWorkerState> crew = towerDefenseMode.Workers;
                 bool activeCooks = towerDefenseMode.Kitchen.ActiveCooks;
                 bool sellsVacio = towerDefenseMode.ContainsProduct(3);
+                bool sellsChoriAndPaty = activeCooks && towerDefenseMode.ContainsProduct(0) && towerDefenseMode.ContainsProduct(1);
+                bool sellsBondio = activeCooks && towerDefenseMode.ContainsProduct(2);
                 for (int i = 0; i < crew.Count; i++)
                 {
                     TowerDefenseWorkerState worker = crew[i];
-                    string chant = CrewChantTextFor(worker.Role, activeCooks, sellsVacio);
-                    if (chant == null) continue;
+                    if (!CanGiveCrewChant(worker.Role, activeCooks)) continue;
                     bool settled = CrewIsSettled(towerDefenseMode, worker), wasSettled;
                     if (!crewWasSettled.TryGetValue(worker.Id, out wasSettled)) wasSettled = true;
-                    if (settled && !wasSettled) crewChantStart[worker.Id] = now;
+                    if (settled && !wasSettled)
+                    {
+                        string line = CrewChantTextFor(worker.Role, activeCooks, sellsVacio,
+                            sellsChoriAndPaty, sellsBondio, activeCooks && crewChantRandom.Next(2) == 1);
+                        if (line != null) crewChantStart[worker.Id] = new CrewChant(now, line);
+                    }
                     crewWasSettled[worker.Id] = settled;
-                    float started;
-                    if (!crewChantStart.TryGetValue(worker.Id, out started)) continue;
-                    float age = now - started;
-                    if (age < 0f || age >= CrewChantSeconds) continue;
+                    if (activeCooks && !settled) { crewChantStart.Remove(worker.Id); continue; }
+                    if (!crewChantStart.TryGetValue(worker.Id, out CrewChant chant)) continue;
+                    float age = now - chant.Started;
+                    if (age < 0f || age >= CrewChantSeconds)
+                    {
+                        if (activeCooks) crewChantStart.Remove(worker.Id);
+                        continue;
+                    }
                     Vector3 head = camera.WorldToScreenPoint(new Vector3(worker.Position.x, worker.Position.y + headWorld, 0f));
                     if (head.z <= 0f) continue;
                     if (TowerDefenseMirrored) head.x = 2f * (viewport.x + viewport.width * .5f) - head.x;
                     float headX = (head.x - viewport.x) / canvasScale;
                     float headY = (Screen.height - head.y - viewport.y) / canvasScale - TowerDefenseResponsiveLayout.VisualStageLift;
-                    DrawCrewChantBubble(chant, headX, headY, age);
+                    DrawCrewChantBubble(chant.Text, headX, headY, age);
                 }
             }
             finally { GUI.EndGroup(); GUI.color = previousColor; }

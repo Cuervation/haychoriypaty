@@ -32,20 +32,24 @@ namespace HayChoriYPaty.Tests
             Assert.That(visual.z, Is.EqualTo(opacity).Within(.001f));
         }
 
-        [TestCase("Parrillero", false, false, "¡Hay\nchori y Paty!")]
-        [TestCase("Parrillero", true, true, null)]
-        [TestCase("Mozo", true, true, "¡Hay\nchori y Paty!")]
-        [TestCase("Mozo", true, false, "¡Hay\nchori y Paty!")]
-        [TestCase("Mozo", false, true, null)]
-        [TestCase("ParrilleroPremium", false, false, "¡Hay Bondio!")]
-        [TestCase("ParrilleroPremium", true, true, "¡Hay Bondio\ny Vacío!")]
-        [TestCase("Cocacolero", true, true, "¡Hay coca\ny birra!")]
-        [TestCase("Fernetero", true, true, "¡Hay Fernet!")]
-        public void CrewChantMatchesTheRoleAndKitchen(string roleName, bool activeCooks, bool sellsVacio, string expected)
+        [TestCase("Parrillero", false, false, false, "¡Hay\nchori y Paty!")]
+        [TestCase("Parrillero", true, true, false, null)]
+        [TestCase("Mozo", true, true, false, "¡Hay\nchori y Paty!")]
+        [TestCase("Mozo", true, true, true, "¡Hay Bondio\ny Vacío!")]
+        [TestCase("Mozo", true, false, true, "¡Hay\nchori y Paty!")]
+        [TestCase("Mozo", false, true, false, null)]
+        [TestCase("ParrilleroPremium", false, false, false, "¡Hay Bondio!")]
+        [TestCase("ParrilleroPremium", false, true, false, "¡Hay Bondio\ny Vacío!")]
+        [TestCase("ParrilleroPremium", true, true, true, null)]
+        [TestCase("Cocacolero", true, true, false, null)]
+        [TestCase("Fernetero", true, true, true, null)]
+        [TestCase("Cocacolero", false, true, false, "¡Hay coca\ny birra!")]
+        [TestCase("Fernetero", false, true, false, "¡Hay Fernet!")]
+        public void CrewChantMatchesTheRoleAndKitchen(string roleName, bool activeCooks, bool sellsVacio, bool choosePremium, string expected)
         {
             MethodInfo chant = RuntimeType("StreetView").GetMethod("CrewChantTextFor", BindingFlags.NonPublic | BindingFlags.Static);
             object role = Enum.Parse(RuntimeType("StreetWorkerRole"), roleName);
-            Assert.AreEqual(expected, chant.Invoke(null, new[] { role, (object)activeCooks, sellsVacio }));
+            Assert.AreEqual(expected, chant.Invoke(null, new[] { role, (object)activeCooks, sellsVacio, true, true, choosePremium }));
         }
 
         [Test]

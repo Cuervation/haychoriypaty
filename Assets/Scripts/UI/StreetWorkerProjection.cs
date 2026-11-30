@@ -298,7 +298,7 @@ namespace HayChoriYPaty
             return position;
         }
 
-        private const float BarrelDrinkApproachFacingDistance = 48f;
+        internal const float BarrelDrinkApproachFacingDistance = 48f;
 
         internal static bool IsFinalBarrelDrinkApproach(StreetSimulation simulation, StreetWorker worker)
         {
@@ -316,9 +316,11 @@ namespace HayChoriYPaty
             if (barrel.width <= 0f) return 0f;
             // Animate only while stopped. The torso reaches over the barrel while the feet/root
             // remain fixed; the zero-at-ends curve also avoids a jump when walking resumes.
-            float reach = Mathf.Sin(Mathf.Clamp01(worker.PickupProgress) * Mathf.PI);
-            return Mathf.Max(0f, barrel.height - 24f) * reach;
+            return BarrelDrinkTorsoSink(barrel.height, worker.PickupProgress);
         }
+
+        private static float BarrelDrinkTorsoSink(float barrelHeight, float progress) =>
+            Mathf.Max(0f, barrelHeight - 24f) * Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
         internal static float PresentationScale(StreetSimulation simulation, StreetWorker worker)
         {
             // Staff density is solved by assigning only four cooks to physical posts; sprites
@@ -422,7 +424,7 @@ namespace HayChoriYPaty
         /// relative to the feet. Presentation only.
         /// </summary>
         internal bool TrySampleBody(StreetWorkerRole role, StreetFacing facing, bool moving, int frame, bool carrying,
-            bool pickingUp, bool pickupFlip, bool barrelPickup, float pickupProgress, float bob,
+            bool pickingUp, bool pickupFlip, bool barrelPickup, float frontBarrelHeight, float pickupProgress, float bob,
             out BodyPart torso, out BodyPart leftLeg, out BodyPart rightLeg, out Vector2 palm, out bool rear)
         {
             torso = leftLeg = rightLeg = default(BodyPart);
@@ -446,10 +448,18 @@ namespace HayChoriYPaty
             float reach = pickingUp ? Mathf.Sin(Mathf.Clamp01(pickupProgress) * Mathf.PI) * Height * (barrelPickup ? -.08f : .20f) : 0f;
             float upperBottom = upper.Bounds.height * (1f - splitRatio) * upperScale - bob - reach;
             float legHeight = legs.Bounds.height * (1f - Waist + WaistOverlap), half = legs.Bounds.width * .5f;
-            // 2026-11-25: a barrel taken from its side shows the side carry pose over the walking legs. Its art is not exactly as tall as the legs' (and the
-            // old -8 % "reach" lifted the torso on purpose), so the two cutouts parted at the waist and a clear line crossed the apron. The torso now never
-            // rides higher than the legs' top minus the designed waist overlap. Other poses are untouched (they already sit exactly there).
-            if (barrelPickup) upperBottom = Mathf.Min(upperBottom, legHeight * legScale - WaistOverlap * upper.Bounds.height * upperScale);
+            float barrelTorsoSink = 0f;
+            if (barrelPickup && frontBarrelHeight > 0f)
+            {
+                // Campaign front reach: the body goes down behind the barrel while both feet stay on the ground.
+                barrelTorsoSink = BarrelDrinkTorsoSink(frontBarrelHeight, pickupProgress);
+                upperBottom -= barrelTorsoSink;
+            }
+            else if (barrelPickup)
+            {
+                // Side pickup uses a different carry cutout; keep its apron joined to the legs.
+                upperBottom = Mathf.Min(upperBottom, legHeight * legScale - WaistOverlap * upper.Bounds.height * upperScale);
+            }
             torso = new BodyPart { Sprite = Slice(upper.Texture, new Rect(upper.Bounds.x, upper.Bounds.y, upper.Bounds.width, split)),
                 Flip = upper.Flip, Offset = new Vector2(0f, upperBottom), Scale = upperScale };
             float leftLift = moving && frame == 1 ? 2f : 0f;
@@ -462,7 +472,7 @@ namespace HayChoriYPaty
                 Flip = legs.Flip, Offset = new Vector2(legs.Flip ? -quarterWidth : quarterWidth, rightLift), Scale = legScale };
             float handX = (upper.Palm.x - .5f) * upper.Bounds.width * upperScale;
             if (upper.Flip) handX = -handX;
-            palm = new Vector2(handX, (1f - upper.Palm.y) * upper.Bounds.height * upperScale - bob + reach);
+            palm = new Vector2(handX, (1f - upper.Palm.y) * upper.Bounds.height * upperScale - bob + reach - barrelTorsoSink);
             return true;
         }
         internal Sprite MozoStandingSprite(StreetFacing facing, out bool flip)

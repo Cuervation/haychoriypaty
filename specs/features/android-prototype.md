@@ -1,3 +1,21 @@
+# Android — 2026-11-30: APK del commit `7b158dd` (permisos y repetición) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, escena única `Assets/Scenes/Main.unity`: **Build Succeeded en 596,1 s, 0 errores, 7 advertencias**. Snapshot del commit publicado `7b158dd`, sin los cambios pendientes del checkout. Se verificaron los hashes de los 962 archivos originales de la exportación después del build.
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-7b158dd-permisos-repeticion-20261130.apk`, **216.350.949 bytes**, SHA-256 `95163da0c3157c472b27c048f15e29d559f3bb2739e12bd90492ed258ae6394a`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que `e184429`); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`.
+
+**Instalación PASS:** `adb install -r` devolvió `Success` en Motorola Edge 60 Fusion, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85; `firstInstallTime=2026-10-03 18:49:24` se conservó y `lastUpdateTime=2026-11-30 10:31:49`. El SHA-256 de `base.apk` coincide con el de la APK local. No se abrió el juego.
+
+# Android — 2026-11-29: APK del commit `e184429` (Luján, Huracán y monedas) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-05de2caac1`: **Build Succeeded en 459,6 s, 0 errores, 7 advertencias** desde `e184429`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-e184429-lujan-huracan-monedas-20261129.apk`, **218.802.349 bytes**, SHA-256 `d89e78674d39cf6139d45c94fd7a0d4f69e4137ff2989a48636082f8e70df85d`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 00:10:10`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
 # Android — 2026-11-29: APK del commit `0f81782` (campaña, pregones y Chulengo) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-7652f847f2`: **Build Succeeded en 406,5 s, 0 errores, 7 advertencias** desde `0f81782`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-0f81782-campana-chulengo-20261129.apk`, **218.777.041 bytes**, SHA-256 `f8d964a89e79b6cb63f8b5b0b45f6d87ce7b422303c9555c4cd9f50fc7d2efad`.

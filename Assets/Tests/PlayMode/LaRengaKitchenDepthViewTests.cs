@@ -100,6 +100,7 @@ namespace HayChoriYPaty.Tests
             MarketPermitFixture.Provide(game, level);
             Call(view, "EnterSelectedLevel", FirstAction + Array.IndexOf(CampaignOrder, level), level);
             Call(view, "AdvanceRoundPriceBoard", 3f); // These cases start behind the presentation.
+            Call(view, "AdvanceRoundPriceBoard", .12f);
         }
 
         object Role(int id) => Enum.ToObject(RuntimeType("StreetWorkerRole"), id);
@@ -291,8 +292,7 @@ namespace HayChoriYPaty.Tests
             {
                 if (!(bool)Call(game, "SelectLevel", level)) return false;
                 Set(Get(Market(), "Data"), "balanceCents", 10000000L);
-                MarketPermitFixture.Provide(game);
-                if (!(bool)Get(game, "CanStartRound")) Call(game, "TryBuyMissingIngredients");
+                MarketPermitFixture.Provide(game);                if (!(bool)Get(game, "CanStartRound")) Call(game, "TryBuyMissingIngredients");
                 return (bool)Call(game, "TryStartRound");
             }
             void StepSim(float seconds) { object sim = Get(game, "Sim"); for (float t = 0f; t < seconds; t += .05f) Call(sim, "Step", .05f); }
@@ -356,8 +356,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
             object market = Get(game, "Market");
             Set(Get(market, "Data"), "balanceCents", 10000000L);
-            MarketPermitFixture.Provide(game);
-            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
+            MarketPermitFixture.Provide(game);            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
             Assert.IsTrue((bool)Call(game, "TryStartRound"), "Huracán starts with Market stock like any level");
             object sim = Get(game, "Sim");
             Assert.IsFalse((bool)Get(sim, "IsBonusTrack"));
@@ -566,6 +565,8 @@ namespace HayChoriYPaty.Tests
                 Set(view, "levelSelectActive", false);
                 object sim = Sim;
                 Call(sim, "StartRound");
+                var rolls = new CrewChantRolls(1);
+                Set(view, "crewChantRandom", rolls);
                 var workers = ((IEnumerable)Get(sim, "Workers")).Cast<object>().ToArray();
                 string expectedRole = level == 8 ? "Mozo" : "Parrillero";
                 object speaker = workers.First(w => Get(w, "Role").ToString() == expectedRole);
@@ -605,8 +606,12 @@ namespace HayChoriYPaty.Tests
                 Set(sim, "<Elapsed>k__BackingField", 12f);
                 yield return new WaitForEndOfFrame();
                 CollectionAssert.AreEquivalent(new[] { Get(speaker, "Id") }, starts.Keys);
-                Assert.AreEqual(12f, starts[Get(speaker, "Id")]);
-                yield return Capture($"campaign-pregon-{(level == 8 ? "boca" : "floresta")}");
+                Assert.AreEqual(12f, Get(starts[Get(speaker, "Id")], "Started"));
+                string line = level == 8 ? "¡Hay Bondio\ny Vacío!" : "¡Hay chori!";
+                Assert.AreEqual(line, Get(starts[Get(speaker, "Id")], "Text"));
+                yield return Capture($"campaign-pregon-cocina-vigente-{(level == 8 ? "boca" : "floresta")}");
+                Assert.AreEqual(line, Get(starts[Get(speaker, "Id")], "Text"), "Repainting does not re-roll a visible line.");
+                Assert.AreEqual(level == 8 ? 1 : 0, rolls.Draws);
 
                 Set(sim, "<Elapsed>k__BackingField", 13.1f);
                 yield return new WaitForEndOfFrame();
@@ -640,7 +645,8 @@ namespace HayChoriYPaty.Tests
             Set(sim, "<Elapsed>k__BackingField", 12f);
             yield return new WaitForEndOfFrame();
             var starts = (IDictionary)Get(view, "campaignCrewChantStart");
-            starts[Get(speaker, "Id")] = 12f;
+            Type chantType = ViewType.GetNestedType("CrewChant", BindingFlags.NonPublic);
+            starts[Get(speaker, "Id")] = Activator.CreateInstance(chantType, new object[] { 12f, "¡Hay chori!" });
             yield return new WaitForEndOfFrame();
 
             Color32[] Pixels()
@@ -1071,7 +1077,7 @@ namespace HayChoriYPaty.Tests
                 foreach (DictionaryEntry entry in starts)
                 {
                     string role = roleOf[(int)entry.Key];
-                    if (chanted.Contains(role) || (float)Get(mode, "Elapsed") - (float)entry.Value > .35f) continue;
+                    if (chanted.Contains(role) || (float)Get(mode, "Elapsed") - (float)Get(entry.Value, "Started") > .35f) continue;
                     chanted.Add(role);
                     yield return Capture("dialogo-" + role);
                 }
@@ -1111,6 +1117,8 @@ namespace HayChoriYPaty.Tests
                 object mode = Get(view, "towerDefenseMode");
                 Assert.IsTrue((bool)Get(Get(mode, "Kitchen"), "ActiveCooks"), $"Level {level} has active cooks.");
                 Assert.IsTrue((bool)Call(mode, "ContainsProduct", 3), "The dialogue should advertise Vacío in both levels.");
+                var rolls = new CrewChantRolls(0, 1);
+                Set(view, "crewChantRandom", rolls);
 
                 Set(mode, "coins", 100000);
                 var workers = (IEnumerable)Get(mode, "Workers");
@@ -1127,6 +1135,7 @@ namespace HayChoriYPaty.Tests
                 var mozo = workers.Cast<object>().First(w => Get(w, "Role").ToString() == "Mozo");
                 var premium = workers.Cast<object>().First(w => Get(w, "Role").ToString() == "ParrilleroPremium");
                 var fernetero = workers.Cast<object>().First(w => Get(w, "Role").ToString() == "Fernetero");
+                var cocacolero = workers.Cast<object>().First(w => Get(w, "Role").ToString() == "Cocacolero");
                 // Freeze time in the fixture. Place each worker at the actual assigned idle point
                 // and drive the presentation with an explicit busy → idle transition.
                 foreach (object worker in workers)
@@ -1144,50 +1153,71 @@ namespace HayChoriYPaty.Tests
                 {
                     object workerView = workerViews[Get(worker, "Id")];
                     Assert.AreEqual("Up", Get(workerView, "Facing").ToString(), $"Level {level}, {Get(worker, "Role")}");
-                    if (level == 14)
-                        Assert.AreSame(Get(workerView, "RearIdleFrame"), ((SpriteRenderer)Get(workerView, "Renderer")).sprite);
+                    Assert.IsNotNull(Get(workerView, "Group"), "Both levels use the shared directional worker renderer.");
                 }
 
                 Set(parrillero, "CookUnitId", 1);
                 Set(mozo, "ServiceStage", 1);
                 Set(premium, "CookUnitId", 1);
                 Set(fernetero, "ServiceStage", 1);
+                Set(cocacolero, "ServiceStage", 1);
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 Assert.IsEmpty(starts, "A cook with assigned food and a worker serving stay silent.");
 
                 Set(parrillero, "CookUnitId", 0);
+                Set(premium, "CookUnitId", 0);
+                Set(fernetero, "ServiceStage", 0);
+                Set(cocacolero, "ServiceStage", 0);
                 Set(mozo, "ServiceStage", 0);
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                Assert.IsFalse(starts.Contains(Get(parrillero, "Id")), "The active cook does not call out Chori y Paty.");
-                Assert.IsTrue(starts.Contains(Get(mozo, "Id")), "The Mozo calls out Chori y Paty on returning to idle.");
-                yield return Capture($"crew-chant-level-{level}-mozo-chori-paty");
+                object mozoId = Get(mozo, "Id");
+                CollectionAssert.AreEquivalent(new[] { mozoId }, starts.Keys, "Only the Mozo speaks after getting back.");
+                float started = (float)Get(starts[mozoId], "Started");
+                Assert.AreEqual("¡Hay\nchori y Paty!", Get(starts[mozoId], "Text"));
+                yield return Capture($"solo-mozo-level-{level}-chori-paty");
+                Assert.AreEqual(1, rolls.Draws, "One roll for the whole bubble, even across GUI repaints.");
+                Assert.AreEqual("¡Hay\nchori y Paty!", Get(starts[mozoId], "Text"));
 
-                Set(premium, "CookUnitId", 0);
+                Set(mode, "elapsed", started + 1.1f);
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                Assert.IsTrue(starts.Contains(Get(premium, "Id")));
-                Assert.IsFalse(starts.Contains(Get(fernetero, "Id")));
-                float premiumStart = (float)starts[Get(premium, "Id")];
-                yield return Capture($"crew-chant-level-{level}-premium");
+                Assert.IsEmpty(starts, "An idle Mozo stays quiet after the bubble expires.");
 
-                Set(mode, "elapsed", premiumStart + 2f);
-                Set(fernetero, "ServiceStage", 0);
+                Set(mozo, "ServiceStage", 1);
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                Assert.AreEqual(premiumStart + 2f, starts[Get(fernetero, "Id")]);
-                Assert.AreEqual(premiumStart, starts[Get(premium, "Id")], "A worker still waiting must not restart its chant.");
-                yield return Capture($"crew-chant-level-{level}-fernet");
+                Assert.IsEmpty(starts, "An active service cannot start a bubble.");
+                Set(mozo, "ServiceStage", 0);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                CollectionAssert.AreEquivalent(new[] { mozoId }, starts.Keys);
+                Assert.AreEqual("¡Hay Bondio\ny Vacío!", Get(starts[mozoId], "Text"));
+                yield return Capture($"solo-mozo-level-{level}-bondio-vacio");
+                Assert.AreEqual(2, rolls.Draws);
                 Return(mode);
             }
         }
 
+        private sealed class CrewChantRolls : System.Random
+        {
+            private readonly Queue<int> values;
+            public int Draws { get; private set; }
+            public CrewChantRolls(params int[] choices) { values = new Queue<int>(choices); }
+            public override int Next(int maxValue)
+            {
+                Assert.AreEqual(2, maxValue);
+                Draws++;
+                return values.Dequeue();
+            }
+        }
+
         [UnityTest, Timeout(120000)]
-        public IEnumerator LosRedondosAndLujanMozoLooksAtTheMissingSandwichTable()
+        public IEnumerator LosRedondosAndLujanMozosFaceTheMissingTableFromTheirWaitingSpot()
         {
             yield return SetSize(575, 1280);
-            foreach (int level in new[] { 10, 14 })
+            foreach (var (level, product) in new[] { (10, 3), (14, 0), (14, 3) })
             {
                 EnterFromSelector(level);
                 Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
@@ -1202,8 +1232,20 @@ namespace HayChoriYPaty.Tests
                 mozo.GetType().GetProperty("IsMoving", I).SetValue(mozo, false);
                 object presentation = Get(view, "towerDefensePresentation");
                 var workerViews = (IDictionary)Get(presentation, "workerViews");
+                float jitter = (float)Get(mozo, "WaitJitter");
 
-                Assert.IsTrue((bool)Call(mode, "TrySpawnFan", new[] { 3 }, new[] { 1 }));
+                if (level == 14)
+                {
+                    object geometry = Get(mode, "RouteGeometry");
+                    float fence = ((Vector2[])Get(geometry, "RightBoundary"))[0].y;
+                    float tables = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
+                        .Where(station => new[] { "NormalTable", "PremiumTable" }.Contains(Get(station, "Kind").ToString()))
+                        .Max(station => ((Rect)Get(station, "Bounds")).yMax);
+                    Assert.That(wait.y, Is.InRange(Mathf.Lerp(tables, fence, .25f), Mathf.Lerp(tables, fence, .75f)),
+                        "Luján's waiting position is in the middle half of the real fence-to-tables gap.");
+                }
+
+                Assert.IsTrue((bool)Call(mode, "TrySpawnFan", new[] { product }, new[] { 1 }));
                 object fan = ((IEnumerable)Get(mode, "Fans")).Cast<object>().Single();
                 object follower = Get(fan, "RouteFollower");
                 Call(follower, "Advance", (float)Get(follower, "TotalDistance") * .18f / (float)Get(follower, "Speed"));
@@ -1212,10 +1254,12 @@ namespace HayChoriYPaty.Tests
                 var args = new[] { mozo, (object)Vector2.zero };
                 Assert.IsTrue((bool)Call(mode, "TryGetMozoWaitingSandwichTable", args));
                 object table = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
-                    .Single(station => Get(station, "Kind").ToString() == "PremiumTable");
+                    .Single(station => Get(station, "Kind").ToString() == (product < 2 ? "NormalTable" : "PremiumTable"));
                 Vector2 target = ((Rect)Get(table, "Bounds")).center;
-                Assert.AreEqual(target, args[1], $"Level {level}: missing Vacío targets the Premium table.");
-                Assert.AreEqual(wait, Get(mozo, "Position"), "The cue only turns the Mozo; it must not move him.");
+                Assert.AreEqual(target, args[1], $"Level {level}: the missing recipe determines the table.");
+                Assert.AreEqual(wait, Get(mozo, "Position"), "The cue must not move the Mozo.");
+                Assert.AreEqual(wait, Call(mode, "WaitSpot", mozo), "The cue must not choose a new waiting spot.");
+                Assert.AreEqual(jitter, Get(mozo, "WaitJitter"), "The missing order does not re-roll the waiting position.");
                 Vector2 delta = target - wait;
                 Type facing = RuntimeType("StreetFacing");
                 object expectedFacing = RuntimeType("StreetWorkerAnimation").GetMethod("ResolveFacing", S)
@@ -1225,13 +1269,83 @@ namespace HayChoriYPaty.Tests
                 var cue = (SpriteRenderer)Get(workerView, "MozoAngryCue");
                 Assert.IsTrue(cue != null && cue.enabled);
                 Assert.Greater(cue.transform.position.y, wait.y);
-                yield return Capture($"mozo-missing-vacio-{level}");
+                yield return Capture($"mozo-espera-mesa-{level}-producto-{product}");
 
                 Set(fan, "ReservedByWorker", int.MaxValue);
                 Call(mode, "DeliverWithinServiceRanges");
                 Call(presentation, "Sync", mode);
                 Assert.IsFalse(cue.enabled, "An already assigned order must not leave an idle Mozo angry.");
                 Assert.AreEqual("Up", Get(workerView, "Facing").ToString(), "Without the cue, look toward the first fence again.");
+                Assert.AreEqual(wait, Get(mozo, "Position"), "Clearing the cue must not move the Mozo either.");
+                Return(mode);
+            }
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator LujanCocacoleroFacesFrontAndReachesIntoBothBarrelsBeforeTakingTheRealDrink()
+        {
+            yield return SetSize(575, 1280);
+            foreach (int product in new[] { 4, 6 })
+            {
+                EnterFromSelector(14);
+                Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
+                object mode = Get(view, "towerDefenseMode");
+                Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(1)));
+                object worker = ((IEnumerable)Get(mode, "Workers")).Cast<object>().Single(w => Get(w, "Role").ToString() == "Cocacolero");
+                string stationKind = product == 4 ? "CocaBarrel" : "BeerBarrel";
+                object station = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
+                    .Single(s => Get(s, "Kind").ToString() == stationKind);
+                Vector2 pickup = (Vector2)Get(station, "WorkPosition");
+                float pixel = (float)Get(mode, "WorldUnitsPerLogicalPixel");
+                // Start just inside the final approach, then use the normal TD path and pickup state.
+                Vector2 start = pickup + Vector2.left * (24f * pixel);
+                worker.GetType().GetProperty("Position", I).SetValue(worker, start);
+                Assert.IsTrue((bool)Call(mode, "TrySpawnFan", new[] { product }, new[] { 1 }));
+                object fan = ((IEnumerable)Get(mode, "Fans")).Cast<object>().Single();
+                object follower = Get(fan, "RouteFollower");
+                Call(follower, "Advance", (float)Get(follower, "TotalDistance") * .18f / (float)Get(follower, "Speed"));
+                Call(mode, "DeliverWithinServiceRanges");
+                Assert.AreEqual(1, Get(worker, "ServiceStage"), stationKind);
+                Assert.IsTrue((bool)Get(worker, "IsMoving"));
+
+                object presentation = Get(view, "towerDefensePresentation");
+                Call(presentation, "Sync", mode);
+                var workerViews = (IDictionary)Get(presentation, "workerViews");
+                object workerView = workerViews[Get(worker, "Id")];
+                Assert.AreEqual("Down", Get(workerView, "Facing").ToString(), "The final approach already faces the barrel front.");
+                var body = (GameObject)Get(workerView, "GameObject");
+                Assert.That(Vector2.Distance((Vector2)body.transform.position, start), Is.LessThan(.001f),
+                    "The facing change must not nudge the worker off its route.");
+
+                for (int tick = 0; tick < 150 && !(bool)Get(worker, "ServiceDwelling"); tick++)
+                    Call(mode, "AdvanceWorkers", .01f);
+                Assert.IsTrue((bool)Get(worker, "ServiceDwelling"), "The drink must not be taken instantly.");
+                Assert.IsFalse((bool)Get(worker, "IsMoving"));
+                float duration = (float)Get(worker, "ServiceDwellSeconds");
+                Assert.That(duration, Is.EqualTo((float)Get(Get(game, "Balance"), "pickupSeconds")).Within(.0001f));
+                Call(presentation, "Sync", mode);
+                var torso = (SpriteRenderer)Get(workerView, "Torso");
+                var leg = (SpriteRenderer)Get(workerView, "LeftLeg");
+                float standingTorso = torso.transform.localPosition.y;
+                Vector3 plantedLeg = leg.transform.position;
+                Assert.AreEqual(0, Get(worker, "ServiceUnitId"));
+
+                Call(mode, "AdvanceWorkers", duration * .5f);
+                Call(presentation, "Sync", mode);
+                Assert.AreEqual("Down", Get(workerView, "Facing").ToString());
+                Assert.That(Vector2.Distance((Vector2)body.transform.position, pickup), Is.LessThan(.001f));
+                Assert.AreEqual(plantedLeg, leg.transform.position, "Only the upper body reaches down.");
+                Assert.That(torso.transform.localPosition.y, Is.LessThan(standingTorso - 5f * pixel));
+                Assert.AreEqual(0, Get(worker, "ServiceUnitId"), "Keep the hands empty until the physical pickup.");
+                yield return Capture($"lujan-retiro-frontal-{stationKind}");
+
+                Call(mode, "AdvanceWorkers", duration * .51f);
+                int unitId = (int)Get(worker, "ServiceUnitId");
+                Assert.Greater(unitId, 0);
+                object unit = Call(Get(mode, "Kitchen"), "Find", unitId);
+                Assert.AreEqual(product, Get(unit, "Product"));
+                Assert.AreEqual("Carried", Get(unit, "Location").ToString());
+                Assert.AreEqual(Get(worker, "Id"), Get(unit, "WorkerId"));
                 Return(mode);
             }
         }
