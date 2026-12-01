@@ -1,3 +1,9 @@
+# Android — 2026-11-30: APK del commit `f38d115` (servicio simultáneo por especialidad en Tower Defense) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`; build por el método existente `BuildAndroid.Build` en Batchmode porque Unity MCP no recuperó sesión tras reiniciar el Editor. **Build Finished, Result: Success, 384,3 s** desde el commit publicado `f38d115`; no hubo cambios rastreados durante la build. El `BuildReport` no imprimió conteos de warnings/errores en esta ruta. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk`, **218.836.953 bytes**, SHA-256 `b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma APK v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión `0.2.83`/código `85`, min API 26/target API 36, `arm64-v8a`, sin `debuggable`. No se instaló ni abrió en el dispositivo. Las pruebas registradas en [tower-defense.md](tower-defense.md#atención-simultánea-por-especialidad) son del trabajo previo; no se repitieron esta sesión: EditMode **14/14 PASS**, PlayMode **6 PASS** y dos geometrías históricas ignoradas. Validación del Editor por MCP **BLOCKED** durante esta sesión; smoke físico **NOT_RUN**.
+
 # Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 # Android — 2026-11-30: APK del commit `46e0588` (ranking TD por clientes y tiempo) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
