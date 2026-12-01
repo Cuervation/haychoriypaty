@@ -1,6 +1,6 @@
 # Current state — Hay Chori y Paty
 
-**Corte:** 2026-11-30, rama `docs/post-cleanup-state`. Última APK generada, verificada e instalada en el Motorola: `017fcf5`; no se abrió el juego en el dispositivo (ver [android-prototype](features/android-prototype.md)). Resumen corto para retomar; las reglas están en `AGENTS.md`, el detalle en cada contrato y la [tabla de balance](../docs/BALANCE_ACTUAL_NIVELES.md). Índice: [README](README.md). Snapshot anterior: [history/current-state-snapshot-through-20261113.md](history/current-state-snapshot-through-20261113.md).
+**Corte:** 2026-11-30, rama `docs/post-cleanup-state`. Último commit publicado `46e0588`; APK Android no-Development `0.2.83/code85` generada y verificada desde ese commit (sin instalar en el Motorola): `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-46e0588-td-ranking-20261130.apk`, SHA-256 `207fd657ff3433113d20d6791a5161de3eb120be02e2b0f5f3dbd65887f801d0`. No se abrió el juego ni se hizo smoke en dispositivo (ver [android-prototype](features/android-prototype.md)). Resumen corto para retomar; las reglas están en `AGENTS.md`, el detalle en cada contrato y la [tabla de balance](../docs/BALANCE_ACTUAL_NIVELES.md). Índice: [README](README.md). Snapshot anterior: [history/current-state-snapshot-through-20261113.md](history/current-state-snapshot-through-20261113.md).
 
 ## Para retomar (Codex u otro agente)
 

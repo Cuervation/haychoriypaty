@@ -1,5 +1,15 @@
 # Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
+# Android — 2026-11-30: APK del commit `46e0588` (ranking TD por clientes y tiempo) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, escena `Assets/Scenes/Main.unity`, job `build-f50336b2df`: **Build Succeeded en 423,0 s, 0 errores / 7 advertencias** desde el commit publicado `46e0588`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-46e0588-td-ranking-20261130.apk`, **218.828.977 bytes**, SHA-256 `207fd657ff3433113d20d6791a5161de3eb120be02e2b0f5f3dbd65887f801d0`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión `0.2.83`/código `85`, min API 26/target API 36, `arm64-v8a`, sin `debuggable`. El artefacto no se instaló en el teléfono ni se abrió.
+
+**Pruebas focalizadas:** EditMode `StreetLevelRankingTests`, `StreetTicketsTests` y `LosRedondosRightLayoutTests`: **64 PASS / 73 ejecutadas / 9 ignoradas / 0 FAIL**. PlayMode `LosRedondosServingCrewWaitsFacingTheUpperFence`: **1/1 PASS**. La suite PlayMode `StreetMarketViewTests` tuvo **17 PASS / 1 FAIL** en `BuyingAllMissingIngredientsIsOneAtomicSaveAndDoesNotChargeAgain` (esperaba segunda escritura; obtuvo una), ajena a los cambios de texto del mercado de este commit y no corregida aquí. Firebase emulador/operación cliente v2, smoke de dispositivo e instalación: **NOT_RUN**. No se volvió a desplegar Firebase en esta tarea.
+
+# Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-670f70af64`: **Build Succeeded en 710,3 s, 0 errores, 7 advertencias** desde `017fcf5`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-017fcf5-ranking-canchas-20261130.apk`, **218.826.205 bytes**, SHA-256 `7742cc1cde258dc05f4ba672c868781d7d0095601ac2964509f8a2aa8b108722`.
 
 **Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity y ranking online no repetidos en esta entrega.
