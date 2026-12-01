@@ -18,7 +18,7 @@ namespace HayChoriYPaty
 
         public static bool IsValidTowerDefenseMark(int levelId, long customers, long milliseconds)
         {
-            if (!IsTowerDefenseLevel(levelId) || customers < 0 || customers > (levelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? 120 : 440) ||
+            if (!IsTowerDefenseLevel(levelId) || customers < 0 || customers > (levelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? 120 : levelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId ? 560 : 440) ||
                 !IsValidMark(milliseconds)) return false;
             return true;
         }

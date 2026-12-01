@@ -53,7 +53,7 @@ service cloud.firestore {
         && ((version == 0 && milliseconds == 0)
           || (version == 1 && d.won && milliseconds > 0 && milliseconds <= 3600000)
           || (version == 2 && towerDefenseMatchLevel(d.level) && !d.abandoned
-            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 120 : 440)
+            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 120 : d.level == 10 ? 560 : 440)
             && milliseconds > 0 && milliseconds <= 3600000));
     }
     function matchShape(d) {
@@ -98,8 +98,13 @@ service cloud.firestore {
     }
     function linkedMatch(uid, opId, d) {
       let result = getAfter(/databases/$(database)/documents/players/$(uid)/matches/$(d.matchId)).data;
+      // The per-product, per-role and per-ingredient lists are validated here, not in validMatch: a rule
+      // evaluation may spend at most 1000 expressions and validMatch overflowed it on Tower Defense ranking
+      // records. A match can only be created in the same atomic write as this receipt (validMatch requires it),
+      // so this check is just as binding.
       return result.id == d.matchId && result.attemptId == d.matchId && result.uid == uid
-        && result.operationId == opId && result.revision == d.revision;
+        && result.operationId == opId && result.revision == d.revision
+        && sales(result.salesByProduct) && workers(result.hiresByRole) && stock(result.stockConsumed);
     }
     function validOperation(uid, opId) {
       let d = request.resource.data;
@@ -131,8 +136,7 @@ service cloud.firestore {
         && d.stockRemaining == after.stockUnits
         && after.operationId == d.operationId && after.revision == d.revision
         && !exists(operation(uid, d.operationId)) && receipt.matchId == matchId
-        && matchShape(d) && sales(d.salesByProduct) && workers(d.hiresByRole)
-        && stock(d.stockConsumed);
+        && matchShape(d);
     }
     match /players/{uid}/operations/{opId} {
       allow read: if owner(uid);
@@ -173,7 +177,7 @@ service cloud.firestore {
     function levelRecordShape(board, uid, d) {
       return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt','customers'])
         && (defenseLevelBoard(board)
-          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 120 : 440)
+          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 120 : board == 'v2-10' ? 560 : 440)
           : !('customers' in d))
         && d.uid == uid
         && d.nickname is string

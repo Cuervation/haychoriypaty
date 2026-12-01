@@ -64,7 +64,7 @@ MonoBehaviour:
   serviceRange: 0.8
   firstWorkZoneOffset: {x: 0, y: 0}
   secondWorkZoneOffset: {x: 0, y: 0}
-  startingCoins: 1200
+  startingCoins: 40
   fanSpawnIntervalSeconds: 0.1
   stationCost: 80
   maximumWorkersPerRole: 0

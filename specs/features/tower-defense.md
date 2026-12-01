@@ -11,7 +11,11 @@ Se conserva la prioridad por avance del cliente y, para la espera por faltantes,
 
 **Validación — Unity 6000.6.3f1:** **14/14 EditMode** (reservas concurrentes y exclusivas, viajes y cobros unitarios en los cuatro niveles, faltantes y cancelación aislada, limpieza por salida sin venta y cuatro controles de campaña normal; jobs `66ed0a6ca82d4115bac95366b6b04d21` y `3b189f9907e2403bb56d74d4b808bd31`). **6 PlayMode vigentes aprobados** (entregas físicas, prioridad, regreso, orientación y acceso a stock en los cuatro TD; jobs `f10c043acfd1475db73a982c75a1ec1c` y `2ba1cdfa4a3f4da29ed9351e0dbe5ee8`); dos fixtures de geometrías retiradas quedaron ignorados. No se repitieron olas completas ni se probó en dispositivo.
 
-## Rampa de hinchas de Los Redondos — 2026-11-30
+## Rampa de hinchas de Los Redondos — 2026-12-01
+
+**Vigente:** 560 hinchas en 28 tramos según el asset LosRedondos-Tandil; velocidades finales ×3,15 y ×3,25. La tabla anterior de 440 hinchas queda histórica. Ranking local hasta 560 para ID10; reglas Firestore pendientes de despliegue.
+
+## Rampa anterior — 2026-11-30
 
 **Los Redondos (ID10):** cambia solo la tabla de pedidos. Se mantienen 440 hinchas en 22 tramos de 20, los multiplicadores ×1,00 a ×2,68, la velocidad base `fanSpeed: 0.1535625` y la separación mínima de 70 px lógicos. Menú, cocina, plantel, economía y recorrido no cambian. La [rampa de La Renga](la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) es independiente.
 
