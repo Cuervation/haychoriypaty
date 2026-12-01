@@ -495,7 +495,7 @@ namespace HayChoriYPaty
         }
         private static string MarketExtrasUnlockMessage() =>
             "Juntá tickets con cada victoria.\nCanjeá desde Racing (nivel "
-            + (StreetSimulation.CampaignPositionOf(5) + 1) + ").";
+            + CampaignNormalLevelNumber(5) + ").";
 
         private void DrawMarketTicketWorker(Rect card, StreetWorkerRole role)
         {
@@ -562,7 +562,7 @@ namespace HayChoriYPaty
             if (level == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) club = new[] {"Peregrinación - Luján"};
             float captionX = Mathf.Max(120f, badge.xMax + 16f);
             float captionWidth = 506f - captionX;
-            MarketText(new Rect(captionX, 77, captionWidth, 24), "NIVEL " + (StreetSimulation.CampaignPositionOf(level) + 1), 19, MarketCyan, TextAnchor.MiddleLeft);
+            MarketText(new Rect(captionX, 77, captionWidth, 24), CampaignLevelCaption(level), 19, MarketCyan, TextAnchor.MiddleLeft);
             MarketText(new Rect(captionX, 100, captionWidth, 35), club[0].Trim().ToUpperInvariant(), 29, Color.white, TextAnchor.MiddleLeft);
             MarketText(new Rect(captionX, 136, captionWidth, 23), club.Length > 1 ? club[1].Trim().ToUpperInvariant() : "", 19, new Color(.82f, .94f, 1f), TextAnchor.MiddleLeft);
         }

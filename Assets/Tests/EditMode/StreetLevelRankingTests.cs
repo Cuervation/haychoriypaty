@@ -18,6 +18,20 @@ namespace HayChoriYPaty.Tests
         private static void Set(object target, string field, object value) =>
             target.GetType().GetField(field, Instance).SetValue(target, value);
 
+        [Test]
+        public void CampaignCaptionsNumberOnlyNormalLevelsWithoutMovingAnyCard()
+        {
+            var order = (int[])Runtime("StreetSimulation").GetField("CampaignOrder", Static).GetValue(null);
+            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 8, 14 }, order);
+            string[] expected = { "NIVEL 1", "NIVEL 2", "BONUS TRACK", "NIVEL 3", "NIVEL 4", "NIVEL 5",
+                "BONUS TRACK", "NIVEL 6", "NIVEL 7", "NIVEL 8", "BONUS TRACK", "NIVEL 9", "NIVEL 10", "NIVEL 11", "BONUS TRACK" };
+            Type view = Runtime("StreetView");
+            MethodInfo caption = view.GetMethod("CampaignLevelCaption", Static);
+            for (int position = 0; position < expected.Length; position++)
+                Assert.AreEqual(expected[position], caption.Invoke(null, new object[] { order[position] }));
+            StringAssert.Contains("Racing (nivel 8)", (string)view.GetMethod("MarketExtrasUnlockMessage", Static).Invoke(null, null));
+        }
+
         [TestCase(132347, "02:12.347")]
         [TestCase(35, "00:00.035")]
         [TestCase(72090, "01:12.090")]
@@ -81,17 +95,62 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(mark, Run(120));
         }
 
-        [Test]
-        public void WaitMeanNeedsEveryFanAndCountsOnlyOneCompletionPerFan()
+        [TestCase(true, 174L, 192457L, "174 · 03:12.457")]
+        [TestCase(true, 0L, 1050L, "0 · 00:01.050")]
+        [TestCase(false, 174L, 192457L, "03:12.457")]
+        public void LevelRankingRowsOnlyShowCustomerCountForTowerDefense(bool defense, long customers, long milliseconds, string expected)
         {
-            object waits = New("StreetLevelRankingWaits");
-            Call(waits, "AddFan", 1, 110);
-            Call(waits, "AddFan", 2, 150);
-            Call(waits, "CompleteOrder", 1, 370);
-            Call(waits, "CompleteOrder", 1, 900);
-            Assert.AreEqual(0, Call(waits, "WinningMean", 2));
-            Call(waits, "CompleteOrder", 2, 441);
-            Assert.AreEqual(276, Call(waits, "WinningMean", 2));
+            MethodInfo text = Runtime("StreetView").GetMethod("LevelRankingMarkText", Static);
+            Assert.AreEqual(expected, text.Invoke(null, new object[] { defense, customers, milliseconds }));
+        }
+
+        [Test]
+        public void TowerDefenseBestCountsTerminalLossesAndPrioritizesCompletedOrders()
+        {
+            object stats = New("StreetPlayerStatistics");
+            const int level = 13;
+            void Apply(string attempt, int orders, int ms, string result = "lost", bool abandoned = false)
+            {
+                object match = New("StreetMatchRecord");
+                Set(match, "attemptId", attempt); Set(match, "level", level);
+                Set(match, "result", result); Set(match, "abandoned", abandoned);
+                Set(match, "ordersCompleted", (long)orders);
+                Set(match, "levelRankingVersion", 2); Set(match, "levelRankingMilliseconds", ms);
+                Assert.IsTrue((bool)Call(stats, "ApplyMatch", match));
+                Assert.IsFalse((bool)Call(stats, "ApplyMatch", match), "Retry uses the same attempt token.");
+            }
+            void Best(int customers, int milliseconds)
+            {
+                object[] args = { stats, level, 0, 0 };
+                Assert.IsTrue((bool)Rank("TryGetTowerDefenseBest", args));
+                Assert.AreEqual(customers, args[2]);
+                Assert.AreEqual(milliseconds, args[3]);
+            }
+            Apply("abandoned", 440, 1, "abandoned", true);
+            Apply("inconsistent", 440, 1, "won");
+            Assert.IsFalse((bool)Rank("TryGetTowerDefenseBest", stats, level, 0, 0));
+            Apply("zero", 0, 1290); Best(0, 1290);
+            Apply("more", 174, 192450); Best(174, 192450);
+            Apply("fewer-but-faster", 173, 180000); Best(174, 192450);
+            Apply("same-but-faster", 174, 191990); Best(174, 191990);
+            Apply("over-cap", 441, 10); Best(174, 191990);
+        }
+
+        [Test]
+        public void TowerDefenseWinDoesNotChangeLegacyRecordCountLimit()
+        {
+            object stats = New("StreetPlayerStatistics"), match = New("StreetMatchRecord");
+            Set(match, "attemptId", "first-win"); Set(match, "level", 14);
+            Set(match, "result", "won"); Set(match, "won", true);
+            Set(match, "ordersCompleted", 440L); Set(match, "elapsedSeconds", 300f);
+            Set(match, "grossSalesCents", 500L); Set(match, "salesByProduct", new long[] { 440, 0, 0, 0, 0, 0, 0 });
+            Set(match, "levelRankingVersion", 2); Set(match, "levelRankingMilliseconds", 300000);
+            Assert.IsTrue((bool)Call(stats, "ApplyMatch", match));
+            Assert.AreEqual(3, match.GetType().GetField("recordsReached", Instance).GetValue(match),
+                "Adding a fourth legacy record type would make Firestore reject the save.");
+            object[] args = { stats, 14, 0, 0 };
+            Assert.IsTrue((bool)Rank("TryGetTowerDefenseBest", args));
+            Assert.AreEqual(440, args[2]); Assert.AreEqual(300000, args[3]);
         }
 
         [TestCase(540f)]
@@ -139,9 +198,10 @@ namespace HayChoriYPaty.Tests
             Result("worse-win", 11, 132350, version, true, false);
             Result("better-win", 11, 132330, version, true, false);
             Result("defense-win", 14, 10065, version, true, false);
-            Assert.AreEqual(132330, Best(11)); Assert.AreEqual(10065, Best(14)); Assert.AreEqual(0, Best(8));
+            Assert.AreEqual(132330, Best(11)); Assert.AreEqual(0, Best(8));
+            Assert.IsFalse((bool)Rank("TryGetTowerDefenseBest", stats, 14, 0, 0), "A v1 average is not a v2 duration.");
             Set(stats, "levelRankingVersion", version - 1); Call(stats, "Normalize");
-            Assert.AreEqual(0, Best(11)); Assert.AreEqual(0, Best(14));
+            Assert.AreEqual(0, Best(11));
         }
     }
 }

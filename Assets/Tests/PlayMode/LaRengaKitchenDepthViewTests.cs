@@ -1087,6 +1087,38 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest, Timeout(120000)]
+        public IEnumerator LosRedondosServingCrewWaitsFacingTheUpperFence()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(10);
+            Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "nextFanSpawnAt", float.PositiveInfinity);
+            Set(mode, "coins", 100000);
+            foreach (int role in new[] { 1, 3 })
+                Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)));
+            for (int i = 0; i < 30; i++) Call(mode, "Step", .25f);
+            yield return null; yield return null;
+
+            var workerViews = (IDictionary)Get(Get(view, "towerDefensePresentation"), "workerViews");
+            var waitingRoles = new HashSet<string>();
+            foreach (object worker in (IEnumerable)Get(mode, "Workers"))
+            {
+                string role = Get(worker, "Role").ToString();
+                if (role.StartsWith("Parrillero", StringComparison.Ordinal)) continue;
+                Vector2 position = (Vector2)Get(worker, "Position");
+                Vector2 spot = (Vector2)Call(mode, "WaitSpot", worker);
+                Assert.Less(Vector2.Distance(position, spot), 2f * (float)Get(mode, "WorldUnitsPerLogicalPixel"), role);
+                Assert.IsTrue((bool)Get(worker, "IsIdle"), role);
+                Assert.AreEqual("Up", Get(workerViews[Get(worker, "Id")], "Facing").ToString(), role);
+                waitingRoles.Add(role);
+            }
+            CollectionAssert.AreEquivalent(new[] { "Mozo", "Cocacolero", "Fernetero" }, waitingRoles);
+            yield return Capture("los-redondos-personal-espera-valla-610x1356");
+            Return(mode);
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator LosRedondosShowsSixtyDegreeArtOnTheVerticalFence()
         {
             yield return SetSize(575, 1280);

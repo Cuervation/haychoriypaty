@@ -366,6 +366,7 @@ namespace HayChoriYPaty.Cloud
         {
             internal readonly int generation;
             internal readonly int[] marks = new int[StreetLevelRanking.LevelCount];
+            internal readonly int[] customers = new int[StreetLevelRanking.LevelCount];
             internal readonly string[] nicknames = new string[StreetLevelRanking.LevelCount];
             internal long revision = -1;
             internal string nickname;
@@ -418,9 +419,15 @@ namespace HayChoriYPaty.Cloud
                 for (int levelId = 0; levelId < StreetLevelRanking.LevelCount; levelId++)
                 {
                     if (publication.generation != generation || this == null) return;
-                    int ms = StreetLevelRanking.BestMilliseconds(stats, levelId);
-                    if (ms == 0 || (publication.marks[levelId] == ms && publication.nicknames[levelId] == nickname)) continue;
-                    writes.Add(PublishLevelRankingRecordAsync(repository, publication, levelId, ms, nickname));
+                    int customers = 0, ms;
+                    if (StreetSimulation.IsTowerDefenseLevel(levelId))
+                    {
+                        if (!StreetLevelRanking.TryGetTowerDefenseBest(stats, levelId, out customers, out ms)) continue;
+                    }
+                    else ms = StreetLevelRanking.BestMilliseconds(stats, levelId);
+                    if (ms == 0 || (publication.marks[levelId] == ms && publication.customers[levelId] == customers &&
+                        publication.nicknames[levelId] == nickname)) continue;
+                    writes.Add(PublishLevelRankingRecordAsync(repository, publication, levelId, customers, ms, nickname));
                 }
                 await Task.WhenAll(writes);
                 publication.revision = revision;
@@ -437,10 +444,11 @@ namespace HayChoriYPaty.Cloud
         }
 
         private static async Task PublishLevelRankingRecordAsync(FirestoreLevelLeaderboardRepository repository,
-            LevelRankingPublication publication, int levelId, int milliseconds, string nickname)
+            LevelRankingPublication publication, int levelId, int customers, int milliseconds, string nickname)
         {
-            await Within(repository.PublishAsync(levelId, milliseconds, nickname));
+            await Within(repository.PublishAsync(levelId, customers, milliseconds, nickname));
             publication.marks[levelId] = milliseconds;
+            publication.customers[levelId] = customers;
             publication.nicknames[levelId] = nickname;
         }
 

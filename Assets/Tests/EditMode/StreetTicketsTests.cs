@@ -454,7 +454,11 @@ namespace HayChoriYPaty.Tests
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual(1L, ((long[])Field(stats, "winsByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
-            Assert.Greater((int)Invoke(game, "LevelRankingBestMilliseconds", 9), 0, "The first Defense win also sets a ranking mark.");
+            Assert.AreEqual(10, ((int[])Field(stats, "towerDefenseBestOrdersByLevel"))[9]);
+            Assert.Greater(((int[])Field(stats, "towerDefenseBestMillisecondsByLevel"))[9], 0,
+                "The first Defense win records completed orders and total simulation time.");
+            Assert.LessOrEqual((int)Field(persistedMatch, "recordsReached"), 3,
+                "The additive TD ranking mark must not exceed the existing bounded record counter.");
             Invoke(mode, "Stop");
         }
 
@@ -486,7 +490,9 @@ namespace HayChoriYPaty.Tests
             else Assert.IsTrue((bool)Invoke(game, entry, mode));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual("Lost", Read(Read(game, "Sim"), "Phase").ToString());
-            Assert.AreEqual(0, Invoke(game, "LevelRankingBestMilliseconds", 9), "A ranked Defense loss has no mark.");
+            Assert.AreEqual(0, ((int[])Field(stats, "towerDefenseBestOrdersByLevel"))[9]);
+            Assert.Greater(((int[])Field(stats, "towerDefenseBestMillisecondsByLevel"))[9], 0,
+                "A terminal Defense loss still enters the ranking with zero completed orders and its elapsed time.");
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
             Assert.AreEqual(9, Read(game, "UnlockedLevel"));

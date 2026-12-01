@@ -255,12 +255,23 @@ namespace HayChoriYPaty
         private void DrawLevelRanking(Rect panel)
         {
             int levelId = CurrentRankingLevel;
+            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(levelId);
+            int localCustomers = 0, localMilliseconds = 0;
+            if (game != null)
+            {
+                if (towerDefense)
+                {
+                    if (!game.TryGetTowerDefenseRankingBest(levelId, out localCustomers, out localMilliseconds))
+                        localCustomers = localMilliseconds = 0;
+                }
+                else
+                    localMilliseconds = game.LevelRankingBestMilliseconds(levelId);
+            }
             Rect previous = RankingLevelPreviousBounds(panel), next = RankingLevelNextBounds(panel);
             DrawRankingLevelArrow(previous, "‹", RankingPreviousLevelAction);
             DrawRankingLevelArrow(next, "›", RankingNextLevelAction);
             string club = StreetSimulation.LevelDisplayNames[levelId].Split('/')[0].Trim().ToUpperInvariant();
-            if (StreetSimulation.IsTowerDefenseLevel(levelId)) club = "BONUS TRACK · " + club;
-            else club = "NIVEL " + (rankingLevelPosition + 1) + " · " + club;
+            club = CampaignLevelCaption(levelId) + " · " + club;
             RankingPill(RankingLevelHeaderBounds(panel), new Color(0f, 0f, 0f, .42f));
             MarketText(RankingLevelHeaderBounds(panel), club, 17, RankingGold);
 
@@ -279,20 +290,18 @@ namespace HayChoriYPaty
                 MarketText(new Rect(panel.x + 30f, panel.y + 258f, panel.width - 60f, 42f),
                     failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google.",
                     15, new Color(.95f, .87f, .72f));
-                int localBest = game == null ? 0 : game.LevelRankingBestMilliseconds(levelId);
-                if (localBest > 0)
+                if (localMilliseconds > 0)
                 {
-                    string localMetric = StreetSimulation.IsTowerDefenseLevel(levelId)
-                        ? "TU ESPERA PROMEDIO LOCAL" : "TU RÉCORD LOCAL";
+                    string mark = towerDefense ? RankingNumber(localCustomers) + " CLIENTES · " +
+                        StreetLevelRanking.FormatMilliseconds(localMilliseconds) : StreetLevelRanking.FormatMilliseconds(localMilliseconds);
                     MarketText(new Rect(panel.x + 28f, panel.y + 320f, panel.width - 56f, 30f),
-                        localMetric + " · " + StreetLevelRanking.FormatMilliseconds(localBest), 17, RankingMine);
+                        "TU MARCA LOCAL · " + mark, 17, RankingMine);
                 }
                 DrawRankingTab(RankingLevelRetryBounds(panel), "REINTENTAR", true, RankingRetryAction);
                 return;
             }
 
-            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(levelId);
-            string metric = towerDefense ? "ESPERA PROMEDIO" : "TIEMPO";
+            string metric = towerDefense ? "CLIENTES ATENDIDOS · TIEMPO" : "TIEMPO";
             Rect metricRect = new Rect(panel.x + 20f, panel.y + 174f, panel.width - 40f, 24f);
             MarketText(metricRect, metric + " · MM:SS.mmm", 15, new Color(.98f, .90f, .74f));
             Rect ownRow = RankingLevelOwnBounds(panel);
@@ -301,29 +310,33 @@ namespace HayChoriYPaty
             int count = Mathf.Min(snapshot?.top.Count ?? 0, LeaderboardSnapshot.TopSize);
             if (count == 0)
                 MarketText(new Rect(panel.x + 18f, listTop + 16f, panel.width - 36f, 40f),
-                    "SIN MARCAS · GANÁ PARA REGISTRAR LA TUYA", 15, new Color(.95f, .87f, .72f));
+                    towerDefense ? "SIN MARCAS · TERMINÁ UNA PARTIDA PARA REGISTRAR LA TUYA"
+                        : "SIN MARCAS · GANÁ PARA REGISTRAR LA TUYA", 15, new Color(.95f, .87f, .72f));
             for (int i = 0; i < count; i++)
             {
                 LevelLeaderboardEntry entry = snapshot.top[i];
-                DrawLevelRankingRow(RankingLevelRowBounds(panel, i), i + 1, entry, entry.uid == snapshot.me?.uid);
+                DrawLevelRankingRow(RankingLevelRowBounds(panel, i), i + 1, entry, entry.uid == snapshot.me?.uid, towerDefense);
             }
 
-            long local = game == null ? 0 : game.LevelRankingBestMilliseconds(levelId);
             LevelLeaderboardEntry mine = snapshot?.me;
             string noRecord = towerDefense ? "TODAVÍA SIN MARCA EN ESTA CANCHA" : "TODAVÍA SIN RÉCORD EN ESTA CANCHA";
+            bool localIsBetter = localMilliseconds > 0 && (mine == null || (towerDefense
+                ? StreetLevelRanking.IsBetterTowerDefenseMark(localCustomers, localMilliseconds, mine.customers, mine.milliseconds)
+                : localMilliseconds < mine.milliseconds));
             if (PromptLevelRankingNickname)
-                DrawRankingTab(ownRow, local > 0
-                    ? StreetLevelRanking.FormatMilliseconds(local) + " · ELEGÍ UN APODO PARA PUBLICAR"
+                DrawRankingTab(ownRow, localMilliseconds > 0
+                    ? LevelRankingMarkText(towerDefense, localCustomers, localMilliseconds) + " · ELEGÍ UN APODO PARA PUBLICAR"
                     : "ELEGÍ UN APODO PARA PUBLICAR TU MARCA", true, RankingGeneralTabAction);
-            else if (local > 0 && (mine == null || local < mine.milliseconds))
+            else if (localIsBetter)
             {
-                DrawLevelRankingRow(ownRow, 0, new LevelLeaderboardEntry
-                    { nickname = "TU MARCA LOCAL", milliseconds = local }, true);
+                var local = new LevelLeaderboardEntry
+                    { nickname = "TU MARCA LOCAL", customers = localCustomers, milliseconds = localMilliseconds };
+                DrawLevelRankingRow(ownRow, 0, local, true, towerDefense);
                 MarketText(new Rect(panel.x + 18f, ownRow.y - 23f, panel.width - 36f, 20f),
                     "PENDIENTE DE PUBLICAR", 13, new Color(.95f, .87f, .72f));
             }
             else if (mine != null)
-                DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true);
+                DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true, towerDefense);
             else
             {
                 RankingPill(ownRow, RankingMine);
@@ -338,7 +351,13 @@ namespace HayChoriYPaty
             if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
         }
 
-        private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine)
+        private static string LevelRankingMarkText(bool towerDefense, long customers, long milliseconds)
+        {
+            string time = StreetLevelRanking.FormatMilliseconds(milliseconds);
+            return towerDefense ? RankingNumber(customers) + " · " + time : time;
+        }
+
+        private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine, bool towerDefense)
         {
             RankingPill(row, mine ? RankingMine : rank >= 1 && rank <= 3 ? RankingMetal((int)rank - 1) : RankingRowFace);
             bool compact = row.width < 300f;
@@ -348,11 +367,11 @@ namespace HayChoriYPaty
             Rect place = new Rect(row.x + 4f, row.y, placeWidth, row.height);
             MarketText(place, placeValue, font, MarketInk);
             string name = string.IsNullOrEmpty(entry.nickname) ? "HINCHA" : entry.nickname;
-            float timeWidth = compact ? 78f : 108f;
+            float timeWidth = towerDefense ? (compact ? 110f : 148f) : (compact ? 78f : 108f);
             Rect timeRect = new Rect(row.xMax - timeWidth - 8f, row.y, timeWidth, row.height);
             Rect nameRect = new Rect(place.xMax + 3f, row.y, timeRect.x - place.xMax - 8f, row.height);
             MarketText(nameRect, name, font, MarketInk, TextAnchor.MiddleLeft);
-            MarketText(timeRect, StreetLevelRanking.FormatMilliseconds(entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
+            MarketText(timeRect, LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
         }
 
         // Title in outlined gold between two stars, and the "Puntos de Liga" chip underneath.

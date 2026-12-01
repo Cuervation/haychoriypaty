@@ -555,9 +555,11 @@ Cada tarjeta usa marco crema redondeado, texto azul marino alineado a la izquier
 
 ### Identificación de los Bonus Track Tower Defense — 2026-11-30
 
-En el selector de 15 tarjetas, Camioneros, La Renga, Los Redondos y Peregrinación a Luján muestran «Bonus Track» sin número, tanto disponibles como bloqueados. Las demás tarjetas, incluido Huracán, conservan «NIVEL N» con su posición visible actual. El cierre y la apertura de la persiana de entrada de esos cuatro niveles usan verde militar tanto desde el selector como desde JUGAR PARTIDO en Mercado. Las transiciones normales y el cobro de Chulengo conservan la persiana azul; no cambian orden, desbloqueos, gameplay ni el timing de la animación.
+En el selector de 15 tarjetas, Camioneros, La Renga, Los Redondos y Peregrinación a Luján muestran «BONUS TRACK» en mayúsculas y sin número, tanto disponibles como bloqueados. Los Bonus Track no consumen número: los 11 niveles normales muestran «NIVEL N» en secuencia, con Vélez como nivel 3, Huracán como nivel 6 y Boca como nivel 11. Mercado y Ranking por cancha reutilizan el mismo rótulo. El cierre y la apertura de la persiana de entrada de los cuatro Bonus Track usan verde militar tanto desde el selector como desde JUGAR PARTIDO en Mercado. Las transiciones normales y el cobro de Chulengo conservan la persiana azul; no cambian posiciones, IDs, desbloqueos, gameplay ni el timing de la animación.
 
-**Validación:** **PASS** compilación con Roslyn de Unity, 15/15 rótulos y destinos de paleta, 7/7 puntos del movimiento de persiana (ejecutados fuera del Editor) y conexión estática de ambas rutas de entrada. **BLOCKED** captura de Game View: el Editor no tenía sesión de Unity MCP. **NOT_RUN** dispositivo físico.
+**Validación inicial de la persiana:** **PASS** compilación con Roslyn de Unity, 15/15 destinos de paleta, 7/7 puntos del movimiento (ejecutados fuera del Editor) y conexión estática de ambas rutas de entrada. **BLOCKED** captura de Game View: el Editor no tenía sesión de Unity MCP. **NOT_RUN** dispositivo físico.
+
+**Validación de la numeración sin Bonus Track:** **PASS** compilación Roslyn para Editor/Android y prueba gestionada `CampaignCaptionsNumberOnlyNormalLevelsWithoutMovingAnyCard` fuera de Unity: orden de los 15 IDs, todos los rótulos y aviso de extras desde Racing nivel 8. **NOT_RUN** captura Game View y PlayMode.
 
 ## Señales pulsables del hub — 2026-11-02
 

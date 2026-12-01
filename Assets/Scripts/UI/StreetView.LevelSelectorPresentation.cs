@@ -134,8 +134,21 @@ namespace HayChoriYPaty
             GUI.DrawTexture(LayoutRect(new Rect(50,84,440,70)),selectorHeadingRay,ScaleMode.StretchToFill,true);
         }
 
-        private static string LevelSelectorCaption(int levelId, int campaignPosition) =>
-            StreetSimulation.IsTowerDefenseLevel(levelId) ? "Bonus Track" : "NIVEL " + (campaignPosition + 1);
+        // Visible numbering is independent of the stable IDs and the card positions used for progression.
+        private static int CampaignNormalLevelNumber(int levelId)
+        {
+            int number = 0;
+            foreach (int id in StreetSimulation.CampaignOrder)
+            {
+                bool isBonusTrack = StreetSimulation.IsTowerDefenseLevel(id);
+                if (!isBonusTrack) number++;
+                if (id == levelId) return isBonusTrack ? 0 : number;
+            }
+            return 0;
+        }
+
+        private static string CampaignLevelCaption(int levelId) =>
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? "BONUS TRACK" : "NIVEL " + CampaignNormalLevelNumber(levelId);
 
         private void DrawLevelSelectorCardPresentation(int index, Rect baseBounds)
         {
@@ -158,7 +171,7 @@ namespace HayChoriYPaty
 
             Rect caption = new Rect(bounds.x + 24f * scale, bounds.y + 129f * scale,
                 bounds.width - 34f * scale, 24f * scale);
-            SelectorLabel(caption, LevelSelectorCaption(levelId, index), Mathf.RoundToInt(22f * scale), SelectorInk);
+            SelectorLabel(caption, CampaignLevelCaption(levelId), Mathf.RoundToInt(22f * scale), SelectorInk);
             string name = ClubVisualTheme.ForLevel(levelId).ClubName.ToUpperInvariant();
             if (levelId == 9) name = name.Split('/')[0].Trim();
             if (levelId == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) name = "PEREGRINACIÓN - LUJÁN";

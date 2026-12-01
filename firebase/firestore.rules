@@ -42,9 +42,23 @@ service cloud.firestore {
         && a[3] is int && a[3] >= 0 && a[4] is int && a[4] >= 0
         && a[5] is int && a[5] >= 0 && a[6] is int && a[6] >= 0;
     }
+    function towerDefenseMatchLevel(level) { return level in [9, 10, 13, 14]; }
+    function validDefenseCustomerCount(customers, cap) { return customers is int && customers >= 0 && customers <= cap; }
+    function matchLevelRankingShape(d) {
+      // Older clients omit both fields; newer clients also serialize the zero/zero default.
+      let version = d.get('levelRankingVersion', 0);
+      let milliseconds = d.get('levelRankingMilliseconds', 0);
+      return (('levelRankingVersion' in d) == ('levelRankingMilliseconds' in d))
+        && version is int && milliseconds is int
+        && ((version == 0 && milliseconds == 0)
+          || (version == 1 && d.won && milliseconds > 0 && milliseconds <= 3600000)
+          || (version == 2 && towerDefenseMatchLevel(d.level) && !d.abandoned
+            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 120 : 440)
+            && milliseconds > 0 && milliseconds <= 3600000));
+    }
     function matchShape(d) {
       return d.keys().hasOnly(['id','attemptId','uid','operationId','revision','schemaVersion','committedAt',
-        'utc','level','club','result','won','abandoned','elapsedSeconds','salesByProduct',
+        'utc','level','club','result','won','abandoned','elapsedSeconds','levelRankingVersion','levelRankingMilliseconds','salesByProduct',
         'grossSalesCents','hireSpendCents','speedSpendCents','equipmentSpendCents','initialCoinsCents','leftoverCents',
         'halfSalesRewardCents','leftoverBonusCents','progressionBonusCents','rewardCents',
         'stockConsumed','stockRemaining','hiresByRole','customersAttended','customersLost','ordersCompleted','recordsReached',
@@ -55,6 +69,7 @@ service cloud.firestore {
         && ((d.result == 'won' && d.won && !d.abandoned)
           || (d.result == 'lost' && !d.won && !d.abandoned)
           || (d.result == 'abandoned' && d.abandoned && !d.won && d.rewardCents == 0))
+        && matchLevelRankingShape(d)
         && d.hireSpendCents is int && d.hireSpendCents >= 0 && d.speedSpendCents is int && d.speedSpendCents >= 0
         && (!('equipmentSpendCents' in d) || (d.equipmentSpendCents is int && d.equipmentSpendCents >= 0))
         && d.initialCoinsCents is int && d.initialCoinsCents >= 0 && d.leftoverCents is int && d.leftoverCents >= 0
@@ -153,9 +168,13 @@ service cloud.firestore {
       allow delete: if false;
     }
     // Per-court records are separate from Liga. Board ID is balance version + stable campaign ID.
-    function validLevelBoard(board) { return board.matches('^v1-(0|[1-9]|1[0-4])$'); }
-    function levelRecordShape(uid, d) {
-      return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt'])
+    function defenseLevelBoard(board) { return board.matches('^v2-(9|10|13|14)$'); }
+    function validLevelBoard(board) { return board.matches('^v1-(0|[1-9]|1[0-4])$') || defenseLevelBoard(board); }
+    function levelRecordShape(board, uid, d) {
+      return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt','customers'])
+        && (defenseLevelBoard(board)
+          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 120 : 440)
+          : !('customers' in d))
         && d.uid == uid
         && d.nickname is string
         && d.nickname.matches('^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.-]{1,14}[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]$')
@@ -163,14 +182,24 @@ service cloud.firestore {
         && d.achievedAt is timestamp
         && d.nickname == get(/databases/$(database)/documents/leaderboard/$(uid)).data.nickname;
     }
+    function betterLevelRecord(board, current, proposed) {
+      return defenseLevelBoard(board)
+        ? (proposed.customers > current.customers ||
+          (proposed.customers == current.customers && proposed.milliseconds < current.milliseconds))
+        : proposed.milliseconds < current.milliseconds;
+    }
+    function sameLevelRecord(board, current, proposed) {
+      return proposed.milliseconds == current.milliseconds
+        && (!defenseLevelBoard(board) || proposed.customers == current.customers);
+    }
     match /levelLeaderboards/{board}/scores/{uid} {
       allow read: if signedIn() && validLevelBoard(board);
-      allow create: if owner(uid) && validLevelBoard(board) && levelRecordShape(uid, request.resource.data)
+      allow create: if owner(uid) && validLevelBoard(board) && levelRecordShape(board, uid, request.resource.data)
         && request.resource.data.achievedAt == request.time;
-      allow update: if owner(uid) && validLevelBoard(board) && levelRecordShape(uid, request.resource.data)
-        && ((request.resource.data.milliseconds < resource.data.milliseconds
+      allow update: if owner(uid) && validLevelBoard(board) && levelRecordShape(board, uid, request.resource.data)
+        && ((betterLevelRecord(board, resource.data, request.resource.data)
             && request.resource.data.achievedAt == request.time)
-          || (request.resource.data.milliseconds == resource.data.milliseconds
+          || (sameLevelRecord(board, resource.data, request.resource.data)
             && request.resource.data.achievedAt == resource.data.achievedAt));
       allow delete: if false;
     }

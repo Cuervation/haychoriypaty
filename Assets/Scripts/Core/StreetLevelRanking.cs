@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Collections.Generic;
 
 namespace HayChoriYPaty
 {
@@ -8,11 +7,38 @@ namespace HayChoriYPaty
     public static class StreetLevelRanking
     {
         public const int BalanceVersion = 1;
+        public const int TowerDefenseRankingVersion = 2;
         public const int LevelCount = 15;
         public const int MaximumMilliseconds = 3600000;
 
         public static bool IsValidLevel(int levelId) => levelId >= 0 && levelId < LevelCount;
         public static bool IsValidMark(long milliseconds) => milliseconds > 0 && milliseconds <= MaximumMilliseconds;
+
+        public static bool IsTowerDefenseLevel(int levelId) => StreetSimulation.IsTowerDefenseLevel(levelId);
+
+        public static bool IsValidTowerDefenseMark(int levelId, long customers, long milliseconds)
+        {
+            if (!IsTowerDefenseLevel(levelId) || customers < 0 || customers > (levelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? 120 : 440) ||
+                !IsValidMark(milliseconds)) return false;
+            return true;
+        }
+
+        public static bool IsBetterTowerDefenseMark(long customers, long milliseconds, long incumbentCustomers, long incumbentMilliseconds) =>
+            customers > incumbentCustomers || (customers == incumbentCustomers && milliseconds < incumbentMilliseconds);
+
+        public static bool TryGetTowerDefenseBest(StreetPlayerStatistics stats, int levelId, out int customers, out int milliseconds)
+        {
+            customers = milliseconds = 0;
+            if (stats == null || !IsTowerDefenseLevel(levelId) || stats.towerDefenseRankingVersion != TowerDefenseRankingVersion ||
+                stats.towerDefenseBestOrdersByLevel == null || stats.towerDefenseBestMillisecondsByLevel == null ||
+                levelId >= stats.towerDefenseBestOrdersByLevel.Length || levelId >= stats.towerDefenseBestMillisecondsByLevel.Length) return false;
+            int savedCustomers = stats.towerDefenseBestOrdersByLevel[levelId];
+            int savedMilliseconds = stats.towerDefenseBestMillisecondsByLevel[levelId];
+            if (!IsValidTowerDefenseMark(levelId, savedCustomers, savedMilliseconds)) return false;
+            customers = savedCustomers;
+            milliseconds = savedMilliseconds;
+            return true;
+        }
 
         public static int BestMilliseconds(StreetPlayerStatistics stats, int levelId)
         {
@@ -60,28 +86,4 @@ namespace HayChoriYPaty
         }
     }
 
-    /// <summary>One sample per fan, ending with the final physical delivery, not when the fan walks offscreen.</summary>
-    internal sealed class StreetLevelRankingWaits
-    {
-        private readonly Dictionary<int, int> arrivals = new Dictionary<int, int>();
-        private long total;
-        private int completed;
-
-        internal void AddFan(int fanId, int milliseconds) => arrivals.Add(fanId, milliseconds);
-
-        internal void CompleteOrder(int fanId, int milliseconds)
-        {
-            if (!arrivals.TryGetValue(fanId, out int arrival) || milliseconds < arrival) return;
-            arrivals.Remove(fanId);
-            total += milliseconds - arrival;
-            completed++;
-        }
-
-        internal int WinningMean(int expectedFans)
-        {
-            if (expectedFans <= 0 || completed != expectedFans || arrivals.Count != 0) return 0;
-            long mean = (total + expectedFans / 2) / expectedFans;
-            return StreetLevelRanking.IsValidMark(mean) ? (int)mean : 0;
-        }
-    }
 }

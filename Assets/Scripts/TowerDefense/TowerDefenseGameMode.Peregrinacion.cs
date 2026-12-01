@@ -787,12 +787,15 @@ namespace HayChoriYPaty
             config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId &&
             worker.Role == StreetWorkerRole.Mozo;
 
-        // The passive crews wait in the open band between the fence and the tables. On the C-shaped fence the active kitchen's Mozos do too (2026-11-24):
-        // their Boca post, in front of the tables, is inside the solid furniture of the C, from where no route can start.
-        // 2026-11-25: the Fernetero too: its Boca post is the middle of the Fernet table, which is solid on the C, so it never left it (no route can start there).
+        private bool IsActiveLosRedondos => IsCShapedLevel && config.ActiveKitchen &&
+            config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId;
+
+        // In Los Redondos the serving crew waits between the fence and the tables, not at the pickup stations.
+        // The cooks still work and wait at their grills.
         private bool UsesWaitingBand(TowerDefenseWorkerState worker) =>
             UsesLujanMozoWaitingBand(worker) || IsPassiveKitchenLevel ||
-            (IsCShapedLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero));
+            (IsCShapedLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero)) ||
+            (IsActiveLosRedondos && worker.Role == StreetWorkerRole.Cocacolero);
 
         // The passive Defense kitchens wait like the traditional passive kitchens (StreetSimulation.WorkerWaitPosition): each worker owns a fixed
         // spot by hire order, in rows along the service line next to the fence (the top run here, the counter there), each
@@ -800,7 +803,7 @@ namespace HayChoriYPaty
         // waiting crew never blocks itself; a spot on furniture is skipped (behind a table, the stacks hide the body, as in the campaign).
         private const float WaitingBandStackHeightLogical = 130f;
         private const float WaitingBandMarginFraction = .3f, WaitingBandColumnSpacing = .75f;
-        private const float LujanWaitingBandMarginFraction = .25f;
+        private const float ActiveServiceWaitingBandMarginFraction = .25f;
         private readonly System.Random waitRandom = new System.Random(1311);
 
         // 2026-11-24: a worker's waiting spot only depends on its place in the crew, the furniture, the screen scale and its random offset, so it is kept
@@ -815,8 +818,7 @@ namespace HayChoriYPaty
         internal Vector2 CampaignWaitSpot(TowerDefenseWorkerState worker)
         {
             int order = workers.IndexOf(worker);
-            // On active kitchens, only count the crew that actually waits in the band. Staff
-            // stationed at grills or barrels should not push a second Fernetero behind the tables.
+            // In active kitchens only count the workers that actually wait in the band, not the cooks at the grills.
             if (order >= 0 && (UsesLujanMozoWaitingBand(worker) || (IsCShapedLevel && config.ActiveKitchen && UsesWaitingBand(worker))))
             {
                 int bandOrder = 0;
@@ -838,11 +840,14 @@ namespace HayChoriYPaty
             float column = CocacoleroVisualWidthLogical * pixel, row = ConstructionWorkerHeightLogical * pixel;
             float serviceY = GetFanServiceAnchor(routeGeometry.Centerline[0]).y;
             bool lujanMozo = UsesLujanMozoWaitingBand(worker);
-            TowerDefensePlacedStation fernet = IsCShapedLevel && config.ActiveKitchen && worker.Role == StreetWorkerRole.Fernetero
-                ? FindPlacedStation(TowerDefenseStationKind.FernetTable) : null;
-            // A point can have room for the worker's feet but still be cut off from the table.
+            bool checkFernet = IsCShapedLevel && config.ActiveKitchen && worker.Role == StreetWorkerRole.Fernetero;
+            bool checkBarrels = IsActiveLosRedondos && worker.Role == StreetWorkerRole.Cocacolero;
+            TowerDefensePlacedStation pickup = checkFernet || checkBarrels ? RoleStation(worker.Role) : null;
+            TowerDefensePlacedStation beer = checkBarrels && ContainsProduct(6) ? FindPlacedStation(TowerDefenseStationKind.BeerBarrel) : null;
+            // A point can have room for the worker's feet but still be cut off from the pickup stations.
             bool HasPickupRoute(Vector2 point) =>
-                fernet == null || TryBuildWorkerPath(worker, point, fernet.WorkPosition, Rect.zero, out _);
+                (pickup == null || TryBuildWorkerPath(worker, point, pickup.WorkPosition, Rect.zero, out _)) &&
+                (beer == null || beer == pickup || TryBuildWorkerPath(worker, point, beer.WorkPosition, Rect.zero, out _));
             float bandTop = lujanMozo ? routeGeometry.RightBoundary[0].y : serviceY;
             StreetWorkerRole clearanceRole = lujanMozo ? worker.Role : StreetWorkerRole.Cocacolero;
             // La Renga's C (2026-11-23, a pedido): the crew waits in the open band between the fence and the sandwich tables, never beside
@@ -878,12 +883,11 @@ namespace HayChoriYPaty
                     (stackZones.Exists(zone => zone.Contains(spot)) ? stackedColumns : openColumns).Add(spot);
                 }
                 openColumns.AddRange(stackedColumns);
-                if (openColumns.Count > 0 && (lujanMozo || fernet != null || order < openColumns.Count))
+                if (openColumns.Count > 0 && (lujanMozo || pickup != null || order < openColumns.Count))
                 {
-                    // Keep Ferneteros on the service side if the band fills. Try another lane if
-                    // furniture cuts the selected one off from the actual pickup point.
-                    float margin = lujanMozo ? LujanWaitingBandMarginFraction : WaitingBandMarginFraction;
-                    int probes = fernet != null ? openColumns.Count : 1;
+                    // Try another lane if furniture cuts the selected one off from the actual pickup point.
+                    float margin = lujanMozo || IsActiveLosRedondos ? ActiveServiceWaitingBandMarginFraction : WaitingBandMarginFraction;
+                    int probes = pickup != null ? openColumns.Count : 1;
                     for (int i = 0; i < probes; i++)
                     {
                         Vector2 chosen = openColumns[(order + i) % openColumns.Count];
@@ -908,7 +912,7 @@ namespace HayChoriYPaty
                     if (found++ == order) return spot;
                 }
             }
-            return fernet != null ? fernet.WorkPosition : worker.PostPosition;
+            return pickup != null ? pickup.WorkPosition : worker.PostPosition;
         }
 
         private void QueueWorkerToPost(TowerDefenseWorkerState worker)

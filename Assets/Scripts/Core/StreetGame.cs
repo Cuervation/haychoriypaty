@@ -1398,6 +1398,7 @@ namespace HayChoriYPaty
                 attemptId = Guid.NewGuid().ToString("N");
                 activeAttemptId = save.activeAttemptId = attemptId;
             }
+            bool towerDefense = sim.IsExternalCampaignRuntime && towerDefenseMode != null && StreetLevelRanking.IsTowerDefenseLevel(level);
             var record = new StreetMatchRecord {
                 id = attemptId, attemptId = attemptId,
                 utc = DateTime.UtcNow.ToString("o"), level = level, club = StreetSimulation.LevelDisplayNames[level],
@@ -1407,12 +1408,21 @@ namespace HayChoriYPaty
                 leftoverCents = receipt.leftoverCents, halfSalesRewardCents = receipt.recognizedSalesCents,
                 leftoverBonusCents = receipt.bonusCents, progressionBonusCents = receipt.progressionBonusCents,
                 rewardCents = receipt.earnedCents,
-                customersAttended = sim.CustomersAttended, customersLost = sim.CustomersLost, ordersCompleted = sim.OrdersCompleted
+                customersAttended = sim.CustomersAttended, customersLost = sim.CustomersLost,
+                ordersCompleted = towerDefense ? towerDefenseMode.OrdersCompleted : sim.OrdersCompleted
             };
-            if (receipt.won)
+            if (towerDefense)
             {
-                int milliseconds = sim.IsExternalCampaignRuntime
-                    ? towerDefenseMode?.RankedWinningMeanMilliseconds ?? 0 : sim.RankedWinMilliseconds;
+                int milliseconds = towerDefenseMode.RankedElapsedMilliseconds;
+                if (StreetLevelRanking.IsValidTowerDefenseMark(level, towerDefenseMode.OrdersCompleted, milliseconds))
+                {
+                    record.levelRankingVersion = StreetLevelRanking.TowerDefenseRankingVersion;
+                    record.levelRankingMilliseconds = milliseconds;
+                }
+            }
+            else if (receipt.won)
+            {
+                int milliseconds = sim.RankedWinMilliseconds;
                 if (StreetLevelRanking.IsValidMark(milliseconds))
                 {
                     record.levelRankingVersion = StreetLevelRanking.BalanceVersion;
@@ -1423,6 +1433,11 @@ namespace HayChoriYPaty
             for (int i = 0; i < 10; i++) { record.stockConsumed[i] = At(receipt.consumedUnits, i); record.stockRemaining[i] = At(receipt.remainingUnits, i); }
             record.hiresByRole = (long[])attemptHiresByRole.Clone();
             return record;
+        }
+
+        public bool TryGetTowerDefenseRankingBest(int levelId, out int customers, out int milliseconds)
+        {
+            return StreetLevelRanking.TryGetTowerDefenseBest(PlayerStatistics, levelId, out customers, out milliseconds);
         }
 
         private StreetMatchRecord BuildBonusMatchRecord(StreetBonusTrackState attempt)

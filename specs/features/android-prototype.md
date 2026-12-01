@@ -1,3 +1,11 @@
+# Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-670f70af64`: **Build Succeeded en 710,3 s, 0 errores, 7 advertencias** desde `017fcf5`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-017fcf5-ranking-canchas-20261130.apk`, **218.826.205 bytes**, SHA-256 `7742cc1cde258dc05f4ba672c868781d7d0095601ac2964509f8a2aa8b108722`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity y ranking online no repetidos en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 16:53:08`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
 # Android — 2026-11-30: APK del commit `8d1ee30` (Tower Defense y segundo Fernetero) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-dec201ab75`: **Build Succeeded en 355,5 s, 0 errores, 7 advertencias** desde `8d1ee30`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-8d1ee30-fernet-tower-defense-20261130.apk`, **218.800.445 bytes**, SHA-256 `2902afb66a4f33845516d8e43b6008c7a53699d8487cbbac9c87b3e33d1cf249`.

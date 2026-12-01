@@ -590,7 +590,7 @@ namespace HayChoriYPaty.Tests
             tickets.GetType().GetField("totalEarned").SetValue(tickets, 10L);
             Assert.IsFalse((bool)GetGame("TicketExtrasUnlocked"));
             Dispatch(192);
-            StringAssert.Contains("Racing (nivel 12)", (string)viewType.GetMethod("MarketExtrasUnlockMessage", PrivStatic).Invoke(null, null));
+            StringAssert.Contains("Racing (nivel 8)", (string)viewType.GetMethod("MarketExtrasUnlockMessage", PrivStatic).Invoke(null, null));
 #if UNITY_EDITOR
             var portrait = new PortraitGameView(540, 960);
             portrait.Begin();

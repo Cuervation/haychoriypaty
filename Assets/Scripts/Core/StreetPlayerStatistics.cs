@@ -28,6 +28,9 @@ namespace HayChoriYPaty
         public float[] bestWinTimeByLevel = new float[15];
         public int levelRankingVersion;
         public int[] levelRankingBestMilliseconds = new int[StreetLevelRanking.LevelCount];
+        public int towerDefenseRankingVersion;
+        public int[] towerDefenseBestOrdersByLevel = new int[StreetLevelRanking.LevelCount];
+        public int[] towerDefenseBestMillisecondsByLevel = new int[StreetLevelRanking.LevelCount];
         public long[] bestGrossCentsByLevel = new long[15], bestUnitsSoldByLevel = new long[15];
         // Stable ID10 used to be traditional Los Redondos. Keep its historic level-specific records
         // separate now that the same campaign ID is a Tower Defense mode.
@@ -60,6 +63,19 @@ namespace HayChoriYPaty
             {
                 for (int i = 0; i < levelRankingBestMilliseconds.Length; i++)
                     if (!StreetLevelRanking.IsValidMark(levelRankingBestMilliseconds[i])) levelRankingBestMilliseconds[i] = 0;
+            }
+            if (towerDefenseRankingVersion != StreetLevelRanking.TowerDefenseRankingVersion ||
+                towerDefenseBestOrdersByLevel == null || towerDefenseBestOrdersByLevel.Length != StreetLevelRanking.LevelCount ||
+                towerDefenseBestMillisecondsByLevel == null || towerDefenseBestMillisecondsByLevel.Length != StreetLevelRanking.LevelCount)
+            {
+                towerDefenseRankingVersion = StreetLevelRanking.TowerDefenseRankingVersion;
+                towerDefenseBestOrdersByLevel = new int[StreetLevelRanking.LevelCount];
+                towerDefenseBestMillisecondsByLevel = new int[StreetLevelRanking.LevelCount];
+            }
+            else for (int i = 0; i < StreetLevelRanking.LevelCount; i++)
+            {
+                if (!StreetLevelRanking.IsValidTowerDefenseMark(i, towerDefenseBestOrdersByLevel[i], towerDefenseBestMillisecondsByLevel[i]))
+                    towerDefenseBestOrdersByLevel[i] = towerDefenseBestMillisecondsByLevel[i] = 0;
             }
             bestGrossCentsByLevel = Normalize(bestGrossCentsByLevel, 15);
             bestUnitsSoldByLevel = Normalize(bestUnitsSoldByLevel, 15);
@@ -171,6 +187,21 @@ namespace HayChoriYPaty
                 losses = Add(losses, 1);
                 if (legacyTraditionalLosRedondos) legacyTraditionalLosRedondosLosses = Add(legacyTraditionalLosRedondosLosses, 1);
                 else lossesByLevel[level] = Add(lossesByLevel[level], 1);
+            }
+            bool terminalTowerDefenseOutcome = (record.won && record.result == "won") || (!record.won && record.result == "lost");
+            if (!legacyTraditionalLosRedondos && !record.abandoned && terminalTowerDefenseOutcome &&
+                StreetLevelRanking.IsTowerDefenseLevel(record.level) &&
+                record.levelRankingVersion == StreetLevelRanking.TowerDefenseRankingVersion &&
+                StreetLevelRanking.IsValidTowerDefenseMark(record.level, record.ordersCompleted, record.levelRankingMilliseconds))
+            {
+                int priorCustomers = towerDefenseBestOrdersByLevel[level];
+                int priorMilliseconds = towerDefenseBestMillisecondsByLevel[level];
+                if (priorMilliseconds == 0 || StreetLevelRanking.IsBetterTowerDefenseMark(record.ordersCompleted,
+                    record.levelRankingMilliseconds, priorCustomers, priorMilliseconds))
+                {
+                    towerDefenseBestOrdersByLevel[level] = (int)record.ordersCompleted;
+                    towerDefenseBestMillisecondsByLevel[level] = record.levelRankingMilliseconds;
+                }
             }
             record.recordsReached = newRecords;
             AwardProductSalesBadges();

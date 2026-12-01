@@ -430,6 +430,60 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(960f)]
         [TestCase(1356f * 540f / 610f)]
+        public void ServingCrewWaitsAtMidBandWithQuarterSpanJitterAndReachableDrinkPickups(float logicalHeight)
+        {
+            object mode = CreateLosRedondosMode(logicalHeight, out _, out float px);
+            Invoke(mode, "Begin");
+            try
+            {
+                SetPrivate(mode, "coins", 10000);
+                foreach (string role in new[] { "Cocacolero", "Fernetero" })
+                    Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", Enum.Parse(RuntimeType("StreetWorkerRole"), role)));
+
+                var stations = new Dictionary<string, object>();
+                foreach (object station in (IList)Read<object>(mode, "PlacedStations"))
+                    stations.Add(Read<object>(station, "Kind").ToString(), station);
+                float tablesTop = Mathf.Max(Read<Rect>(stations["NormalTable"], "Bounds").yMax,
+                    Read<Rect>(stations["PremiumTable"], "Bounds").yMax);
+                Vector2 firstFencePoint = Read<Vector2[]>(Read<object>(mode, "RouteGeometry"), "Centerline")[0];
+                MethodInfo serviceAnchor = mode.GetType().GetMethod("GetFanServiceAnchor", PrivateInstance,
+                    null, new[] { typeof(Vector2) }, null);
+                float fenceY = ((Vector2)serviceAnchor.Invoke(mode, new object[] { firstFencePoint })).y;
+                Assert.Greater(fenceY, tablesTop);
+                float middle = (fenceY + tablesTop) * .5f;
+                float quarterSpan = (fenceY - tablesTop) * .25f;
+
+                var columns = new HashSet<float>();
+                foreach (object worker in (IList)Read<object>(mode, "Workers"))
+                {
+                    object role = Read<object>(worker, "Role");
+                    string name = role.ToString();
+                    if (name.StartsWith("Parrillero", StringComparison.Ordinal))
+                    {
+                        Assert.AreEqual(Read<Vector2>(worker, "PostPosition"), Invoke(mode, "WaitSpot", worker));
+                        continue;
+                    }
+                    foreach (float jitter in new[] { -1f, 0f, 1f })
+                    {
+                        SetPrivate(worker, "WaitJitter", jitter);
+                        Vector2 home = (Vector2)Invoke(mode, "WaitSpot", worker);
+                        Assert.That(home.y, Is.EqualTo(middle + jitter * quarterSpan).Within(px * .2f), name);
+                        if (jitter == 0f) Assert.IsTrue(columns.Add(home.x), "The serving crew gets separate columns.");
+
+                        string[] drinkPickups = name == "Cocacolero" ? new[] { "CocaBarrel", "BeerBarrel" }
+                            : name == "Fernetero" ? new[] { "FernetTable" } : Array.Empty<string>();
+                        foreach (string station in drinkPickups)
+                            Assert.IsTrue((bool)Invoke(mode, "TryBuildWorkerPath", worker, home,
+                                Read<Vector2>(stations[station], "WorkPosition"), Rect.zero, null, role), name + " reaches " + station);
+                    }
+                }
+                Assert.AreEqual(3, columns.Count);
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1356f * 540f / 610f)]
         public void TwoFerneterosCanReachTheirTableAndDeliverWithAFullCrew(float logicalHeight)
         {
             object mode = CreateLosRedondosMode(logicalHeight, out _, out _);
