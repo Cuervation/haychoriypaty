@@ -293,6 +293,9 @@ namespace HayChoriYPaty.Tests
             MethodInfo isClear = mode.GetType().GetMethod("FreePositionClear", PrivateInstance);
             Assert.IsNotNull(waitSpot);
             Vector2 Spot(object worker) => (Vector2)waitSpot.Invoke(mode, new[] { worker });
+            FieldInfo postPosition = mozo.GetType().GetField("PostPosition", PrivateInstance);
+            Assert.IsNotNull(postPosition, "Expected the worker's internal post position.");
+            Vector2 Post(object worker) => (Vector2)postPosition.GetValue(worker);
             float fence = Get<Vector2[]>(Get<object>(mode, "RouteGeometry"), "RightBoundary")[0].y;
             float tables = Get<IList>(mode, "PlacedStations").Cast<object>()
                 .Where(item => new[] { "NormalTable", "PremiumTable" }.Contains(Get<object>(item, "Kind").ToString()))
@@ -307,7 +310,7 @@ namespace HayChoriYPaty.Tests
             }
 
             Assert.AreEqual(Spot(mozo), Get<Vector2>(mozo, "Position"), "The initial Mozo starts in the waiting band.");
-            Assert.AreNotEqual(Get<Vector2>(mozo, "PostPosition"), Spot(mozo), "Waiting does not use the table access.");
+            Assert.AreNotEqual(Post(mozo), Spot(mozo), "Waiting does not use the table access.");
             Vector2 first = Spot(mozo);
             Set(mozo, "WaitJitter", -1f);
             Vector2 lower = Spot(mozo);
@@ -320,7 +323,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(upper, Spot(mozo), "A rendered frame doesn't change the assignment.");
 
             object cook = workers.Cast<object>().Single(w => Get<object>(w, "Role").ToString() == "Parrillero");
-            Assert.AreEqual(Get<Vector2>(cook, "PostPosition"), Spot(cook), "Other roles keep their posts.");
+            Assert.AreEqual(Post(cook), Spot(cook), "Other roles keep their posts.");
 
             Set(mode, "coins", 1000000);
             for (int i = 0; i < 4; i++) Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", new[] { role }));

@@ -484,6 +484,47 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(960f)]
         [TestCase(1356f * 540f / 610f)]
+        public void LosRedondosIdleServingCrewKeepsTheSharedBandWhenPostsAreReassigned(float logicalHeight)
+        {
+            object mode = CreateLosRedondosMode(logicalHeight, out _, out float px);
+            Invoke(mode, "Begin");
+            try
+            {
+                SetPrivate(mode, "coins", 10000);
+                foreach (string name in new[] { "Cocacolero", "Fernetero", "Cocacolero", "Cocacolero" })
+                    Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", Enum.Parse(RuntimeType("StreetWorkerRole"), name)));
+
+                // This is the same all-role pass the runtime uses to rebuild the posts after a reflow.
+                Invoke(mode, "AssignAllRolePosts");
+                int coca = 0, serving = 0;
+                foreach (object worker in (IList)Read<object>(mode, "Workers"))
+                {
+                    string role = Read<object>(worker, "Role").ToString();
+                    Vector2 actual = Read<Vector2>(worker, "Position");
+                    if (role.StartsWith("Parrillero", StringComparison.Ordinal))
+                    {
+                        Assert.AreEqual(Read<Vector2>(worker, "PostPosition"), actual);
+                        continue;
+                    }
+                    Assert.IsTrue((bool)worker.GetType().GetProperty("IsIdle", PrivateInstance).GetValue(worker), role);
+                    Vector2 home = (Vector2)Invoke(mode, "WaitSpot", worker);
+                    Assert.That(Vector2.Distance(actual, home), Is.LessThan(px * .2f), role + " must already be in the shared band.");
+                    if (role == "Cocacolero")
+                    {
+                        coca++;
+                        Assert.That(Vector2.Distance(actual, Read<Vector2>(worker, "PostPosition")),
+                            Is.GreaterThan(px * .2f), "An idle drink worker must not stand at the barrel post.");
+                    }
+                    serving++;
+                }
+                Assert.AreEqual(3, coca);
+                Assert.AreEqual(5, serving);
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1356f * 540f / 610f)]
         public void TwoFerneterosCanReachTheirTableAndDeliverWithAFullCrew(float logicalHeight)
         {
             object mode = CreateLosRedondosMode(logicalHeight, out _, out _);

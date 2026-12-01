@@ -832,19 +832,25 @@ namespace HayChoriYPaty
             {
                 IReadOnlyList<TowerDefenseWorkerState> crew = towerDefenseMode.Workers;
                 bool activeCooks = towerDefenseMode.Kitchen.ActiveCooks;
+                int levelId = towerDefenseSourceConfig != null
+                    ? towerDefenseSourceConfig.SourceCampaignLevelId : -1;
+                bool includesBeverageChant = levelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId ||
+                    levelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId;
                 bool sellsVacio = towerDefenseMode.ContainsProduct(3);
                 bool sellsChoriAndPaty = activeCooks && towerDefenseMode.ContainsProduct(0) && towerDefenseMode.ContainsProduct(1);
                 bool sellsBondio = activeCooks && towerDefenseMode.ContainsProduct(2);
                 for (int i = 0; i < crew.Count; i++)
                 {
                     TowerDefenseWorkerState worker = crew[i];
-                    if (!CanGiveCrewChant(worker.Role, activeCooks)) continue;
+                    // Both active-kitchen campaign levels also use the existing beverage line.
+                    bool mozoOnly = activeCooks && !(includesBeverageChant && worker.Role == StreetWorkerRole.Cocacolero);
+                    if (!CanGiveCrewChant(worker.Role, mozoOnly)) continue;
                     bool settled = CrewIsSettled(towerDefenseMode, worker), wasSettled;
                     if (!crewWasSettled.TryGetValue(worker.Id, out wasSettled)) wasSettled = true;
                     if (settled && !wasSettled)
                     {
-                        string line = CrewChantTextFor(worker.Role, activeCooks, sellsVacio,
-                            sellsChoriAndPaty, sellsBondio, activeCooks && crewChantRandom.Next(2) == 1);
+                        string line = CrewChantTextFor(worker.Role, mozoOnly, sellsVacio,
+                            sellsChoriAndPaty, sellsBondio, mozoOnly && crewChantRandom.Next(2) == 1);
                         if (line != null) crewChantStart[worker.Id] = new CrewChant(now, line);
                     }
                     crewWasSettled[worker.Id] = settled;

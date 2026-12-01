@@ -116,6 +116,8 @@ namespace HayChoriYPaty.Tests
             float end = Time.realtimeSinceStartup + 8f;
             while ((bool)Get(view, "RewardShutterActive") && Time.realtimeSinceStartup < end) yield return null;
             Assert.IsFalse((bool)Get(view, "RewardShutterActive"));
+            Assert.IsTrue((bool)Get(view, "RoundPriceBoardActive"),
+                "A permitted Camioneros selection must reach the price board before attempting to save.");
             Call(view, "AdvanceRoundPriceBoard", 3f);
             Call(view, "AdvanceRoundPriceBoard", .12f);
             yield return null;
@@ -314,6 +316,8 @@ namespace HayChoriYPaty.Tests
                 Set(view, "levelSelectActive", true);
                 Set(view, "levelSelectScroll", 0f);
                 Rect card = (Rect)ViewStatic("LevelSelectCardBounds", Array.IndexOf(Order, 9));
+                // This case exercises a rejected start, not the mandatory permit gate.
+                MarketPermitFixture.Provide(game, 9);
                 var stock = (int[])((int[])Get(MarketData, "stockUnits")).Clone();
                 long balance = (long)Get(Market, "BalanceCents"), attempts = Attempts;
                 int rejects = rejected, writes = successfulWrites;

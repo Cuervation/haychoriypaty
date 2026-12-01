@@ -1207,22 +1207,36 @@ namespace HayChoriYPaty.Tests
                 Set(parrillero, "CookUnitId", 0);
                 Set(premium, "CookUnitId", 0);
                 Set(fernetero, "ServiceStage", 0);
-                Set(cocacolero, "ServiceStage", 0);
+                // The barrel is a pickup post, not a place to call out in Los Redondos.
+                var colaPosition = cocacolero.GetType().GetProperty("Position", I);
+                if (level == 10)
+                {
+                    Set(cocacolero, "ServiceStage", 0);
+                    colaPosition.SetValue(cocacolero, Get(cocacolero, "PostPosition"));
+                }
                 Set(mozo, "ServiceStage", 0);
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 object mozoId = Get(mozo, "Id");
-                CollectionAssert.AreEquivalent(new[] { mozoId }, starts.Keys, "Only the Mozo speaks after getting back.");
+                CollectionAssert.AreEquivalent(new[] { mozoId }, starts.Keys, "Only the Mozo has finished and returned.");
+
+                Set(cocacolero, "ServiceStage", 0);
+                colaPosition.SetValue(cocacolero, Call(mode, "WaitSpot", cocacolero));
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                object cocacoleroId = Get(cocacolero, "Id");
+                CollectionAssert.AreEquivalent(new[] { mozoId, cocacoleroId }, starts.Keys);
+                Assert.AreEqual("¡Hay coca\ny birra!", Get(starts[cocacoleroId], "Text"));
                 float started = (float)Get(starts[mozoId], "Started");
                 Assert.AreEqual("¡Hay\nchori y Paty!", Get(starts[mozoId], "Text"));
-                yield return Capture($"solo-mozo-level-{level}-chori-paty");
+                yield return Capture($"crew-chants-level-{level}-chori-paty");
                 Assert.AreEqual(1, rolls.Draws, "One roll for the whole bubble, even across GUI repaints.");
                 Assert.AreEqual("¡Hay\nchori y Paty!", Get(starts[mozoId], "Text"));
 
                 Set(mode, "elapsed", started + 1.1f);
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                Assert.IsEmpty(starts, "An idle Mozo stays quiet after the bubble expires.");
+                Assert.IsEmpty(starts, "Idle workers stay quiet after their bubbles expire.");
 
                 Set(mozo, "ServiceStage", 1);
                 yield return null;
@@ -1417,8 +1431,9 @@ namespace HayChoriYPaty.Tests
         [UnityTest, Timeout(220000)]
         public IEnumerator LaRengaRealWaveKeepsTheAuditedOutcomeAndDeliveryCount()
         {
-            // 2026-11-28: baseline for the 440-fan ramp, measured with this one scripted hiring strategy.
-            var expected = new[] { ("540x960", false, 223, 873), ("610x1356", false, 220, 867) };
+            // 2026-12-01: 440-fan ramp and concurrent specialty service; same scripted hires.
+            // The historical 28/11 counts are retained in the audit, not treated as a contract.
+            var expected = new[] { ("540x960", false, 255, 758), ("610x1356", false, 253, 756) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {
@@ -1429,27 +1444,57 @@ namespace HayChoriYPaty.Tests
                 int checks = 0;
                 var stations = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
                     .Select(station => (Rect)Get(station, "Bounds")).ToArray();
-                for (int tick = 0; tick < 6000 && Get(mode, "Phase").ToString() == "Playing"; tick++)
+                var ledger = new RengaWaveLedger();
+                EventInfo deliveryEvent = mode.GetType().GetEvent("DeliveryCompleted");
+                Assert.NotNull(deliveryEvent);
+                MethodInfo receive = typeof(RengaWaveLedger).GetMethod(nameof(RengaWaveLedger.Record))
+                    .MakeGenericMethod(RuntimeType("TowerDefenseDelivery"));
+                Delegate handler = receive.CreateDelegate(deliveryEvent.EventHandlerType, ledger);
+                deliveryEvent.AddEventHandler(mode, handler);
+                try
                 {
-                    if (hired < hires.Length && (bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(hires[hired]))) hired++;
-                    if (tick > 80 && tick % 32 == 0) Call(game, "TryUpgradeTowerDefenseSpeed", mode);
-                    Call(mode, "Step", .25f);
-                    foreach (object worker in (IEnumerable)Get(mode, "Workers"))
+                    for (int tick = 0; tick < 6000 && Get(mode, "Phase").ToString() == "Playing"; tick++)
                     {
-                        Rect feet = (Rect)Call(mode, "WorkerFeet", Get(worker, "Position"));
-                        foreach (Rect footprint in stations)
+                        if (hired < hires.Length && (bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(hires[hired]))) hired++;
+                        if (tick > 80 && tick % 32 == 0) Call(game, "TryUpgradeTowerDefenseSpeed", mode);
+                        Call(mode, "Step", .25f);
+                        foreach (object worker in (IEnumerable)Get(mode, "Workers"))
                         {
-                            Assert.IsFalse(feet.Overlaps(footprint), "The fix is visual; staff must not walk over furniture.");
-                            checks++;
+                            Rect feet = (Rect)Call(mode, "WorkerFeet", Get(worker, "Position"));
+                            foreach (Rect footprint in stations)
+                            {
+                                Assert.IsFalse(feet.Overlaps(footprint), "The fix is visual; staff must not walk over furniture.");
+                                checks++;
+                            }
                         }
+                        if (tick == 100 || tick == 180)
+                            yield return Capture(width + "x" + height + "-ola-" + tick);
                     }
-                    if (tick == 100 || tick == 180)
-                        yield return Capture(width + "x" + height + "-ola-" + tick);
+                }
+                finally
+                {
+                    deliveryEvent.RemoveEventHandler(mode, handler);
                 }
                 Assert.Greater(checks, 0);
                 Assert.AreEqual("Finished", Get(mode, "Phase").ToString());
                 bool won = (bool)Get(mode, "HasWon");
                 int served = (int)Get(mode, "ServedFans"), deliveries = (int)Get(mode, "TotalDelivered");
+                Assert.IsTrue((bool)Get(mode, "HasLost"));
+                Assert.AreEqual(1, Get(mode, "EscapedFans"), "The first escape with an unfinished order ends the round.");
+                Assert.AreEqual(440, Get(mode, "TotalFanCount"));
+                Assert.AreEqual((int)Get(mode, "SpawnedFans"), served + (int)Get(mode, "ActiveFanCount") + 1);
+                Assert.AreEqual(deliveries, ledger.Receipts);
+                Assert.AreEqual(deliveries, ledger.Units.Count, "One unit must not produce two receipts.");
+                CollectionAssert.AreEqual((int[])Get(mode, "DeliveredByProduct"), ledger.ByProduct);
+                Assert.AreEqual(Get(mode, "CustomersAttended"), ledger.Attended.Count);
+                Assert.AreEqual(ledger.CompletedReceipts, ledger.Completed.Count, "An order closes at most once per fan.");
+                Assert.AreEqual(Get(mode, "OrdersCompleted"), ledger.Completed.Count);
+                Assert.LessOrEqual(served, ledger.Completed.Count, "A fan can finish an order before leaving the scene.");
+                int gross = 0;
+                MethodInfo price = SimType.GetMethod("OfficialProductPrice", S);
+                for (int p = 0; p < ledger.ByProduct.Length; p++)
+                    gross += ledger.ByProduct[p] * Mathf.RoundToInt((float)price.Invoke(null, new object[] { p }));
+                Assert.AreEqual(Get(mode, "CoinsEarned"), gross, "Every verified delivery must bill exactly one official unit.");
                 observed.Add((width + "x" + height, won, served, deliveries));
                 Debug.Log("Renga real wave: " + width + "x" + height + "; won=" + won + "; served=" + served +
                     "; deliveries=" + deliveries + "; collision checks=" + checks);
@@ -1461,6 +1506,27 @@ namespace HayChoriYPaty.Tests
             }
             CollectionAssert.AreEqual(expected, observed);
         }
+        private sealed class RengaWaveLedger
+        {
+            public readonly HashSet<int> Units = new HashSet<int>();
+            public readonly HashSet<int> Attended = new HashSet<int>();
+            public readonly HashSet<int> Completed = new HashSet<int>();
+            public readonly int[] ByProduct = new int[7];
+            public int Receipts, CompletedReceipts;
+
+            public void Record<T>(T receipt)
+            {
+                Receipts++;
+                Units.Add((int)Get(receipt, "UnitId"));
+                int fan = (int)Get(receipt, "FanId");
+                Attended.Add(fan);
+                ByProduct[(int)Get(receipt, "Product")]++;
+                if (!(bool)Get(receipt, "CompletesOrder")) return;
+                CompletedReceipts++;
+                Completed.Add(fan);
+            }
+        }
+
     }
 }
 #endif

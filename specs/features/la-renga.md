@@ -39,6 +39,8 @@ Las columnas de 2 y 3 unidades son exclusivas para cada producto; el resto pide 
 
 **Validación:** comprobación estática **PASS** de los 22 tramos del asset y su correspondencia con la tabla; Los Redondos no cambió. El fixture EditMode actualizado compila. Ejecución de Unity, balance de partida completa y APK **NOT_RUN**.
 
+**Seguimiento — 2026-12-01:** PlayMode del guion de contrataciones **PASS** a 540×960 y 610×1356, con derrotas de 255 y 253 clientes servidos respectivamente. Se comprobó recibo único por unidad, cobro a precio oficial, cierre único por pedido y ausencia de solapes en los chequeos. Es una estrategia reproducible, no aceptación del balance ni nueva prueba de APK. [Resultado focal](../../docs/audits/2026-12-01-auditoria-integral/evidencia/unity-retest-racing-la-renga.txt).
+
 ## Rampa de hinchas vigente — 2026-11-28
 
 **Tabla histórica compartida, reemplazada el 2026-11-30 por las tablas propias de La Renga y Los Redondos.** Los resultados de validación de esta sección corresponden al cuadro histórico.

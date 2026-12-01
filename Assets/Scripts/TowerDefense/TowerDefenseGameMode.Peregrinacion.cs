@@ -492,7 +492,12 @@ namespace HayChoriYPaty
                 Vector2 post = RolePost(role, index++, count);
                 if (!IsFinite(post.x) || !IsFinite(post.y)) continue;
                 worker.PostPosition = post;
-                if (snap) worker.Position = UsesLujanMozoWaitingBand(worker) ? WaitSpot(worker) : post;
+                if (snap)
+                {
+                    bool waitInBand = UsesLujanMozoWaitingBand(worker) ||
+                        (IsActiveLosRedondos && UsesWaitingBand(worker) && worker.IsIdle);
+                    worker.Position = waitInBand ? WaitSpot(worker) : post;
+                }
                 else if ((!IsCookRole(role) || IsPassiveKitchenLevel) && !worker.IsMoving && worker.ServiceStage == 0) QueueWorkerToPost(worker);
             }
         }
