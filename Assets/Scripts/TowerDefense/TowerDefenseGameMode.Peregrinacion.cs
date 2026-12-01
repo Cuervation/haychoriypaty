@@ -1116,35 +1116,25 @@ namespace HayChoriYPaty
             for (int f = 0; f < serviceOrder.Count; f++)
             {
                 TowerDefenseFanState fan = serviceOrder[f];
-                if (fan.OrderComplete || fan.RouteFollower.HasExited || fan.ReservedByWorker != 0) continue;
+                if (fan.OrderComplete || fan.RouteFollower.HasExited) continue;
                 for (int line = 0; line < fan.Order.Count; line++)
                 {
                     TowerDefenseOrderLine order = (TowerDefenseOrderLine)fan.Order[line];
                     if (order.Remaining <= 0) continue;
                     StreetWorkerRole role = GetDeliveryRole(order.Product);
+                    if (fan.GetReservation(role) != 0) continue;
                     if (holdPerProduct ? heldProducts.Contains(order.Product) : heldRoles.Contains(role)) continue;
-                    if (order.Product < 4 && Kitchen.AvailableTableCount(order.Product) <= 0) continue;
+                    if (Kitchen.AvailableTableCount(order.Product) <= 0) continue;
                     TowerDefenseWorkerState worker = FindWorkerForFreeService(role, fan, order.Product);
                     if (worker == null || !HasStationForRole(role)) continue;
-                    StreetFoodUnit reserved = null;
-                    if (order.Product < 4 && Kitchen.ActiveCooks)
-                    {
-                        reserved = Kitchen.ReserveTableUnit(order.Product, worker.Id);
-                        if (reserved == null) continue;
-                    }
-                    worker.ReservedPickupUnitId = reserved?.Id ?? 0;
-                    worker.PendingFanId = fan.Id; worker.PendingProduct = order.Product; worker.ServiceStage = 1; worker.ReturningToPost = false;
-                    fan.ReservedByWorker = worker.Id;
-                    if (!QueueWorkerToPickup(worker)) ReleaseFreeService(worker, fan);
-                    else if (!worker.IsMoving) AdvanceFreeConstructionServiceStage(worker);
-                    break;
+                    TryStartFreeServiceTrip(worker, fan, order.Product);
                 }
-                if (fan.ReservedByWorker != 0) continue;
                 for (int line = 0; line < fan.Order.Count; line++)
                 {
                     TowerDefenseOrderLine order = (TowerDefenseOrderLine)fan.Order[line];
                     if (order.Remaining <= 0) continue;
                     StreetWorkerRole role = GetDeliveryRole(order.Product);
+                    if (fan.GetReservation(role) != 0) continue;
                     if (holdPerProduct ? heldProducts.Contains(order.Product) : heldRoles.Contains(role)) continue;
                     if (!IsFanReachableForRole(fan, role, order.Product)) continue;
                     if (holdPerProduct) heldProducts.Add(order.Product);
@@ -1155,6 +1145,56 @@ namespace HayChoriYPaty
                         missingMozoSandwichProduct = order.Product;
                 }
             }
+        }
+
+        private const int ContinuingFreeServiceStage = 4;
+
+        private bool TryStartFreeServiceTrip(TowerDefenseWorkerState worker, TowerDefenseFanState fan, int product)
+        {
+            if (!fan.TryReserve(worker.Role, worker.Id)) return false;
+            worker.PendingFanId = fan.Id;
+            worker.PendingProduct = product;
+            worker.ServiceStage = 1;
+            worker.ReturningToPost = false;
+            worker.ReservedPickupUnitId = 0;
+            worker.ReservedPickupSlot = -1;
+            if (product < 4 && Kitchen.ActiveCooks)
+            {
+                StreetFoodUnit reserved = Kitchen.ReserveTableUnit(product, worker.Id);
+                if (reserved == null) { ReleaseFreeService(worker, fan); return false; }
+                worker.ReservedPickupUnitId = reserved.Id;
+            }
+            if (!QueueWorkerToPickup(worker)) { ReleaseFreeService(worker, fan); return false; }
+            if (!worker.IsMoving) AdvanceFreeConstructionServiceStage(worker);
+            return true;
+        }
+
+        private bool FanNeedsFreeServiceRole(TowerDefenseFanState fan, StreetWorkerRole role)
+        {
+            for (int i = 0; i < fan.Order.Count; i++)
+                if (fan.Order[i].Remaining > 0 && GetDeliveryRole(fan.Order[i].Product) == role) return true;
+            return false;
+        }
+
+        private void ContinueFreeService(TowerDefenseWorkerState worker, TowerDefenseFanState fan)
+        {
+            if (worker.DeliveryCooldownSeconds > 0f || worker.ServeAnimationSeconds > 0f) return;
+            float speed = fan.RouteFollower.Speed;
+            float timeToExit = speed > .0001f ? (fan.RouteFollower.TotalDistance - fan.RouteFollower.Progress) / speed : 0f;
+            for (int i = 0; i < fan.Order.Count; i++)
+            {
+                var line = fan.Order[i];
+                if (line.Remaining <= 0 || GetDeliveryRole(line.Product) != worker.Role ||
+                    Kitchen.AvailableTableCount(line.Product, worker.Id) <= 0) continue;
+                TowerDefensePlacedStation station = FindPlacedStation(StationForProduct(line.Product));
+                if (station == null) continue;
+                Vector2 pickup = ProspectivePickup(station, worker.Role, line.Product);
+                if (!TryEstimateFreeServiceEta(worker, station, pickup, line.Product, fan,
+                    Mathf.Max(.001f, FreeWorkerSpeed(worker.Role)), timeToExit, out _)) continue;
+                TryStartFreeServiceTrip(worker, fan, line.Product);
+                return;
+            }
+            ReleaseFreeService(worker, fan);
         }
 
         // True when some worker of the role could still bring this product to the pilgrim before it leaves.
@@ -1371,8 +1411,10 @@ namespace HayChoriYPaty
         {
             if (worker == null || worker.ServiceStage <= 0) return;
             TowerDefenseFanState fan = FindFan(worker.PendingFanId);
-            if (fan == null || fan.OrderComplete || !fan.NeedsProduct(worker.PendingProduct) || fan.RouteFollower.HasExited)
+            if (fan == null || fan.OrderComplete || fan.RouteFollower.HasExited || fan.GetReservation(worker.Role) != worker.Id)
             { ReleaseFreeService(worker, fan); return; }
+            if (worker.ServiceStage == ContinuingFreeServiceStage) { ContinueFreeService(worker, fan); return; }
+            if (!fan.NeedsProduct(worker.PendingProduct)) { ReleaseFreeService(worker, fan); return; }
             if (worker.ServiceStage == 1 || worker.ServiceStage == 3)
             {
                 var source = FindPlacedStation(StationForProduct(worker.PendingProduct));
@@ -1389,7 +1431,7 @@ namespace HayChoriYPaty
                         worker.ServiceDwellSeconds = 0f;
                         if (!QueueWorkerToPickup(worker)) ReleaseFreeService(worker, fan);
                     }
-                    else QueueFreeWorkerPath(worker, pickup);
+                    else if (!QueueFreeWorkerPath(worker, pickup)) ReleaseFreeService(worker, fan);
                     return;
                 }
                 if (IsPassiveKitchenLevel || campaignMozo || UsesLujanFrontBarrelPickup(worker.Role, worker.PendingProduct))
@@ -1402,12 +1444,7 @@ namespace HayChoriYPaty
                 if (!campaignMozo && worker.PendingProduct < 4 && Kitchen.ActiveCooks)
                     Kitchen.ReserveTableUnit(worker.PendingProduct, worker.Id);
                 StreetFoodUnit unit = Kitchen.TryTake(worker.PendingProduct, worker.Role, worker.Id);
-                if (unit == null)
-                {
-                    if (campaignMozo) ReleaseFreeService(worker, fan);
-                    else worker.ServiceStage = 3;
-                    return;
-                }
+                if (unit == null) { ReleaseFreeService(worker, fan); return; }
                 worker.ServiceUnitId = unit.Id; worker.ServiceStage = 2;
                 if (!TryBuildFreeConstructionInterceptPath(worker, fan, out Vector2[] path))
                 {
@@ -1458,7 +1495,13 @@ namespace HayChoriYPaty
                 worker.LastServiceTarget = fan.RouteFollower.Position;
                 DeliveryCompleted?.Invoke(new TowerDefenseDelivery(unitId, product, worker.Id, fan.Id, 0, worker.Position, fan.RouteFollower.Position, elapsed, completesOrder));
             }
-            ReleaseFreeService(worker, fan);
+            if (fan.GetReservation(worker.Role) == worker.Id && FanNeedsFreeServiceRole(fan, worker.Role))
+            {
+                worker.ServiceStage = ContinuingFreeServiceStage;
+                worker.ReservedPickupUnitId = 0;
+                worker.ReservedPickupSlot = -1;
+            }
+            else ReleaseFreeService(worker, fan);
         }
 
         // The worker stands on the fan's side of the lane and the fan is beside it: the order can be handed over.
@@ -1474,7 +1517,7 @@ namespace HayChoriYPaty
 
         private void ReleaseFreeService(TowerDefenseWorkerState worker, TowerDefenseFanState fan)
         {
-            if (fan != null && fan.ReservedByWorker == worker.Id) fan.ReservedByWorker = 0;
+            fan?.ReleaseReservation(worker.Role, worker.Id);
             if (worker.ServiceUnitId > 0) Kitchen.ReturnCarried(worker.ServiceUnitId, worker.Id);
             Kitchen.ReleaseTableReservation(worker.Id);
             worker.PendingFanId = 0; worker.PendingProduct = -1; worker.ServiceStage = 0; worker.ServiceUnitId = 0;
@@ -1484,7 +1527,19 @@ namespace HayChoriYPaty
             worker.TransferRoute = Array.Empty<Vector2>(); worker.TransferIndex = 0; worker.IsMoving = false;
             worker.ReturningToPost = false;
             // After a hand-over the worker stays put until the product reaches the pilgrim's hand.
-            if (worker.ServeAnimationSeconds <= 0f) QueueWorkerToPost(worker);
+            if (Phase == TowerDefenseRunPhase.Playing && worker.ServeAnimationSeconds <= 0f) QueueWorkerToPost(worker);
+        }
+
+        private void CancelAllFreeService(TowerDefenseFanState exitingFan = null)
+        {
+            if (!config.FreeConstruction) return;
+            foreach (TowerDefenseWorkerState worker in workers)
+            {
+                if (worker.ServiceStage == 0) continue;
+                TowerDefenseFanState fan = exitingFan != null && exitingFan.Id == worker.PendingFanId
+                    ? exitingFan : FindFan(worker.PendingFanId);
+                ReleaseFreeService(worker, fan);
+            }
         }
 
         private TowerDefenseFanState FindFan(int id)

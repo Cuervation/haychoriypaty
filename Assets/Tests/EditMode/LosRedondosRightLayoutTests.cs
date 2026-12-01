@@ -552,6 +552,250 @@ namespace HayChoriYPaty.Tests
             if (Read<int>(delivery, "Product") == 5) fernetDeliverers.Add(Read<int>(delivery, "WorkerId"));
         }
 
+        [TestCase("Camioneros-PlazaDeMayo", 3, false, new int[] { 0, 4 })]
+        [TestCase("LaRenga-AutodromoBuenosAires", 7, false, new int[] { 0, 2, 4, 6 })]
+        [TestCase("LosRedondos-Tandil", 11, true, new int[] { 0, 1, 2, 4, 5, 6 })]
+        [TestCase("Peregrinacion-LujanMoreno", 15, true, new int[] { 0, 4 })]
+        public void TowerDefenseSpecialtiesShareOneFanAndKeepExclusiveOwnershipAcrossTrips(
+            string resource, int campaignPosition, bool active, int[] products)
+        {
+            object mode = CreateLiveTowerDefenseMode(resource, 960f, out _, out _);
+            Type simulation = RuntimeType("StreetSimulation");
+            int[] campaign = (int[])simulation.GetField("CampaignOrder", PublicStatic).GetValue(null);
+            Assert.AreEqual(campaign[campaignPosition - 1], Read<int>(runtimeConfig, "SourceCampaignLevelId"));
+            Invoke(mode, "Begin");
+            try
+            {
+                object kitchen = Read<object>(mode, "Kitchen");
+                int[] quantities = Array.ConvertAll(products, p => p == 0 || p == 4 || p == 5 ? 2 : 1);
+                var roleByProduct = new Dictionary<int, object>();
+                for (int i = 0; i < products.Length; i++)
+                {
+                    int product = products[i];
+                    roleByProduct.Add(product, Invoke(mode, "GetDeliveryRole", product));
+                    if (active && product < 4) SeedCookedSandwiches(kitchen, product, quantities[i]);
+                }
+                var roles = new HashSet<object>(roleByProduct.Values);
+                PrepareCrews(mode, roles);
+                object fan = InjectSpecialtyFan(mode, products, quantities);
+                Invoke(mode, "DeliverWithinServiceRanges");
+                var owners = new Dictionary<object, int>();
+                foreach (object role in roles)
+                {
+                    int owner = (int)Invoke(fan, "GetReservation", role);
+                    Assert.Greater(owner, 0, role + " must join the same fan in the first dispatch pass.");
+                    owners.Add(role, owner);
+                }
+                Assert.AreEqual(roles.Count, new HashSet<int>(owners.Values).Count);
+                int total = 0, sales = 0;
+                foreach (int quantity in quantities) total += quantity;
+                MethodInfo price = simulation.GetMethod("OfficialProductPrice", PublicStatic);
+                for (int i = 0; i < products.Length; i++)
+                    sales += quantities[i] * Mathf.RoundToInt((float)price.Invoke(null, new object[] { products[i] }));
+                int openingCoins = Read<int>(mode, "Coins");
+                var deliveries = new List<object>();
+                WatchSpecialtyDeliveries(mode, deliveries);
+                for (int i = 0; i < 1200 && !Read<bool>(fan, "OrderComplete"); i++)
+                {
+                    Invoke(mode, "Step", .05f);
+                    AssertSingleOwnerPerRole(mode, fan, roles);
+                }
+                Assert.IsTrue(Read<bool>(fan, "OrderComplete"), resource);
+                Assert.AreEqual(0, Read<int>(fan, "PendingUnits"));
+                Assert.AreEqual(total, deliveries.Count);
+                Assert.AreEqual(total, Read<int>(mode, "TotalDelivered"));
+                Assert.AreEqual(1, Read<int>(mode, "CustomersAttended"));
+                Assert.AreEqual(1, Read<int>(mode, "OrdersCompleted"));
+                Assert.AreEqual(sales, Read<int>(mode, "CoinsEarned"));
+                Assert.AreEqual(openingCoins + sales, Read<int>(mode, "Coins"));
+                var units = new HashSet<int>();
+                var soldByProduct = new int[7];
+                int completeReceipts = 0;
+                foreach (object delivery in deliveries)
+                {
+                    int product = Read<int>(delivery, "Product"), unit = Read<int>(delivery, "UnitId");
+                    Assert.AreEqual(owners[roleByProduct[product]], Read<int>(delivery, "WorkerId"),
+                        "The same specialist must make subsequent trips, including across products in the role.");
+                    Assert.IsTrue(units.Add(unit), "A physical unit must not be delivered twice.");
+                    Assert.IsNull(Invoke(kitchen, "Find", unit), "A sold unit must leave stock.");
+                    soldByProduct[product]++;
+                    if (Read<bool>(delivery, "CompletesOrder")) completeReceipts++;
+                }
+                for (int i = 0; i < products.Length; i++) Assert.AreEqual(quantities[i], soldByProduct[products[i]]);
+                Assert.AreEqual(1, completeReceipts);
+                foreach (object role in roles) Assert.AreEqual(0, Invoke(fan, "GetReservation", role));
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        [Test]
+        public void TowerDefenseMissingSandwichAndCancelledDrinkDoNotBlockOtherSpecialties()
+        {
+            object mode = CreateLosRedondosMode(960f, out _, out _);
+            Invoke(mode, "Begin");
+            try
+            {
+                object kitchen = Read<object>(mode, "Kitchen");
+                object mozo = Invoke(mode, "GetDeliveryRole", 0), coca = Invoke(mode, "GetDeliveryRole", 4),
+                    fernet = Invoke(mode, "GetDeliveryRole", 5);
+                PrepareCrews(mode, new HashSet<object> { mozo, coca, fernet });
+                Assert.AreEqual(0, Invoke(kitchen, "AvailableTableCount", 0, 0));
+                object fan = InjectSpecialtyFan(mode, new[] { 0, 4, 5 }, new[] { 1, 1, 1 });
+                Invoke(mode, "DeliverWithinServiceRanges");
+                Assert.AreEqual(0, Invoke(fan, "GetReservation", mozo));
+                int cocaId = (int)Invoke(fan, "GetReservation", coca), fernetId = (int)Invoke(fan, "GetReservation", fernet);
+                Assert.Greater(cocaId, 0);
+                Assert.Greater(fernetId, 0);
+                foreach (object worker in (IList)Read<object>(mode, "Workers"))
+                {
+                    if (Read<int>(worker, "Id") != cocaId) continue;
+                    Invoke(mode, "ReleaseFreeService", worker, fan);
+                    Assert.AreEqual(0, Read<int>(worker, "PendingFanId"));
+                    break;
+                }
+                Assert.AreEqual(0, Invoke(fan, "GetReservation", coca));
+                Assert.AreEqual(fernetId, Invoke(fan, "GetReservation", fernet));
+                Assert.AreEqual(3, Read<int>(fan, "PendingUnits"));
+                var deliveries = new List<object>();
+                WatchSpecialtyDeliveries(mode, deliveries);
+                for (int i = 0; i < 800 && !deliveries.Exists(d => Read<int>(d, "Product") == 5); i++)
+                    Invoke(mode, "Step", .05f);
+                Assert.IsTrue(deliveries.Exists(d => Read<int>(d, "Product") == 5 && Read<int>(d, "WorkerId") == fernetId),
+                    "The original Fernetero must finish its own assignment after the separate cancellation.");
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        [Test]
+        public void TowerDefenseFanExitClearsReservationsAndCarriedUnitsWithoutNewSales()
+        {
+            object mode = CreateLosRedondosMode(960f, out _, out _);
+            Invoke(mode, "Begin");
+            try
+            {
+                object kitchen = Read<object>(mode, "Kitchen");
+                object coca = Invoke(mode, "GetDeliveryRole", 4), fernet = Invoke(mode, "GetDeliveryRole", 5);
+                var roles = new HashSet<object> { coca, fernet };
+                PrepareCrews(mode, roles);
+                object fan = InjectSpecialtyFan(mode, new[] { 4, 5 }, new[] { 2, 2 });
+                Invoke(mode, "DeliverWithinServiceRanges");
+                var serving = new List<object>();
+                foreach (object worker in (IList)Read<object>(mode, "Workers"))
+                    if (Read<int>(worker, "PendingFanId") == Read<int>(fan, "Id")) serving.Add(worker);
+                Assert.AreEqual(2, serving.Count);
+                int heldId = 0;
+                for (int i = 0; i < 160 && heldId == 0; i++)
+                {
+                    Invoke(mode, "Step", .05f);
+                    foreach (object worker in serving) heldId = Math.Max(heldId, Read<int>(worker, "ServiceUnitId"));
+                }
+                Assert.Greater(heldId, 0, "Exercise loss after a physical unit is already held.");
+                Assert.AreEqual("Carried", Read<object>(Invoke(kitchen, "Find", heldId), "Location").ToString());
+                int sales = Read<int>(mode, "CoinsEarned"), delivered = Read<int>(mode, "TotalDelivered");
+                object follower = Read<object>(fan, "RouteFollower");
+                Invoke(follower, "Advance", 100000f);
+                Invoke(mode, "Step", .05f);
+
+                Assert.IsTrue(Read<bool>(mode, "HasLost"));
+                Assert.AreEqual(sales, Read<int>(mode, "CoinsEarned"));
+                Assert.AreEqual(delivered, Read<int>(mode, "TotalDelivered"));
+                foreach (object role in roles) Assert.AreEqual(0, Invoke(fan, "GetReservation", role));
+                foreach (object worker in serving)
+                {
+                    Assert.AreEqual(0, Read<int>(worker, "PendingFanId"));
+                    Assert.AreEqual(0, Read<int>(worker, "ServiceUnitId"));
+                }
+                object returned = Invoke(kitchen, "Find", heldId);
+                if (returned != null)
+                {
+                    Assert.AreEqual(0, Read<int>(returned, "WorkerId"));
+                    Assert.AreEqual("Table", Read<object>(returned, "Location").ToString());
+                }
+            }
+            finally { Invoke(mode, "Stop"); }
+        }
+
+        private static void SeedCookedSandwiches(object kitchen, int product, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                const int fixtureCookId = 10000;
+                object unit = Invoke(kitchen, "ReserveCook", product, fixtureCookId);
+                Assert.IsNotNull(unit);
+                int id = Read<int>(unit, "Id");
+                Assert.IsTrue((bool)Invoke(kitchen, "AdvanceCook", id, fixtureCookId, 100f, 1f));
+                Assert.IsTrue((bool)Invoke(kitchen, "TakeCooked", id, fixtureCookId));
+                Assert.IsTrue((bool)Invoke(kitchen, "DepositCooked", id, fixtureCookId));
+            }
+        }
+
+        private static void PrepareCrews(object mode, HashSet<object> roles)
+        {
+            SetPrivate(mode, "coins", 10000);
+            SetPrivate(mode, "stopSpawning", true);
+            var workers = (IList)Read<object>(mode, "Workers");
+            foreach (object role in roles)
+            {
+                int count = 0;
+                foreach (object worker in workers) if (Equals(Read<object>(worker, "Role"), role)) count++;
+                for (; count < 2; count++) Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", role), role.ToString());
+            }
+            // Let hires reach their authored posts without producing any stock before dispatch.
+            for (int i = 0; i < 80; i++) Invoke(mode, "AdvanceWorkers", .05f);
+        }
+
+        private static object InjectSpecialtyFan(object mode, int[] products, int[] quantities)
+        {
+            const int id = 101;
+            const float speed = .025f;
+            Vector2[] waypoints = Read<Vector2[]>(mode, "fanRouteWaypoints");
+            var geometry = Read<object>(mode, "RouteGeometry");
+            float wantedX = Read<Rect>(mode, "WorkBounds").center.x;
+            float wantedY = Read<Vector2[]>(geometry, "Centerline")[0].y;
+            float distance = 0f, bestDistance = 0f, bestError = float.PositiveInfinity;
+            for (int i = 1; i < waypoints.Length; i++)
+            {
+                Vector2 a = waypoints[i - 1], span = waypoints[i] - a;
+                float length = span.magnitude;
+                if (length <= 0f) continue;
+                float t = Mathf.Clamp01(Vector2.Dot(new Vector2(wantedX, wantedY) - a, span) / span.sqrMagnitude);
+                float error = (a + span * t - new Vector2(wantedX, wantedY)).sqrMagnitude;
+                if (error < bestError) { bestError = error; bestDistance = distance + length * t; }
+                distance += length;
+            }
+            Type followerType = RuntimeType("TowerDefenseFanRouteFollower");
+            object follower = Activator.CreateInstance(followerType, new object[] { id, waypoints, speed });
+            Invoke(follower, "Advance", bestDistance / speed);
+            object fan = RuntimeType("TowerDefenseFanState").GetConstructor(PrivateInstance, null,
+                new[] { typeof(int), followerType, typeof(int[]), typeof(int[]) }, null)
+                .Invoke(new object[] { id, follower, products, quantities });
+            ((IList)Read<object>(mode, "Fans")).Add(fan);
+            return fan;
+        }
+
+        private static void AssertSingleOwnerPerRole(object mode, object fan, HashSet<object> roles)
+        {
+            foreach (object role in roles)
+            {
+                int assigned = 0;
+                foreach (object worker in (IList)Read<object>(mode, "Workers"))
+                    if (Equals(role, Read<object>(worker, "Role")) && Read<int>(worker, "PendingFanId") == Read<int>(fan, "Id"))
+                        assigned++;
+                Assert.LessOrEqual(assigned, 1, role.ToString());
+            }
+        }
+
+        private static void WatchSpecialtyDeliveries(object mode, List<object> deliveries)
+        {
+            EventInfo signal = mode.GetType().GetEvent("DeliveryCompleted");
+            Type receipt = signal.EventHandlerType.GetGenericArguments()[0];
+            MethodInfo collect = typeof(LosRedondosRightLayoutTests).GetMethod(nameof(CollectSpecialtyDelivery),
+                BindingFlags.NonPublic | BindingFlags.Static).MakeGenericMethod(receipt);
+            signal.AddEventHandler(mode, collect.CreateDelegate(signal.EventHandlerType, deliveries));
+        }
+
+        private static void CollectSpecialtyDelivery<T>(List<object> deliveries, T delivery) => deliveries.Add(delivery);
+
         private sealed class OrderRollRandom : System.Random
         {
             private readonly int roll;
@@ -561,11 +805,13 @@ namespace HayChoriYPaty.Tests
         }
 
         private object CreateLosRedondosMode(float logicalHeight, out object route, out float px)
+            => CreateLiveTowerDefenseMode("LosRedondos-Tandil", logicalHeight, out route, out px);
+
+        private object CreateLiveTowerDefenseMode(string resource, float logicalHeight, out object route, out float px)
         {
-            object config = Resources.Load("TowerDefense/LosRedondos-Tandil");
+            object config = Resources.Load("TowerDefense/" + resource);
             Assert.IsNotNull(config);
-            Assert.AreEqual(10, Read<int>(config, "SourceCampaignLevelId"));
-            cameraObject = new GameObject("Los Redondos layout test camera");
+            cameraObject = new GameObject("Tower Defense layout test camera");
             var camera = cameraObject.AddComponent<Camera>();
             camera.orthographic = true;
             camera.orthographicSize = 5f;

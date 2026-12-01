@@ -48,7 +48,21 @@ namespace HayChoriYPaty
     public sealed class TowerDefenseFanState
     {
         internal float ReceiveAnimationSeconds;
-        internal int ReservedByWorker;
+        private readonly Dictionary<StreetWorkerRole, int> ReservedWorkersByRole = new Dictionary<StreetWorkerRole, int>();
+        internal int GetReservation(StreetWorkerRole role) => ReservedWorkersByRole.TryGetValue(role, out int workerId) ? workerId : 0;
+        internal bool TryReserve(StreetWorkerRole role, int workerId)
+        {
+            int owner = GetReservation(role);
+            if (workerId <= 0 || (owner != 0 && owner != workerId)) return false;
+            ReservedWorkersByRole[role] = workerId;
+            return true;
+        }
+        internal bool ReleaseReservation(StreetWorkerRole role, int workerId)
+        {
+            if (workerId <= 0 || GetReservation(role) != workerId) return false;
+            ReservedWorkersByRole.Remove(role);
+            return true;
+        }
         public int Id { get; }
         public TowerDefenseFanRouteFollower RouteFollower { get; internal set; }
         public int AppearanceId { get; internal set; }
@@ -523,6 +537,7 @@ namespace HayChoriYPaty
             if (activeInstance == this) activeInstance = null;
             campaignStepSuspended = false;
             if (Phase != TowerDefenseRunPhase.Finished) Phase = TowerDefenseRunPhase.Finished;
+            CancelAllFreeService();
         }
 
         public bool IsRoleAvailable(StreetWorkerRole role)
@@ -943,6 +958,7 @@ namespace HayChoriYPaty
                     HasLost = true;
                     stopSpawning = true;
                     Phase = TowerDefenseRunPhase.Finished;
+                    CancelAllFreeService(fan);
                     return;
                 }
             }

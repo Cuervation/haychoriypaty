@@ -1356,12 +1356,16 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(2, receipts.Count, "Exactly the two Chori orders were delivered.");
             Assert.AreEqual(coinsBefore + choriPrice * 2, (int)Get(mode, "Coins"), "Each sale is charged exactly once.");
 
-            Vector2 post = (Vector2)Get(mozo, "PostPosition");
+            Vector2 post = (Vector2)Call(mode, "WaitSpot", mozo);
             for (int tick = 0; tick < 400 && Vector2.Distance((Vector2)Get(mozo, "Position"), post) > .5f * pixel; tick++)
             { Call(mode, "Step", .05f); if (tick % 40 == 0) yield return null; }
             Assert.LessOrEqual(Vector2.Distance((Vector2)Get(mozo, "Position"), post), .5f * pixel,
-                "After delivering, the Mozo walks back to its post at the tables.");
-            Assert.AreEqual(sandwichTable.y, post.y, .5f * pixel, "The Mozo's post is on the service lane next to the tables.");
+                "After delivering, the Mozo walks back to his assigned waiting spot between the fence and the tables.");
+            float tablesTop = ((IEnumerable)Get(mode, "PlacedStations")).Cast<object>()
+                .Where(st => Get(st, "Kind").ToString() == "NormalTable" || Get(st, "Kind").ToString() == "PremiumTable")
+                .Max(st => ((Rect)Get(st, "Bounds")).yMax);
+            float fenceY = ((Vector2[])Get(Get(mode, "RouteGeometry"), "RightBoundary"))[0].y;
+            Assert.That(post.y, Is.InRange(tablesTop, fenceY));
         }
 
         [UnityTest]
@@ -1477,7 +1481,7 @@ namespace HayChoriYPaty.Tests
         {
             Type roleKind = T("StreetWorkerRole");
             var hires = new System.Collections.Generic.Dictionary<int, int> { { 5, 1 }, { 25, 0 }, { 45, 4 }, { 65, 3 } };
-            var reservedBefore = new System.Collections.Generic.HashSet<int>();
+            var reservedBefore = new System.Collections.Generic.HashSet<(int Fan, int Role)>();
             int assignments = 0;
             for (int frame = 0; frame < 900 && Get(mode, "Phase").ToString() == "Playing"; frame++)
             {
@@ -1489,29 +1493,29 @@ namespace HayChoriYPaty.Tests
                 var workers = ((IEnumerable)Get(mode, "Workers")).Cast<object>().ToList();
                 foreach (object fan in fans)
                 {
-                    int reservedBy = (int)Get(fan, "ReservedByWorker");
                     int fanId = (int)Get(fan, "Id");
-                    if (reservedBy == 0) { reservedBefore.Remove(fanId); continue; }
-                    if (!reservedBefore.Add(fanId)) continue;
-                    object worker = workers.FirstOrDefault(w => (int)Get(w, "Id") == reservedBy);
-                    if (worker == null) continue;
-                    assignments++;
-                    int serving = (int)Get(worker, "PendingProduct");
-                    object servingRole = Call(mode, "GetDeliveryRole", serving);
-                    float progress = (float)Get(Get(fan, "RouteFollower"), "Progress");
-                    foreach (object ahead in fans)
+                    foreach (object servingRole in Enum.GetValues(roleKind))
                     {
-                        if ((int)Get(ahead, "Id") == fanId || (bool)Get(Get(ahead, "RouteFollower"), "HasExited") ||
-                            (float)Get(Get(ahead, "RouteFollower"), "Progress") <= progress ||
-                            (int)Get(ahead, "ReservedByWorker") != 0) continue; // already being served by another worker
-                        foreach (object line in (IEnumerable)Get(ahead, "Order"))
+                        var assignment = (fanId, Convert.ToInt32(servingRole));
+                        int reservedBy = (int)Call(fan, "GetReservation", servingRole);
+                        if (reservedBy == 0) { reservedBefore.Remove(assignment); continue; }
+                        if (!reservedBefore.Add(assignment) || !workers.Any(w => (int)Get(w, "Id") == reservedBy)) continue;
+                        assignments++;
+                        float progress = (float)Get(Get(fan, "RouteFollower"), "Progress");
+                        foreach (object ahead in fans)
                         {
-                            if ((int)Get(line, "Remaining") <= 0) continue;
-                            int product = (int)Get(line, "Product");
-                            if (!Equals(Call(mode, "GetDeliveryRole", product), servingRole)) continue;
-                            Assert.IsFalse((bool)Call(mode, "IsFanReachableForRole", ahead, servingRole, product),
-                                "Worker " + reservedBy + " (" + servingRole + ") started serving fan " + fanId + " while fan " +
-                                Get(ahead, "Id") + " ahead still waited for product " + product + " at frame " + frame);
+                            if ((int)Get(ahead, "Id") == fanId || (bool)Get(Get(ahead, "RouteFollower"), "HasExited") ||
+                                (float)Get(Get(ahead, "RouteFollower"), "Progress") <= progress ||
+                                (int)Call(ahead, "GetReservation", servingRole) != 0) continue;
+                            foreach (object line in (IEnumerable)Get(ahead, "Order"))
+                            {
+                                if ((int)Get(line, "Remaining") <= 0) continue;
+                                int product = (int)Get(line, "Product");
+                                if (!Equals(Call(mode, "GetDeliveryRole", product), servingRole)) continue;
+                                Assert.IsFalse((bool)Call(mode, "IsFanReachableForRole", ahead, servingRole, product),
+                                    "Worker " + reservedBy + " (" + servingRole + ") started serving fan " + fanId + " while fan " +
+                                    Get(ahead, "Id") + " ahead still waited for product " + product + " at frame " + frame);
+                            }
                         }
                     }
                 }
@@ -2876,7 +2880,7 @@ namespace HayChoriYPaty.Tests
                 object follower = Get(fan, "RouteFollower");
                 sb.Append(" | fan").Append(Get(fan, "Id")).Append("@").Append(Get(follower, "Position"))
                     .Append(" prog=").Append(Get(follower, "Progress")).Append("/").Append(Get(follower, "TotalDistance"))
-                    .Append(" res=").Append(Get(fan, "ReservedByWorker"));
+                    .Append(" mozoRes=").Append(Call(fan, "GetReservation", Get(mozo, "Role")));
                 MethodInfo find = mode.GetType().GetMethod("FindWorkerForFreeService", I);
                 object role = Get(mozo, "Role");
                 sb.Append(" candidate=").Append(find.Invoke(mode, new object[] { role, fan, 0 }) != null);

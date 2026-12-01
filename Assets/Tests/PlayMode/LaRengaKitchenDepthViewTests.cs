@@ -104,6 +104,9 @@ namespace HayChoriYPaty.Tests
         }
 
         object Role(int id) => Enum.ToObject(RuntimeType("StreetWorkerRole"), id);
+        static string FormatSpecialtyReservations(object fan) => string.Join(",",
+            ((IDictionary)Get(fan, "ReservedWorkersByRole")).Cast<DictionaryEntry>().Select(entry => entry.Key + ":" + entry.Value));
+
         object OpenLaRenga()
         {
             EnterFromSelector(13);
@@ -442,9 +445,13 @@ namespace HayChoriYPaty.Tests
                     var wanted = new HashSet<string>();
                     foreach (object fan in (IEnumerable)Get(mode, "Fans"))
                     {
-                        if ((bool)Get(fan, "OrderComplete") || (int)Get(fan, "ReservedByWorker") != 0) continue;
+                        if ((bool)Get(fan, "OrderComplete")) continue;
                         foreach (object line in (IEnumerable)Get(fan, "Order"))
-                            if ((int)Get(line, "Remaining") > 0) wanted.Add(deliveryRole.Invoke(mode, new object[] { (int)Get(line, "Product") }).ToString());
+                        {
+                            if ((int)Get(line, "Remaining") <= 0) continue;
+                            object role = deliveryRole.Invoke(mode, new object[] { (int)Get(line, "Product") });
+                            if ((int)Call(fan, "GetReservation", role) == 0) wanted.Add(role.ToString());
+                        }
                     }
                     var idleRoles = new HashSet<string>();
                     foreach (object worker in (IEnumerable)Get(mode, "Workers"))
@@ -467,7 +474,7 @@ namespace HayChoriYPaty.Tests
                     {
                         if ((bool)Get(fan, "OrderComplete")) continue;
                         object follower = Get(fan, "RouteFollower");
-                        log.Append("  F").Append(Get(fan, "Id")).Append(" res=").Append(Get(fan, "ReservedByWorker")).Append(" prog=")
+                        log.Append("  F").Append(Get(fan, "Id")).Append(" res=").Append(FormatSpecialtyReservations(fan)).Append(" prog=")
                             .Append(((float)Get(follower, "Progress")).ToString("0.00")).Append('/').Append(((float)Get(follower, "TotalDistance")).ToString("0.00")).Append(" order=");
                         foreach (object line in (IEnumerable)Get(fan, "Order")) log.Append(Get(line, "Product")).Append('x').Append(Get(line, "Remaining")).Append(' ');
                         log.Append('\n');
@@ -908,7 +915,7 @@ namespace HayChoriYPaty.Tests
                 foreach (object fan in fans)
                 {
                     float progress = (float)Get(Get(fan, "RouteFollower"), "Progress");
-                    bool reserved = (int)Get(fan, "ReservedByWorker") != 0;
+                    bool reserved = (int)Call(fan, "GetReservation", Role(4)) != 0; // Mozo owns all sandwich lines.
                     foreach (object line in (IEnumerable)Get(fan, "Order"))
                     {
                         int product = (int)Get(line, "Product");
@@ -978,7 +985,7 @@ namespace HayChoriYPaty.Tests
                 foreach (object fan in (IEnumerable)Get(mode, "Fans"))
                 {
                     if ((bool)Get(fan, "OrderComplete")) continue;
-                    log.Append("  F").Append(Get(fan, "Id")).Append(" res=").Append(Get(fan, "ReservedByWorker")).Append(" prog=")
+                    log.Append("  F").Append(Get(fan, "Id")).Append(" res=").Append(FormatSpecialtyReservations(fan)).Append(" prog=")
                         .Append(((float)Get(Get(fan, "RouteFollower"), "Progress")).ToString("0.00")).Append('/').Append(((float)Get(Get(fan, "RouteFollower"), "TotalDistance")).ToString("0.00")).Append(" order=");
                     foreach (object line in (IEnumerable)Get(fan, "Order")) log.Append(Get(line, "Product")).Append('x').Append(Get(line, "Remaining")).Append(' ');
                     log.Append('\n');
@@ -1303,7 +1310,7 @@ namespace HayChoriYPaty.Tests
                 Assert.Greater(cue.transform.position.y, wait.y);
                 yield return Capture($"mozo-espera-mesa-{level}-producto-{product}");
 
-                Set(fan, "ReservedByWorker", int.MaxValue);
+                Assert.IsTrue((bool)Call(fan, "TryReserve", Role(4), int.MaxValue));
                 Call(mode, "DeliverWithinServiceRanges");
                 Call(presentation, "Sync", mode);
                 Assert.IsFalse(cue.enabled, "An already assigned order must not leave an idle Mozo angry.");

@@ -1,5 +1,16 @@
 # Tower Defense — Camioneros, Los Redondos, La Renga y Peregrinación
 
+## Atención simultánea por especialidad
+
+Aplica a **Camioneros** (posición 3, ID9), **La Renga** (7, ID13), **Los Redondos** (11, ID10) y **Peregrinación a Luján** (15, ID14). Cada cliente admite una reserva independiente por especialidad: se pueden atender en paralelo, pero dos trabajadores del mismo rol no pueden repartirse sus líneas. Quien obtiene la reserva sigue con las unidades pendientes de su especialidad, de a una por viaje y mientras haya stock y una entrega viable. Si no puede continuar, se libera sólo su reserva, se devuelve lo que llevaba o tenía reservado según las reglas de stock existentes y las demás especialidades pueden continuar.
+
+- **Los Redondos y Luján:** el Mozo entrega los cuatro sándwiches; el Cocacolero entrega Coca y cerveza y el Fernetero, Fernet. Los parrilleros sólo producen.
+- **Camioneros y La Renga:** el Parrillero común entrega chori y paty, y el Premium, bondiola y vacío si están habilitados. Los roles de bebidas conservan su catálogo. No se agregan productos ni roles a ningún nivel.
+
+Se conserva la prioridad por avance del cliente y, para la espera por faltantes, el criterio por producto de Los Redondos y por rol de los otros TD. El cambio no modifica generación de pedidos, producción, precios, recorrido, tiempos ni niveles tradicionales. Una entrega física válida cobra una sola unidad; la atención y el cierre del pedido se cuentan una vez por cliente.
+
+**Validación — Unity 6000.6.3f1:** **14/14 EditMode** (reservas concurrentes y exclusivas, viajes y cobros unitarios en los cuatro niveles, faltantes y cancelación aislada, limpieza por salida sin venta y cuatro controles de campaña normal; jobs `66ed0a6ca82d4115bac95366b6b04d21` y `3b189f9907e2403bb56d74d4b808bd31`). **6 PlayMode vigentes aprobados** (entregas físicas, prioridad, regreso, orientación y acceso a stock en los cuatro TD; jobs `f10c043acfd1475db73a982c75a1ec1c` y `2ba1cdfa4a3f4da29ed9351e0dbe5ee8`); dos fixtures de geometrías retiradas quedaron ignorados. No se repitieron olas completas ni se probó en dispositivo.
+
 ## Rampa de hinchas de Los Redondos — 2026-11-30
 
 **Los Redondos (ID10):** cambia solo la tabla de pedidos. Se mantienen 440 hinchas en 22 tramos de 20, los multiplicadores ×1,00 a ×2,68, la velocidad base `fanSpeed: 0.1535625` y la separación mínima de 70 px lógicos. Menú, cocina, plantel, economía y recorrido no cambian. La [rampa de La Renga](la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) es independiente.
