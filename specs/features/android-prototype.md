@@ -1,3 +1,11 @@
+# Android — 2026-12-02: APK del commit `9afd705` (campaña e insignias) (**BUILD/ARTEFACTO/INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre una exportación aislada de `9afd705` (el commit posterior de auditoría no cambia los archivos del juego). Se verificaron 968 archivos de `Assets`, `Packages` y `ProjectSettings` tras la build; la única adaptación fue la ruta de salida del método del Editor en la copia. Log local: `Logs/AndroidBuild-9afd705-20261201.log`.
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-9afd705-campana.apk`, **216.396.133 bytes**, SHA-256 `df582d45bbe3864e03df1aadffb8ff40beaf10c4cc1a12420706c77f3f1a63b0`. ZIP íntegro, alineación de 16 KiB, firma v2 con el certificado Android Debug ya usado, paquete `com.haychoriypaty.game`, versión 0.2.83/código 85, min API 26/target API 36, `arm64-v8a`, sin `debuggable`.
+
+**Instalación:** `adb install -r` devolvió `Success` en el Motorola Edge 60 Fusion el 2026-12-02 a las 00:49. Se conservó `firstInstallTime` y se verificó que el SHA-256 de `base.apk` coincide con el artefacto local. No se desinstaló, no se borraron datos y no se abrió el juego; smoke, Firebase real y pruebas de juego no se ejecutaron en esta entrega.
+
 # Android — 2026-11-30: APK del commit `f38d115` (servicio simultáneo por especialidad en Tower Defense) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`; build por el método existente `BuildAndroid.Build` en Batchmode porque Unity MCP no recuperó sesión tras reiniciar el Editor. **Build Finished, Result: Success, 384,3 s** desde el commit publicado `f38d115`; no hubo cambios rastreados durante la build. El `BuildReport` no imprimió conteos de warnings/errores en esta ruta. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk`, **218.836.953 bytes**, SHA-256 `b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab`.
