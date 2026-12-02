@@ -1210,6 +1210,37 @@ namespace HayChoriYPaty
         /// <summary>Campaign kitchen crew bodies (eight directions, carry, pickup) for a Tower Defense presentation.</summary>
         internal StreetWorkerProjection CreateTowerDefenseCrewProjection(int levelId)
         {
+            // The price board may have built it already (its recolored variants are the costly part of a TD start).
+            if (prewarmedCrewProjection != null && prewarmedCrewLevelId == levelId)
+            {
+                StreetWorkerProjection ready = prewarmedCrewProjection;
+                prewarmedCrewProjection = null;
+                prewarmedCrewLevelId = -1;
+                return ready;
+            }
+            return BuildTowerDefenseCrewProjection(levelId);
+        }
+
+        private StreetWorkerProjection prewarmedCrewProjection;
+        private int prewarmedCrewLevelId = -1;
+
+        /// <summary>Builds the campaign crew projection ahead of the run; <see cref="CreateTowerDefenseCrewProjection"/> hands it over once.</summary>
+        private void PrewarmTowerDefenseCrew(int levelId)
+        {
+            ReleasePrewarmedTowerDefenseCrew();
+            prewarmedCrewProjection = BuildTowerDefenseCrewProjection(levelId);
+            prewarmedCrewLevelId = prewarmedCrewProjection != null ? levelId : -1;
+        }
+
+        private void ReleasePrewarmedTowerDefenseCrew()
+        {
+            if (prewarmedCrewProjection != null) prewarmedCrewProjection.Dispose();
+            prewarmedCrewProjection = null;
+            prewarmedCrewLevelId = -1;
+        }
+
+        private StreetWorkerProjection BuildTowerDefenseCrewProjection(int levelId)
+        {
             var projection = new StreetWorkerProjection(null, null);
             bool matched = UsesMatchedCocacoleroArt(levelId);
             projection.SetArt(parrillero, parrilleroDiagonal, premiumWorker, premiumDiagonal,
@@ -1225,6 +1256,13 @@ namespace HayChoriYPaty
         /// </summary>
         private Texture2D towerDefensePremiumCookingPoses;
 
+        private void EnsureTowerDefensePremiumCookingPoses(Texture2D source)
+        {
+            if (towerDefensePremiumCookingPoses == null && source != null)
+                towerDefensePremiumCookingPoses = StreetWorkerAppearance.CreateVariant(source, StreetWorkerRole.ParrilleroPremium,
+                    StreetWorkerProjection.CookingPoseBounds, StreetWorkerProjection.CookingPoseAtlasSize);
+        }
+
         internal Sprite[] CreateTowerDefenseHandoffFrames(StreetWorkerRole role)
         {
             Texture2D texture;
@@ -1237,8 +1275,7 @@ namespace HayChoriYPaty
                 // the campaign kitchen uses for its cooking poses, made once per view.
                 if (role == StreetWorkerRole.ParrilleroPremium && texture != null)
                 {
-                    if (towerDefensePremiumCookingPoses == null)
-                        towerDefensePremiumCookingPoses = StreetWorkerAppearance.CreateVariant(texture, role, poses, StreetWorkerProjection.CookingPoseAtlasSize);
+                    EnsureTowerDefensePremiumCookingPoses(texture);
                     if (towerDefensePremiumCookingPoses != null) texture = towerDefensePremiumCookingPoses;
                 }
             }

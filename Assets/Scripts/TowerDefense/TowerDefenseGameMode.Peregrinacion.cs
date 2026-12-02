@@ -586,7 +586,22 @@ namespace HayChoriYPaty
             IsBocaKitchenLevel ? Overlaps(WorkerFeet(position), StationSolidRectForWorker(station.Kind, station.Bounds, role))
                 : Overlaps(body, station.Bounds);
 
+        // The layouts are static and immutable during a match, so the span is computed once per layout (it is queried hundreds of times per frame).
+        private StreetKitchenLayout sourceBoundsLayout;
+        private Rect sourceBoundsCache;
+
         private Rect BocaKitchenSourceBounds()
+        {
+            StreetKitchenLayout layout = BocaKitchenLayout;
+            if (!ReferenceEquals(layout, sourceBoundsLayout))
+            {
+                sourceBoundsCache = ComputeBocaKitchenSourceBounds();
+                sourceBoundsLayout = layout;
+            }
+            return sourceBoundsCache;
+        }
+
+        private Rect ComputeBocaKitchenSourceBounds()
         {
             float xMin = float.PositiveInfinity, yMin = float.PositiveInfinity;
             float xMax = float.NegativeInfinity, yMax = float.NegativeInfinity;

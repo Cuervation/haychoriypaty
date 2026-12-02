@@ -24,6 +24,75 @@ namespace HayChoriYPaty
         private AudioClip roundPriceBoardTick;
         private int roundPriceBoardLastSound;
 
+        // Round-start prewarm: the kitchen (prefabs, textures, worker palette variants) took ~1 s inside the first gameplay frame on
+        // phones. The price board counts 3 s doing almost nothing, so build it here instead, one stage per frame:
+        // 0 = nothing yet, 1 = assets requested asynchronously, 2 = kitchen built, 3 = workers built.
+        private int roundPrewarmStage;
+        private float roundPrewarmDeadline;
+
+        private void StepRoundPrewarm()
+        {
+            // An optimization must never stall the countdown: if building the kitchen early fails, stop prewarming and let the
+            // first gameplay frame build it exactly as before.
+            try { StepRoundPrewarmCore(); }
+            catch (System.Exception error)
+            {
+                roundPrewarmStage = 3;
+                StreetKitchenRenderer.ReleasePrefetch();
+                Debug.LogWarning("Round prewarm skipped: " + error.Message);
+            }
+        }
+
+        private void StepRoundPrewarmCore()
+        {
+            if (roundPrewarmStage >= 3 || game?.Sim == null) return;
+            StreetSimulation sim = game.Sim;
+            if (sim.Phase != RoundPhase.Ready) return;
+            // Tower Defense builds its own presentation (no modular kitchen to prepare): it only gets the asset prefetch, which
+            // stays referenced until the next price board so the run finds everything already in memory.
+            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex);
+            if (roundPrewarmStage == 0)
+            {
+                StreetKitchenRenderer.ReleasePrefetch();
+                ReleasePrewarmedTowerDefenseCrew();
+                StreetKitchenRenderer.PrefetchAssets();
+                if (towerDefense) StreetKitchenRenderer.PrefetchTowerDefenseAssets(sim.LevelIndex);
+                roundPrewarmDeadline = Time.unscaledTime + 1.5f;
+                roundPrewarmStage = 1;
+                return;
+            }
+            if (towerDefense)
+            {
+                // The recolored crew variants are built here, one step per frame, instead of in the first frame of the run.
+                if (roundPrewarmStage == 1)
+                {
+                    if (!StreetKitchenRenderer.PrefetchFinished && Time.unscaledTime < roundPrewarmDeadline) return;
+                    TowerDefenseLevelConfig defenseConfig = PriceBoardDefenseConfig(sim.LevelIndex);
+                    if (defenseConfig != null) PrewarmTowerDefenseCrew(defenseConfig.SourceCampaignLevelId);
+                    roundPrewarmStage = 2;
+                    return;
+                }
+                EnsureTowerDefensePremiumCookingPoses(Resources.Load<Texture2D>("street-parrillero-cooking-arms-v1"));
+                roundPrewarmStage = 3;
+                return;
+            }
+            if (kitchenRenderer == null)
+                kitchenRenderer = GetComponent<StreetKitchenRenderer>() ?? gameObject.AddComponent<StreetKitchenRenderer>();
+            if (roundPrewarmStage == 1)
+            {
+                // Wait for the asynchronous reads (bounded) so the synchronous loads below find everything in memory.
+                if (!StreetKitchenRenderer.PrefetchFinished && Time.unscaledTime < roundPrewarmDeadline) return;
+                kitchenRenderer.Prepare(sim, layoutVerticalScale, logicalCanvasHeight);
+                roundPrewarmStage = 2;
+                return;
+            }
+            kitchenRenderer.PrepareWorkers(parrillero, parrilleroDiagonal, premiumWorker, premiumDiagonal,
+                CocacoleroArtForLevel(sim.LevelIndex), UsesMatchedCocacoleroArt(sim.LevelIndex) ? fernetWorkerLater : fernetWorker,
+                UsesMatchedCocacoleroArt(sim.LevelIndex));
+            StreetKitchenRenderer.ReleasePrefetch();
+            roundPrewarmStage = 3;
+        }
+
         private bool RoundPriceBoardActive => roundStartAfterPrices != null;
         private int RoundPriceBoardNumber => Mathf.Clamp(Mathf.CeilToInt(roundPriceBoardRemaining), 0, 3);
 
@@ -73,6 +142,7 @@ namespace HayChoriYPaty
             roundPriceBoardZeroRemaining = 0f;
             roundPriceBoardLastSound = -1;
             roundStartAfterPrices = start;
+            roundPrewarmStage = 0;
             pressedAction = 0;
             marketPointerHeld = marketDragging = levelSelectPointerHeld = levelSelectDragging = false;
         }
@@ -112,6 +182,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (RewardShutterActive || roundPriceBoardPaused) return;
+            StepRoundPrewarm();
             PlayRoundPriceBoardTick(RoundPriceBoardNumber);
             if (roundPriceBoardRemaining > 0f)
             {

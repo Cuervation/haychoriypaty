@@ -1309,6 +1309,7 @@ namespace HayChoriYPaty
                 return;
             }
             Styles();
+            WarmFontFallbacks();
             Vector2 viewSize = IsTowerDefenseNavigationActive ? TowerDefenseRenderSize(Camera.main) : new Vector2(Screen.width, Screen.height);
             Rect v=CanvasViewport(viewSize,Screen.safeArea); if(v.width<=0)return;
             logicalCanvasHeight = CanvasLogicalHeight(v);

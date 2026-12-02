@@ -93,6 +93,10 @@ namespace HayChoriYPaty
         private StreetBalance unlockCacheBalance;
         private int unlockCacheLevel = -1;
         private bool[] unlockedIngredients = new bool[10];
+        // Cache for the explicit stable-ID overload of IsIngredientUnlocked (key = copy of the unlock set + balance).
+        private StreetBalance explicitUnlockCacheBalance;
+        private bool[] explicitUnlockCacheKey;
+        private readonly bool[] explicitUnlockedIngredients = new bool[10];
         private static readonly int[] DefaultPackPrices = { 150, 100, 150, 100, 400, 500, 250, 350, 1600, 800 };
 
         public StreetMarket(StreetMarketData data, StreetBalance balance)
@@ -143,15 +147,32 @@ namespace HayChoriYPaty
             if (unlockedLevelIds == null || unlockedLevelIds.Length != StreetSimulation.LevelNames.Length)
                 return IsIngredientUnlocked(id, legacyUnlockedLevel);
 
-            for (int level = 0; level < unlockedLevelIds.Length; level++)
+            // The Market asks this hundreds of times per frame. The answer only depends on the explicit unlock set and the
+            // balance, so build it once per change: a full StreetSimulation per unlocked level costs ~200 ms/frame on phones.
+            if (!ExplicitUnlockCacheMatches(unlockedLevelIds))
             {
-                if (!unlockedLevelIds[level]) continue;
-                StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
-                for (int slot = 0; slot < simulation.ProductCount; slot++)
-                    foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
-                        if (ingredient == id) return true;
+                Array.Clear(explicitUnlockedIngredients, 0, explicitUnlockedIngredients.Length);
+                for (int level = 0; level < unlockedLevelIds.Length; level++)
+                {
+                    if (!unlockedLevelIds[level]) continue;
+                    StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
+                    for (int slot = 0; slot < simulation.ProductCount; slot++)
+                        foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
+                            if (ingredient >= 0 && ingredient < explicitUnlockedIngredients.Length) explicitUnlockedIngredients[ingredient] = true;
+                }
+                explicitUnlockCacheBalance = Balance;
+                explicitUnlockCacheKey = (bool[])unlockedLevelIds.Clone();
             }
-            return false;
+            return explicitUnlockedIngredients[id];
+        }
+
+        private bool ExplicitUnlockCacheMatches(bool[] unlockedLevelIds)
+        {
+            if (explicitUnlockCacheKey == null || explicitUnlockCacheBalance != Balance ||
+                explicitUnlockCacheKey.Length != unlockedLevelIds.Length) return false;
+            for (int i = 0; i < unlockedLevelIds.Length; i++)
+                if (explicitUnlockCacheKey[i] != unlockedLevelIds[i]) return false;
+            return true;
         }
 
         public bool HasPreparationPermitPurchases => Data.municipalPermitPurchased || Data.policeContributionPurchased;
