@@ -1,0 +1,112 @@
+attempt to write a readonly database
+attempt to write a readonly database
+Unity Editor version:    6000.6.3f1 (45d8eee7de74)
+Branch:                  6000.6/staging
+Build type:              Release
+Batch mode:              YES
+macOS version:           Version 26.7.1 (Build 25G241)
+Darwin version:          25.6.0
+Architecture:            x86_64
+Running under Rosetta:   NO
+Available memory:        32768 MB
+Date:                    2026-10-28T21:40:04Z
+[WARNING] The Intel macOS Editor is deprecated; it will no longer be available after Unity 6.7 LTS.
+
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 1087)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 1089)
+VBCSCompiler prewarm took 11.70 ms
+[Licensing::Module] Trying to connect to existing licensing client channel...
+No explicit failure code handling for error of type 1
+[Licensing::IpcConnector] Error: Failed to connect to LicenseClient-celestino channel (error code: 0x80000000) .
+[Licensing::IpcConnector] Error: Connection to channel: "LicenseClient-celestino" failed; code: "0x80000000"
+[Licensing::IpcConnector] Error: Failed to connect to LicenseClient-celestino channel (error code: 0x80000000) .
+[Licensing::IpcConnector] Channel LicenseClient-celestino-6000.6.3 doesn't exist
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client
+[Licensing::Module] Successfully launched the LicensingClient (PId: 1090)
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/Helpers/PackageManager/Server/UnityPackageManager
+
+COMMAND LINE ARGUMENTS:
+/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/MacOS/Unity
+-batchmode
+-nographics
+-projectPath
+/private/tmp/hcyp-river-adaptive-20261028/project
+-runTests
+-testPlatform
+PlayMode
+-testFilter
+HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests.RiverAdaptiveBalance_T02_s407_Cash800_Duration325
+-testResults
+/private/tmp/hcyp-river-adaptive-20261028/T02-results.xml
+-logFile
+/private/tmp/hcyp-river-adaptive-20261028/T02-unity.log
+-quit
+Successfully changed project path to: /private/tmp/hcyp-river-adaptive-20261028/project
+/private/tmp/hcyp-river-adaptive-20261028/project
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-remapper-allocator-initial-capacity=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-main-allocator-mimalloc-enabled=1"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+Logging is directed to a specific file, skipping project log.
+Failed to start primary listening socket at (0.0.0.0:55504-55512).
+Failed to start secondary listening socket at (0.0.0.0:34999).
+Player connection [140704608988288]  Target information:
+
+Player connection [140704608988288]  * "[IP] 192.168.0.127 [Port] 55511 [Flags] 2 [Guid] 498583785 [EditorId] 498583785 [Version] 1048832 [Id] OSXEditor(0,MacBook-Pro-de-Celestino.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Unable to join player connection multicast group (err: 1).
+Unable to join player connection alternative multicast group (err: 1).
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Unhandled exception. System.IO.IOException: The system cannot open the device or file specified. : 'Global\Unity.Licensing.Client.Pipe.Unity-LicenseClient-celestino-6000.6.3'
+   at System.Threading.Mutex.CreateMutexCore(Boolean initiallyOwned, String name, Boolean& createdNew)
+   at Unity.Licensing.Client.GlobalMutex.AcquireMutex()
+   at System.Threading.Thread.StartHelper.Callback(Object state)
+   at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
+--- End of stack trace from previous location ---
+   at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
+[Unity Package Manager (Upm)]
+Application terminated due to an uncaught exception:
+  Error: listen EPERM: operation not permitted /tmp/Unity-Upm-1086.sock
+    at Server.setupListenHandle [as _listen2] (node:net:1987:21)
+    at listenInCluster (node:net:2066:12)
+    at Server.listen (node:net:2188:5)
+    at Server.startServer3 (/home/bokken/build/output/unity/upm/dist/temp/bundle/app.js:225:6203)
+    at FSReqCallback.oncomplete (node:fs:185:23)
+[Package Manager] Could not connect to IPC stream "Upm-1086" after 30.0 seconds.
+[Package Manager] Failed to start the Unity Package Manager local server process. Make sure the process [/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/Helpers/PackageManager/Server/UnityPackageManager] is not blocked by your anti-virus configuration.
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 1

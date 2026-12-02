@@ -1,0 +1,1764 @@
+{
+    "attemptId": "U01-seed10101",
+    "phase": "U",
+    "variant": "cash-800-duration-340",
+    "policyId": "LegacySpeed3ThenRoster_v1",
+    "unityVersion": "6000.6.3f1",
+    "decisionBeforeMatch": "U01 preregistration after T09: at $800/325s seed10101 lost by Chori12 despite 37 cooked Chori,44 pending order lines, $1976 remaining, full 5/3/3/2/5 roster and speed8. T08 won on the same frozen 325s condition but only1.387s before cutoff; T09 reset the streak. Test only duration325→340s, paired on seed10101, retaining starting cash, staffing, speed, goals, stock, costs and LegacySpeed3ThenRoster_v1. Hypothesis: the same staffed team gets15 real seconds to clear more backlog/Chori quota; demand also remains real. If win, freeze U for two distinct seeds. If loss, repeat U only if deliveries improve by ≥25 or orders by ≥5 and quota shortfall falls below12; otherwise stop U and assess a single service-capacity factor. No injected resources/outcomes.",
+    "startedUtc": "2026-10-28T23:35:24.5385450Z",
+    "completedUtc": "2026-10-28T23:41:08.8054970Z",
+    "result": "Lost",
+    "finalKitchen": "P0:Table(R/Cook/Cooked/Burned)=0/0/46/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/46/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/9/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/16/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+    "finalWorkerStates": "Cocacolero:Pickup:P6=1;Cocacolero:ToStation:P4=1;Cocacolero:ToStation:P6=1;Fernetero:Idle:P-1=2;Mozo:Idle:P-1=1;Mozo:ToCounter:P1=1;Mozo:ToCounter:P3=1;Mozo:ToStation:P3=2;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=2;Parrillero:Deposit:P0=1;Parrillero:ToGrill:P-1=1;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToTable:P2=1",
+    "started": true,
+    "won": false,
+    "seed": 10101,
+    "openingCoins": 800,
+    "coinsEarned": 8420,
+    "coinsSpent": 6890,
+    "coinsRemaining": 2330,
+    "finalSpeedLevel": 8,
+    "pendingOrderLines": 43,
+    "customersAttended": 191,
+    "ordersCompleted": 172,
+    "persistenceSnapshotsInMemory": 30,
+    "openingSeconds": 340.0,
+    "openingSpeed": 0.0,
+    "elapsedGameSeconds": 340.0,
+    "remainingSeconds": 0.0,
+    "timeScale": 1.0,
+    "initialMarketCents": 0,
+    "marketGrossSalesCents": 842000,
+    "marketEarnedCents": 421000,
+    "goals": [
+        250,
+        180,
+        110,
+        95,
+        210,
+        90,
+        115
+    ],
+    "delivered": [
+        243,
+        198,
+        137,
+        129,
+        232,
+        90,
+        151
+    ],
+    "shortfalls": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+    ],
+    "openingTeam": [
+        1,
+        0,
+        0,
+        0,
+        0
+    ],
+    "finalTeam": [
+        5,
+        3,
+        3,
+        2,
+        5
+    ],
+    "firstHireCosts": [
+        50,
+        50,
+        65,
+        55,
+        60
+    ],
+    "initialMarketStockByIngredient": [
+        250,
+        455,
+        180,
+        180,
+        110,
+        95,
+        210,
+        115,
+        90,
+        90
+    ],
+    "marketConsumedIngredients": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        90,
+        90
+    ],
+    "marketRemainingIngredients": [
+        250,
+        455,
+        180,
+        180,
+        110,
+        95,
+        210,
+        115,
+        90,
+        90
+    ],
+    "finalTableByProduct": [
+        46,
+        46,
+        9,
+        16,
+        12,
+        0,
+        12
+    ],
+    "idleWorkerSecondsByRole": [
+        172.14383745193481,
+        280.773380279541,
+        0.26014232635498047,
+        457.9999351501465,
+        79.62512642145157
+    ],
+    "eventLog": [
+        "QA fixture only: in-memory profile unlocks River for selector access; Firebase/PlayerPrefs disabled. Mercado=$0, ingredient stock is exact RequiredUnits(River), identical across attempts.",
+        "Original River values verified before attempt: goals=250;180;110;95;210;90;115; duration=340; configured opening cash=$800; speed ×1.00; first paid Mozo=$60; first paid Parrillero=$50. Ready-state cash is intentionally 0 until StartRound.",
+        "Time.timeScale=1.0. During match purchases use StreetView's real hit targets; no cash, ingredient, order, delivery, or time changes are injected.",
+        "Actual round started by UI at ×1. Opening team P/C/Premium/Fernet/Mozo=1;0;0;0;0; cash=$800; speed level=0.",
+        "t=0.990s ACTION planned: Mozo; cash before=$800; exact quote=$60; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=0.999s COMPLETED Mozo $60; cash after=$740; workers=1;0;0;0;1.",
+        "t=5.990s ACTION planned: Parrillero; cash before=$745; exact quote=$50; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=5.992s COMPLETED Parrillero $50; cash after=$695; workers=2;0;0;0;1.",
+        "t=10.982s ACTION planned: ParrilleroPremium; cash before=$700; exact quote=$65; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=10.985s COMPLETED ParrilleroPremium $65; cash after=$635; workers=2;0;1;0;1.",
+        "t=15.975s ACTION planned: Cocacolero; cash before=$645; exact quote=$50; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=15.977s COMPLETED Cocacolero $50; cash after=$595; workers=2;1;1;0;1.",
+        "t=20.967s ACTION planned: Fernetero; cash before=$620; exact quote=$55; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=20.969s COMPLETED Fernetero $55; cash after=$565; workers=2;1;1;1;1.",
+        "t=25.960s ACTION planned: Speed; cash before=$628; exact quote=$55; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=25.963s COMPLETED Speed $55; cash after=$573; workers=2;1;1;1;1.",
+        "t=30.953s ACTION planned: Speed; cash before=$626; exact quote=$105; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=30.956s COMPLETED Speed $105; cash after=$521; workers=2;1;1;1;1.",
+        "t=35.946s ACTION planned: Speed; cash before=$557; exact quote=$160; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=35.948s COMPLETED Speed $160; cash after=$397; workers=2;1;1;1;1.",
+        "t=40.938s ACTION planned: Mozo; cash before=$479; exact quote=$150; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=40.941s COMPLETED Mozo $150; cash after=$329; workers=2;1;1;1;2.",
+        "t=45.931s ACTION planned: Cocacolero; cash before=$409; exact quote=$125; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=45.933s COMPLETED Cocacolero $125; cash after=$284; workers=2;2;1;1;2.",
+        "t=50.924s ACTION planned: ParrilleroPremium; cash before=$357; exact quote=$165; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=50.927s COMPLETED ParrilleroPremium $165; cash after=$192; workers=2;2;2;1;2.",
+        "t=55.917s ACTION planned: Parrillero; cash before=$250; exact quote=$125; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=55.919s COMPLETED Parrillero $125; cash after=$125; workers=3;2;2;1;2.",
+        "t=60.910s ACTION planned: Fernetero; cash before=$226; exact quote=$140; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=60.913s COMPLETED Fernetero $140; cash after=$86; workers=3;2;2;2;2.",
+        "t=65.903s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$181. No unaffordable action attempted.",
+        "t=70.894s ACTION planned: Parrillero; cash before=$297; exact quote=$250; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=70.896s COMPLETED Parrillero $250; cash after=$47; workers=4;2;2;2;2.",
+        "t=85.867s ACTION planned: Cocacolero; cash before=$255; exact quote=$250; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=85.870s COMPLETED Cocacolero $250; cash after=$5; workers=4;3;2;2;2.",
+        "t=100.841s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$205. No unaffordable action attempted.",
+        "t=110.821s ACTION planned: Mozo; cash before=$360; exact quote=$300; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=110.823s COMPLETED Mozo $300; cash after=$60; workers=4;3;2;2;3.",
+        "t=125.794s ACTION planned: ParrilleroPremium; cash before=$337; exact quote=$325; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=125.797s COMPLETED ParrilleroPremium $325; cash after=$12; workers=4;3;3;2;3.",
+        "t=135.777s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$209. No unaffordable action attempted.",
+        "t=145.757s ACTION planned: Parrillero; cash before=$454; exact quote=$450; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=145.761s COMPLETED Parrillero $450; cash after=$4; workers=5;3;3;2;3.",
+        "t=170.713s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$536. No unaffordable action attempted.",
+        "t=175.705s ACTION planned: Mozo; cash before=$653; exact quote=$540; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=175.711s COMPLETED Mozo $540; cash after=$113; workers=5;3;3;2;4.",
+        "t=200.663s ACTION planned: Mozo; cash before=$997; exact quote=$840; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=200.667s COMPLETED Mozo $840; cash after=$157; workers=5;3;3;2;5.",
+        "t=205.657s ACTION planned: Speed; cash before=$288; exact quote=$210; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=205.659s COMPLETED Speed $210; cash after=$78; workers=5;3;3;2;5.",
+        "t=210.649s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$222. No unaffordable action attempted.",
+        "t=215.640s ACTION planned: Speed; cash before=$394; exact quote=$315; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=215.643s COMPLETED Speed $315; cash after=$79; workers=5;3;3;2;5.",
+        "t=230.614s ACTION planned: Speed; cash before=$563; exact quote=$475; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=230.617s COMPLETED Speed $475; cash after=$88; workers=5;3;3;2;5.",
+        "t=245.588s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$516. No unaffordable action attempted.",
+        "t=255.569s ACTION planned: Speed; cash before=$800; exact quote=$685; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=255.571s COMPLETED Speed $685; cash after=$115; workers=5;3;3;2;5.",
+        "t=275.534s ACTION planned: Speed; cash before=$953; exact quote=$945; priority=core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8.",
+        "t=275.538s COMPLETED Speed $945; cash after=$8; workers=5;3;3;2;5.",
+        "t=280.528s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$209. No unaffordable action attempted.",
+        "t=315.462s WAIT; core roster/speed3 complete; expand legacy ratio roster before speed8; cash=$1433. No unaffordable action attempted.",
+        "FINAL: Lost t=340.000s, remaining=0.000s; delivered=243;198;137;129;232;90;151; missing=7;0;0;0;0;0;0; final team P/C/Premium/Fernet/Mozo=5;3;3;2;5; speed=8; cash=$2330; pending order lines=43."
+    ],
+    "observations": [
+        {
+            "elapsedGameSeconds": 29.99004364013672,
+            "remainingGameSeconds": 310.00994873046875,
+            "cash": 604,
+            "speedLevel": 1,
+            "pendingOrderLines": 45,
+            "activeCustomers": 21,
+            "delivered": [
+                4,
+                1,
+                2,
+                2,
+                4,
+                3,
+                2
+            ],
+            "team": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "tableByProduct": [
+                6,
+                7,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/6/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/7/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=1;Fernetero:ToCounter:P5=1;Mozo:ToCounter:P2=1;Parrillero:Deposit:P1=1;Parrillero:ToGrill:P1=1;ParrilleroPremium:ToGrill:P3=1",
+            "idleWorkerSecondsByRole": [
+                0.01379251480102539,
+                3.5491485595703125,
+                0.0020017623901367188,
+                0.0,
+                5.361624300479889
+            ]
+        },
+        {
+            "elapsedGameSeconds": 59.990501403808594,
+            "remainingGameSeconds": 280.0094909667969,
+            "cash": 207,
+            "speedLevel": 3,
+            "pendingOrderLines": 45,
+            "activeCustomers": 21,
+            "delivered": [
+                11,
+                2,
+                8,
+                7,
+                6,
+                22,
+                7
+            ],
+            "team": [
+                3,
+                2,
+                2,
+                1,
+                2
+            ],
+            "tableByProduct": [
+                11,
+                20,
+                1,
+                1,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/11/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/20/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/1/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/1/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=1;Cocacolero:ToCounter:P6=1;Fernetero:Pickup:P5=1;Mozo:Pickup:P2=1;Mozo:ToStation:P0=1;Parrillero:Cooking:P0=2;Parrillero:Cooking:P1=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToGrill:P2=1",
+            "idleWorkerSecondsByRole": [
+                0.026165485382080078,
+                34.15013885498047,
+                0.009467124938964844,
+                0.00409698486328125,
+                25.18273216485977
+            ]
+        },
+        {
+            "elapsedGameSeconds": 89.99024200439453,
+            "remainingGameSeconds": 250.009765625,
+            "cash": 73,
+            "speedLevel": 3,
+            "pendingOrderLines": 42,
+            "activeCustomers": 21,
+            "delivered": [
+                19,
+                11,
+                15,
+                17,
+                15,
+                34,
+                13
+            ],
+            "team": [
+                4,
+                3,
+                2,
+                2,
+                2
+            ],
+            "tableByProduct": [
+                25,
+                32,
+                4,
+                1,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/25/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/32/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/4/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/1/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:ToCounter:P4=2;Cocacolero:ToCounter:P6=1;Fernetero:Idle:P-1=2;Mozo:ToStation:P0=1;Mozo:ToStation:P1=1;Parrillero:Cooking:P0=2;Parrillero:Cooking:P1=2;ParrilleroPremium:ToGrill:P2=1;ParrilleroPremium:ToGrill:P3=1",
+            "idleWorkerSecondsByRole": [
+                0.05059099197387695,
+                66.05080795288086,
+                0.02620983123779297,
+                38.98391342163086,
+                25.199703752994537
+            ]
+        },
+        {
+            "elapsedGameSeconds": 119.9904556274414,
+            "remainingGameSeconds": 220.00955200195313,
+            "cash": 217,
+            "speedLevel": 3,
+            "pendingOrderLines": 46,
+            "activeCustomers": 21,
+            "delivered": [
+                26,
+                29,
+                22,
+                24,
+                27,
+                34,
+                28
+            ],
+            "team": [
+                4,
+                3,
+                2,
+                2,
+                3
+            ],
+            "tableByProduct": [
+                43,
+                39,
+                6,
+                2,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/43/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/39/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/6/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/2/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=1;Cocacolero:ToCounter:P6=1;Cocacolero:ToStation:P4=1;Fernetero:Idle:P-1=2;Mozo:Handoff:P3=1;Mozo:ToStation:P0=2;Parrillero:Cooking:P0=2;Parrillero:Cooking:P1=1;Parrillero:ToGrill:P1=1;ParrilleroPremium:Deposit:P3=1;ParrilleroPremium:ToTable:P2=1",
+            "idleWorkerSecondsByRole": [
+                0.0849919319152832,
+                111.34075546264648,
+                0.03518199920654297,
+                98.98434066772461,
+                25.20496040582657
+            ]
+        },
+        {
+            "elapsedGameSeconds": 149.99044799804688,
+            "remainingGameSeconds": 190.00955200195313,
+            "cash": 91,
+            "speedLevel": 3,
+            "pendingOrderLines": 51,
+            "activeCustomers": 21,
+            "delivered": [
+                35,
+                43,
+                34,
+                40,
+                45,
+                38,
+                40
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                3
+            ],
+            "tableByProduct": [
+                47,
+                47,
+                7,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/47/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/47/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/7/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=2;Cocacolero:ToStation:P4=1;Fernetero:Idle:P-1=2;Mozo:ToCounter:P1=1;Mozo:ToCounter:P3=1;Mozo:ToStation:P0=1;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=1;Parrillero:Idle:P-1=3;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:Deposit:P2=1",
+            "idleWorkerSecondsByRole": [
+                29.70295000076294,
+                151.85588455200195,
+                0.05659008026123047,
+                153.06505966186523,
+                25.21272712945938
+            ]
+        },
+        {
+            "elapsedGameSeconds": 179.99005126953125,
+            "remainingGameSeconds": 160.00994873046875,
+            "cash": 275,
+            "speedLevel": 3,
+            "pendingOrderLines": 48,
+            "activeCustomers": 21,
+            "delivered": [
+                50,
+                56,
+                45,
+                51,
+                63,
+                52,
+                52
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                4
+            ],
+            "tableByProduct": [
+                47,
+                47,
+                10,
+                3,
+                12,
+                38,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/47/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/47/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/10/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/3/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/38/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Pickup:P4=1;Cocacolero:Pickup:P6=1;Cocacolero:ToStation:P4=1;Fernetero:Idle:P-1=1;Fernetero:ToStation:P5=1;Mozo:Handoff:P3=1;Mozo:Pickup:P1=1;Mozo:ToCounter:P2=1;Mozo:ToStation:P0=1;Parrillero:Cooking:P0=1;Parrillero:Idle:P-1=2;Parrillero:ToGrill:P-1=1;Parrillero:ToTable:P1=1;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:Deposit:P3=1",
+            "idleWorkerSecondsByRole": [
+                103.17607927322388,
+                193.51759719848633,
+                0.15799999237060547,
+                192.49355697631836,
+                25.219700396060944
+            ]
+        },
+        {
+            "elapsedGameSeconds": 209.9903564453125,
+            "remainingGameSeconds": 130.0096435546875,
+            "cash": 210,
+            "speedLevel": 4,
+            "pendingOrderLines": 47,
+            "activeCustomers": 21,
+            "delivered": [
+                74,
+                72,
+                64,
+                62,
+                85,
+                68,
+                75
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "tableByProduct": [
+                45,
+                46,
+                7,
+                8,
+                12,
+                21,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=1/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/46/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/7/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/8/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/21/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:ToCounter:P4=1;Cocacolero:ToStation:P6=2;Fernetero:Idle:P-1=1;Fernetero:ToCounter:P5=1;Mozo:Idle:P-1=1;Mozo:Pickup:P0=1;Mozo:ToCounter:P0=1;Mozo:ToCounter:P1=1;Mozo:ToStation:P0=1;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=1;Parrillero:Deposit:P1=1;Parrillero:ToGrill:P0=1;Parrillero:ToTable:P0=1;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToTable:P3=1",
+            "idleWorkerSecondsByRole": [
+                143.74546098709106,
+                209.26770401000977,
+                0.17411327362060547,
+                226.23366928100586,
+                30.616123735904694
+            ]
+        },
+        {
+            "elapsedGameSeconds": 239.99026489257813,
+            "remainingGameSeconds": 100.00973510742188,
+            "cash": 341,
+            "speedLevel": 6,
+            "pendingOrderLines": 39,
+            "activeCustomers": 21,
+            "delivered": [
+                114,
+                97,
+                77,
+                72,
+                116,
+                74,
+                92
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "tableByProduct": [
+                42,
+                42,
+                10,
+                14,
+                12,
+                16,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/42/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/42/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=1/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/10/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/14/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/16/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Handoff:P6=1;Cocacolero:Pickup:P4=1;Cocacolero:ToStation:P6=1;Fernetero:Idle:P-1=2;Mozo:Pickup:P1=1;Mozo:ToStation:P0=2;Mozo:ToStation:P1=2;Parrillero:Cooking:P0=2;Parrillero:Cooking:P1=1;Parrillero:ToGrill:P1=1;Parrillero:ToTable:P1=1;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToTable:P3=1",
+            "idleWorkerSecondsByRole": [
+                162.45200395584106,
+                221.9039649963379,
+                0.19045543670654297,
+                278.75683212280273,
+                42.770435869693756
+            ]
+        },
+        {
+            "elapsedGameSeconds": 269.9905700683594,
+            "remainingGameSeconds": 70.00942993164063,
+            "cash": 715,
+            "speedLevel": 7,
+            "pendingOrderLines": 46,
+            "activeCustomers": 21,
+            "delivered": [
+                147,
+                130,
+                92,
+                90,
+                154,
+                82,
+                103
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "tableByProduct": [
+                42,
+                41,
+                12,
+                14,
+                12,
+                8,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/42/0,Carried(R/Cook/Cooked/Burned)=0/0/3/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/41/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/1/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/14/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/8/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=1;Cocacolero:ToStation:P4=2;Fernetero:Idle:P-1=2;Mozo:ToCounter:P0=2;Mozo:ToCounter:P1=1;Mozo:ToStation:P1=1;Mozo:ToStation:P3=1;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=2;Parrillero:Deposit:P0=1;Parrillero:ToTable:P1=1;ParrilleroPremium:Cooking:P2=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToGrill:P2=1",
+            "idleWorkerSecondsByRole": [
+                165.05252885818481,
+                240.27368545532227,
+                0.21012401580810547,
+                328.2006187438965,
+                51.88806587457657
+            ]
+        },
+        {
+            "elapsedGameSeconds": 299.99029541015625,
+            "remainingGameSeconds": 40.00970458984375,
+            "cash": 828,
+            "speedLevel": 8,
+            "pendingOrderLines": 53,
+            "activeCustomers": 21,
+            "delivered": [
+                204,
+                159,
+                108,
+                99,
+                183,
+                90,
+                120
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "tableByProduct": [
+                28,
+                44,
+                14,
+                23,
+                12,
+                0,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/28/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/44/0,Carried(R/Cook/Cooked/Burned)=0/0/2/0,Grill(R/Cook/Cooked/Burned)=1/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/14/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/23/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Idle:P-1=1;Cocacolero:ToCounter:P6=1;Cocacolero:ToStation:P4=1;Fernetero:Idle:P-1=2;Mozo:Idle:P-1=2;Mozo:ToCounter:P1=1;Mozo:ToStation:P0=1;Mozo:ToStation:P3=1;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=1;Parrillero:Deposit:P0=1;Parrillero:ToGrill:P1=1;Parrillero:ToTable:P1=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:ToGrill:P2=1;ParrilleroPremium:ToTable:P2=1",
+            "idleWorkerSecondsByRole": [
+                167.76630449295044,
+                265.016788482666,
+                0.23203563690185547,
+                377.9808921813965,
+                56.53546577692032
+            ]
+        },
+        {
+            "elapsedGameSeconds": 329.9905700683594,
+            "remainingGameSeconds": 10.009429931640625,
+            "cash": 1966,
+            "speedLevel": 8,
+            "pendingOrderLines": 57,
+            "activeCustomers": 21,
+            "delivered": [
+                239,
+                190,
+                131,
+                120,
+                216,
+                90,
+                143
+            ],
+            "team": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "tableByProduct": [
+                38,
+                43,
+                9,
+                19,
+                12,
+                0,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/38/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/43/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/9/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/19/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Cocacolero:Handoff:P4=1;Cocacolero:ToCounter:P6=1;Cocacolero:ToStation:P4=1;Fernetero:Idle:P-1=2;Mozo:Idle:P-1=2;Mozo:Pickup:P1=1;Mozo:ToCounter:P2=1;Mozo:ToStation:P0=1;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=2;Parrillero:ToCookQueue:P-1=1;Parrillero:ToTable:P0=1;ParrilleroPremium:Cooking:P3=1;ParrilleroPremium:Deposit:P3=1;ParrilleroPremium:ToGrill:P2=1",
+            "idleWorkerSecondsByRole": [
+                170.81464433670044,
+                280.7691078186035,
+                0.25297069549560547,
+                437.98144149780273,
+                64.6875348687172
+            ]
+        }
+    ],
+    "purchases": [
+        {
+            "second": 0.9994823336601257,
+            "action": "Mozo",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=0.999 bought Mozo for $60 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 60,
+            "cashBefore": 800,
+            "cashAfter": 740,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersAfter": [
+                1,
+                0,
+                0,
+                0,
+                1
+            ],
+            "deliveredBefore": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 5.991884231567383,
+            "action": "Parrillero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=5.992 bought Parrillero for $50 to increase normal grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 50,
+            "cashBefore": 745,
+            "cashAfter": 695,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                1
+            ],
+            "workersAfter": [
+                2,
+                0,
+                0,
+                0,
+                1
+            ],
+            "deliveredBefore": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 10.984843254089355,
+            "action": "ParrilleroPremium",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=10.985 bought ParrilleroPremium for $65 to add premium grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 65,
+            "cashBefore": 700,
+            "cashAfter": 635,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                2,
+                0,
+                0,
+                0,
+                1
+            ],
+            "workersAfter": [
+                2,
+                0,
+                1,
+                0,
+                1
+            ],
+            "deliveredBefore": [
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 15.97704029083252,
+            "action": "Cocacolero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=15.977 bought Cocacolero for $50 to increase Coca/beer supply capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 50,
+            "cashBefore": 645,
+            "cashAfter": 595,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                2,
+                0,
+                1,
+                0,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                0,
+                1
+            ],
+            "deliveredBefore": [
+                3,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                3,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 20.969341278076172,
+            "action": "Fernetero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=20.969 bought Fernetero for $55 to increase Fernet supply capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 55,
+            "cashBefore": 620,
+            "cashAfter": 565,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                0,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "deliveredBefore": [
+                4,
+                1,
+                1,
+                0,
+                2,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                4,
+                1,
+                1,
+                0,
+                2,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 25.962955474853516,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=25.963 bought Speed for $55 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 55,
+            "cashBefore": 628,
+            "cashAfter": 573,
+            "speedBefore": 0,
+            "speedAfter": 1,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "deliveredBefore": [
+                4,
+                1,
+                2,
+                1,
+                4,
+                2,
+                1
+            ],
+            "deliveredAfter": [
+                4,
+                1,
+                2,
+                1,
+                4,
+                2,
+                1
+            ]
+        },
+        {
+            "second": 30.955665588378906,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=30.956 bought Speed for $105 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 105,
+            "cashBefore": 626,
+            "cashAfter": 521,
+            "speedBefore": 1,
+            "speedAfter": 2,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "deliveredBefore": [
+                4,
+                1,
+                3,
+                2,
+                4,
+                4,
+                2
+            ],
+            "deliveredAfter": [
+                4,
+                1,
+                3,
+                2,
+                4,
+                4,
+                2
+            ]
+        },
+        {
+            "second": 35.94826126098633,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=35.948 bought Speed for $160 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 160,
+            "cashBefore": 557,
+            "cashAfter": 397,
+            "speedBefore": 2,
+            "speedAfter": 3,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "deliveredBefore": [
+                4,
+                1,
+                3,
+                3,
+                4,
+                6,
+                2
+            ],
+            "deliveredAfter": [
+                4,
+                1,
+                3,
+                3,
+                4,
+                6,
+                2
+            ]
+        },
+        {
+            "second": 40.940635681152344,
+            "action": "Mozo",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=40.941 bought Mozo for $150 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 150,
+            "cashBefore": 479,
+            "cashAfter": 329,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "deliveredBefore": [
+                6,
+                1,
+                4,
+                3,
+                4,
+                10,
+                4
+            ],
+            "deliveredAfter": [
+                6,
+                1,
+                4,
+                3,
+                4,
+                10,
+                4
+            ]
+        },
+        {
+            "second": 45.9332389831543,
+            "action": "Cocacolero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=45.933 bought Cocacolero for $125 to increase Coca/beer supply capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 125,
+            "cashBefore": 409,
+            "cashAfter": 284,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                2,
+                1,
+                1,
+                2
+            ],
+            "deliveredBefore": [
+                8,
+                2,
+                5,
+                4,
+                4,
+                13,
+                5
+            ],
+            "deliveredAfter": [
+                8,
+                2,
+                5,
+                4,
+                4,
+                13,
+                5
+            ]
+        },
+        {
+            "second": 50.92649841308594,
+            "action": "ParrilleroPremium",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=50.927 bought ParrilleroPremium for $165 to add premium grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 165,
+            "cashBefore": 357,
+            "cashAfter": 192,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                2,
+                2,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                2,
+                2,
+                1,
+                2
+            ],
+            "deliveredBefore": [
+                9,
+                2,
+                6,
+                5,
+                6,
+                16,
+                5
+            ],
+            "deliveredAfter": [
+                9,
+                2,
+                6,
+                5,
+                6,
+                16,
+                5
+            ]
+        },
+        {
+            "second": 55.919185638427734,
+            "action": "Parrillero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=55.919 bought Parrillero for $125 to increase normal grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 125,
+            "cashBefore": 250,
+            "cashAfter": 125,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                2,
+                2,
+                2,
+                1,
+                2
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                1,
+                2
+            ],
+            "deliveredBefore": [
+                9,
+                2,
+                7,
+                6,
+                6,
+                19,
+                5
+            ],
+            "deliveredAfter": [
+                9,
+                2,
+                7,
+                6,
+                6,
+                19,
+                5
+            ]
+        },
+        {
+            "second": 60.913063049316406,
+            "action": "Fernetero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=60.913 bought Fernetero for $140 to increase Fernet supply capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 140,
+            "cashBefore": 226,
+            "cashAfter": 86,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                3,
+                2,
+                2,
+                1,
+                2
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                2,
+                2
+            ],
+            "deliveredBefore": [
+                11,
+                2,
+                8,
+                7,
+                6,
+                23,
+                8
+            ],
+            "deliveredAfter": [
+                11,
+                2,
+                8,
+                7,
+                6,
+                23,
+                8
+            ]
+        },
+        {
+            "second": 70.8963623046875,
+            "action": "Parrillero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=70.896 bought Parrillero for $250 to increase normal grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 250,
+            "cashBefore": 297,
+            "cashAfter": 47,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                3,
+                2,
+                2,
+                2,
+                2
+            ],
+            "workersAfter": [
+                4,
+                2,
+                2,
+                2,
+                2
+            ],
+            "deliveredBefore": [
+                13,
+                5,
+                11,
+                11,
+                9,
+                29,
+                11
+            ],
+            "deliveredAfter": [
+                13,
+                5,
+                11,
+                11,
+                9,
+                29,
+                11
+            ]
+        },
+        {
+            "second": 85.86956787109375,
+            "action": "Cocacolero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=85.870 bought Cocacolero for $250 to increase Coca/beer supply capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 250,
+            "cashBefore": 255,
+            "cashAfter": 5,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                4,
+                2,
+                2,
+                2,
+                2
+            ],
+            "workersAfter": [
+                4,
+                3,
+                2,
+                2,
+                2
+            ],
+            "deliveredBefore": [
+                17,
+                9,
+                15,
+                15,
+                14,
+                33,
+                12
+            ],
+            "deliveredAfter": [
+                17,
+                9,
+                15,
+                15,
+                14,
+                33,
+                12
+            ]
+        },
+        {
+            "second": 110.8233642578125,
+            "action": "Mozo",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=110.823 bought Mozo for $300 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 300,
+            "cashBefore": 360,
+            "cashAfter": 60,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                4,
+                3,
+                2,
+                2,
+                2
+            ],
+            "workersAfter": [
+                4,
+                3,
+                2,
+                2,
+                3
+            ],
+            "deliveredBefore": [
+                23,
+                23,
+                17,
+                21,
+                26,
+                34,
+                25
+            ],
+            "deliveredAfter": [
+                23,
+                23,
+                17,
+                21,
+                26,
+                34,
+                25
+            ]
+        },
+        {
+            "second": 125.7967758178711,
+            "action": "ParrilleroPremium",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=125.797 bought ParrilleroPremium for $325 to add premium grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 325,
+            "cashBefore": 337,
+            "cashAfter": 12,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                4,
+                3,
+                2,
+                2,
+                3
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                3
+            ],
+            "deliveredBefore": [
+                29,
+                31,
+                22,
+                28,
+                28,
+                34,
+                34
+            ],
+            "deliveredAfter": [
+                29,
+                31,
+                22,
+                28,
+                28,
+                34,
+                34
+            ]
+        },
+        {
+            "second": 145.76084899902344,
+            "action": "Parrillero",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=145.761 bought Parrillero for $450 to increase normal grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 450,
+            "cashBefore": 454,
+            "cashAfter": 4,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                3
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                3
+            ],
+            "deliveredBefore": [
+                34,
+                43,
+                33,
+                35,
+                44,
+                38,
+                39
+            ],
+            "deliveredAfter": [
+                34,
+                43,
+                33,
+                35,
+                44,
+                38,
+                39
+            ]
+        },
+        {
+            "second": 175.71127319335938,
+            "action": "Mozo",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=175.711 bought Mozo for $540 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 540,
+            "cashBefore": 653,
+            "cashAfter": 113,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                3
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                4
+            ],
+            "deliveredBefore": [
+                48,
+                53,
+                45,
+                47,
+                59,
+                48,
+                49
+            ],
+            "deliveredAfter": [
+                48,
+                53,
+                45,
+                47,
+                59,
+                48,
+                49
+            ]
+        },
+        {
+            "second": 200.6668701171875,
+            "action": "Mozo",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=200.667 bought Mozo for $840 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 840,
+            "cashBefore": 997,
+            "cashAfter": 157,
+            "speedBefore": 3,
+            "speedAfter": 3,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                67,
+                62,
+                57,
+                62,
+                77,
+                67,
+                67
+            ],
+            "deliveredAfter": [
+                67,
+                62,
+                57,
+                62,
+                77,
+                67,
+                67
+            ]
+        },
+        {
+            "second": 205.659423828125,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=205.659 bought Speed for $210 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 210,
+            "cashBefore": 288,
+            "cashAfter": 78,
+            "speedBefore": 3,
+            "speedAfter": 4,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                70,
+                70,
+                60,
+                62,
+                81,
+                68,
+                69
+            ],
+            "deliveredAfter": [
+                70,
+                70,
+                60,
+                62,
+                81,
+                68,
+                69
+            ]
+        },
+        {
+            "second": 215.64295959472656,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=215.643 bought Speed for $315 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 315,
+            "cashBefore": 394,
+            "cashAfter": 79,
+            "speedBefore": 4,
+            "speedAfter": 5,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                82,
+                74,
+                68,
+                62,
+                91,
+                71,
+                79
+            ],
+            "deliveredAfter": [
+                82,
+                74,
+                68,
+                62,
+                91,
+                71,
+                79
+            ]
+        },
+        {
+            "second": 230.61737060546875,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=230.617 bought Speed for $475 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 475,
+            "cashBefore": 563,
+            "cashAfter": 88,
+            "speedBefore": 5,
+            "speedAfter": 6,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                98,
+                83,
+                76,
+                72,
+                105,
+                72,
+                90
+            ],
+            "deliveredAfter": [
+                98,
+                83,
+                76,
+                72,
+                105,
+                72,
+                90
+            ]
+        },
+        {
+            "second": 255.5713653564453,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=255.571 bought Speed for $685 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 685,
+            "cashBefore": 800,
+            "cashAfter": 115,
+            "speedBefore": 6,
+            "speedAfter": 7,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                134,
+                110,
+                78,
+                83,
+                131,
+                74,
+                103
+            ],
+            "deliveredAfter": [
+                134,
+                110,
+                78,
+                83,
+                131,
+                74,
+                103
+            ]
+        },
+        {
+            "second": 275.5379333496094,
+            "action": "Speed",
+            "policyPriority": "core roles first; speed to3; then lowest filled ratio 5/3/3/2/5; speed to8",
+            "reason": "At t=275.538 bought Speed for $945 to increase work speed. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 945,
+            "cashBefore": 953,
+            "cashAfter": 8,
+            "speedBefore": 7,
+            "speedAfter": 8,
+            "workersBefore": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "workersAfter": [
+                5,
+                3,
+                3,
+                2,
+                5
+            ],
+            "deliveredBefore": [
+                156,
+                135,
+                96,
+                92,
+                160,
+                87,
+                105
+            ],
+            "deliveredAfter": [
+                156,
+                135,
+                96,
+                92,
+                160,
+                87,
+                105
+            ]
+        }
+    ]
+}

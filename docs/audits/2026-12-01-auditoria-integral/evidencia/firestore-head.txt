@@ -1,0 +1,25 @@
+sim-9-loss prepara snapshot: commit HTTP 200
+sim-9-loss resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-9-win prepara snapshot: commit HTTP 200
+sim-9-win resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-13-loss prepara snapshot: commit HTTP 200
+sim-13-loss resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-13-win prepara snapshot: commit HTTP 200
+sim-13-win resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-10-loss prepara snapshot: commit HTTP 200
+sim-10-loss resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-10-win prepara snapshot: commit HTTP 200
+sim-10-win resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-14-loss prepara snapshot: commit HTTP 200
+sim-14-loss resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+sim-14-win prepara snapshot: commit HTTP 200
+sim-14-win resultado TD v2: commit HTTP 403
+  PERMISSION_DENIED
+fixture_exit=0

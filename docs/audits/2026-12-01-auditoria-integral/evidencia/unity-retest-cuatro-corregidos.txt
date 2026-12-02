@@ -1,0 +1,9 @@
+2026-12-01 · Unity Editor 6000.6.3f1 · checkout local sobre 8953abe, no árbol limpio.
+Ejecuciones individuales, extraídas del XML de Unity Test Runner. Los cuatro resultados son nuevos; no se repitió la suite global.
+
+EditMode | 2026-12-01 17:40:52Z | LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint | PASS | geometría de espera y extremos intactos
+PlayMode | 2026-12-01 17:44:06Z | OperationalSmoke_AllBoys_InMemoryWithoutWinRequirement | PASS | 720x1280
+PlayMode | 2026-12-01 17:43:13Z | OperationalSmoke_Racing_InMemoryWithoutWinRequirement | PASS | 720x1280
+PlayMode | 2026-12-01 17:45:54Z | CamionerosShowsRejectedAttemptSaveOnSelectorAndRetriesByTouch | PASS | 540x960, 610x1356 y 600x600 dentro del mismo caso
+
+Validación: 4/4 PASS. No se ejecutaron en esta tanda los casos de capacidad de Racing ni patrón de La Renga; sus últimos resultados siguen FAIL. Esta tarea sólo cambió tres archivos de pruebas y documentación, sin cambiar expectativas de balance. El árbol incluía cambios ajenos concurrentes en StreetLevelRanking.cs y LosRedondos-Tandil.asset, además de Firebase/SDD; no se tocaron ni se atribuyen a esta corrección.

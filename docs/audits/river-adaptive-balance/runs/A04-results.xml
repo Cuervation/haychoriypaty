@@ -1,0 +1,704 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.6818794">
+  <test-suite type="TestSuite" id="1192" name="Hay Chori y Paty" fullname="Hay Chori y Paty" runstate="Runnable" testcasecount="171" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.681879" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1378" name="HayChoriYPaty.PlayModeTests.dll" fullname="/private/tmp/hcyp-river-adaptive-20261028/project/Library/ScriptAssemblies/HayChoriYPaty.PlayModeTests.dll" runstate="Runnable" testcasecount="171" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.672493" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="75512" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1379" name="HayChoriYPaty" fullname="HayChoriYPaty" runstate="Runnable" testcasecount="171" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.671392" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="SetUpFixture" id="1193" name="Tests" fullname="HayChoriYPaty.Tests.CloudPlayModeTestSetup" classname="HayChoriYPaty.Tests.CloudPlayModeTestSetup" runstate="Runnable" testcasecount="171" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.670035" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1199" name="RiverAdaptiveBalancePlayModeTests" fullname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" classname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.662385" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1203" name="RiverAdaptiveBalance_A04_s7717_BalancedCandidate" fullname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests.RiverAdaptiveBalance_A04_s7717_BalancedCandidate" methodname="RiverAdaptiveBalance_A04_s7717_BalancedCandidate" classname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" runstate="Runnable" seed="1048000015" result="Passed" start-time="2026-10-28 08:03:27Z" end-time="2026-10-28 08:08:26Z" duration="299.647517" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="720000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[{
+    "attemptId": "A04-seed7717",
+    "phase": "A",
+    "variant": "original",
+    "policyId": "DeliveryFocus_v1",
+    "unityVersion": "6000.6.3f1",
+    "decisionBeforeMatch": "A4 decision after A01-A03: A03 ended with $683, 46 pending order lines and cooked Chori/Paty stock; A03 had only 3 total Mozos and purchased speed levels 5-6 for $315/$475 at t≈156/196. Test Mozo #4 at its real $540 tier while stopping speed at level4, so cash reaches the Mozo target earlier; keep roles and all official prices/quotas/timing unchanged. Hypothesis: replace two late speed purchases with a fourth Mozo available with ~85s remaining, enabling more real deliveries. Alternatives: extra Parrillero/reducing time/raising cash rejected because stock backlog and ending cash show neither ingredients nor money grant is the proven blocker. B-E policy will be frozen only after this result is reviewed.",
+    "startedUtc": "2026-10-28T08:03:27.2151330Z",
+    "completedUtc": "2026-10-28T08:08:26.7175180Z",
+    "result": "Lost",
+    "finalKitchen": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+    "finalWorkerStates": "Mozo:Idle:P-1=2;Parrillero:Idle:P-1=2",
+    "started": true,
+    "won": false,
+    "seed": 7717,
+    "openingCoins": 250,
+    "coinsEarned": 35,
+    "coinsSpent": 260,
+    "coinsRemaining": 25,
+    "finalSpeedLevel": 0,
+    "pendingOrderLines": 52,
+    "customersAttended": 2,
+    "ordersCompleted": 1,
+    "persistenceSnapshotsInMemory": 8,
+    "openingSeconds": 295.0,
+    "openingSpeed": 0.0,
+    "elapsedGameSeconds": 295.0,
+    "remainingSeconds": 0.0,
+    "timeScale": 1.0,
+    "initialMarketCents": 0,
+    "marketGrossSalesCents": 3500,
+    "marketEarnedCents": 1750,
+    "goals": [
+        250,
+        180,
+        110,
+        95,
+        210,
+        90,
+        115
+    ],
+    "delivered": [
+        3,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+    ],
+    "shortfalls": [
+        247,
+        176,
+        110,
+        95,
+        210,
+        90,
+        115
+    ],
+    "openingTeam": [
+        1,
+        0,
+        0,
+        0,
+        0
+    ],
+    "finalTeam": [
+        2,
+        0,
+        0,
+        0,
+        2
+    ],
+    "firstHireCosts": [
+        50,
+        50,
+        65,
+        55,
+        60
+    ],
+    "initialMarketStockByIngredient": [
+        250,
+        455,
+        180,
+        180,
+        110,
+        95,
+        210,
+        115,
+        90,
+        90
+    ],
+    "marketConsumedIngredients": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+    ],
+    "marketRemainingIngredients": [
+        250,
+        455,
+        180,
+        180,
+        110,
+        95,
+        210,
+        115,
+        90,
+        90
+    ],
+    "finalTableByProduct": [
+        48,
+        48,
+        0,
+        0,
+        12,
+        45,
+        12
+    ],
+    "idleWorkerSecondsByRole": [
+        284.1419212818146,
+        0.0,
+        0.0,
+        0.0,
+        567.2108737826347
+    ],
+    "eventLog": [
+        "QA fixture only: in-memory profile unlocks River for selector access; Firebase/PlayerPrefs disabled. Mercado=$0, ingredient stock is exact RequiredUnits(River), identical across attempts.",
+        "Original River values verified before attempt: goals=250;180;110;95;210;90;115; duration=295; configured opening cash=$250; speed ×1.00; first paid Mozo=$60; first paid Parrillero=$50. Ready-state cash is intentionally 0 until StartRound.",
+        "Time.timeScale=1.0. During match purchases use StreetView's real hit targets; no cash, ingredient, order, delivery, or time changes are injected.",
+        "Actual round started by UI at ×1. Opening team P/C/Premium/Fernet/Mozo=1;0;0;0;0; cash=$250; speed level=0.",
+        "t=0.992s ACTION planned: Mozo; cash before=$250; exact quote=$60; priority=Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed.",
+        "t=1.005s COMPLETED Mozo $60; cash after=$190; workers=1;0;0;0;1.",
+        "t=5.995s ACTION planned: Mozo; cash before=$195; exact quote=$150; priority=Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed.",
+        "t=5.997s COMPLETED Mozo $150; cash after=$45; workers=1;0;0;0;2.",
+        "t=10.987s ACTION planned: Parrillero; cash before=$55; exact quote=$50; priority=Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed.",
+        "t=10.988s COMPLETED Parrillero $50; cash after=$5; workers=2;0;0;0;2.",
+        "t=30.948s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=65.879s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=100.810s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=135.741s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=170.678s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=205.609s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=240.540s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "t=275.471s WAIT; first unmet target=Mozo 2/4, quoted=$300; cash=$25. No unaffordable action attempted.",
+        "FINAL: Lost t=295.000s, remaining=0.000s; delivered=3;4;0;0;0;0;0; missing=247;176;110;95;210;90;115; final team P/C/Premium/Fernet/Mozo=2;0;0;0;2; speed=0; cash=$25; pending order lines=52."
+    ],
+    "observations": [
+        {
+            "elapsedGameSeconds": 29.99020767211914,
+            "remainingGameSeconds": 265.0097961425781,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                5,
+                3,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/5/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/3/0,Carried(R/Cook/Cooked/Burned)=0/0/1/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Deposit:P1=1;Parrillero:ToTable:P0=1",
+            "idleWorkerSecondsByRole": [
+                0.006699800491333008,
+                0.0,
+                0.0,
+                0.0,
+                37.191594302654266
+            ]
+        },
+        {
+            "elapsedGameSeconds": 59.990169525146484,
+            "remainingGameSeconds": 235.00982666015625,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                16,
+                14,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/16/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/14/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=1",
+            "idleWorkerSecondsByRole": [
+                0.018973588943481445,
+                0.0,
+                0.0,
+                0.0,
+                97.19151800870895
+            ]
+        },
+        {
+            "elapsedGameSeconds": 89.99024200439453,
+            "remainingGameSeconds": 205.009765625,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                27,
+                25,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/27/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/25/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=1/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:ToGrill:P0=1;Parrillero:ToGrill:P1=1",
+            "idleWorkerSecondsByRole": [
+                0.027083635330200195,
+                0.0,
+                0.0,
+                0.0,
+                157.19166296720505
+            ]
+        },
+        {
+            "elapsedGameSeconds": 119.9900894165039,
+            "remainingGameSeconds": 175.00991821289063,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                37,
+                35,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/37/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/35/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/1/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Cooking:P0=1;Parrillero:Cooking:P1=1",
+            "idleWorkerSecondsByRole": [
+                0.031775712966918945,
+                0.0,
+                0.0,
+                0.0,
+                217.1913577914238
+            ]
+        },
+        {
+            "elapsedGameSeconds": 149.99000549316406,
+            "remainingGameSeconds": 145.00999450683594,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                48,
+                46,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/46/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/2/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Cooking:P1=2",
+            "idleWorkerSecondsByRole": [
+                0.044753313064575195,
+                0.0,
+                0.0,
+                0.0,
+                277.1911899447441
+            ]
+        },
+        {
+            "elapsedGameSeconds": 179.9900360107422,
+            "remainingGameSeconds": 115.00996398925781,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                48,
+                48,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Idle:P-1=2",
+            "idleWorkerSecondsByRole": [
+                54.1222984790802,
+                0.0,
+                0.0,
+                0.0,
+                337.19125097990036
+            ]
+        },
+        {
+            "elapsedGameSeconds": 209.9901123046875,
+            "remainingGameSeconds": 85.0098876953125,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                48,
+                48,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Idle:P-1=2",
+            "idleWorkerSecondsByRole": [
+                114.12245106697083,
+                0.0,
+                0.0,
+                0.0,
+                397.191403567791
+            ]
+        },
+        {
+            "elapsedGameSeconds": 239.9900360107422,
+            "remainingGameSeconds": 55.00996398925781,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                48,
+                48,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Idle:P-1=2",
+            "idleWorkerSecondsByRole": [
+                174.1222984790802,
+                0.0,
+                0.0,
+                0.0,
+                457.19125097990036
+            ]
+        },
+        {
+            "elapsedGameSeconds": 269.990234375,
+            "remainingGameSeconds": 25.009765625,
+            "cash": 25,
+            "speedLevel": 0,
+            "pendingOrderLines": 52,
+            "activeCustomers": 21,
+            "delivered": [
+                3,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "team": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "tableByProduct": [
+                48,
+                48,
+                0,
+                0,
+                12,
+                45,
+                12
+            ],
+            "kitchenState": "P0:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P1:Table(R/Cook/Cooked/Burned)=0/0/48/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P2:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P3:Table(R/Cook/Cooked/Burned)=0/0/0/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P4:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P5:Table(R/Cook/Cooked/Burned)=0/0/45/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0;P6:Table(R/Cook/Cooked/Burned)=0/0/12/0,Carried(R/Cook/Cooked/Burned)=0/0/0/0,Grill(R/Cook/Cooked/Burned)=0/0/0/0",
+            "workerStates": "Mozo:Idle:P-1=2;Parrillero:Idle:P-1=2",
+            "idleWorkerSecondsByRole": [
+                234.12269520759583,
+                0.0,
+                0.0,
+                0.0,
+                517.191647708416
+            ]
+        }
+    ],
+    "purchases": [
+        {
+            "second": 1.0051369667053223,
+            "action": "Mozo",
+            "policyPriority": "Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed",
+            "reason": "At t=1.005 bought Mozo for $60 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 60,
+            "cashBefore": 250,
+            "cashAfter": 190,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersAfter": [
+                1,
+                0,
+                0,
+                0,
+                1
+            ],
+            "deliveredBefore": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 5.996553421020508,
+            "action": "Mozo",
+            "policyPriority": "Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed",
+            "reason": "At t=5.997 bought Mozo for $150 to add customer-order pickup/delivery capacity. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 150,
+            "cashBefore": 195,
+            "cashAfter": 45,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                1
+            ],
+            "workersAfter": [
+                1,
+                0,
+                0,
+                0,
+                2
+            ],
+            "deliveredBefore": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "second": 10.988081932067871,
+            "action": "Parrillero",
+            "policyPriority": "Mozo>Parrillero>Cocacolero>Premium>Fernetero>speed",
+            "reason": "At t=10.988 bought Parrillero for $50 to increase normal grill throughput. Evidence/rationale: Selected as the first affordable unmet target in the declared strategy; balances shown before/after in telemetry.",
+            "alternative": "Wait for genuine delivery income, hire the next affordable role, or buy speed later; policy never bypasses the purchase gate.",
+            "price": 50,
+            "cashBefore": 55,
+            "cashAfter": 5,
+            "speedBefore": 0,
+            "speedAfter": 0,
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                2
+            ],
+            "workersAfter": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "deliveredBefore": [
+                2,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                2,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        }
+    ]
+}
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/celestino/Library/Application Support/DefaultCompany/Hay Chori y Paty/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

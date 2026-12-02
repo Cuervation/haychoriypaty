@@ -1,0 +1,9 @@
+2026-12-01 ART · Motorola Edge 60 Fusion, Android 17, APK instalada f38d115, red activa, sesión existente.
+Ruta: Barrio → Ranking → General → Por cancha → derecha dos veces.
+General: Top 10, podio y fila propia visibles. Primera y segunda posiciones empatadas en puntos; la segunda era la cuenta ya abierta. Se vio un mensaje de distancia para superar al primero. No se verificó desempate ni se exponen nombres.
+Por cancha: All Boys mostró un registro propio en tiempo 01:27.759, coherente con el cronómetro redondeado de la victoria observada. No hay captura antes de ganar para probar que ese intento creó o mejoró la marca.
+Nueva Chicago mostró «Sin marcas: ganá para registrar la tuya» y «Todavía sin récord en esta cancha».
+Camioneros mostró el criterio «Clientes atendidos · tiempo» y una fila propia 3 / 00:49.960. Tras la nueva derrota online de 44/120, se salió al Barrio y se reabrió: la fila propia mostraba 44 / 02:14.740. Esto confirma actualización visible tras un resultado válido y prioridad de más atendidos sobre el tiempo más corto.
+Con modo avión activo y sin red predeterminada, se volvió al Barrio y se reabrió Ranking → Camioneros. Mensajes: «No pudimos cargar las marcas», «Revisá tu conexión y probá de nuevo», «Tu marca local · 44 clientes · 02:14.740». Se mantuvo la marca local; no se mostró Top 10 remoto offline.
+Después de ~12 s se restauró el estado inicial (modo avión desactivado, Wi-Fi/Bluetooth sin cambiar, red predeterminada activa). Cuatro segundos después seguían el aviso y la marca local. Toque en Reintentar con red: regresaron la tabla y la fila propia 44 / 02:14.740.
+No se consultó directamente el backend ni se probó posición fuera del Top, otra cuenta u otra instalación. Las capturas de Ranking no se adjuntan para no mantener copias de los apodos y posiciones asociados a personas.

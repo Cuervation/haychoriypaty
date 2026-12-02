@@ -1,0 +1,1139 @@
+{
+  "success": true,
+  "message": "Test job status retrieved.",
+  "error": null,
+  "data": {
+    "job_id": "ca4c59a591c348b4856c6ea1044cc094",
+    "status": "succeeded",
+    "mode": "EditMode",
+    "started_unix_ms": 1793237843925,
+    "finished_unix_ms": 1793237862728,
+    "last_update_unix_ms": 1793237862728,
+    "progress": {
+      "completed": 122,
+      "total": 122,
+      "current_test_full_name": null,
+      "current_test_started_unix_ms": 1793237862462,
+      "last_finished_test_full_name": "HayChoriYPaty.Tests.StreetSimulationTests.RequiredSpeedPriceSamplesMatchTheOfficialElevenLevelTable",
+      "last_finished_unix_ms": 1793237862465,
+      "stuck_suspected": false,
+      "editor_is_focused": false,
+      "blocked_reason": null,
+      "failures_so_far": [],
+      "failures_capped": false
+    },
+    "error": null,
+    "result": {
+      "mode": "EditMode",
+      "summary": {
+        "total": 122,
+        "passed": 122,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 4.3884495,
+        "resultState": "Passed"
+      },
+      "results": [
+        {
+          "name": "ActiveCookDefaultDurationIsTwoSeconds",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveCookDefaultDurationIsTwoSeconds",
+          "state": "Passed",
+          "durationSeconds": 0.0231547,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveCookGateStartsAtSixthLevelAndDoesNotChangeEarlierMode",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveCookGateStartsAtSixthLevelAndDoesNotChangeEarlierMode",
+          "state": "Passed",
+          "durationSeconds": 0.0184962,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveCookReservesUniqueRawUnitAndProgressScalesWithWorkRate",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveCookReservesUniqueRawUnitAndProgressScalesWithWorkRate",
+          "state": "Passed",
+          "durationSeconds": 0.0031351,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveLevelSandwichCookingAndSaleBypassMarketIngredientConsumption",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveLevelSandwichCookingAndSaleBypassMarketIngredientConsumption",
+          "state": "Passed",
+          "durationSeconds": 0.0122892,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveProductsProduceRealUnitsAtZeroStockAfterTheirGoalsAreComplete",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveProductsProduceRealUnitsAtZeroStockAfterTheirGoalsAreComplete",
+          "state": "Passed",
+          "durationSeconds": 0.0581641,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveSandwichTablesStartEmptyAndLegacyProductionRetainsStock",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveSandwichTablesStartEmptyAndLegacyProductionRetainsStock",
+          "state": "Passed",
+          "durationSeconds": 0.0009874,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ActiveSandwichTransactionsDoNotDependOnMarketStock",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ActiveSandwichTransactionsDoNotDependOnMarketStock",
+          "state": "Passed",
+          "durationSeconds": 0.0166585,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ASingleEnabledSpecialtyRecipeRepeatsWithoutInventingItsDisabledCompanion",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ASingleEnabledSpecialtyRecipeRepeatsWithoutInventingItsDisabledCompanion",
+          "state": "Passed",
+          "durationSeconds": 0.00778,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "AutomaticKitchenUsesCookRateWithoutChangingBeverageRate",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.AutomaticKitchenUsesCookRateWithoutChangingBeverageRate",
+          "state": "Passed",
+          "durationSeconds": 0.001684,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "AvailableCookRoutesDirectlyToItsReservedGrillSlot(5,\"Parrillero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.AvailableCookRoutesDirectlyToItsReservedGrillSlot(5,\"Parrillero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0055479,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "AvailableCookRoutesDirectlyToItsReservedGrillSlot(5,\"ParrilleroPremium\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.AvailableCookRoutesDirectlyToItsReservedGrillSlot(5,\"ParrilleroPremium\")",
+          "state": "Passed",
+          "durationSeconds": 0.0009224,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "AvailableCookRoutesDirectlyToItsReservedGrillSlot(6,\"Parrillero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.AvailableCookRoutesDirectlyToItsReservedGrillSlot(6,\"Parrillero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0006856,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "AvailableCookRoutesDirectlyToItsReservedGrillSlot(6,\"ParrilleroPremium\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.AvailableCookRoutesDirectlyToItsReservedGrillSlot(6,\"ParrilleroPremium\")",
+          "state": "Passed",
+          "durationSeconds": 0.0006958,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "BeverageRoleStockBehaviorRemainsAvailableInActiveCookMode",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.BeverageRoleStockBehaviorRemainsAvailableInActiveCookMode",
+          "state": "Passed",
+          "durationSeconds": 0.0004896,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CanceledMozoTripReturnsFoodToANewSlotWithoutCollidingWithAnInFlightCook",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CanceledMozoTripReturnsFoodToANewSlotWithoutCollidingWithAnInFlightCook",
+          "state": "Passed",
+          "durationSeconds": 0.0020999,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CompletedQuotaDoesNotBlockRealProductionOrGlobalAlternation",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CompletedQuotaDoesNotBlockRealProductionOrGlobalAlternation",
+          "state": "Passed",
+          "durationSeconds": 0.0095245,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ConcurrentCooksKeepDistinctIdentifiedUnitsAndPerWorkerProgress",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ConcurrentCooksKeepDistinctIdentifiedUnitsAndPerWorkerProgress",
+          "state": "Passed",
+          "durationSeconds": 0.003746,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ConcurrentWorkersReceiveDistinctStationAccessAndIdleWaitPositions",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ConcurrentWorkersReceiveDistinctStationAccessAndIdleWaitPositions",
+          "state": "Passed",
+          "durationSeconds": 0.0103834,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookAlternationAndProductAvailabilityHoldAcrossAllActiveLevels",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookAlternationAndProductAvailabilityHoldAcrossAllActiveLevels",
+          "state": "Passed",
+          "durationSeconds": 0.053885,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookAssignmentsAlternateGloballyForOneThroughFiveWorkers",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookAssignmentsAlternateGloballyForOneThroughFiveWorkers",
+          "state": "Passed",
+          "durationSeconds": 0.0441327,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookedUnitReservesCapacityAndGetsAContiguousVisualCellOnlyAtDeposit",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookedUnitReservesCapacityAndGetsAContiguousVisualCellOnlyAtDeposit",
+          "state": "Passed",
+          "durationSeconds": 0.0014258,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(0.8f)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(0.8f)",
+          "state": "Passed",
+          "durationSeconds": 0.0113344,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(1.0f)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(1.0f)",
+          "state": "Passed",
+          "durationSeconds": 0.0005192,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(1.25f)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookingProgressRingTracksAlphaTrimmedHairThroughEveryCookPose(1.25f)",
+          "state": "Passed",
+          "durationSeconds": 0.0004047,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookingProgressRingUsesPureWhiteForNormalAndExactBlueForPremium",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookingProgressRingUsesPureWhiteForNormalAndExactBlueForPremium",
+          "state": "Passed",
+          "durationSeconds": 0.0013824,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookingToolFramesFollowRealProgressAndRepeatWithWorkerPhase",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookingToolFramesFollowRealProgressAndRepeatWithWorkerPhase",
+          "state": "Passed",
+          "durationSeconds": 0.0028324,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookLeavingForTableReleasesItsPostAndTheFirstWaiterTakesIt(\"Parrillero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookLeavingForTableReleasesItsPostAndTheFirstWaiterTakesIt(\"Parrillero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0057595,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookLeavingForTableReleasesItsPostAndTheFirstWaiterTakesIt(\"ParrilleroPremium\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookLeavingForTableReleasesItsPostAndTheFirstWaiterTakesIt(\"ParrilleroPremium\")",
+          "state": "Passed",
+          "durationSeconds": 0.0039751,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookReservationUsesPreferredFreeGrillSlotAndFallsBackWhenTaken",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookReservationUsesPreferredFreeGrillSlotAndFallsBackWhenTaken",
+          "state": "Passed",
+          "durationSeconds": 0.0008032,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",1)",
+          "state": "Passed",
+          "durationSeconds": 0.0227643,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",2)",
+          "state": "Passed",
+          "durationSeconds": 0.0272277,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",3)",
+          "state": "Passed",
+          "durationSeconds": 0.044488,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",4)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",4)",
+          "state": "Passed",
+          "durationSeconds": 0.0299749,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",5)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",5)",
+          "state": "Passed",
+          "durationSeconds": 0.0355906,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",6)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",6)",
+          "state": "Passed",
+          "durationSeconds": 0.0415028,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",8)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"Parrillero\",8)",
+          "state": "Passed",
+          "durationSeconds": 0.0647677,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",1)",
+          "state": "Passed",
+          "durationSeconds": 0.0298684,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",2)",
+          "state": "Passed",
+          "durationSeconds": 0.0244992,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",3)",
+          "state": "Passed",
+          "durationSeconds": 0.0271972,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",4)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",4)",
+          "state": "Passed",
+          "durationSeconds": 0.029125,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",5)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",5)",
+          "state": "Passed",
+          "durationSeconds": 0.0361424,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",6)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",6)",
+          "state": "Passed",
+          "durationSeconds": 0.047411,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",8)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTeamsKeepFourUnscaledPostsAndQueueTheRest(\"ParrilleroPremium\",8)",
+          "state": "Passed",
+          "durationSeconds": 0.0775885,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "CookTravelsCooksCarriesAndDepositsButCannotSellUntilMozoIsHired",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.CookTravelsCooksCarriesAndDepositsButCannotSellUntilMozoIsHired",
+          "state": "Passed",
+          "durationSeconds": 0.020471,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "FreeStartingMozoDeliversARealSandwichWithoutBeingHired(5)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.FreeStartingMozoDeliversARealSandwichWithoutBeingHired(5)",
+          "state": "Passed",
+          "durationSeconds": 0.0051361,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "FreeStartingMozoDeliversARealSandwichWithoutBeingHired(6)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.FreeStartingMozoDeliversARealSandwichWithoutBeingHired(6)",
+          "state": "Passed",
+          "durationSeconds": 0.0048565,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "FullCookTablesKeepVisualAlternationAndResumeOnTheNextEligibleTurn",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.FullCookTablesKeepVisualAlternationAndResumeOnTheNextEligibleTurn",
+          "state": "Passed",
+          "durationSeconds": 0.0312559,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "FullProductIsSkippedUntilItsTableSlotIsFreed(0,\"Parrillero\",1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.FullProductIsSkippedUntilItsTableSlotIsFreed(0,\"Parrillero\",1)",
+          "state": "Passed",
+          "durationSeconds": 0.0104217,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "FullProductIsSkippedUntilItsTableSlotIsFreed(2,\"ParrilleroPremium\",3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.FullProductIsSkippedUntilItsTableSlotIsFreed(2,\"ParrilleroPremium\",3)",
+          "state": "Passed",
+          "durationSeconds": 0.0073882,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "HiringDuringRoundUsesTheNextSharedAlternatingTurn",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.HiringDuringRoundUsesTheNextSharedAlternatingTurn",
+          "state": "Passed",
+          "durationSeconds": 0.0016057,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(False,0,\"Parrillero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(False,0,\"Parrillero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0048934,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(False,4,\"Cocacolero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(False,4,\"Cocacolero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0004084,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(True,4,\"Cocacolero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.LatestDepositPolicyDoesNotChangeLegacyOrDrinkPickup(True,4,\"Cocacolero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0003774,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyLevelKeepsAutomaticProductionAndUsesCookUpgradeRate",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.LegacyLevelKeepsAutomaticProductionAndUsesCookUpgradeRate",
+          "state": "Passed",
+          "durationSeconds": 0.0018681,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacySaveWithoutMozoFieldDefaultsToNoMozo",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.LegacySaveWithoutMozoFieldDefaultsToNoMozo",
+          "state": "Passed",
+          "durationSeconds": 0.0012256,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MixedProductDeliveriesEndAtEachAssignedCustomerColumn(5)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MixedProductDeliveriesEndAtEachAssignedCustomerColumn(5)",
+          "state": "Passed",
+          "durationSeconds": 0.0240421,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MixedProductDeliveriesEndAtEachAssignedCustomerColumn(6)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MixedProductDeliveriesEndAtEachAssignedCustomerColumn(6)",
+          "state": "Passed",
+          "durationSeconds": 0.0098596,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MovingWorkerCrossesStationaryWorkerDirectlyAtRoleSpeed",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MovingWorkerCrossesStationaryWorkerDirectlyAtRoleSpeed",
+          "state": "Passed",
+          "durationSeconds": 0.0018929,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoHiringIsPlayOnlyAndUsesTheExistingIncreasingCostCurve",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoHiringIsPlayOnlyAndUsesTheExistingIncreasingCostCurve",
+          "state": "Passed",
+          "durationSeconds": 0.0013454,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoPickupAnchorsFollowEachProductAndActualTableSlot",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoPickupAnchorsFollowEachProductAndActualTableSlot",
+          "state": "Passed",
+          "durationSeconds": 0.0265338,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0021169,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0008141,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0007117,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoPickupReleasesItsTableCellAndTheNextDepositUsesTheCompactedSlot(3)",
+          "state": "Passed",
+          "durationSeconds": 0.0007134,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0021571,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0011779,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0012075,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoReservesLastDepositedProductNotLastCreatedAndKeepsItsClaim(3)",
+          "state": "Passed",
+          "durationSeconds": 0.0016307,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoRouteTracksTheSameClaimedSandwichWhenCompactionMovesItsSlot",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoRouteTracksTheSameClaimedSandwichWhenCompactionMovesItsSlot",
+          "state": "Passed",
+          "durationSeconds": 0.0059856,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToAndCarriesTheLatestDepositedSandwich(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToAndCarriesTheLatestDepositedSandwich(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0063033,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToAndCarriesTheLatestDepositedSandwich(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToAndCarriesTheLatestDepositedSandwich(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0128881,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToAndCarriesTheLatestDepositedSandwich(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToAndCarriesTheLatestDepositedSandwich(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0027229,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToAndCarriesTheLatestDepositedSandwich(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToAndCarriesTheLatestDepositedSandwich(3)",
+          "state": "Passed",
+          "durationSeconds": 0.002776,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToTheReservedSandwichSlotForEachProduct(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToTheReservedSandwichSlotForEachProduct(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0050563,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToTheReservedSandwichSlotForEachProduct(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToTheReservedSandwichSlotForEachProduct(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0067556,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToTheReservedSandwichSlotForEachProduct(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToTheReservedSandwichSlotForEachProduct(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0037456,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MozoWalksToTheReservedSandwichSlotForEachProduct(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MozoWalksToTheReservedSandwichSlotForEachProduct(3)",
+          "state": "Passed",
+          "durationSeconds": 0.0037133,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MultipleMozosFollowDirectRoutesWhenTheyCross",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.MultipleMozosFollowDirectRoutesWhenTheyCross",
+          "state": "Passed",
+          "durationSeconds": 0.0021475,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "OnlyRacingStartsWithFreePremiumAndItsNextHireUsesBaseCostAcrossRetries",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.OnlyRacingStartsWithFreePremiumAndItsNextHireUsesBaseCostAcrossRetries",
+          "state": "Passed",
+          "durationSeconds": 0.00144,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "OpposingWorkersCrossOnDirectPathsWithoutRightOfWayOrDelay",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.OpposingWorkersCrossOnDirectPathsWithoutRightOfWayOrDelay",
+          "state": "Passed",
+          "durationSeconds": 0.0020572,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0015675,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0006636,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0005896,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.PickingUpAMiddleSandwichCompactsTheTableAndPreservesOtherMozoClaims(3)",
+          "state": "Passed",
+          "durationSeconds": 0.0005528,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "RacingFreeMozoKeepsFirstPaidCostAndResetsToOneOnEveryAttempt",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.RacingFreeMozoKeepsFirstPaidCostAndResetsToOneOnEveryAttempt",
+          "state": "Passed",
+          "durationSeconds": 0.0042144,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "ReleasingAClaimDoesNotChangeDepositOrderButReturningFoodIsANewDeposit",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.ReleasingAClaimDoesNotChangeDepositOrderButReturningFoodIsANewDeposit",
+          "state": "Passed",
+          "durationSeconds": 0.0014877,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SalesContinueAfterFourSandwichGoalsAtZeroIngredients",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SalesContinueAfterFourSandwichGoalsAtZeroIngredients",
+          "state": "Passed",
+          "durationSeconds": 0.0533589,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Cocacolero\",4)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Cocacolero\",4)",
+          "state": "Passed",
+          "durationSeconds": 0.0136246,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Fernetero\",5)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Fernetero\",5)",
+          "state": "Passed",
+          "durationSeconds": 0.0100261,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Mozo\",0)",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SameSpecialtyWorkersTakeParallelFrontRowOrdersAndReturnToStandby(\"Mozo\",0)",
+          "state": "Passed",
+          "durationSeconds": 0.0094213,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SanLorenzoConfigurationJBothInitialParrillerosCookRealUnits",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SanLorenzoConfigurationJBothInitialParrillerosCookRealUnits",
+          "state": "Passed",
+          "durationSeconds": 0.0020496,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SanLorenzoConfigurationJKeepsPaidParrilleroCurveAndResetsEveryAttempt",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SanLorenzoConfigurationJKeepsPaidParrilleroCurveAndResetsEveryAttempt",
+          "state": "Passed",
+          "durationSeconds": 0.002386,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SanLorenzoFreeMozoKeepsFirstPaidCostAndResetsToOneOnEveryAttempt",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SanLorenzoFreeMozoKeepsFirstPaidCostAndResetsToOneOnEveryAttempt",
+          "state": "Passed",
+          "durationSeconds": 0.0021699,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SpecificIdleGrillPoseIsNotAppliedToCooksAwayFromTheirStation",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SpecificIdleGrillPoseIsNotAppliedToCooksAwayFromTheirStation",
+          "state": "Passed",
+          "durationSeconds": 0.0005565,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "SpeedUpgradesGiveCooksSixPercentAndOtherWorkersTenPercent",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.SpeedUpgradesGiveCooksSixPercentAndOtherWorkersTenPercent",
+          "state": "Passed",
+          "durationSeconds": 0.0014129,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "TableCapacityAndWorkerReservationsPreventOverbookingAndReleaseCleanly",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.TableCapacityAndWorkerReservationsPreventOverbookingAndReleaseCleanly",
+          "state": "Passed",
+          "durationSeconds": 0.0008408,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "TableReservationsAreExclusiveAndCannotClaimMissingStock",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.TableReservationsAreExclusiveAndCannotClaimMissingStock",
+          "state": "Passed",
+          "durationSeconds": 0.0011753,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "UnassignedWorkerReturnsToItsOwnSafeWaitingPoint(0,\"Parrillero\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.UnassignedWorkerReturnsToItsOwnSafeWaitingPoint(0,\"Parrillero\")",
+          "state": "Passed",
+          "durationSeconds": 0.0032744,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "UnassignedWorkerReturnsToItsOwnSafeWaitingPoint(5,\"Mozo\")",
+          "fullName": "HayChoriYPaty.Tests.StreetActiveCooksTests.UnassignedWorkerReturnsToItsOwnSafeWaitingPoint(5,\"Mozo\")",
+          "state": "Passed",
+          "durationSeconds": 0.0017425,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(0)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(0)",
+          "state": "Passed",
+          "durationSeconds": 0.0039119,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(1)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(1)",
+          "state": "Passed",
+          "durationSeconds": 0.0013693,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(2)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(2)",
+          "state": "Passed",
+          "durationSeconds": 0.0010928,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(3)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(3)",
+          "state": "Passed",
+          "durationSeconds": 0.0010125,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(4)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(4)",
+          "state": "Passed",
+          "durationSeconds": 0.0016483,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(5)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(5)",
+          "state": "Passed",
+          "durationSeconds": 0.0018068,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(6)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(6)",
+          "state": "Passed",
+          "durationSeconds": 0.0013733,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(7)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(7)",
+          "state": "Passed",
+          "durationSeconds": 0.0012391,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(8)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(8)",
+          "state": "Passed",
+          "durationSeconds": 0.0009715,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(9)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(9)",
+          "state": "Passed",
+          "durationSeconds": 0.0016628,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(10)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(10)",
+          "state": "Passed",
+          "durationSeconds": 0.0009913,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(5,850)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(5,850)",
+          "state": "Passed",
+          "durationSeconds": 0.0082526,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(6,1020)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(6,1020)",
+          "state": "Passed",
+          "durationSeconds": 0.0036484,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(7,1050)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(7,1050)",
+          "state": "Passed",
+          "durationSeconds": 0.0034221,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(8,1150)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(8,1150)",
+          "state": "Passed",
+          "durationSeconds": 0.0034771,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(9,1300)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(9,1300)",
+          "state": "Passed",
+          "durationSeconds": 0.0019615,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(10,1450)",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(10,1450)",
+          "state": "Passed",
+          "durationSeconds": 0.0103062,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "MainSceneUsesSanLorenzoConfigurationJAndMatchingMarketMinimumStock",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.MainSceneUsesSanLorenzoConfigurationJAndMatchingMarketMinimumStock",
+          "state": "Passed",
+          "durationSeconds": 0.0319826,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "NewLevelsHaveStableNamesCatalogGoalsDurationAndDemand",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.NewLevelsHaveStableNamesCatalogGoalsDurationAndDemand",
+          "state": "Passed",
+          "durationSeconds": 0.0028579,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "OfficialPerProductGoalsAndDurationsMatchAllElevenLevels",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.OfficialPerProductGoalsAndDurationsMatchAllElevenLevels",
+          "state": "Passed",
+          "durationSeconds": 0.0054984,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "OfficialProductPricesCoverEveryLevelAndRejectEdits",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.OfficialProductPricesCoverEveryLevelAndRejectEdits",
+          "state": "Passed",
+          "durationSeconds": 0.0098356,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "RacingFerneteroStartsAtTwoHundredAndRetainsTheRoleLocalHireCurve",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.RacingFerneteroStartsAtTwoHundredAndRetainsTheRoleLocalHireCurve",
+          "state": "Passed",
+          "durationSeconds": 0.0016654,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        },
+        {
+          "name": "RequiredSpeedPriceSamplesMatchTheOfficialElevenLevelTable",
+          "fullName": "HayChoriYPaty.Tests.StreetSimulationTests.RequiredSpeedPriceSamplesMatchTheOfficialElevenLevelTable",
+          "state": "Passed",
+          "durationSeconds": 0.0024186,
+          "message": null,
+          "stackTrace": null,
+          "output": ""
+        }
+      ]
+    }
+  },
+  "hint": null
+}

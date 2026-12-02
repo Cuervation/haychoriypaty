@@ -1,0 +1,69 @@
+Test Runner XML fresh export (UTC); aserciones y salida pertinente, sin perfil real.
+start-time=2026-12-01 05:05:22Z; end-time=2026-12-01 05:07:59Z; duration=156.2431844; total=8; passed=5; failed=3; skipped=0
+
+Passed HayChoriYPaty.Tests.AuditSelectorAndSaleViewTests.AllCampaignPriceBoardMenusMatchTheLevelAndSortByPrice 10.409867 s
+
+Failed HayChoriYPaty.Tests.AuditSelectorAndSaleViewTests.CamionerosShowsRejectedAttemptSaveOnSelectorAndRetriesByTouch 11.294214 s
+540x960
+  Expected: 1
+  But was:  0
+at HayChoriYPaty.Tests.AuditSelectorAndSaleViewTests+<CamionerosShowsRejectedAttemptSaveOnSelectorAndRetriesByTouch>d__45.MoveNext () [0x00219] in <repo>/Assets/Tests/PlayMode/AuditSelectorAndSaleViewTests.cs:324
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@80f691d4262b/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52
+
+Failed HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests.OperationalSmoke_AllBoys_InMemoryWithoutWinRequirement 6.849904 s
+Expected: True
+  But was:  False
+at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<OperationalSmoke>d__42.MoveNext () [0x00184] in <repo>/Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:202
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@80f691d4262b/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52
+Campaign UI resolution=720x1280
+
+Failed HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests.OperationalSmoke_Racing_InMemoryWithoutWinRequirement 7.874543 s
+Expected: 5
+  But was:  0
+at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<OperationalSmoke>d__42.MoveNext () [0x0015c] in <repo>/Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:199
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@80f691d4262b/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52
+Campaign UI resolution=720x1280
+
+Passed HayChoriYPaty.Tests.TowerDefensePlacementViewTests.LaRengaEscapeResultKeepsElapsedAndExplainsTheLoss 11.041797 s
+
+Passed HayChoriYPaty.Tests.TowerDefensePlacementViewTests.PeregrinacionOpeningStationsArePresentAndPauseStopsSimulation 6.538549 s
+
+Passed HayChoriYPaty.Tests.TowerDefenseStartupTests.AllFourDefenseVenuesStillOpenAtTheNineProtectedSizes 93.088509 s
+QA2 protected: 320x568-p03-id9; deliveries=13
+QA2 protected: 320x568-p07-id13; deliveries=21
+QA2 protected: 320x568-p11-id10; deliveries=15
+QA2 protected: 320x568-p15-id14; deliveries=14
+QA2 protected: 360x640-p03-id9; deliveries=13
+QA2 protected: 360x640-p07-id13; deliveries=21
+QA2 protected: 360x640-p11-id10; deliveries=15
+QA2 protected: 360x640-p15-id14; deliveries=14
+QA2 protected: 360x720-p03-id9; deliveries=12
+QA2 protected: 360x720-p07-id13; deliveries=20
+QA2 protected: 360x720-p11-id10; deliveries=14
+QA2 protected: 360x720-p15-id14; deliveries=14
+QA2 protected: 390x844-p03-id9; deliveries=11
+QA2 protected: 390x844-p07-id13; deliveries=20
+QA2 protected: 390x844-p11-id10; deliveries=13
+QA2 protected: 390x844-p15-id14; deliveries=14
+QA2 protected: 360x800-p03-id9; deliveries=11
+QA2 protected: 360x800-p07-id13; deliveries=20
+QA2 protected: 360x800-p11-id10; deliveries=12
+QA2 protected: 360x800-p15-id14; deliveries=14
+QA2 protected: 610x1356-p03-id9; deliveries=11
+QA2 protected: 610x1356-p07-id13; deliveries=20
+QA2 protected: 610x1356-p11-id10; deliveries=12
+QA2 protected: 610x1356-p15-id14; deliveries=14
+QA2 protected: 360x840-p03-id9; deliveries=11
+QA2 protected: 360x840-p07-id13; deliveries=18
+QA2 protected: 360x840-p11-id10; deliveries=11
+QA2 protected: 360x840-p15-id14; deliveries=14
+QA2 protected: 360x864-p03-id9; deliveries=10
+QA2 protected: 360x864-p07-id13; deliveries=18
+QA2 protected: 360x864-p11-id10; deliveries=10
+QA2 protected: 360x864-p15-id14; deliveries=14
+QA2 protected: 1080x1920-p03-id9; deliveries=13
+QA2 protected: 1080x1920-p07-id13; deliveries=21
+QA2 protected: 1080x1920-p11-id10; deliveries=15
+QA2 protected: 1080x1920-p15-id14; deliveries=14
+
+Passed HayChoriYPaty.Tests.TowerDefenseStartupTests.ResizeAnOpenDefenseRoundKeepsTheSameAttemptAndProgress 8.960573 s
