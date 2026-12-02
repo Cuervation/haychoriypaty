@@ -489,7 +489,6 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 0 }));
             MethodInfo visible = viewType.GetMethod("MarketVisibleIngredients", Priv);
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null), "Level 1 initially shows only Chorizo and Pan común.");
-            Assert.IsTrue((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view) == false);
             Assert.AreEqual(0, ((int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { false })).Length,
                 "All Boys only sells the two products required for its opening match.");
             viewType.GetField("marketActive", Priv).SetValue(view, true);
@@ -497,7 +496,6 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0, (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { hiddenOthers.center }),
                 "There is no invisible hit target where the optional section would have been.");
             Dispatch(190); // A stale/direct action cannot open a section that is absent.
-            Assert.IsFalse((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view));
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
             Assert.AreEqual((float)viewType.GetMethod("MarketRequiredContentHeight", Priv).Invoke(view, null),
                 (float)viewType.GetMethod("MarketContentHeight", Priv).Invoke(view, null),
@@ -525,13 +523,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(before, Market.GetType().GetProperty("BalanceCents", Pub).GetValue(Market, null));
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
             Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 1 }));
-            CollectionAssert.AreEqual(new[] { 0, 1, 6 }, (int[])visible.Invoke(view, null), "Next level automatically includes Coca only because its current goals require it.");
+            CollectionAssert.AreEqual(new[] { 0, 1, 6 }, (int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { true }), "Coca is one of the next level’s required ingredients.");
             Assert.AreEqual(7, ((int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { false })).Length,
                 "Later levels retain unlocked optional products.");
-            Assert.IsFalse((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view), "The optional section starts collapsed in later levels.");
+            Assert.IsTrue((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view), "The optional section starts expanded in later levels.");
             Rect levelTwoOthers = (Rect)viewType.GetMethod("MarketOthersBounds", Priv).Invoke(view, null);
             Assert.AreEqual(190, (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { levelTwoOthers.center }));
-            Dispatch(190);
             int[] expandedList = (int[])visible.Invoke(view, null);
             Assert.AreEqual(10, expandedList.Length);
             Assert.AreEqual(10, expandedList.Distinct().Count());
@@ -544,6 +541,57 @@ namespace HayChoriYPaty.Tests
             Assert.AreNotEqual(8, viewType.GetMethod("MarketExpandedId", Priv).Invoke(view, null), "Locked ingredients cannot expose purchase controls.");
             Assert.IsFalse((bool)gameType.GetMethod("TryBuyIngredient", Pub).Invoke(game, new object[] { 8, 1, 0L }));
             Assert.AreEqual(before, Market.GetType().GetProperty("BalanceCents", Pub).GetValue(Market, null));
+        }
+
+        [Test]
+        public void MarketOpensWithOtherIngredientsExpandedEvenOnReplay()
+        {
+            const int argentinosJuniors = 12;
+            object save = gameType.GetField("save", Priv).GetValue(game);
+            bool[] unlocks = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            unlocks[argentinosJuniors] = true;
+            object statistics = GetGame("PlayerStatistics");
+            long[] wins = (long[])statistics.GetType().GetField("winsByLevel").GetValue(statistics);
+            wins[argentinosJuniors] = 1;
+
+            int hubMarket = (int)viewType.GetField("HubMarketAction", PrivStatic).GetRawConstantValue();
+            int otherAction = (int)viewType.GetField("MarketOtherAction", PrivStatic).GetRawConstantValue();
+            int backAction = (int)viewType.GetField("MarketBackAction", PrivStatic).GetRawConstantValue();
+            MethodInfo enterLevel = viewType.GetMethod("EnterSelectedLevel", Priv);
+            MethodInfo ingredientIds = viewType.GetMethod("MarketIngredientIds", Priv);
+            MethodInfo visible = viewType.GetMethod("MarketVisibleIngredients", Priv);
+            FieldInfo hubActive = viewType.GetField("hubActive", Priv);
+            FieldInfo marketActive = viewType.GetField("marketActive", Priv);
+
+            Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 0 }));
+            hubActive.SetValue(view, true);
+            Dispatch(hubMarket);
+            Assert.IsTrue((bool)marketActive.GetValue(view));
+            CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
+            Assert.IsEmpty((int[])ingredientIds.Invoke(view, new object[] { false }), "All Boys has no optional group.");
+            Dispatch(backAction);
+            hubActive.SetValue(view, false);
+
+            foreach (int level in new[] { 1, argentinosJuniors })
+            {
+                enterLevel.Invoke(view, new object[] { 0, level });
+                Assert.IsTrue((bool)marketActive.GetValue(view));
+                Assert.AreEqual(level == argentinosJuniors, GetGame("IsReplayingCompletedLevel"));
+                int[] required = (int[])ingredientIds.Invoke(view, new object[] { true });
+                int[] optional = (int[])ingredientIds.Invoke(view, new object[] { false });
+                Assert.IsNotEmpty(optional, "The test must include an unlocked optional group.");
+                CollectionAssert.AreEqual(required.Concat(optional), (int[])visible.Invoke(view, null),
+                    "The group must already be expanded before any tap.");
+
+                Dispatch(otherAction);
+                CollectionAssert.AreEqual(required, (int[])visible.Invoke(view, null), "Manual collapse still works.");
+                Dispatch(backAction);
+                enterLevel.Invoke(view, new object[] { 0, level });
+                Assert.IsTrue((bool)marketActive.GetValue(view));
+                CollectionAssert.AreEqual(required.Concat(optional), (int[])visible.Invoke(view, null),
+                    "Reentering the market resets the group to expanded.");
+                Dispatch(backAction);
+            }
         }
 
         [UnityTest]
@@ -577,35 +625,73 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest]
-        public IEnumerator ExtrasShowsRacingCampaignPositionWithoutChangingRedemptionGate()
+        public IEnumerator ExtrasStaysDisabledForIncompatiblePreparationsEvenWithTickets()
         {
             yield return WaitForStreetViewResources();
             viewType.GetField("marketActive", Priv).SetValue(view, true);
             viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
-            Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 0 }));
+            viewType.GetField("logicalCanvasHeight", Priv).SetValue(view, 1200f);
+            FieldInfo activeTab = viewType.GetField("marketTab", Priv);
             object save = gameType.GetField("save", Priv).GetValue(game);
-            ((bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save))[5] = false;
+            bool[] unlocked = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            unlocked[4] = unlocked[5] = unlocked[9] = unlocked[12] = true;
             object tickets = save.GetType().GetField("tickets").GetValue(save);
-            tickets.GetType().GetField("balance").SetValue(tickets, 10L);
-            tickets.GetType().GetField("totalEarned").SetValue(tickets, 10L);
-            Assert.IsFalse((bool)GetGame("TicketExtrasUnlocked"));
+            tickets.GetType().GetField("balance").SetValue(tickets, 1300L);
+            tickets.GetType().GetField("totalEarned").SetValue(tickets, 1300L);
+            MethodInfo select = gameType.GetMethod("SelectLevel", Pub);
+
+            int HitExtras()
+            {
+                Rect tab = (Rect)viewType.GetMethod("MarketTabBounds", Priv).Invoke(view, new object[] { 1 });
+                float scale = (float)viewType.GetProperty("MarketFitScale", Priv).GetValue(view);
+                float left = (float)viewType.GetProperty("MarketFitLeft", Priv).GetValue(view);
+                var hitPoint = new Vector2(left + tab.center.x * scale, tab.center.y * scale);
+                return (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { hitPoint });
+            }
+
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 4 }));
+            object stats = GetGame("PlayerStatistics");
+            ((long[])stats.GetType().GetField("winsByLevel").GetValue(stats))[4] = 1;
+            Assert.IsTrue((bool)GetGame("IsReplayingCompletedLevel"));
+            Assert.IsTrue((bool)GetGame("TicketExtrasUnlocked"), "Racing is unlocked but Independiente is not an eligible preparation.");
+            Assert.AreEqual(0, HitExtras());
             Dispatch(192);
-            StringAssert.Contains("Racing (nivel 8)", (string)viewType.GetMethod("MarketExtrasUnlockMessage", PrivStatic).Invoke(null, null));
+            Dispatch(220);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+            Assert.AreEqual(1300L, GetGame("TicketBalance"));
 #if UNITY_EDITOR
-            var portrait = new PortraitGameView(540, 960);
+            var portrait = new PortraitGameView(610, 1356);
             portrait.Begin();
             try
             {
                 yield return portrait.WaitUntilApplied();
                 yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture("qa07-extras-racing-position-540x960");
+                SaveCurrentGameViewCapture("extras-deshabilitado-independiente-610x1356");
             }
             finally { portrait.End(); }
 #endif
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 9 }));
+            activeTab.SetValue(view, 1); // An old tab cannot survive a switch to Tower Defense.
+            Assert.AreEqual(0, HitExtras());
+            Assert.AreEqual(0, activeTab.GetValue(view));
+            Dispatch(192);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+
+            unlocked[5] = false;
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 12 }));
+            Assert.IsFalse((bool)GetGame("TicketExtrasUnlocked"));
+            Assert.AreEqual(0, HitExtras(), "A compatible level still needs the campaign unlock.");
+            Dispatch(192);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+
+            unlocked[5] = true;
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 5 }));
+            tickets.GetType().GetField("balance").SetValue(tickets, 0L);
+            Assert.AreEqual(192, HitExtras(), "A lack of tickets blocks redemption, not the compatible tab.");
+            Dispatch(192);
+            Assert.AreEqual(1, activeTab.GetValue(view));
             Dispatch(220);
-            Assert.AreEqual("Desbloqueá Racing y elegí una cancha compatible.",
-                viewType.GetField("marketMessage", Priv).GetValue(view));
-            Assert.AreEqual(10L, GetGame("TicketBalance"));
+            Assert.AreEqual(0L, GetGame("TicketBalance"));
         }
 
         [UnityTest]
@@ -729,7 +815,7 @@ namespace HayChoriYPaty.Tests
             yield return WaitForStreetViewResources();
             viewType.GetField("marketActive", Priv).SetValue(view, true);
             viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
-            int[] levels = { 1, 3, 9 };
+            int[] levels = { 1, 3, 5, 9 };
             int[,] sizes = { { 540, 960 }, { 540, 1170 }, { 540, 1200 } };
             foreach (int level in levels)
             {
@@ -836,17 +922,20 @@ namespace HayChoriYPaty.Tests
                     yield return null; yield return new WaitForEndOfFrame();
                     SaveCurrentGameViewCapture($"mercado-compra-nivel-{level:00}-{width}x{height}");
                 }
-                viewType.GetField("marketTab", Priv).SetValue(view, 1);
-                viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-superior-nivel-{level:00}-{width}x{height}");
-                float extrasScroll = (float)viewType.GetMethod("MarketMaxScroll", Priv).Invoke(view, null);
-                viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll * .5f);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-medio-nivel-{level:00}-{width}x{height}");
-                viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-inferior-nivel-{level:00}-{width}x{height}");
+                Dispatch(192);
+                if ((int)viewType.GetField("marketTab", Priv).GetValue(view) == 1)
+                {
+                    viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-superior-nivel-{level:00}-{width}x{height}");
+                    float extrasScroll = (float)viewType.GetMethod("MarketMaxScroll", Priv).Invoke(view, null);
+                    viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll * .5f);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-medio-nivel-{level:00}-{width}x{height}");
+                    viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-inferior-nivel-{level:00}-{width}x{height}");
+                }
                 viewType.GetField("marketTab", Priv).SetValue(view, 0);
                 viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
             }

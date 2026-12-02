@@ -50,7 +50,8 @@ namespace HayChoriYPaty
         }
         private void DrawBackdropLayers(float canvasHeight, float verticalScale, Rect safeViewport, Rect safePennants, bool sceneryOnly)
         {
-            ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
+            int levelId = VisualLevelIndex;
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(levelId);
             // The root public ground/counter/operator floor is invariant; only scenery is themed.
             Color previous = GUI.color;
             GUI.color = theme.SceneryTint;
@@ -64,9 +65,17 @@ namespace HayChoriYPaty
                 DrawRaw(StreetSceneLayout.ProjectSourceRect(StreetSceneLayout.BakedSideTableSource, canvasHeight),
                     backdrop, StreetSceneLayout.CleanCounterSideSource, true, true);
             }
-            Rect muralBounds = DrawGameplayMural(canvasHeight, verticalScale);
+            bool huracan = levelId == StreetSimulation.HuracanBonusLevelId;
+            bool sharedFarSidewalk = backdrop != null &&
+                (huracan || levelId == 4 || levelId == StreetSimulation.ArgentinosJuniorsLevelId);
+            Rect muralBounds = DrawGameplayMural(canvasHeight, verticalScale,
+                sharedFarSidewalk && !huracan ? StreetSceneLayout.FarSidewalkHeight : 0f,
+                raiseForSidewalk: sharedFarSidewalk && huracan);
             DrawFerroMuralSidewalk(muralBounds);
             DrawLosRedondosMuralSidewalk(muralBounds);
+            if (sharedFarSidewalk)
+                DrawRawCover(StreetSceneLayout.FarSidewalkBounds(muralBounds), backdrop,
+                    StreetSceneLayout.FarSidewalkSource(new Vector2(backdrop.width, backdrop.height)));
             if (sceneryOnly)
             {
                 if (backdrop == null) return;
@@ -110,11 +119,12 @@ namespace HayChoriYPaty
             DrawRaw(destination, losRedondosBackground, source, true, false);
         }
 
-        private Rect DrawGameplayMural(float canvasHeight, float verticalScale)
+        private Rect DrawGameplayMural(float canvasHeight, float verticalScale, float streetReserve = 0f,
+            bool raiseForSidewalk = false)
         {
             ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
             if (!string.IsNullOrEmpty(theme.MuralResource))
-                return DrawThemedMural(theme, canvasHeight, verticalScale);
+                return DrawThemedMural(theme, canvasHeight, verticalScale, streetReserve, raiseForSidewalk);
             else if (muralArt != null)
             {
                 Rect band = new Rect(0f, HudBar.yMax, W, MuralBounds.height * verticalScale);
@@ -141,7 +151,8 @@ namespace HayChoriYPaty
             finally { GUI.matrix = previous; GUI.color = previousColor; }
         }
 
-        private Rect DrawThemedMural(ClubVisualTheme theme, float canvasHeight, float verticalScale)
+        private Rect DrawThemedMural(ClubVisualTheme theme, float canvasHeight, float verticalScale, float streetReserve,
+            bool raiseForSidewalk)
         {
             if (clubMuralResource != theme.MuralResource)
             {
@@ -150,17 +161,15 @@ namespace HayChoriYPaty
             }
             if (clubMuralTexture == null) return Rect.zero;
             // Fit the complete mural below the fixed HUD, never hide portraits behind it.
-            Rect band = new Rect(0, HudBar.yMax, W, MuralBounds.height * verticalScale);
             Rect normalized = theme.MuralSource;
             Rect source = new Rect(normalized.x * clubMuralTexture.width, normalized.y * clubMuralTexture.height,
                 normalized.width * clubMuralTexture.width, normalized.height * clubMuralTexture.height);
             float naturalHeight = W * source.height / Mathf.Max(1f, source.width);
-            float availableHeight = Mathf.Max(0f, StreetSceneLayout.CounterTop(canvasHeight) - band.y);
-            // Align the complete, aspect-preserved crop directly below the HUD; expand only to its
-            // natural aspect or the available counter band, whichever is smaller.
-            band.height = Mathf.Min(Mathf.Max(band.height, naturalHeight), availableHeight);
-            if (game != null && game.Sim != null && game.Sim.UsesActiveCooks)
-                band = StreetSceneLayout.ActiveMuralBand(canvasHeight, verticalScale, HudBar.yMax);
+            // Reserve space below compact passive murals only when their level uses the shared TD sidewalk.
+            Rect band = game != null && game.Sim != null && game.Sim.UsesActiveCooks
+                ? StreetSceneLayout.ActiveMuralBand(canvasHeight, verticalScale, HudBar.yMax)
+                : StreetSceneLayout.ThemedMuralBand(canvasHeight, verticalScale, HudBar.yMax, naturalHeight, streetReserve);
+            if (raiseForSidewalk) band = StreetSceneLayout.RaiseMuralForFarSidewalk(band);
             // Draw an independent neighborhood continuation behind the HUD. Prefer the full
             // club backdrop when the cropped mural has no suitable matching pixels above it.
             Texture2D continuation = VisualLevelIndex == RiverVisualLevelIndex && riverHeaderExtension != null

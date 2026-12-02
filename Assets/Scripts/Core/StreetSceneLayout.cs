@@ -8,6 +8,7 @@ namespace HayChoriYPaty
         public const float Width = 540f, Height = 960f;
         public const float WorkerServiceY = 400f;
         public const float CustomerHeight = 76f, CustomerHiddenLegHeight = 32f;
+        public const float FarSidewalkHeight = 24f;
         public const float MuralSidewalkMaxScreenPixels = 25f;
         public const float FerroMuralSidewalkMaxScreenPixels = MuralSidewalkMaxScreenPixels;
         public static readonly Vector2 ReferenceBackdropSize = new Vector2(940, 1673);
@@ -22,6 +23,14 @@ namespace HayChoriYPaty
             return (canvasHeight - ReferenceBackdropSize.y * scale) * .5f + sourceY * scale;
         }
         public static float CounterTop(float canvasHeight) => SourceY(CounterSource.y, canvasHeight);
+
+        public static Rect ThemedMuralBand(float canvasHeight, float verticalScale, float hudBottom,
+            float naturalHeight, float streetReserve)
+        {
+            float availableHeight = Mathf.Max(0f, CounterTop(canvasHeight) - hudBottom - streetReserve);
+            return new Rect(0f, hudBottom, Width,
+                Mathf.Min(Mathf.Max(MuralBounds.height * verticalScale, naturalHeight), availableHeight));
+        }
 
         // Keep the far-wall overlay out of the public street, even with a wide/tall club mural.
         public static Rect ActiveMuralBand(float canvasHeight, float verticalScale, float hudBottom)
@@ -59,6 +68,23 @@ namespace HayChoriYPaty
             Vector2 size = ReferenceBackdropSize * scale;
             return new Rect((Width - size.x) * .5f, (canvasHeight - size.y) * .5f, size.x, size.y);
         }
+        /// <summary>Replace the bottom strip of the old mural with the sidewalk, without scaling the mural.</summary>
+        public static Rect RaiseMuralForFarSidewalk(Rect muralBounds) => muralBounds.height <= 0f ? muralBounds
+            : new Rect(muralBounds.x, muralBounds.y - FarSidewalkHeight, muralBounds.width, muralBounds.height);
+
+        /// <summary>The far-side sidewalk used in Tower Defense, immediately below the mural.</summary>
+        public static Rect FarSidewalkBounds(Rect muralBounds)
+        {
+            if (muralBounds.width <= 0f || muralBounds.height <= 0f) return Rect.zero;
+            return new Rect(muralBounds.x, muralBounds.yMax, muralBounds.width, FarSidewalkHeight);
+        }
+
+        public static Rect FarSidewalkSource(Vector2 textureSize)
+        {
+            float sy = textureSize.y / ReferenceBackdropSize.y;
+            return new Rect(0f, 150f * sy, textureSize.x, 30f * sy);
+        }
+
         /// <summary>Returns a reusable band of tiled pavement, excluding the baked cream footer.</summary>
         public static Rect PavementContinuationSource(Vector2 textureSize)
         {

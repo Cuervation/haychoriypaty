@@ -25,6 +25,8 @@ namespace HayChoriYPaty
         public long speedUpgrades, speedSpendCents, attemptsStarted, attemptsFinished, wins, losses, abandons;
         public long customersAttended, customersLost, ordersCompleted, completedProducts;
         public long[] winsByLevel = new long[15], lossesByLevel = new long[15];
+        // Private snapshot evidence by stable campaign ID. An older snapshot's zero does not prove a clean win.
+        public int campaignWinsWithoutExtrasMask;
         public float[] bestWinTimeByLevel = new float[15];
         public int levelRankingVersion;
         public int[] levelRankingBestMilliseconds = new int[StreetLevelRanking.LevelCount];
@@ -52,6 +54,7 @@ namespace HayChoriYPaty
             paidHiresByRole = Normalize(paidHiresByRole, 5);
             hireSpendCentsByRole = Normalize(hireSpendCentsByRole, 5);
             winsByLevel = Normalize(winsByLevel, 15); lossesByLevel = Normalize(lossesByLevel, 15);
+            campaignWinsWithoutExtrasMask = Math.Max(0, campaignWinsWithoutExtrasMask) & ((1 << winsByLevel.Length) - 1);
             bestWinTimeByLevel = Normalize(bestWinTimeByLevel, 15);
             if (levelRankingVersion != StreetLevelRanking.BalanceVersion || levelRankingBestMilliseconds == null ||
                 levelRankingBestMilliseconds.Length != StreetLevelRanking.LevelCount)
@@ -109,8 +112,19 @@ namespace HayChoriYPaty
             legacyTraditionalLosRedondosBestGrossCents = Math.Max(legacyTraditionalLosRedondosBestGrossCents, bestGrossCentsByLevel[legacyId]);
             legacyTraditionalLosRedondosBestUnitsSold = Math.Max(legacyTraditionalLosRedondosBestUnitsSold, bestUnitsSoldByLevel[legacyId]);
             winsByLevel[legacyId] = lossesByLevel[legacyId] = 0;
+            campaignWinsWithoutExtrasMask &= ~(1 << legacyId);
             bestWinTimeByLevel[legacyId] = 0;
             bestGrossCentsByLevel[legacyId] = bestUnitsSoldByLevel[legacyId] = 0;
+        }
+
+        internal int CampaignBadgeProgress(bool withoutExtras)
+        {
+            int completed = 0;
+            foreach (int levelId in StreetSimulation.CampaignOrder)
+                if (At(winsByLevel, levelId) > 0 &&
+                    (!withoutExtras || (campaignWinsWithoutExtrasMask > 0 && (campaignWinsWithoutExtrasMask & (1 << levelId)) != 0)))
+                    completed++;
+            return completed;
         }
 
         public bool HasApplied(string attemptId)
@@ -165,7 +179,12 @@ namespace HayChoriYPaty
             {
                 wins = Add(wins, 1);
                 if (legacyTraditionalLosRedondos) legacyTraditionalLosRedondosWins = Add(legacyTraditionalLosRedondosWins, 1);
-                else winsByLevel[level] = Add(winsByLevel[level], 1);
+                else
+                {
+                    winsByLevel[level] = Add(winsByLevel[level], 1);
+                    if (record.level == level && record.result == "won" && record.WonWithoutTicketExtras)
+                        campaignWinsWithoutExtrasMask |= 1 << level;
+                }
                 if (!legacyTraditionalLosRedondos && StreetLevelRanking.IsValidLevel(record.level) &&
                     record.levelRankingVersion == StreetLevelRanking.BalanceVersion &&
                     StreetLevelRanking.IsValidMark(record.levelRankingMilliseconds))
@@ -272,6 +291,14 @@ namespace HayChoriYPaty
         public string bonusUpgrades = string.Empty;
         public string club, result;
         public bool won, abandoned;
+        // Persist through pending Chulengo in the private snapshot. The Firestore match mapper
+        // reads public fields only, so legacy match document rules need no additional key.
+        [UnityEngine.SerializeField] private bool wonWithoutTicketExtras;
+        internal bool WonWithoutTicketExtras
+        {
+            get => wonWithoutTicketExtras;
+            set => wonWithoutTicketExtras = value;
+        }
         public float elapsedSeconds;
         public int levelRankingVersion, levelRankingMilliseconds;
         public long[] salesByProduct = new long[7];

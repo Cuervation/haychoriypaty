@@ -201,6 +201,47 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator CamionerosAllowsFourPerRoleAndUsesAllBoysSpeedUpgrades()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(9);
+            Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 10000); // Exercise each purchase without requiring a whole wave.
+            foreach (int roleIndex in new[] { 0, 1 })
+            {
+                object role = Role(roleIndex);
+                foreach (int price in new[] { 20, 50, 100, 180 })
+                {
+                    Assert.AreEqual(price, (int)Call(mode, "HireCost", role), "Only speed takes All Boys' pricing.");
+                    Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, role));
+                }
+                Assert.AreEqual(4, (int)Call(mode, "WorkersCount", role));
+                int coinsBefore = (int)Get(mode, "Coins");
+                Assert.AreEqual(0, (int)Call(mode, "HireCost", role), "MAX appears after the fourth hire.");
+                Assert.IsFalse((bool)Call(game, "TryHireTowerDefenseAtPost", mode, role));
+                Assert.AreEqual(coinsBefore, (int)Get(mode, "Coins"));
+            }
+
+            var prices = new[] { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
+            MethodInfo campaignSpeedCost = SimType.GetMethod("CalculateSpeedCost", S);
+            for (int level = 0; level < prices.Length; level++)
+            {
+                int coinsBefore = (int)Get(mode, "Coins");
+                Assert.AreEqual(prices[level], campaignSpeedCost.Invoke(null, new[] { Get(game, "Balance"), (object)0, level }));
+                Assert.AreEqual(prices[level], (int)Get(mode, "SpeedUpgradeCost"));
+                Assert.IsTrue((bool)Call(game, "TryUpgradeTowerDefenseSpeed", mode));
+                Assert.AreEqual(coinsBefore - prices[level], (int)Get(mode, "Coins"));
+            }
+            Assert.AreEqual(9, (int)Get(mode, "SpeedLevel"));
+            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "×1.90 is MAX, just like in All Boys.");
+            int maxCoins = (int)Get(mode, "Coins");
+            Assert.IsFalse((bool)Call(game, "TryUpgradeTowerDefenseSpeed", mode));
+            Assert.AreEqual(maxCoins, (int)Get(mode, "Coins"));
+            Return(mode);
+        }
+
         // 2026-11-24 (a pedido, from a phone capture): hiring the Camioneros crew in quick succession used to teleport a worker that was mid-job (its route then
         // crossed the table and it stood still with a fan reserved) and left new hires inside the barrels' keep-out strip, where no route can start.
         [UnityTest, Timeout(300000)]
@@ -310,7 +351,10 @@ namespace HayChoriYPaty.Tests
             yield return AllSizes("05-selector-abajo", () => Set(view, "levelSelectScroll", 100000f));
             Show("hubActive"); Call(view, "DispatchAction", 201);
             Set(view, "marketTab", 0); yield return AllSizes("06-mercado");
-            Set(view, "marketTab", 1); yield return AllSizes("07-mercado-pestana-2");
+            Assert.IsTrue((bool)Call(game, "SelectLevel", 5));
+            Call(view, "DispatchAction", 192);
+            Assert.AreEqual(1, Get(view, "marketTab"));
+            yield return AllSizes("07-mercado-pestana-2");
             Show("hubActive");
 
             // A normal level before and during play, then lost (riot).
@@ -1129,7 +1173,20 @@ namespace HayChoriYPaty.Tests
         public IEnumerator LosRedondosShowsSixtyDegreeArtOnTheVerticalFence()
         {
             yield return SetSize(575, 1280);
-            EnterFromSelector(10);
+            yield return CheckVerticalFenceArt(10, "los-redondos");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator CamionerosAndLaRengaUseTheSameVerticalFenceAsLosRedondos()
+        {
+            yield return SetSize(575, 1280);
+            yield return CheckVerticalFenceArt(9, "camioneros");
+            yield return CheckVerticalFenceArt(13, "la-renga");
+        }
+
+        private IEnumerator CheckVerticalFenceArt(int level, string captureName)
+        {
+            EnterFromSelector(level);
             Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
             object mode = Get(view, "towerDefenseMode");
             var generator = (Component)Get(Get(view, "towerDefensePresentation"), "fenceGenerator");
@@ -1141,7 +1198,7 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(Mathf.Abs(panel.transform.right.y) > .9f ? "fence-panel-overhead-60-v1" : "fence-panel-v1",
                     panel.sprite.texture.name, panel.name);
             for (int i = 0; i < 16; i++) Call(mode, "Step", .25f);
-            yield return Capture("los-redondos-valla-vertical-60-575x1280");
+            yield return Capture(captureName + "-valla-vertical-60-575x1280");
             Return(mode);
         }
 

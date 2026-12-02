@@ -151,6 +151,11 @@ namespace HayChoriYPaty
             int index = product * StreetSalesBadges.TierCount + tier;
             return index < badges.Length && badges[index];
         }
+        internal int CampaignBadgeProgress(bool withoutExtras) =>
+            PlayerStatistics?.CampaignBadgeProgress(withoutExtras) ?? 0;
+        internal bool HasCampaignBadge(bool withoutExtras) =>
+            CampaignBadgeProgress(withoutExtras) == StreetSimulation.CampaignOrder.Length;
+
         public bool HasIncompleteSalesHistory => playerActive && save?.statistics != null && save.statistics.legacyCoverageIncomplete;
         public StreetMarket Market => playerActive ? market : null;
         public StreetBonusTrackProfile BonusTrackProgress => playerActive ? save?.bonusTrack : null;
@@ -945,14 +950,17 @@ namespace HayChoriYPaty
         public bool ChooseBonusEmergencyRole(StreetWorkerRole role) => playerActive && sim != null && sim.ChooseBonusEmergencyRole(role);
         public bool ActivateBonusAguante() => playerActive && sim != null && sim.ActivateBonusAguante();
 
+        // Eligibility for the current preparation, before checking the chosen role or available tickets.
+        internal bool CanPrepareTicketExtras =>
+            playerActive && save?.tickets != null && market != null && sim != null &&
+            IsLevelUnlocked(sim.LevelIndex) && StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex) && !sim.IsBonusTrack && sim.Phase == RoundPhase.Ready &&
+            !HasPendingChulengo && !resumedChulengoResult && !market.Data.attemptActive &&
+            !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex);
+
         public bool CanRedeemTicketWorker(StreetWorkerRole role)
         {
             int index = (int)role;
-            return playerActive && save?.tickets != null && market != null && sim != null &&
-                IsLevelUnlocked(sim.LevelIndex) && StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex) && !sim.IsBonusTrack && sim.Phase == RoundPhase.Ready &&
-                !HasPendingChulengo && !resumedChulengoResult && !market.Data.attemptActive &&
-                !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex) &&
-                index >= 0 && index < 5 && sim.HasRole(role) && save.tickets.balance >= 3 &&
+            return CanPrepareTicketExtras && index >= 0 && index < 5 && sim.HasRole(role) && save.tickets.balance >= 3 &&
                 save.tickets.totalSpent <= long.MaxValue - 3 && save.tickets.pendingWorkersByRole[index] < long.MaxValue;
         }
 
@@ -1403,6 +1411,7 @@ namespace HayChoriYPaty
                 id = attemptId, attemptId = attemptId,
                 utc = DateTime.UtcNow.ToString("o"), level = level, club = StreetSimulation.LevelDisplayNames[level],
                 won = receipt.won, result = receipt.won ? "won" : "lost", elapsedSeconds = sim.Elapsed, grossSalesCents = receipt.grossSalesCents,
+                WonWithoutTicketExtras = receipt.won && Array.TrueForAll(sim.TicketWorkerCountsByRole, count => count == 0L),
                 hireSpendCents = attemptHireSpendCents, speedSpendCents = attemptSpeedSpendCents, equipmentSpendCents = attemptEquipmentSpendCents,
                 initialCoinsCents = (long)StreetSimulation.GetStartingCoinsForLevel(balance, level) * 100L,
                 leftoverCents = receipt.leftoverCents, halfSalesRewardCents = receipt.recognizedSalesCents,

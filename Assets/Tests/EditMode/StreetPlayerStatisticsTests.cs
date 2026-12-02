@@ -462,6 +462,148 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        private int CampaignProgress(object stats, bool withoutExtras) =>
+            (int)statisticsType.GetMethod("CampaignBadgeProgress", NonPublicInstance).Invoke(stats, new object[] { withoutExtras });
+
+        private object CampaignResult(int level, bool won, bool withoutExtras, bool abandoned = false)
+        {
+            object match = NewRecord();
+            string attemptId = Guid.NewGuid().ToString("N");
+            WriteField(match, "id", attemptId);
+            WriteField(match, "attemptId", attemptId);
+            WriteField(match, "level", level);
+            WriteField(match, "won", won);
+            WriteField(match, "result", abandoned ? "abandoned" : won ? "won" : "lost");
+            WriteField(match, "abandoned", abandoned);
+            WriteField(match, "wonWithoutTicketExtras", withoutExtras);
+            return match;
+        }
+
+        [Test]
+        public void CampaignGoldRequiresOneVerifiedUnassistedWinInEachLevel()
+        {
+            object stats = NewStatistics();
+            int[] order = (int[])simulationType.GetField("CampaignOrder", StaticPublic).GetValue(null);
+            Assert.AreEqual(15, order.Length);
+            int last = order[order.Length - 1];
+            foreach (int level in order)
+            {
+                if (level == last) continue;
+                Assert.IsTrue(Apply(stats, CampaignResult(level, true, false)));
+            }
+            Assert.AreEqual(14, CampaignProgress(stats, false));
+            Assert.AreEqual(0, CampaignProgress(stats, true), "Legacy/assisted wins do not prove a clean win.");
+
+            Assert.IsTrue(Apply(stats, CampaignResult(last, false, true)));
+            Assert.IsTrue(Apply(stats, CampaignResult(last, true, true, abandoned: true)));
+            Assert.AreEqual(14, CampaignProgress(stats, false), "Defeat and abandonment aren't a clear.");
+            Assert.IsTrue(Apply(stats, CampaignResult(last, true, false)));
+            Assert.AreEqual(15, CampaignProgress(stats, false), "All victories count toward silver even if Extras were used.");
+            Assert.AreEqual(0, CampaignProgress(stats, true));
+
+            foreach (int level in order)
+            {
+                object match = CampaignResult(level, true, true);
+                Assert.IsTrue(Apply(stats, match));
+                Assert.IsFalse(Apply(stats, match), "Retry the same finalized result without new progress.");
+            }
+            Assert.AreEqual(15, CampaignProgress(stats, false));
+            Assert.AreEqual(15, CampaignProgress(stats, true));
+            Assert.IsTrue(Apply(stats, CampaignResult(last, true, false)));
+            Assert.AreEqual(15, CampaignProgress(stats, true), "An assisted replay does not remove a prior clean win.");
+        }
+
+        [Test]
+        public void CampaignBadgeEvidenceTracksActualTicketWorkersAndStaysOutOfFirestoreMatchShape()
+        {
+            var go = new GameObject("campaign-badge-match");
+            bool prior = (bool)gameType.GetField("AllowEditorTestInitialization", StaticPublic).GetValue(null);
+            try
+            {
+                SetEditorTestInitialization(gameType, false);
+                object game = NewGame(go);
+                Assert.IsTrue(Activate(game, null, (json, match) => true));
+                object balance = ReadProperty(game, "Balance");
+                MethodInfo build = gameType.GetMethod("BuildMatchRecord", NonPublicInstance);
+                MethodInfo firestoreFields = RuntimeType("Cloud.FirestorePlayerRepository")
+                    .GetMethod("Fields", BindingFlags.NonPublic | BindingFlags.Static);
+
+                foreach (bool usesExtras in new[] { false, true })
+                {
+                    object sim = Activator.CreateInstance(simulationType, balance, 5, 5f, 0, 1, 0);
+                    MethodInfo start = simulationType.GetMethod("StartRound", new[] { typeof(long[]) });
+                    Assert.IsTrue((bool)start.Invoke(sim, new object[] { new long[] { usesExtras ? 1L : 0L, 0, 0, 0, 0 } }));
+                    WriteField(game, "sim", sim);
+                    object receipt = Activator.CreateInstance(RuntimeType("StreetMarketResult"));
+                    WriteField(receipt, "won", true);
+                    object record = build.Invoke(game, new[] { receipt });
+                    Assert.AreEqual(!usesExtras, ReadField(record, "wonWithoutTicketExtras"));
+
+                    object afterReload = Deserialize(recordType, JsonUtility.ToJson(record));
+                    Assert.AreEqual(!usesExtras, ReadField(afterReload, "wonWithoutTicketExtras"),
+                        "The result may be reloaded while waiting for Chulengo.");
+                    var mapped = (System.Collections.IDictionary)firestoreFields.Invoke(null, new[] { afterReload });
+                    Assert.IsFalse(mapped.Contains("wonWithoutTicketExtras"),
+                        "Existing Firestore match rules must still accept the document.");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                SetEditorTestInitialization(gameType, prior);
+            }
+        }
+
+        [Test]
+        public void CampaignBadgesSurviveTheUidSnapshotOutboxAcknowledgementAndReload()
+        {
+            string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "campaign-badge-uid-" + Guid.NewGuid().ToString("N"));
+            Type repository = RuntimeType("Cloud.PlayerLocalRepository");
+            dynamic repo = Activator.CreateInstance(repository, root, "campaign-owner");
+            var go = new GameObject("campaign-badge-persist");
+            var reload = new GameObject("campaign-badge-reload");
+            bool prior = (bool)gameType.GetField("AllowEditorTestInitialization", StaticPublic).GetValue(null);
+            try
+            {
+                SetEditorTestInitialization(gameType, false);
+                object seed = Activator.CreateInstance(saveDataType);
+                ((bool[])ReadField(seed, "unlockedLevelIds"))[0] = true;
+                object stats = ReadField(seed, "statistics");
+                foreach (int level in (int[])simulationType.GetField("CampaignOrder", StaticPublic).GetValue(null))
+                    Assert.IsTrue(Apply(stats, CampaignResult(level, true, true)));
+
+                Assert.IsTrue(Activate(NewGame(go), JsonUtility.ToJson(seed), (json, record) => repo.Commit(json, (dynamic)record)));
+                repo = Activator.CreateInstance(repository, root, "campaign-owner");
+                string snapshot = repo.State.pending[0].snapshot;
+                Assert.That(snapshot, Does.Contain("campaignWinsWithoutExtrasMask"));
+                int pendingCount = (int)repo.State.pending.Count;
+                Assert.IsTrue(repo.Commit(snapshot, null));
+                Assert.AreEqual(pendingCount, (int)repo.State.pending.Count);
+                repo.Acknowledge((string)repo.State.pending[0].id, 1L);
+
+                dynamic restoredRepo = Activator.CreateInstance(repository, root, "campaign-owner");
+                Assert.AreEqual(0, (int)restoredRepo.State.pending.Count);
+                string secondDevice = System.IO.Path.Combine(root, "second-device");
+                dynamic remoteRecipient = Activator.CreateInstance(repository, secondDevice, "campaign-owner");
+                // FirebasePlayerSession restores a remote state through the same AdoptRemote call.
+                remoteRecipient.AdoptRemote((string)restoredRepo.State.snapshot, 1L, false);
+                object restoredGame = NewGame(reload);
+                Assert.IsTrue(Activate(restoredGame, (string)remoteRecipient.State.snapshot, (json, record) => true));
+                MethodInfo has = gameType.GetMethod("HasCampaignBadge", NonPublicInstance);
+                Assert.IsTrue((bool)has.Invoke(restoredGame, new object[] { false }));
+                Assert.IsTrue((bool)has.Invoke(restoredGame, new object[] { true }));
+                dynamic other = Activator.CreateInstance(repository, root, "other-owner");
+                Assert.IsNull((string)other.State.snapshot, "Do not share campaign badges between accounts.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(reload);
+                SetEditorTestInitialization(gameType, prior);
+                if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            }
+        }
+
         [Test]
         public void PerClubBadgeProgressCanReadExistingWinsIncludingTheFinalLevel()
         {

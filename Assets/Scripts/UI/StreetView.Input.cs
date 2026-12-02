@@ -324,7 +324,7 @@ namespace HayChoriYPaty
                     else
                     {
                         marketActive = true; marketTab = 0; marketMessage = "Prepará Mercado para iniciar Tower Defense.";
-                        marketScroll = 0; marketOtherExpanded = false; marketExpandedIngredient = -1;
+                        marketScroll = 0; marketOtherExpanded = true; marketExpandedIngredient = -1;
                     }
                 }
                 else if (level == 0)
@@ -336,7 +336,7 @@ namespace HayChoriYPaty
                     }
                     else { marketMessage="Falta stock para iniciar. Revisá Mercado."; levelSelectActive=true; }
                 }
-                else { marketFromSelector = true; marketActive = true; marketTab = 0; marketMessage = ""; marketScroll = 0; marketOtherExpanded = false; marketExpandedIngredient = -1; }
+                else { marketFromSelector = true; marketActive = true; marketTab = 0; marketMessage = ""; marketScroll = 0; marketOtherExpanded = true; marketExpandedIngredient = -1; }
             }
             lastAction = a; feedbackUntil = Time.unscaledTime + 0.22f; feedbackScale = selectionSucceeded ? 1.04f : 0.97f;
         }
@@ -349,7 +349,7 @@ namespace HayChoriYPaty
             levelSelectActive = false;
             marketTab = 2;
             marketScroll = 0f;
-            marketOtherExpanded = false;
+            marketOtherExpanded = true;
             marketExpandedIngredient = -1;
             marketMessage = MissingRequiredMarketPermits();
         }
@@ -499,7 +499,7 @@ namespace HayChoriYPaty
                 {
                     bonusActionSucceeded = game.NextLevel();
                     if (bonusActionSucceeded && game.IsBonusTrack) bonusActionSucceeded = game.TryStartRound();
-                    else if (bonusActionSucceeded) { marketActive = true; marketFromSelector = true; marketOtherExpanded = false; marketMessage = ""; }
+                    else if (bonusActionSucceeded) { marketActive = true; marketFromSelector = true; marketOtherExpanded = true; marketMessage = ""; }
                 }
                 if (a == ResultLevelsAction || a == VictoryExitAction)
                 { lastAction = a; feedbackUntil = Time.unscaledTime + .22f; feedbackScale = bonusActionSucceeded ? 1.04f : .97f; }
@@ -661,7 +661,7 @@ namespace HayChoriYPaty
                 else if (a == HubMarketAction)
                 {
                     marketActive = true; marketFromSelector = false; marketTab = 0; marketMessage = "";
-                    marketScroll = 0; marketOtherExpanded = false; marketExpandedIngredient = -1;
+                    marketScroll = 0; marketOtherExpanded = true; marketExpandedIngredient = -1;
                 }
                 else if (a == HubBadgesAction) OpenBadges();
                 else if (a == HubProfileAction) OpenProfile();
@@ -712,9 +712,11 @@ namespace HayChoriYPaty
             }
             if (marketActive)
             {
+                ResetUnavailableMarketExtras();
                 if (a == MarketBackAction) { marketActive=false; marketMessage=MarketShortageMessage(); if(marketFromSelector)levelSelectActive=true; return; }
                 if (a == MarketIngredientsTabAction || a == MarketExtrasTabAction || a == MarketPermitsTabAction)
                 {
+                    if (a == MarketExtrasTabAction && !MarketExtrasAvailable) return;
                     int nextTab = a == MarketIngredientsTabAction ? 0 : a == MarketExtrasTabAction ? 1 : 2;
                     if (marketTab != nextTab) { marketTab = nextTab; marketScroll = 0f; marketMessage = ""; }
                     return;
@@ -738,11 +740,11 @@ namespace HayChoriYPaty
                 }
                 if (a >= MarketTicketRedeemAction && a < MarketTicketRedeemAction + 5)
                 {
+                    if (marketTab != 1 || !MarketExtrasAvailable) return;
                     StreetWorkerRole role = (StreetWorkerRole)(a - MarketTicketRedeemAction);
                     bool success = game.TryRedeemTicketWorker(role, game.TicketRedemptionOperationId(role));
                     marketMessage = success ? "¡CANJE REALIZADO! Tu trabajador está reservado para el próximo partido."
                         : game.TicketBalance < 3 ? "Te faltan " + System.Math.Max(0L, 3L - game.TicketBalance) + " tickets para canjear."
-                        : !StreetSimulation.IsRacingOrLaterLevel(game.Sim.LevelIndex) || !game.TicketExtrasUnlocked ? "Desbloqueá Racing y elegí una cancha compatible."
                         : "No se pudo guardar el canje; el saldo no cambió.";
                     return;
                 }
@@ -868,7 +870,7 @@ namespace HayChoriYPaty
                 {
                     ok=game.NextLevel();
                     if(ok && game.IsBonusTrack) ok = game.TryStartRound();
-                    else if(ok){marketActive=true;marketFromSelector=true;marketOtherExpanded=false;marketMessage="";}
+                    else if(ok){marketActive=true;marketFromSelector=true;marketOtherExpanded=true;marketMessage="";}
                 }
                 else ok=false;
             }

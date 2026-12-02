@@ -964,15 +964,13 @@ namespace HayChoriYPaty
 
             float sx = backdrop.width / StreetSceneLayout.ReferenceBackdropSize.x;
             float sy = backdrop.height / StreetSceneLayout.ReferenceBackdropSize.y;
-            Rect sourceFarSidewalk = new Rect(0f, 150f * sy, backdrop.width, 30f * sy);
             Rect sourceRoad = new Rect(100f * sx, 200f * sy, 740f * sx, 280f * sy);
             Rect sourceNearSidewalk = new Rect(100f * sx, 495f * sy, 740f * sx, 50f * sy);
-            float sidewalkTop = mural.yMax;
-            const float farSidewalkHeight = 24f, nearSidewalkHeight = 30f, stallSpaceHeight = 90f;
+            Rect farSidewalk = StreetSceneLayout.FarSidewalkBounds(mural);
+            const float nearSidewalkHeight = 30f, stallSpaceHeight = 90f;
             float roadBottom = footerTop - nearSidewalkHeight - stallSpaceHeight;
-            Rect cleanRoad = new Rect(0f, sidewalkTop + farSidewalkHeight, W,
-                Mathf.Max(1f, roadBottom - sidewalkTop - farSidewalkHeight));
-            DrawRawCover(new Rect(0f, sidewalkTop, W, farSidewalkHeight), backdrop, sourceFarSidewalk);
+            Rect cleanRoad = new Rect(0f, farSidewalk.yMax, W, Mathf.Max(1f, roadBottom - farSidewalk.yMax));
+            DrawRawCover(farSidewalk, backdrop, StreetSceneLayout.FarSidewalkSource(new Vector2(backdrop.width, backdrop.height)));
             DrawRawCover(cleanRoad, backdrop, sourceRoad);
             DrawRawCover(new Rect(0f, roadBottom, W, nearSidewalkHeight), backdrop, sourceNearSidewalk);
             Rect sourcePavement = StreetSceneLayout.PavementContinuationSource(

@@ -619,11 +619,9 @@ namespace HayChoriYPaty
         }
 
         public int SpeedUpgradeCost => speedLevel >= MaximumSpeedLevel ? 0
-            : config.FreeConstruction && config.UseCampaignEconomyPricing
-                ? StreetSimulation.CalculateSpeedCost(sourceBalance, config.EconomicBalanceCampaignLevelId, speedLevel)
-                : config.FreeConstruction && config.HirePricingCampaignLevelId >= 0
-                    ? StreetSimulation.CalculateSpeedCost(sourceBalance, config.HirePricingCampaignLevelId, speedLevel) // La Renga: Ferro's speed prices
-                    : TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+            : config.FreeConstruction && config.SpeedPricingCampaignLevelId >= 0
+                ? StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel)
+                : TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
 
         public bool TryUpgradeSpeed()
         {

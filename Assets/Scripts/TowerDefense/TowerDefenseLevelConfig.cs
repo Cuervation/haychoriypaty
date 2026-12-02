@@ -103,8 +103,10 @@ namespace HayChoriYPaty
         [Tooltip("Optional campaign balance row used only for Tower Defense prices. Campaign identity/progression still uses SourceCampaignLevelId.")]
         [SerializeField, Min(0)] private int economicBalanceCampaignLevelId = CommonEconomicBalanceLevelId;
         [SerializeField] private bool useCampaignEconomyPricing;
-        [Tooltip("Optional: price the workers hired in this level with the hire prices and growth of a regular campaign level (e.g. 3 = Ferro). -1 = off. Speed upgrades keep their own price.")]
+        [Tooltip("Optional campaign row for hiring prices and growth (e.g. 3 = Ferro). -1 = use the default hire curve.")]
         [SerializeField] private int hirePricingCampaignLevelId = -1;
+        [Tooltip("Optional campaign row for speed upgrade prices. -1 = keep the existing economy or hiring row.")]
+        [SerializeField] private int speedPricingCampaignLevelId = -1;
         [Tooltip("Per-role first price that replaces the campaign one (0 = keep it); it grows with each purchase like the campaign prices.")]
         [SerializeField] private int[] hireBaseCostOverridesByRole = new int[0];
         [SerializeField] private string backgroundResource = "street-background-camioneros-v1";
@@ -173,6 +175,9 @@ namespace HayChoriYPaty
             return hireBaseCostOverridesByRole != null && index >= 0 && index < hireBaseCostOverridesByRole.Length ? Mathf.Max(0, hireBaseCostOverridesByRole[index]) : 0;
         }
         public int HirePricingCampaignLevelId => hirePricingCampaignLevelId < 0 ? -1 : Mathf.Min(hirePricingCampaignLevelId, StreetSimulation.LevelNames.Length - 1);
+        public int SpeedPricingCampaignLevelId => speedPricingCampaignLevelId >= 0
+            ? Mathf.Min(speedPricingCampaignLevelId, StreetSimulation.LevelNames.Length - 1)
+            : (UseCampaignEconomyPricing ? EconomicBalanceCampaignLevelId : HirePricingCampaignLevelId);
         public string BackgroundResource => backgroundResource;
         public TowerDefenseRouteKind RouteKind => routeKind;
         public bool FreeConstruction => freeConstruction;

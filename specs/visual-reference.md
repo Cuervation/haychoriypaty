@@ -394,6 +394,12 @@ Replace the broad LevelIndex10 band with the same single scenery-only strip used
 
 **Acceptance:** `LosRedondosMuralSidewalkMatchesFerroAsOneCappedStripAtTheMuralEdge` covers 540/1080/2160 screen widths and verifies the shared 25-pixel cap, mural-edge attachment, and one 680–810 original tile/curb crop. Static source/formula inspection **PASS**. Unity EditMode execution **BLOCKED**: job `e65627cbbd4840e6856f25cdcd68f25a` failed to initialize before tests began. Fresh Unity Play Mode **Game View PASS**, LevelIndex10 / Ready state at 1012×1800; capture was displayed inline and its temporary PNG removed. PlayerPrefs JSON and the original serialized level selection were restored exactly afterward. This is Editor Game View evidence, not an Android-device test.
 
+### Independiente — vereda debajo del mural — 2026-12-01
+
+Sólo en el partido de Independiente (ID4), la misma franja de 24 unidades lógicas de Los Redondos (TD) y Argentinos queda pegada al borde inferior del mural. Se comparte el recorte del fondo base, sin agregar imágenes. La vereda va detrás de la hinchada; sólo en pantallas con poco alto se acorta el encuadre del mural lo necesario para no cubrir el mostrador. No cambia el Mercado, la posición de la hinchada, el mostrador ni la cocina.
+
+**Validación:** medidas estáticas a 540×960, 610×1356, 768×1024 y 600×600 y compilación C# del runtime y EditMode: **PASS**. Ejecución de `IndependienteFarSidewalkKeepsTheSharedCounterClear` y captura nueva de Game View: **BLOCKED**, sin acceso al Editor abierto.
+
 ## Independent specialty upgrade row — 2026-10-06
 Reuse original wood/iron card, chevrons, Parrillero portrait and red-apron Cocacolero atlas. Specialist levels with drinks render three156×120cards at x24/192/360, y710 with12pixel gaps; Floresta keeps original two234×120cards. Titles span the compact card top, portrait/chevrons sit left, role count or multiplier/+10% above the brass price plaque on the right. Internal offsets retain uniform scale while each card anchors responsively; touch bounds match artwork height after inverse Y transform. No new assets. Live1220×2712 captures reviewed in ignored Logs/Acceptance/IndependentHUD-20261006; 2800 and MAX fit independently. This is editor evidence, not a physical-phone run.
 

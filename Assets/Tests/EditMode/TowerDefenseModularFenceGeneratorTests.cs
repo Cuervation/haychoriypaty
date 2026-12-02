@@ -11,22 +11,24 @@ namespace HayChoriYPaty.Tests
         private const BindingFlags PublicInstance = BindingFlags.Public | BindingFlags.Instance;
         private const BindingFlags PrivateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
 
-        [Test]
-        public void LosRedondosUsesSixtyDegreeArtOnlyOnVerticalPanelsWithoutMovingColliders()
+        [TestCase("Camioneros-PlazaDeMayo", true)]
+        [TestCase("LosRedondos-Tandil", true)]
+        [TestCase("LaRenga-AutodromoBuenosAires", true)]
+        [TestCase("Peregrinacion-LujanMoreno", false)]
+        public void CampaignUsesSharedSixtyDegreeArtOnlyOnVerticalPanelsWithoutMovingColliders(string level, bool hasVertical)
         {
             Type configType = Type.GetType("HayChoriYPaty.TowerDefenseLevelConfig, Assembly-CSharp", true);
             Type generatorType = Type.GetType("HayChoriYPaty.TowerDefenseModularFenceGenerator, Assembly-CSharp", true);
-            var config = Resources.Load("TowerDefense/LosRedondos-Tandil", configType) as ScriptableObject;
+            var config = Resources.Load("TowerDefense/" + level, configType) as ScriptableObject;
             Assert.IsNotNull(config);
             var alternative = (Sprite)configType.GetProperty("VerticalFencePanelSprite", PublicInstance).GetValue(config);
-            Assert.IsNotNull(alternative, "Los Redondos must reference the imported 60-degree PNG.");
-            Assert.AreEqual("fence-panel-overhead-60-v1", alternative.texture.name);
-            foreach (string level in new[] { "Camioneros-PlazaDeMayo", "LaRenga-AutodromoBuenosAires", "Peregrinacion-LujanMoreno" })
+            if (hasVertical)
             {
-                var other = Resources.Load("TowerDefense/" + level, configType);
-                Assert.IsNotNull(other);
-                Assert.IsNull(configType.GetProperty("VerticalFencePanelSprite", PublicInstance).GetValue(other), level);
+                var approvedSprite = Resources.Load<Sprite>("fence-panel-overhead-60-v1");
+                Assert.IsNotNull(approvedSprite);
+                Assert.AreSame(approvedSprite, alternative, "Every vertical fence uses the approved sprite, not a copy.");
             }
+            else Assert.IsNull(alternative, "Luján only has a horizontal fence.");
 
             var baseline = UnityEngine.Object.Instantiate(config);
             configType.GetField("verticalFencePanelSprite", PrivateInstance).SetValue(baseline, null);
@@ -60,11 +62,12 @@ namespace HayChoriYPaty.Tests
                         Is.LessThan(.0001f), panel.name);
                     bool vertical = Mathf.Abs(panel.transform.right.y) > .9f;
                     if (vertical) verticalCount++; else horizontalCount++;
+                    bool usesAlternative = hasVertical && vertical;
                     Sprite actual = panel.GetComponent<SpriteRenderer>().sprite;
-                    Assert.AreSame(vertical ? alternative.texture : source.texture, actual.texture, panel.name);
-                    if (vertical) Assert.Less(actual.rect.width, alternative.rect.width, "Trim the alternative's transparent side margins.");
+                    Assert.AreSame(usesAlternative ? alternative.texture : source.texture, actual.texture, panel.name);
+                    if (usesAlternative) Assert.Less(actual.rect.width, alternative.rect.width, "Trim the alternative's transparent side margins.");
                 }
-                Assert.Greater(verticalCount, 0);
+                Assert.AreEqual(hasVertical, verticalCount > 0);
                 Assert.Greater(horizontalCount, 0);
                 CollectionAssert.AreEqual(before.GetComponentInChildren<EdgeCollider2D>().points,
                     after.GetComponentInChildren<EdgeCollider2D>().points);

@@ -15,6 +15,12 @@ Huracán usa la reposición automática de Independiente: empieza con las mesas 
 
 **Validación focalizada:** Unity EditMode PASS 4/4 y PlayMode PASS 1/1 con Mercado real en la escena Main y sin Premium contratado. Game View 610×1356 a los 20 segundos, ambas mesas abastecidas: `Logs/Acceptance/QA-LaRenga-Depth/frames/huracan-mesas-repuestas.jpg`. Partida completa y dispositivo: NOT_RUN.
 
+### Mural más alto con vereda — 2026-12-01
+
+Durante el partido normal de Huracán (ID11), el mural se desplaza 24 unidades lógicas hacia arriba, sin escalar ni cambiar su imagen. La vereda de baldosas y cordón comparte recorte con Los Redondos (TD) y ocupa la franja liberada: su borde inferior queda donde terminaba el mural. El Mercado, HUD, mostrador, calle, cola y cocina no cambian de posición.
+
+**Validación:** medidas estáticas del reemplazo de franja a 540×960, 610×1356, 768×1024 y 600×600 y compilación C# de runtime y EditMode: **PASS**. Ejecución de `HuracanReplacesItsFormerMuralFootWithTheSharedSidewalk` y revisión Game View: **BLOCKED**, sin acceso al Editor abierto.
+
 ## Historial: Bonus Track (hasta el 2026-11-26)
 
 Lo que sigue describe el modo anterior y ya no está activo.

@@ -131,7 +131,7 @@ namespace HayChoriYPaty
             float star = 30f;
             DrawRankingStar(new Rect(panel.x + 22, panel.y + 22, star, star));
             DrawRankingStar(new Rect(panel.xMax - 22 - star, panel.y + 22, star, star));
-            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), "MI PERFIL DE HINCHA", 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
+            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), "PERFIL", 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
 
             DrawProfileCard(height);
             DrawProfileStats(height);

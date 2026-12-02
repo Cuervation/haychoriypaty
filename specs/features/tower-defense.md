@@ -58,6 +58,12 @@ Solo la vertical de la C invertida de **Los Redondos (ID10)** usa el PNG transpa
 
 **Revalidación en Unity — 2026-11-27:** después de igualar la paleta de la vertical con la de las horizontales sin alterar su canal alfa, `LosRedondosShowsSixtyDegreeArtOnTheVerticalFence` pasó **1/1** en PlayMode. Se revisó la captura de Game View de 575×1280 (`Logs/Acceptance/QA-LaRenga-Depth/frames/los-redondos-valla-vertical-60-575x1280.jpg`). No se reejecutó EditMode ni se generó APK.
 
+## Sprite vertical compartido — 2026-12-01
+
+Todos los tramos verticales de campaña TD usan el sprite de 60° aprobado en Los Redondos: **Camioneros (ID9), Los Redondos (ID10) y La Renga (ID13)** comparten la misma referencia a `fence-panel-overhead-60-v1`. Esto sustituye la asignación exclusiva de ID10 documentada arriba. Las horizontales conservan `fence-panel-v1`; Peregrinación a Luján (ID14) no cambia porque su valla es sólo horizontal. Sin cambios de orientación, encuadre de los módulos, colliders o recorrido.
+
+**Validación:** coincidencia del GUID en los tres assets con tramo vertical y ausencia de otros cambios en las cuatro configuraciones: **PASS**. Compilación C# EditMode y PlayMode: **PASS**. Ejecución en Unity de `CampaignUsesSharedSixtyDegreeArtOnlyOnVerticalPanelsWithoutMovingColliders` y `CamionerosAndLaRengaUseTheSameVerticalFenceAsLosRedondos`, incluida la revisión Game View: **BLOCKED**, el Editor está abierto pero sin acceso desde esta sesión.
+
 ## Diálogos y mirada de espera del equipo en los cuatro Tower Defense — 2026-11-27
 
 Los Redondos y Peregrinación a Luján reutilizan el globo de Camioneros y La Renga: texto sin voz, anclado al trabajador, visible **1 s** al volver a quedar quieto y libre en su lugar habitual (puesto o franja según el rol). No se dispara al aparecer o contratarlo, ni mientras cocina, tiene un producto asignado o está entregando. No se repite mientras sigue esperando. Mantiene los puestos, rutas, espejo y cocina de cada nivel.
@@ -175,6 +181,10 @@ Si la selección de un nivel Defense se guarda pero se rechaza el primer guardad
 **Qué no cambia:** 120 hinchas, `fanSpeed 0.0775`, separación 96 px, 500 monedas, precio fijo 60, máximo 3 por rol, productos 0 y 4, fondo de Plaza de Mayo y arte de hinchas propio. No se copiaron los cambios de La Renga del mismo día (200 hinchas con rampa, 0 monedas con equipo inicial, precios de Ferro, sin tope de trabajadores, guardias, cartel de pedidos oculto, globos de entrada); se pueden agregar por configuración si se piden.
 
 **Evidencia:** Unity (540×960): el nivel abre en la C con la cocina de Chicago a escala 1; una partida automática con 6 contrataciones (3 Parrilleros y 3 Cocacoleros) gana 120/120 con 140 entregas y sin errores en la consola (una sola partida: el balance NO está certificado en la ruta nueva). EditMode `TowerDefenseScreenLayoutTests`, `PeregrinacionGameModeTests`, `TowerDefenseGameModeTests`, `CamionerosFanProfileTests`, `LaRengaCampaignTests`, `LaRengaVisualTests` y `TowerDefenseModularFenceGeneratorTests` sin fallos nuevos (sigue fallando el previo `LosRedondosDrawsBothRailsAlongTheWholeFiveRunRoute`; dos pruebas se actualizaron a la ruta en C); PlayMode `CamionerosCrewSharesTheCampaignCrewLogic`, `CamionerosIdleWorkersWaitAtTheirOwnCampaignSpotByTheFence`, `CamionerosKitchenAndFooterSitAtChicagoScreenRows` y `CamionerosKitchenKeepsWorkersOnTheCorrectSideOfCounters` actualizadas a la C y en PASS junto con las de La Renga y Los Redondos. No se vio en otras resoluciones ni en el teléfono. Con 3 Cocacoleros quedan apilados en el barril de Chicago (los puestos están a 24 px, como en La Renga).
+
+**Cupo y mejora de velocidad de Camioneros — 2026-12-01:** hasta **4 trabajadores por rol** (Parrilleros y Cocacoleros; la quinta contratación queda en MAX). Sólo la mejora de velocidad pasa a la curva de **All Boys**: 5/10/15/20/30/45/65/90/125 monedas, nueve compras y **MAX en ×1,90** en la tarjeta. El ritmo efectivo por rol no cambia: +6 % por compra para Parrilleros y +10 % para Cocacoleros. Las contrataciones siguen la curva de Nueva Chicago (20/50/100/180); la caja inicial, la velocidad y demanda de los hinchas y los otros TD quedan intactos. El cap anterior de tres se conserva abajo sólo como antecedente.
+
+**Validación:** comprobación estática del cupo, precios y ausencia de cambios a los otros TD, y compilación C# de runtime, EditMode y PlayMode: **PASS**. La prueba de compras en partida `CamionerosAllowsFourPerRoleAndUsesAllBoysSpeedUpgrades` quedó **BLOCKED**: Editor abierto sin acceso desde esta sesión. No se midió ganabilidad con el cupo nuevo.
 
 ## Camioneros ID9: valla horizontal con la cocina y el footer de Nueva Chicago — 2026-11-18 (vigente)
 

@@ -100,6 +100,16 @@ namespace HayChoriYPaty
         private static float MarketBodyTop(int productCount) => MarketTabsBounds(productCount).yMax + 8f;
         // Replays use the already-paid preparation and have no inventory shopping list.
         private StreetSimulation MarketPreparationSimulation => game.IsReplayingCompletedLevel ? null : game.Sim;
+        private bool MarketExtrasAvailable => game.TicketExtrasUnlocked && game.CanPrepareTicketExtras;
+
+        private void ResetUnavailableMarketExtras()
+        {
+            // A level/profile change must not leave a previously open tab showing unavailable details.
+            if (marketTab != 1 || MarketExtrasAvailable) return;
+            marketTab = 0;
+            marketScroll = 0f;
+            marketMessage = "";
+        }
 
         private int[] MarketIngredientIds(bool required)
         {
@@ -135,9 +145,8 @@ namespace HayChoriYPaty
         private float MarketContentHeight()
         {
             if (marketTab == 2) return 40f + 2f * MarketPermitCardHeight + MarketPermitCardGap;
-            if (marketTab == 1)
-                return game.TicketExtrasUnlocked ? MarketExtrasNoticeHeight + 8f +
-                    5f * MarketTicketCardHeight + 4f * MarketTicketCardGap : MarketLocalBodyBounds().height;
+            if (marketTab == 1 && MarketExtrasAvailable)
+                return MarketExtrasNoticeHeight + 8f + 5f * MarketTicketCardHeight + 4f * MarketTicketCardGap;
             float height = 0f;
             foreach (int id in MarketVisibleIngredients()) height += MarketRowHeight(id);
             if (MarketIngredientIds(false).Length > 0) height += MarketOthersHeight;
@@ -193,11 +202,12 @@ namespace HayChoriYPaty
             row.yMax <= viewport.yMax && row.yMax - MarketPurchaseHeight >= viewport.y;
         private int HitMarketAction(Vector2 p)
         {
+            ResetUnavailableMarketExtras();
             float scale = MarketFitScale;
             if (scale < 1f) p = new Vector2((p.x - MarketFitLeft) / scale, p.y / scale);
             if (MarketBackBounds().Contains(p)) return MarketBackAction;
             if (MarketTabBounds(0).Contains(p)) return MarketIngredientsTabAction;
-            if (MarketTabBounds(1).Contains(p)) return MarketExtrasTabAction;
+            if (MarketTabBounds(1).Contains(p)) return MarketExtrasAvailable ? MarketExtrasTabAction : 0;
             if (MarketTabBounds(2).Contains(p)) return MarketPermitsTabAction;
             if (MarketPlayBounds().Contains(p)) return MarketPlayAction;
             if (marketTab == 0 && MarketBuyMissingBounds(MarketContentCanvasHeight).Contains(p)) return MarketCanBuyMissing() ? MarketMissingAction : 0;
@@ -216,7 +226,6 @@ namespace HayChoriYPaty
             }
             if (marketTab == 1)
             {
-                if (!game.TicketExtrasUnlocked) return 0;
                 for (int role = 0; role < 5; role++)
                 {
                     Rect card = MarketTicketCardBounds(role), button = MarketTicketRedeemButtonBounds(card);
@@ -254,6 +263,7 @@ namespace HayChoriYPaty
         }
         private void DrawMarketScreen()
         {
+            ResetUnavailableMarketExtras();
             Texture2D scene = MarketSceneArt();
             if (scene != null) DrawRawCover(new Rect(0, 0, W, logicalCanvasHeight), scene, new Rect(0, 0, scene.width, scene.height * .58f));
             FillRect(new Rect(0, 0, W, logicalCanvasHeight), new Color(.015f, .045f, .14f, .38f));
@@ -377,7 +387,7 @@ namespace HayChoriYPaty
             Rect ingredients = MarketTabBounds(0), permits = MarketTabBounds(2);
             DrawStandardButton(ingredients, MarketIngredientsTabAction, "INGREDIENTES");
             DrawStandardButton(permits, MarketPermitsTabAction, "PERMISOS");
-            DrawStandardButton(MarketTabBounds(1), MarketExtrasTabAction, "EXTRAS");
+            DrawStandardButton(MarketTabBounds(1), MarketExtrasTabAction, "EXTRAS", MarketExtrasAvailable);
             Rect selected = MarketTabBounds(marketTab);
             FillRect(new Rect(selected.x + 10f, selected.yMax - 4f, selected.width - 20f, 4f), MarketGold);
             if (Event.current.type != EventType.Repaint) return;
@@ -456,23 +466,13 @@ namespace HayChoriYPaty
         }
         private void DrawMarketExtrasBody(Rect body)
         {
-            if (!game.TicketExtrasUnlocked)
-            {
-                // This body is drawn inside GUI.BeginGroup(body), so its notice uses local coordinates.
-                Rect panel = new Rect(8f, Mathf.Max(12f, (body.height - 116f) * .5f), body.width - 16f, 116f);
-                DrawMarketBluePanel(panel, new Color(.012f, .075f, .25f, .98f));
-                MarketText(new Rect(panel.x + 10f, panel.y + 12f, panel.width - 20f, 38f), "EXTRAS SE DESBLOQUEA EN RACING", 21, MarketGold);
-                MarketText(new Rect(panel.x + 16f, panel.y + 54f, panel.width - 32f, 46f), MarketExtrasUnlockMessage(), 17, Color.white);
-                return;
-            }
             Rect notice = MarketExtrasNoticeBounds();
             if (MarketFullyVisibleInViewport(notice, body))
             {
                 Rect localNotice = new Rect(notice.x - body.x, notice.y - body.y, notice.width, notice.height);
                 DrawMarketBluePanel(localNotice, new Color(.012f, .075f, .25f, .96f));
-                string message = StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "TOWER DEFENSE SE JUEGA SIN TRABAJADORES DE TICKETS"
-                    : StreetSimulation.IsRacingOrLaterLevel(game.Sim.LevelIndex) ? "CADA TRABAJADOR CUESTA 3 TICKETS" : "SE CANJEA AL PREPARAR RACING";
-                MarketText(new Rect(localNotice.x + 8f, localNotice.y + 2f, localNotice.width - 16f, localNotice.height - 4f), message, 17, Color.white);
+                MarketText(new Rect(localNotice.x + 8f, localNotice.y + 2f, localNotice.width - 16f, localNotice.height - 4f),
+                    "CADA TRABAJADOR CUESTA 3 TICKETS", 17, Color.white);
             }
             for (int index = 0; index < 5; index++)
             {
@@ -487,16 +487,11 @@ namespace HayChoriYPaty
                 MarketText(new Rect(textX, local.y + 38f, 232f, 20f), "COSTO: 3 TICKETS", 15, MarketRoyalBlue, TextAnchor.MiddleLeft);
                 MarketText(new Rect(textX, local.y + 65f, 232f, 24f), "RESERVADOS: " + game.PendingTicketWorkers(role), 15, MarketBlueInk, TextAnchor.MiddleLeft);
                 bool canRedeem = game.CanRedeemTicketWorker(role);
-                string caption = StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "NO DISPONIBLE"
-                    : !StreetSimulation.IsRacingOrLaterLevel(game.Sim.LevelIndex) ? "DISPONIBLE EN RACING" : game.TicketBalance < 3
+                string caption = game.TicketBalance < 3
                     ? "FALTAN " + System.Math.Max(0L, 3L - game.TicketBalance) + " TICKETS" : "CANJEAR";
                 DrawStandardButton(MarketTicketRedeemButtonBounds(local), MarketTicketRedeemAction + index, caption, canRedeem);
             }
         }
-        private static string MarketExtrasUnlockMessage() =>
-            "Juntá tickets con cada victoria.\nCanjeá desde Racing (nivel "
-            + CampaignNormalLevelNumber(5) + ").";
-
         private void DrawMarketTicketWorker(Rect card, StreetWorkerRole role)
         {
             Texture2D texture = null;

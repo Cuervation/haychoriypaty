@@ -520,13 +520,20 @@ namespace HayChoriYPaty.Tests
             // 2026-11-26: the badges are a scrollable trophy vitrina, one case per product with its three trophies.
             MethodInfo viewportOf = vt.GetMethod("BadgesViewportBounds", BindingFlags.NonPublic | BindingFlags.Static);
             MethodInfo caseOf = vt.GetMethod("BadgeCaseBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            MethodInfo campaignCaseOf = vt.GetMethod("CampaignBadgeCaseBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.AreEqual(23, vt.GetProperty("TotalBadgeCount", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null));
             MethodInfo maxScroll = vt.GetMethod("BadgesMaxScroll", BindingFlags.NonPublic | BindingFlags.Static);
             foreach (float height in new[] { 900f, 960f, 1200f })
             {
                 Rect viewport = (Rect)viewportOf.Invoke(null, new object[] { height });
                 Assert.GreaterOrEqual(viewport.yMin, 160f); Assert.LessOrEqual(viewport.yMax, height - 100f, "the vitrina ends above the back button");
-                Rect last = (Rect)caseOf.Invoke(null, new object[] { 6, viewport.width });
-                Assert.AreEqual(last.yMax - viewport.height, (float)maxScroll.Invoke(null, new object[] { height }), .5f, "scrolling reaches the last case");
+                Rect lastProduct = (Rect)caseOf.Invoke(null, new object[] { 6, viewport.width });
+                Rect silver = (Rect)campaignCaseOf.Invoke(null, new object[] { 0, viewport.width });
+                Rect gold = (Rect)campaignCaseOf.Invoke(null, new object[] { 1, viewport.width });
+                Assert.Less(lastProduct.yMax, silver.y);
+                Assert.Less(silver.yMax, gold.y);
+                Assert.AreEqual(gold.yMax - viewport.height, (float)maxScroll.Invoke(null, new object[] { height }), .5f,
+                    "scrolling reaches the gold badge after the product cases and silver");
                 for (int product = 0; product < 7; product++)
                 {
                     Rect shelf = (Rect)caseOf.Invoke(null, new object[] { product, viewport.width });

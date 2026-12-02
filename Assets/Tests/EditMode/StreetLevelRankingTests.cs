@@ -29,7 +29,6 @@ namespace HayChoriYPaty.Tests
             MethodInfo caption = view.GetMethod("CampaignLevelCaption", Static);
             for (int position = 0; position < expected.Length; position++)
                 Assert.AreEqual(expected[position], caption.Invoke(null, new object[] { order[position] }));
-            StringAssert.Contains("Racing (nivel 8)", (string)view.GetMethod("MarketExtrasUnlockMessage", Static).Invoke(null, null));
         }
 
         [TestCase(132347, "02:12.347")]
@@ -172,6 +171,33 @@ namespace HayChoriYPaty.Tests
                 Assert.LessOrEqual(row.xMax, panel.xMax);
                 Assert.LessOrEqual(row.yMax, own.y - 24f);
                 for (int earlier = 0; earlier < rank; earlier++) Assert.IsFalse(row.Overlaps(rows[earlier]));
+            }
+        }
+
+        [TestCase(600f, 5, false)]
+        [TestCase(600f, 5, true)]
+        [TestCase(1200f, 10, false)]
+        [TestCase(1200f, 10, true)]
+        public void LevelRankingColumnHeadingsAlignWithNamesAndMarks(float height, int perColumn, bool towerDefense)
+        {
+            object Layout(string method, params object[] args) =>
+                Runtime("StreetView").GetMethod(method, Static).Invoke(null, args);
+            Rect panel = (Rect)Layout("RankingBoardBounds", height);
+            Assert.AreEqual(perColumn, Layout("RankingLevelRowsPerColumn", panel));
+            for (int column = 0; column < 10 / perColumn; column++)
+            {
+                Rect row = (Rect)Layout("RankingLevelRowBounds", panel, column * perColumn);
+                Rect header = (Rect)Layout("RankingLevelColumnHeaderBounds", panel, column);
+                Rect selector = (Rect)Layout("RankingLevelHeaderBounds", panel);
+                var rowColumns = ((Rect place, Rect name, Rect metric))Layout("RankingLevelRowColumns", row, towerDefense, 2);
+                var headerColumns = ((Rect place, Rect name, Rect metric))Layout("RankingLevelRowColumns", header, towerDefense, 1);
+
+                Assert.GreaterOrEqual(header.yMin, selector.yMax);
+                Assert.LessOrEqual(header.yMax, row.yMin);
+                Assert.AreEqual(rowColumns.name.xMin, headerColumns.name.xMin);
+                Assert.AreEqual(rowColumns.metric.xMax, headerColumns.metric.xMax);
+                Assert.Less(headerColumns.name.xMax, headerColumns.metric.xMin);
+                Assert.Less(headerColumns.metric.xMax, header.xMax);
             }
         }
 

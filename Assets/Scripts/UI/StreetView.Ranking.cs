@@ -64,12 +64,21 @@ namespace HayChoriYPaty
         private static Rect RankingLevelOwnBounds(Rect panel) =>
             new Rect(panel.x + 8f, panel.yMax - 82f, panel.width - 16f, 62f);
 
+        // Two columns on short/square screens, without truncating the Top 10.
+        private static int RankingLevelRowsPerColumn(Rect panel) =>
+            RankingLevelOwnBounds(panel).y - 24f - (panel.y + 202f) < 330f ? 5 : 10;
+
+        private static Rect RankingLevelColumnHeaderBounds(Rect panel, int column)
+        {
+            Rect firstRow = RankingLevelRowBounds(panel, column * RankingLevelRowsPerColumn(panel));
+            return new Rect(firstRow.x, panel.y + 174f, firstRow.width, 24f);
+        }
+
         private static Rect RankingLevelRowBounds(Rect panel, int index)
         {
             float listTop = panel.y + 202f;
             float available = RankingLevelOwnBounds(panel).y - 24f - listTop;
-            // Two columns on short/square screens, without truncating the Top 10.
-            int perColumn = available < 330f ? 5 : 10;
+            int perColumn = RankingLevelRowsPerColumn(panel);
             float rowWidth = (panel.width - 32f - (perColumn == 5 ? 8f : 0f)) / (perColumn == 5 ? 2f : 1f);
             float pitch = Mathf.Clamp(available / perColumn, 16f, 55f);
             return new Rect(panel.x + 16f + (index / perColumn) * (rowWidth + 8f),
@@ -237,7 +246,7 @@ namespace HayChoriYPaty
         {
             DrawRankingTab(RankingTabBounds(panel, false), "GENERAL", rankingTab == RankingTab.General,
                 RankingGeneralTabAction);
-            DrawRankingTab(RankingTabBounds(panel, true), "POR CANCHA", rankingTab == RankingTab.Level,
+            DrawRankingTab(RankingTabBounds(panel, true), "POR NIVEL", rankingTab == RankingTab.Level,
                 RankingLevelTabAction);
         }
 
@@ -301,13 +310,13 @@ namespace HayChoriYPaty
                 return;
             }
 
-            string metric = towerDefense ? "CLIENTES ATENDIDOS · TIEMPO" : "TIEMPO";
-            Rect metricRect = new Rect(panel.x + 20f, panel.y + 174f, panel.width - 40f, 24f);
-            MarketText(metricRect, metric + " · MM:SS.mmm", 15, new Color(.98f, .90f, .74f));
             Rect ownRow = RankingLevelOwnBounds(panel);
             float listTop = panel.y + 202f;
             LevelLeaderboardSnapshot snapshot = levelRankingSnapshot;
             int count = Mathf.Min(snapshot?.top.Count ?? 0, LeaderboardSnapshot.TopSize);
+            DrawRankingLevelColumnHeaders(panel, 0, towerDefense);
+            if (count > RankingLevelRowsPerColumn(panel))
+                DrawRankingLevelColumnHeaders(panel, 1, towerDefense);
             if (count == 0)
                 MarketText(new Rect(panel.x + 18f, listTop + 16f, panel.width - 36f, 40f),
                     towerDefense ? "SIN MARCAS · TERMINÁ UNA PARTIDA PARA REGISTRAR LA TUYA"
@@ -357,21 +366,37 @@ namespace HayChoriYPaty
             return towerDefense ? RankingNumber(customers) + " · " + time : time;
         }
 
+        private static (Rect place, Rect name, Rect metric) RankingLevelRowColumns(Rect row, bool towerDefense, int placeDigits)
+        {
+            bool compact = row.width < 300f;
+            float placeWidth = compact ? 28f : Mathf.Max(47f, placeDigits * 11f);
+            Rect place = new Rect(row.x + 4f, row.y, placeWidth, row.height);
+            float timeWidth = towerDefense ? (compact ? 110f : 148f) : (compact ? 78f : 108f);
+            Rect metric = new Rect(row.xMax - timeWidth - 8f, row.y, timeWidth, row.height);
+            Rect name = new Rect(place.xMax + 3f, row.y, metric.x - place.xMax - 8f, row.height);
+            return (place, name, metric);
+        }
+
+        private void DrawRankingLevelColumnHeaders(Rect panel, int index, bool towerDefense)
+        {
+            Rect header = RankingLevelColumnHeaderBounds(panel, index);
+            var columns = RankingLevelRowColumns(header, towerDefense, 1);
+            Color ink = new Color(.98f, .90f, .74f);
+            int size = header.width < 300f ? 13 : 15;
+            MarketText(columns.name, "NOMBRE", size, ink, TextAnchor.MiddleLeft);
+            MarketText(columns.metric, towerDefense ? "CLIENTES · TIEMPO" : "TIEMPO", size, ink, TextAnchor.MiddleRight);
+        }
+
         private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine, bool towerDefense)
         {
             RankingPill(row, mine ? RankingMine : rank >= 1 && rank <= 3 ? RankingMetal((int)rank - 1) : RankingRowFace);
-            bool compact = row.width < 300f;
-            int font = compact ? 13 : 17;
-            string placeValue = rank > 0 ? rank.ToString() : "—";
-            float placeWidth = compact ? 28f : Mathf.Max(47f, placeValue.Length * 11f);
-            Rect place = new Rect(row.x + 4f, row.y, placeWidth, row.height);
-            MarketText(place, placeValue, font, MarketInk);
+            int font = row.width < 300f ? 13 : 17;
+            string place = rank > 0 ? rank.ToString() : "—";
             string name = string.IsNullOrEmpty(entry.nickname) ? "HINCHA" : entry.nickname;
-            float timeWidth = towerDefense ? (compact ? 110f : 148f) : (compact ? 78f : 108f);
-            Rect timeRect = new Rect(row.xMax - timeWidth - 8f, row.y, timeWidth, row.height);
-            Rect nameRect = new Rect(place.xMax + 3f, row.y, timeRect.x - place.xMax - 8f, row.height);
-            MarketText(nameRect, name, font, MarketInk, TextAnchor.MiddleLeft);
-            MarketText(timeRect, LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
+            var columns = RankingLevelRowColumns(row, towerDefense, place.Length);
+            MarketText(columns.place, place, font, MarketInk);
+            MarketText(columns.name, name, font, MarketInk, TextAnchor.MiddleLeft);
+            MarketText(columns.metric, LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
         }
 
         // Title in outlined gold between two stars, and the "Puntos de Liga" chip underneath.
@@ -380,7 +405,7 @@ namespace HayChoriYPaty
             float star = 30f;
             DrawRankingStar(new Rect(panel.x + 22, panel.y + 22, star, star));
             DrawRankingStar(new Rect(panel.xMax - 22 - star, panel.y + 22, star, star));
-            string title = rankingTab == RankingTab.Level ? "RANKING POR CANCHA" : "RANKING DE LA HINCHADA";
+            string title = rankingTab == RankingTab.Level ? "RANKING POR NIVEL" : "RANKING GENERAL";
             RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), title, 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
             Rect chip = new Rect(panel.center.x - 150, panel.y + 62, 300, 24);
             RankingPill(chip, new Color(0f, 0f, 0f, .42f));

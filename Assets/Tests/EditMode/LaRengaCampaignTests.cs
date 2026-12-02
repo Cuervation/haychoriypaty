@@ -321,6 +321,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(50, (int)last.GetType().GetField("Quantity5Percent").GetValue(last));
             Assert.AreEqual(100, (int)last.GetType().GetField("SecondProductPercent").GetValue(last));
             Assert.AreEqual(20, configType.GetProperty("StartingCoins").GetValue(config, null), "Camioneros starts with 20 coins.");
+            Assert.AreEqual(4, ReadProperty(config, "MaximumWorkersPerRole"));
+            Assert.AreEqual(1, ReadProperty(config, "HirePricingCampaignLevelId"), "Hires still follow Nueva Chicago.");
+            Assert.AreEqual(0, ReadProperty(config, "SpeedPricingCampaignLevelId"), "Only speed reads the All Boys row.");
         }
 
         [Test]

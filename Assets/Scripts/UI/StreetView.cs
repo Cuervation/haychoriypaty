@@ -447,7 +447,7 @@ namespace HayChoriYPaty
         private static readonly Rect ReadyLevelSelector = new Rect(161, 905, 218, 44);
         private bool marketActive, marketFromSelector;
         private int marketTab;
-        private bool marketOtherExpanded;
+        private bool marketOtherExpanded = true;
         private int marketExpandedIngredient = -1;
         private GUIStyle marketLabelStyle;
         private readonly Sprite[] marketIngredientSprites = new Sprite[10];

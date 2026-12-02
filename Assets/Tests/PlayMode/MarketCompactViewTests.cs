@@ -183,7 +183,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Get(view, "marketActive"), key);
 
                 Tap((Rect)Call(view, "MarketTabBounds", 1));
-                Assert.AreEqual(1, Get(view, "marketTab"), key);
+                Assert.AreEqual(level == 3 ? 0 : 1, Get(view, "marketTab"), key + ": Ferro's Extras is disabled.");
                 Tap((Rect)Call(view, "MarketTabBounds", 2));
                 Assert.AreEqual(2, Get(view, "marketTab"), key);
                 Tap((Rect)Call(view, "MarketTabBounds", 0));

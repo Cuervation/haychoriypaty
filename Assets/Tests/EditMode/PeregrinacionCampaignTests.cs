@@ -70,7 +70,9 @@ namespace HayChoriYPaty.Tests
             Func<string,object> property=n=>config.GetType().GetProperty(n,I).GetValue(config);
             Assert.AreEqual(14,property("SourceCampaignLevelId")); Assert.AreEqual(true,property("FreeConstruction"));
             Assert.AreEqual(8,property("EconomicBalanceCampaignLevelId")); Assert.AreEqual(true,property("UseCampaignEconomyPricing"));
-            Assert.AreEqual(40,property("StartingCoins"),"The level keeps its own opening cash.");
+            Assert.AreEqual(100,property("StartingCoins"),"The level keeps its own opening cash.");
+            Assert.AreEqual(100,T("StreetSimulation").GetMethod("GetStartingCoinsForLevel",S).Invoke(null,
+                new[]{Activator.CreateInstance(T("StreetBalance")), (object)14}),"The attempt uses Luján’s cash, not Boca’s.");
             Assert.That((float)property("FanSpeed"), Is.EqualTo(.0525f * 1.3f * 1.5f).Within(.000001f),
                 "Lujan's pilgrims walk 30% faster than .0525, then another 50% faster.");
             Assert.That((float)property("MinimumEntrySpacingLogical"), Is.EqualTo(58f).Within(.001f),

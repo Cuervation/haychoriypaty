@@ -334,6 +334,87 @@ namespace HayChoriYPaty.Tests
             Assert.Less(counter.yMax, 400f * canvasHeight / 960f, "Workers' feet stay on the operator side");
         }
 
+        [TestCase(540f, 960f)]
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        public void ArgentinosFarSidewalkCopiesTheTowerDefenseStripAndStaysAboveTheCounter(float screenWidth, float screenHeight)
+        {
+            Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            Rect mural = (Rect)layout.GetMethod("ActiveMuralBand").Invoke(null,
+                new object[] { canvasHeight, canvasHeight / 960f, hudBottom });
+            MethodInfo sidewalkBounds = layout.GetMethod("FarSidewalkBounds");
+            Rect sidewalk = (Rect)sidewalkBounds.Invoke(null, new object[] { mural });
+            Assert.AreEqual(new Rect(mural.x, mural.yMax, mural.width, 24f), sidewalk);
+            Assert.AreEqual(Rect.zero, sidewalkBounds.Invoke(null, new object[] { Rect.zero }));
+            float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
+            Assert.Less(sidewalk.yMax, counterTop, "The drawing must not paint over the counter.");
+
+            Texture2D backdrop = Resources.Load<Texture2D>("street-background-open-street-v4");
+            Assert.NotNull(backdrop);
+            Rect crop = (Rect)layout.GetMethod("FarSidewalkSource").Invoke(null,
+                new object[] { new Vector2(backdrop.width, backdrop.height) });
+            float sy = backdrop.height / 1673f;
+            Assert.AreEqual(new Rect(0f, 150f * sy, backdrop.width, 30f * sy), crop,
+                "Keep the original TD sidewalk and curb crop without borrowing a mural or adding new textures.");
+        }
+
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void IndependienteFarSidewalkKeepsTheSharedCounterClear(float screenWidth, float screenHeight)
+        {
+            Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { 4 });
+            Rect crop = (Rect)themes.GetProperty("MuralSource").GetValue(theme);
+            Texture2D muralArt = Resources.Load<Texture2D>((string)themes.GetProperty("MuralResource").GetValue(theme));
+            Assert.NotNull(muralArt);
+            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            float naturalHeight = 540f * crop.height * muralArt.height / (crop.width * muralArt.width);
+            MethodInfo muralBand = layout.GetMethod("ThemedMuralBand");
+            Rect original = (Rect)muralBand.Invoke(null, new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 0f });
+            Rect mural = (Rect)muralBand.Invoke(null, new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 24f });
+            Rect sidewalk = (Rect)layout.GetMethod("FarSidewalkBounds").Invoke(null, new object[] { mural });
+
+            float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
+            Assert.AreEqual(new Rect(mural.x, mural.yMax, mural.width, 24f), sidewalk);
+            Assert.LessOrEqual(sidewalk.yMax, counterTop + .001f, "Only the mural can give up space on compact screens, never the counter.");
+            Assert.AreEqual(original.y, mural.y);
+            Assert.AreEqual(Mathf.Min(original.yMax, counterTop - sidewalk.height), mural.yMax, .001f,
+                "Keep the mural size where there is already room for the full strip.");
+        }
+
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void HuracanReplacesItsFormerMuralFootWithTheSharedSidewalk(float screenWidth, float screenHeight)
+        {
+            Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            Texture2D art = Resources.Load<Texture2D>("street-mural-huracan-master-v1");
+            Assert.NotNull(art);
+            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            float naturalHeight = 540f * art.height / art.width;
+            Rect original = (Rect)layout.GetMethod("ThemedMuralBand").Invoke(null,
+                new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 0f });
+            Rect raised = (Rect)layout.GetMethod("RaiseMuralForFarSidewalk").Invoke(null, new object[] { original });
+            Rect sidewalk = (Rect)layout.GetMethod("FarSidewalkBounds").Invoke(null, new object[] { raised });
+
+            Assert.AreEqual(original.size, raised.size, "Translate the mural; do not scale or recrop the art.");
+            Assert.AreEqual(original.x, raised.x);
+            Assert.AreEqual(original.y - 24f, raised.y, .001f);
+            Assert.AreEqual(new Rect(raised.x, raised.yMax, raised.width, 24f), sidewalk);
+            Assert.AreEqual(original.yMax, sidewalk.yMax, .001f, "The curb ends at the old mural edge.");
+            float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
+            Assert.LessOrEqual(sidewalk.yMax, counterTop + .001f, "Do not extend into the counter even in square views.");
+        }
+
         [TestCase(540f)] [TestCase(1080f)] [TestCase(2160f)]
         public void FerroMuralSidewalkIsOneCappedStripAtTheMuralEdge(float screenWidth)
         {

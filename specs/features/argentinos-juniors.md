@@ -15,6 +15,12 @@ Agregar Argentinos Juniors como nivel normal de campaña, con las fotos aportada
 - Mural y hinchas tienen recursos dedicados; las camisetas de Huracán/Camioneros/otros clubes no deben reutilizarse como sprites de Argentinos. Los sprites de hinchas integran los cinco patrones de camiseta aportados, sin sponsors ni letras agregadas. No crear un escudo independiente.
 - El escudo oficial aportado por el usuario se asigna a Argentinos ID12. Huracán ID11 también tiene su propio escudo oficial aportado por el usuario; cada recurso se enruta por ID y no se intercambian.
 
+## Vereda bajo el mural — 2026-12-01
+
+Durante el partido de Argentinos Juniors (ID12), una sola franja de **24 unidades lógicas** va pegada al borde inferior del mural y detrás de los hinchas. Comparte el recorte y el encuadre de la vereda actual del Tower Defense de Los Redondos (filas de referencia 150–180 del fondo base, escaladas a la textura importada). No se mueve el mural, la fila, el mostrador ni la calle; la pantalla del Mercado queda intacta.
+
+**Validación:** comprobación estática del recorte y la separación del mostrador a 540×960, 610×1356 y 768×1024, y compilación C# de runtime y EditMode: **PASS**. Ejecución de `ArgentinosFarSidewalkCopiesTheTowerDefenseStripAndStaysAboveTheCounter` y revisión de una nueva captura Game View: **BLOCKED**, sin acceso al Editor abierto desde esta sesión.
+
 ## Aceptación
 
 | Criterio | Evidencia | Estado |
