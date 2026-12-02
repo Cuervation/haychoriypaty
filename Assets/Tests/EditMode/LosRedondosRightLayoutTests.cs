@@ -346,7 +346,9 @@ namespace HayChoriYPaty.Tests
         [TestCase(200, 50, 1, 3)]
         [TestCase(240, 9, 3, 3)]
         [TestCase(240, 10, 2, 3)]
-        [TestCase(439, 99, 3, 3)]
+        [TestCase(439, 99, 1, 1)]
+        [TestCase(539, 99, 2, 3)]
+        [TestCase(559, 99, 3, 3)]
         public void LosRedondosRollsTheCumulativeProductChances(int spawnIndex, int roll, int expectedProducts, int expectedUnits)
         {
             object mode = CreateLosRedondosMode(1200f, out _, out _);
@@ -358,7 +360,10 @@ namespace HayChoriYPaty.Tests
             object fan = fans[0];
             IList order = (IList)fan.GetType().GetProperty("Order").GetValue(fan);
             Assert.AreEqual(expectedProducts, order.Count);
-            Assert.AreEqual(1f + .08f * (spawnIndex / 20), (float)fan.GetType().GetProperty("SpeedMultiplier").GetValue(fan), .0001f);
+            float speedMultiplier = spawnIndex >= 540 ? 3.25f
+                : spawnIndex >= 520 ? 3.15f
+                : 1f + .08f * (spawnIndex / 20);
+            Assert.AreEqual(speedMultiplier, Read<float>(fan, "SpeedMultiplier"), .0001f);
             var seen = new HashSet<int>();
             foreach (object line in order)
             {
@@ -367,10 +372,10 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue(seen.Add(product), "products are different");
                 Assert.AreEqual(expectedUnits, remaining);
             }
-            if (spawnIndex == 439)
+            if (spawnIndex == 559)
             {
                 Invoke(mode, "SpawnNextFan");
-                Assert.AreEqual(1, fans.Count, "no fan can spawn after number 440");
+                Assert.AreEqual(1, fans.Count, "no fan can spawn after number 560");
             }
         }
 
@@ -848,7 +853,7 @@ namespace HayChoriYPaty.Tests
         private object CreateLosRedondosMode(float logicalHeight, out object route, out float px)
             => CreateLiveTowerDefenseMode("LosRedondos-Tandil", logicalHeight, out route, out px);
 
-        private object CreateLiveTowerDefenseMode(string resource, float logicalHeight, out object route, out float px)
+        internal object CreateLiveTowerDefenseMode(string resource, float logicalHeight, out object route, out float px)
         {
             object config = Resources.Load("TowerDefense/" + resource);
             Assert.IsNotNull(config);

@@ -483,7 +483,24 @@ namespace HayChoriYPaty
                 }
                 return resultSaved;
             }
-            if (save.pendingMatch == null) save.pendingMatch = BuildMatchRecord(receipt);
+            if (save.pendingMatch == null)
+            {
+                if (!receipt.won && receipt.level == sim.LevelIndex && sim.IsExternalCampaignRuntime)
+                {
+                    int next = StreetSimulation.NextCampaignLevelId(sim.LevelIndex);
+                    if (next >= 0 && !IsLevelUnlocked(next))
+                    {
+                        var nextSimulation = new StreetSimulation(balance, next, sim.Price);
+                        long stockBonus = market.GrantFirstUnlockStockBonus(nextSimulation, true);
+                        // The market automatically records the allowance on wins only. Keep the wallet,
+                        // receipt and statistics in step for a first unlock earned by a finished bonus.
+                        receipt.progressionBonusCents += stockBonus;
+                        receipt.earnedCents += stockBonus;
+                        receipt.totalBalanceCents = market.BalanceCents;
+                    }
+                }
+                save.pendingMatch = BuildMatchRecord(receipt);
+            }
             if (save.pendingMatch.won && !EnsureVictoryTicketAwarded(save.pendingMatch))
             {
                 RestoreCampaignProgress(previousUnlocked, previousCampaignUnlocks, previousHuracanUnlocked,
@@ -1515,6 +1532,17 @@ namespace HayChoriYPaty
             return SaveWithMatch(null);
         }
 
+        private int FinishedTowerDefenseLossSuccessor(StreetMatchRecord match)
+        {
+            if (match == null || match.won || match.abandoned || match.result != "lost" ||
+                !StreetSimulation.IsTowerDefenseLevel(match.level) || IsLegacyTraditionalLosRedondosPending(match))
+                return -1;
+            bool currentDefenseLoss = sim.IsExternalCampaignRuntime && sim.LevelIndex == match.level && sim.Phase == RoundPhase.Lost;
+            if (!currentDefenseLoss && match.levelRankingVersion != StreetLevelRanking.TowerDefenseRankingVersion)
+                return -1;
+            return StreetSimulation.NextCampaignLevelId(match.level);
+        }
+
         private bool SaveWithMatch(StreetMatchRecord match)
         {
             if (sim == null || save == null || (!playerActive && !suspensionRequested)) return false;
@@ -1544,9 +1572,17 @@ namespace HayChoriYPaty
             StreetMatchRecord pendingToRestore = null;
             StreetMatchRecord summaryToRestore = null;
             string activeAttemptToRestore = null;
+            StreetMatchRecord outputMatch = match ?? (HasPendingChulengo ? null : save.pendingMatch);
+            int bonusSuccessor = FinishedTowerDefenseLossSuccessor(outputMatch);
+            bool unlockOnBonusClose = bonusSuccessor >= 0 && !IsLevelUnlocked(bonusSuccessor);
+            bool bonusUnlockSaved = false;
+            bool previousHuracanUnlocked = save.huracanUnlocked;
+            bool previousArgentinosUnlocked = save.argentinosUnlocked;
+            bool previousLegacyRacingUnlocked = save.legacyRacingUnlocked;
             try
             {
-                StreetMatchRecord outputMatch = match ?? (HasPendingChulengo ? null : save.pendingMatch);
+                // Include the next level in the same durable write as the completed bonus.
+                if (unlockOnBonusClose) SetCampaignLevelUnlocked(bonusSuccessor);
                 if (outputMatch != null && ReferenceEquals(save.pendingMatch, outputMatch))
                 {
                     // Outbox owns the match separately; the committed v4 snapshot must not requeue it.
@@ -1575,6 +1611,7 @@ namespace HayChoriYPaty
                 if (persist == null && AllowEditorTestInitialization)
                 { PlayerPrefs.SetString(SaveKey, json); PlayerPrefs.Save(); ok = true; }
 #endif
+                bonusUnlockSaved = ok;
                 if (ok && outputMatch != null)
                 {
                     resultSaved = true;
@@ -1595,6 +1632,16 @@ namespace HayChoriYPaty
                 if (save.activeAttemptSummary == null && summaryToRestore != null) save.activeAttemptSummary = summaryToRestore;
                 Debug.LogError("No se pudo guardar Mercado y progreso: " + error.Message);
                 return false;
+            }
+            finally
+            {
+                if (unlockOnBonusClose && !bonusUnlockSaved)
+                {
+                    save.unlockedLevelIds[bonusSuccessor] = false;
+                    save.huracanUnlocked = previousHuracanUnlocked;
+                    save.argentinosUnlocked = previousArgentinosUnlocked;
+                    save.legacyRacingUnlocked = previousLegacyRacingUnlocked;
+                }
             }
         }
 

@@ -21,6 +21,10 @@ namespace HayChoriYPaty.Tests
         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private readonly List<GameObject> hosts = new List<GameObject>();
         private int persistedMatchCount;
+        private object persistedMatch;
+        private string persistedMatchSnapshot;
+        private bool rejectNextMatch;
+        private string rejectedAttemptId;
         private object durableRepository;
         private static void SetField(object instance, string name, object value) => instance.GetType().GetField(name, AnyInstance).SetValue(instance, value);
         private static object Field(object instance, string name) => instance.GetType().GetField(name, AnyInstance).GetValue(instance);
@@ -28,8 +32,21 @@ namespace HayChoriYPaty.Tests
         private static object InvokeAny(object instance, string name, params object[] args) => instance.GetType().GetMethod(name, AnyInstance).Invoke(instance, args);
         private bool Persist<T>(string json, T match)
         {
-            if (match != null) persistedMatchCount++;
-            return durableRepository == null || (bool)RepoType.GetMethod("Commit").Invoke(durableRepository, new object[] { json, match });
+            if (match != null && rejectNextMatch)
+            {
+                rejectNextMatch = false;
+                rejectedAttemptId = (string)Get(match, "attemptId");
+                return false;
+            }
+            if (durableRepository != null && !(bool)RepoType.GetMethod("Commit").Invoke(durableRepository, new object[] { json, match }))
+                return false;
+            if (match != null)
+            {
+                persistedMatchCount++;
+                persistedMatch = match;
+                persistedMatchSnapshot = json;
+            }
+            return true;
         }
         private Delegate PersistDelegate(Type recordType)
         {
@@ -58,6 +75,15 @@ namespace HayChoriYPaty.Tests
             catch (TargetInvocationException error) when (error.InnerException != null)
             { ExceptionDispatchInfo.Capture(error.InnerException).Throw(); }
         }
+        [SetUp] public void ResetPersistenceProbe()
+        {
+            persistedMatchCount = 0;
+            persistedMatch = null;
+            persistedMatchSnapshot = null;
+            rejectNextMatch = false;
+            rejectedAttemptId = null;
+        }
+
         [TearDown] public void TearDown()
         {
             durableRepository = null;
@@ -148,6 +174,126 @@ namespace HayChoriYPaty.Tests
             Set(market, "balanceCents", 1_000_000L); Set(market, "stockUnits", new int[10]);
             Set(market, "kitGranted", true); Set(market, "initializedUnlockedLevel", 10); Set(save, "market", market);
             return JsonUtility.ToJson(save);
+        }
+
+        [TestCase(9, 2, "Camioneros-PlazaDeMayo")]
+        [TestCase(13, 11, "LaRenga-AutodromoBuenosAires")]
+        [TestCase(10, 6, "LosRedondos-Tandil")]
+        public void FinishedTowerDefenseBonusUnlocksNextLevelWithoutVictory(int bonusId, int nextNormalId, string resource)
+        {
+            object game = NewGame(NewCampaignSave(bonusId));
+            Assert.IsFalse((bool)Invoke(game, "IsLevelUnlocked", nextNormalId));
+            Assert.IsTrue((bool)Invoke(game, "SelectLevel", bonusId));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
+
+            var layout = new LosRedondosRightLayoutTests();
+            object mode = null;
+            try
+            {
+                mode = layout.CreateLiveTowerDefenseMode(resource, 960f, out _, out _);
+                Invoke(mode, "Begin");
+                Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
+                // Fund the fixture so each available specialty can take part; the live wave and
+                // actual service/escape paths are unchanged. Do not seed scores or force a result.
+                SetField(mode, "coins", 1000);
+                Type roleType = RuntimeType("StreetWorkerRole");
+                foreach (string role in new[] { "Parrillero", "Cocacolero", "ParrilleroPremium", "Fernetero", "Mozo" })
+                    Invoke(mode, "TryHireAtPost", Enum.Parse(roleType, role));
+                for (int i = 0; i < 12000 && ReadProperty(mode, "Phase").ToString() == "Playing"; i++)
+                    Invoke(mode, "Step", .05f);
+
+                Assert.AreEqual("Finished", ReadProperty(mode, "Phase").ToString());
+                Assert.IsTrue((bool)ReadProperty(mode, "HasLost"), "The live round must end without victory.");
+                int orders = (int)ReadProperty(mode, "OrdersCompleted");
+                int milliseconds = (int)ReadProperty(mode, "RankedElapsedMilliseconds");
+                Assert.Greater(orders, 0);
+                Assert.Greater(milliseconds, 0);
+
+                if (bonusId == 9)
+                {
+                    object market = ReadProperty(game, "Market");
+                    Set(ReadProperty(market, "Data"), "balanceCents", 0L);
+                    rejectNextMatch = true;
+                    Assert.IsFalse((bool)Invoke(game, "CompleteTowerDefenseRound", mode));
+                    Assert.IsFalse((bool)Invoke(game, "IsLevelUnlocked", nextNormalId),
+                        "Progression must not escape a rejected terminal save.");
+                    Assert.AreEqual(0, persistedMatchCount);
+                    Assert.IsNotEmpty(rejectedAttemptId);
+                }
+
+                Assert.IsTrue((bool)Invoke(game, "CompleteTowerDefenseRound", mode));
+                Assert.IsTrue((bool)Invoke(game, "IsLevelUnlocked", nextNormalId));
+                Assert.AreEqual(1, persistedMatchCount);
+                Assert.AreEqual("lost", Get(persistedMatch, "result"));
+                Assert.AreEqual(orders, Get(persistedMatch, "ordersCompleted"));
+                Assert.AreEqual(2, Get(persistedMatch, "levelRankingVersion"));
+                Assert.AreEqual(milliseconds, Get(persistedMatch, "levelRankingMilliseconds"));
+                if (bonusId == 9)
+                {
+                    Assert.AreEqual(rejectedAttemptId, Get(persistedMatch, "attemptId"));
+                    long stockBonus = (long)Get(persistedMatch, "progressionBonusCents");
+                    long sales = (long)Get(persistedMatch, "halfSalesRewardCents");
+                    Assert.Greater(stockBonus, 0, "An empty wallet must get the established affordability allowance.");
+                    Assert.AreEqual(0L, Get(persistedMatch, "leftoverBonusCents"));
+                    Assert.AreEqual(sales + stockBonus, Get(persistedMatch, "rewardCents"));
+                    Assert.AreEqual(sales + stockBonus, ReadProperty(ReadProperty(game, "Market"), "BalanceCents"));
+                }
+                Assert.IsFalse((bool)ReadProperty(game, "HasPendingChulengo"));
+                Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
+                Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "A settled bonus cannot publish its receipt again.");
+                Assert.AreEqual(1, persistedMatchCount);
+
+                // The same atomic snapshot that contains the ranking must carry the new access bit.
+                object restarted = NewGame(persistedMatchSnapshot);
+                Assert.IsTrue((bool)Invoke(restarted, "IsLevelUnlocked", nextNormalId));
+                object stats = ReadProperty(restarted, "PlayerStatistics");
+                Assert.AreEqual(0L, ((long[])Get(stats, "winsByLevel"))[bonusId]);
+                Assert.AreEqual(1L, ((long[])Get(stats, "lossesByLevel"))[bonusId]);
+                Assert.AreEqual(orders, ((int[])Get(stats, "towerDefenseBestOrdersByLevel"))[bonusId]);
+                Assert.AreEqual(milliseconds, ((int[])Get(stats, "towerDefenseBestMillisecondsByLevel"))[bonusId]);
+                Assert.AreEqual(0L, ReadProperty(restarted, "TicketBalance"));
+                Assert.IsTrue((bool)Invoke(game, "ReturnToLevels"));
+                Assert.IsTrue((bool)Invoke(game, "SelectLevel", nextNormalId), "The next normal level opens from the selector.");
+                Assert.AreEqual(1, persistedMatchCount);
+            }
+            finally
+            {
+                if (mode != null) Invoke(mode, "Stop");
+                layout.TearDown();
+            }
+        }
+
+        [Test]
+        public void AbandoningTowerDefenseBonusDoesNotUnlockNextLevel()
+        {
+            object game = NewGame(NewCampaignSave(9));
+            Assert.IsFalse((bool)Invoke(game, "IsLevelUnlocked", 2));
+            Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
+
+            var layout = new LosRedondosRightLayoutTests();
+            object mode = null;
+            try
+            {
+                mode = layout.CreateLiveTowerDefenseMode("Camioneros-PlazaDeMayo", 960f, out _, out _);
+                Invoke(mode, "Begin");
+                Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
+                Assert.AreEqual("Playing", ReadProperty(mode, "Phase").ToString());
+
+                Assert.IsTrue((bool)Invoke(game, "ExitTowerDefenseRound", mode));
+                Assert.IsFalse((bool)Invoke(game, "IsLevelUnlocked", 2));
+                Assert.AreEqual(1, persistedMatchCount);
+                Assert.AreEqual(true, Get(persistedMatch, "abandoned"));
+                Assert.AreEqual(0, Get(persistedMatch, "levelRankingVersion"));
+                Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
+            }
+            finally
+            {
+                if (mode != null) Invoke(mode, "Stop");
+                layout.TearDown();
+            }
         }
 
         private void WinDefenseRound(object game, int levelId)
@@ -346,32 +492,40 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(13, .1875f)]
         [TestCase(10, .1535625f)]
-        public void RengaAndRedondosUseTheirOwnTwentyTwoTierRamps(int level, float baseSpeed)
+        public void RengaAndRedondosUseTheirOwnCurrentDifficultyRamps(int level, float baseSpeed)
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             string path = (string)configType.GetMethod("ResourcesPathForCampaignLevel", PublicStatic)
                 .Invoke(null, new object[] { level });
             var config = Resources.Load(path, configType);
             Assert.NotNull(config);
-            Assert.AreEqual(440, ReadProperty(config, "TotalFanCount"));
+            bool laRenga = level == 13;
+            int fanCount = laRenga ? 440 : 560;
+            Assert.AreEqual(fanCount, ReadProperty(config, "TotalFanCount"));
             Assert.AreEqual(70f, ReadProperty(config, "MinimumEntrySpacingLogical"));
             Assert.AreEqual(baseSpeed, (float)ReadProperty(config, "FanSpeed"), .00001f);
             Assert.AreEqual(true, ReadProperty(config, "ThirdProductChanceOfAllOrders"));
             Assert.AreEqual(false, ReadProperty(config, "Quantity2ChanceIncludesLargerOrders"));
             var tierFor = configType.GetMethod("DifficultyTierForFan");
-            bool laRenga = level == 13;
-            int[] two = { 0, 30, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 25, 20, 15, 10, 5, 5, 0, 0, 0, 0 };
-            int[] three = { 0, 0, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100 };
-            int[] second = { 20, 20, 25, 25, 30, 30, 35, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100 };
+            int[] two = laRenga
+                ? new[] { 0, 30, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 25, 20, 15, 10, 5, 5, 0, 0, 0, 0 }
+                : new[] { 0, 30, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 25, 20, 15, 10, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] three = laRenga
+                ? new[] { 0, 0, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100 }
+                : new[] { 0, 0, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 100, 100, 100, 100 };
+            int[] second = laRenga
+                ? new[] { 20, 20, 25, 25, 30, 30, 35, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100 }
+                : new[] { 20, 20, 25, 25, 30, 30, 35, 35, 40, 45, 50, 55, 60, 65, 68, 71, 74, 77, 80, 83, 86, 89, 92, 95, 98, 100, 100, 100 };
             int[] third = laRenga
                 ? new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 10, 10, 10, 20, 30, 40, 50, 60, 70 }
-                : new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
-            for (int fan = 0; fan < 440; fan++)
+                : new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 25, 30, 40, 45, 50, 55, 60, 65, 70, 75, 85, 95, 100 };
+            for (int fan = 0; fan < fanCount; fan++)
             {
                 int i = fan / 20;
                 object tier = tierFor.Invoke(config, new object[] { fan });
                 Assert.AreEqual(i * 20, Get(tier, "FromFan"), "fan " + (fan + 1));
-                Assert.AreEqual(1f + .08f * i, (float)Get(tier, "SpeedMultiplier"), .0001f);
+                float speed = laRenga || i < 26 ? 1f + .08f * i : i == 26 ? 3.15f : 3.25f;
+                Assert.AreEqual(speed, (float)Get(tier, "SpeedMultiplier"), .0001f);
                 Assert.AreEqual(two[i], Get(tier, "Quantity2Percent"));
                 Assert.AreEqual(three[i], Get(tier, "Quantity3Percent"));
                 Assert.AreEqual(0, Get(tier, "Quantity4Percent"));

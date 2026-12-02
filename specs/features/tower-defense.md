@@ -1,5 +1,13 @@
 # Tower Defense — Camioneros, Los Redondos, La Renga y Peregrinación
 
+## Avance de campaña después de un Bonus Track — 2026-12-02
+
+Un Bonus Track TD terminado habilita su siguiente cancha de campaña aunque la ronda no se gane: **Camioneros → Vélez, La Renga → Huracán y Los Redondos → San Lorenzo**. Peregrinación a Luján es la última posición y no abre otra. Se vuelve al selector existente; abandonar, cancelar o interrumpir antes del resultado no habilita nada. Si ya estaba abierta no hay beneficio repetido.
+
+El acceso se escribe en el mismo guardado que el resultado. Si ese guardado se rechaza, el nivel sigue cerrado hasta reintentar; el mismo recibo conserva las ventas y la marca TD v2 sin duplicarlas. El primer acceso conserva la ayuda de progresión ya existente: solo completa el saldo que falte para poder comprar el stock mínimo de la sucesora; se refleja en el recibo. Una pérdida sigue siendo pérdida: no otorga victoria, Chulengo, ticket ni puntos de Liga por victoria. No cambia las oleadas, el ranking, los criterios de insignias ni reescribe partidas históricas ya sincronizadas. Un jugador antes bloqueado puede terminar el bonus de nuevo para habilitar la siguiente.
+
+**Validación:** Unity 6000.6.3f1 EditMode: tres cierres naturales y un abandono **PASS**; incluyó guardado rechazado, reintento, stock inicial y recarga. Casos `FinishedTowerDefenseBonusUnlocksNextLevelWithoutVictory` y `AbandoningTowerDefenseBonusDoesNotUnlockNextLevel` en `LaRengaCampaignTests`. Android y Firebase real **NOT_RUN**.
+
 ## Atención simultánea por especialidad
 
 Aplica a **Camioneros** (posición 3, ID9), **La Renga** (7, ID13), **Los Redondos** (11, ID10) y **Peregrinación a Luján** (15, ID14). Cada cliente admite una reserva independiente por especialidad: se pueden atender en paralelo, pero dos trabajadores del mismo rol no pueden repartirse sus líneas. Quien obtiene la reserva sigue con las unidades pendientes de su especialidad, de a una por viaje y mientras haya stock y una entrega viable. Si no puede continuar, se libera sólo su reserva, se devuelve lo que llevaba o tenía reservado según las reglas de stock existentes y las demás especialidades pueden continuar.

@@ -267,14 +267,14 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void LiveCamionerosConfigSpawns120FansThirtyPercentFasterAndRedondosKeepsIts60FanBaseline()
+        public void LiveCamionerosAndLosRedondosKeepTheirCurrentFanCountsAndBaseSpeeds()
         {
             object camioneros = Resources.Load("TowerDefense/Camioneros-PlazaDeMayo");
             object redondos = Resources.Load("TowerDefense/LosRedondos-Tandil");
             Assert.IsNotNull(camioneros);
             Assert.IsNotNull(redondos);
             Assert.AreEqual(120, Get<int>(camioneros, "TotalFanCount"));
-            Assert.AreEqual(440, Get<int>(redondos, "TotalFanCount"));
+            Assert.AreEqual(560, Get<int>(redondos, "TotalFanCount"));
             Assert.That(Get<float>(camioneros, "FanSpeed"), Is.EqualTo(.096875f).Within(.00001f)); // .0775 x 1.25 (2026-11-26, a pedido); before .1575f * 1.3f
             Assert.That(Get<float>(redondos, "FanSpeed"), Is.EqualTo(.1535625f).Within(.00001f)); // Luján's speed x1.5 (03cdd74, 2026-11-25, a pedido)
 

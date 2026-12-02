@@ -314,10 +314,55 @@ namespace HayChoriYPaty.Tests
             }
             MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
-            Dispatch(160);
-            Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
-            Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));
-            yield return null;
+            yield return WaitForStreetViewResources();
+            string tutorialKey = (string)viewType.GetField("LevelTwoCocacoleroTutorialCompletedKey", PrivStatic).GetRawConstantValue();
+            bool hadTutorial = PlayerPrefs.HasKey(tutorialKey);
+            int previousTutorial = PlayerPrefs.GetInt(tutorialKey, 0);
+            PlayerPrefs.SetInt(tutorialKey, 0);
+            try
+            {
+                viewType.GetField("hubActive", Priv).SetValue(view, false);
+                yield return null;
+                Rect play = (Rect)viewType.GetMethod("MarketPlayBounds", Priv).Invoke(view, null);
+                float fit = (float)viewType.GetProperty("MarketFitScale", Priv).GetValue(view);
+                float left = (float)viewType.GetProperty("MarketFitLeft", Priv).GetValue(view);
+                Click(left + play.center.x * fit, play.center.y * fit);
+
+                FieldInfo tutorial = viewType.GetField("levelTwoCocacoleroTutorialActive", Priv);
+                PropertyInfo shutter = viewType.GetProperty("RewardShutterActive", Priv);
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while ((!(bool)tutorial.GetValue(view) || (bool)shutter.GetValue(view)) && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.IsTrue((bool)tutorial.GetValue(view), "After restock the first visit opens Chicago's Cocacolero tutorial.");
+                Assert.IsFalse((bool)shutter.GetValue(view), "Wait for the opening shutter before tapping the tutorial.");
+                Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+                if (!Application.isBatchMode)
+                {
+                    yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"chicago-stock-repuesto-guia-{Screen.width}x{Screen.height}");
+                }
+
+                Rect skip = (Rect)viewType.GetMethod("LevelTwoCocacoleroTutorialSkipBounds", Priv).Invoke(view, null);
+                float vertical = (float)viewType.GetField("layoutVerticalScale", Priv).GetValue(view);
+                Click(skip.center.x, skip.center.y * vertical);
+                deadline = Time.realtimeSinceStartup + 10f;
+                while (Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString() == "Ready" &&
+                       Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+                Assert.IsFalse((bool)tutorial.GetValue(view));
+                Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));
+                if (!Application.isBatchMode)
+                {
+                    yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"chicago-stock-repuesto-jugando-{Screen.width}x{Screen.height}");
+                }
+            }
+            finally
+            {
+                if (hadTutorial) PlayerPrefs.SetInt(tutorialKey, previousTutorial);
+                else PlayerPrefs.DeleteKey(tutorialKey);
+                PlayerPrefs.Save();
+            }
         }
 
         [Test]
