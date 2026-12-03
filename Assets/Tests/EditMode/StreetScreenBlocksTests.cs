@@ -341,7 +341,7 @@ namespace HayChoriYPaty.Tests
             {
                 string expected = level == 11 ? "SharedFarSidewalkRaisingMural"
                     : level == 1 || level == 2 || level == 4 || level == 5 || level == 12 ? "SharedFarSidewalk"
-                    : level == 3 || level == 10 ? "MuralFootStrip" : "None";
+                    : level == 3 || level == 7 || level == 10 ? "MuralFootStrip" : "None";
                 Assert.AreEqual(expected, kindFor.Invoke(null, new object[] { level }).ToString(), "Level " + level);
             }
         }

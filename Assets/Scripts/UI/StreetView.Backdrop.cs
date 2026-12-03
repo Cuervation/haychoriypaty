@@ -151,7 +151,7 @@ namespace HayChoriYPaty
         }
 
         private Texture2D MuralFootSidewalkTexture(int levelId) =>
-            levelId == 3 ? ferroBackground : levelId == 10 ? losRedondosBackground : null;
+            levelId == 3 ? ferroBackground : levelId == 10 || levelId == RiverVisualLevelIndex ? losRedondosBackground : null;
 
         private StreetSceneLayout.ScreenBlocks CurrentGameplayBlocks(float canvasHeight,
             StreetSceneLayout.FarSidewalkKind sidewalk, out StreetSceneLayout.MuralKind muralKind, out Rect muralSource)

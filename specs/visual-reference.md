@@ -619,13 +619,18 @@ A pedido del usuario, el partido de Racing (ID5) suma la misma franja de 24 unid
 
 A pedido del usuario, Chicago (ID1) usa `street-background-chicago-v2.png`: el v1 con la franja superior (filas 0–240) reemplazada por la adaptación en caricatura del mural real (frase «Únicamente Chicago», estrellas, escudo C.A.N.CH., Diego, cartel Mataderos y Messi), sin reja ni árboles, con los costados completados con las franjas verdes y negras. La imagen fuente la entregó el usuario. El v1 se conserva. Suma la misma franja de vereda de 24 unidades que Vélez y Racing, y la card del selector recorta `Rect(230, 20, 480, 220)` para mostrar la composición completa. La frase y las estrellas van corridas a la izquierda, al hueco entre los dos contadores, y el mural ocupa las filas 72–277 para que detrás de la barra superior queden solo franjas.
 
+
+### River — vereda de Los Redondos — 2026-12-03
+
+A pedido del usuario («que River tenga la vereda que tienen Los Redondos, sin modificar el tamaño del mural»), River (ID7) usa la misma franja fina de Los Redondos: el recorte original de baldosas y cordón de `street-background-losredondos-v1` (filas 680–810), pegado al borde inferior del mural y limitado a 25 píxeles de pantalla (`FarSidewalkKind.MuralFootStrip`). La franja no reserva lugar, así que el mural conserva su tamaño y su recorte. Tampoco cambian la hinchada, el mostrador ni la cocina; solo la calle empieza debajo de la franja. No se agregan imágenes.
+
 ### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
 
 En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).
 
 ### Bloques de la pantalla de juego — fase 1 — 2026-12-02
 
-`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (compartida: IDs 1, 2, 4, 5 y 12; Huracán sube el mural; Ferro y Los Redondos usan su franja de 25 px). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
+`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (compartida: IDs 1, 2, 4, 5 y 12; Huracán sube el mural; Ferro, Los Redondos y River usan la franja de 25 px). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
 
 ### Bloques de la pantalla de juego — fase 2 — 2026-12-03
 

@@ -200,7 +200,7 @@ namespace HayChoriYPaty
         /// <summary>
         /// Strip under the mural: <see cref="SharedFarSidewalk"/> reserves it above the counter,
         /// <see cref="SharedFarSidewalkRaisingMural"/> lifts the mural instead (Huracán), and
-        /// <see cref="MuralFootStrip"/> is the thin pixel-capped strip of Ferro and Los Redondos.
+        /// <see cref="MuralFootStrip"/> is the thin pixel-capped strip of Ferro and Los Redondos (also River).
         /// </summary>
         public enum FarSidewalkKind { None, SharedFarSidewalk, SharedFarSidewalkRaisingMural, MuralFootStrip }
 
@@ -209,7 +209,8 @@ namespace HayChoriYPaty
             if (levelId == StreetSimulation.HuracanBonusLevelId) return FarSidewalkKind.SharedFarSidewalkRaisingMural;
             if (levelId == 1 || levelId == 2 || levelId == 4 || levelId == 5 ||
                 levelId == StreetSimulation.ArgentinosJuniorsLevelId) return FarSidewalkKind.SharedFarSidewalk;
-            if (levelId == 3 || levelId == 10) return FarSidewalkKind.MuralFootStrip;
+            // River (ID7) reuses Los Redondos' strip since 2026-12-03 (user: same sidewalk, mural size unchanged).
+            if (levelId == 3 || levelId == 7 || levelId == 10) return FarSidewalkKind.MuralFootStrip;
             return FarSidewalkKind.None;
         }
 
