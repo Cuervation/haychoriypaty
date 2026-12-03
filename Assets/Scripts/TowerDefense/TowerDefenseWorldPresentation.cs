@@ -44,7 +44,7 @@ namespace HayChoriYPaty
             public SpriteRenderer Torso, LeftLeg, RightLeg;
             public StreetFacing Facing;
             public Vector2 LastPosition, PalmWorld;
-            public bool Rear, WasMoving;
+            public bool Rear, WasMoving, TableDeposit;
         }
 
         private sealed class DeliveryCue

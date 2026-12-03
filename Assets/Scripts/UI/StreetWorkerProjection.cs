@@ -151,8 +151,21 @@ namespace HayChoriYPaty
             // The customer counter spans the scene: look straight across it from the existing post.
             else if (ShouldFaceCounterAtRest(simulation, worker)) pose.Facing = StreetFacing.Up;
             if (IsFinalBarrelDrinkApproach(simulation, worker)) pose.Facing = StreetFacing.Down;
+            // Setting the sandwich down: turn to the table in the rear diagonal, on the side the cook walked in from.
+            if (IsTableFacingDeposit(simulation, worker)) pose.Facing = TableDepositFacing(worker.FacingVector.x > .0001f);
             return pose;
         }
+
+        /// <summary>Since 2026-12-03 (tried in Racing, then extended to every level): cooks put the sandwich down facing the table.
+        /// Only levels whose cooks walk the sandwich to the table reach this state; Tower Defense has its own equivalent.</summary>
+        internal static StreetFacing TableDepositFacing(bool arrivedMovingRight) => arrivedMovingRight ? StreetFacing.UpRight : StreetFacing.UpLeft;
+        /// <summary>Seen from behind, the sandwich goes on the table side of the body: it rests on the outer edge of the extended fist and
+        /// peeks out past it, drawn behind the figure (measured fist in the diagonal carry cells: x 0–.2 / .8–1, y .45–.66).</summary>
+        internal static Vector2 TableDepositPalm(StreetFacing facing) => facing == StreetFacing.UpRight ? new Vector2(.94f, .55f) : new Vector2(.06f, .55f);
+
+        internal static bool IsTableFacingDeposit(StreetSimulation simulation, StreetWorker worker) =>
+            simulation != null && worker != null && IsCook(worker.Role) &&
+            worker.State == StreetWorkerState.Deposit && worker.CarriedItemId > 0;
 
         private static bool IsIdleAtGrill(StreetSimulation simulation, StreetWorker worker)
         {
@@ -424,7 +437,7 @@ namespace HayChoriYPaty
         /// relative to the feet. Presentation only.
         /// </summary>
         internal bool TrySampleBody(StreetWorkerRole role, StreetFacing facing, bool moving, int frame, bool carrying,
-            bool pickingUp, bool pickupFlip, bool barrelPickup, float frontBarrelHeight, float pickupProgress, float bob,
+            bool pickingUp, bool pickupFlip, bool barrelPickup, float frontBarrelHeight, float pickupProgress, float bob, bool tableDeposit,
             out BodyPart torso, out BodyPart leftLeg, out BodyPart rightLeg, out Vector2 palm, out bool rear)
         {
             torso = leftLeg = rightLeg = default(BodyPart);
@@ -432,8 +445,10 @@ namespace HayChoriYPaty
             rear = facing == StreetFacing.Up || facing == StreetFacing.UpLeft || facing == StreetFacing.UpRight;
             if (!Ready) return false;
             int contact = frame >= 2 ? 1 : 0;
-            Art upper = carrying ? Carry(role, facing, false) : Walk(role, facing, contact, moving);
-            if (pickingUp)
+            Art upper = carrying || tableDeposit ? Carry(role, facing, false) : Walk(role, facing, contact, moving);
+            // Putting the sandwich down facing the table: one complete diagonal figure (no legs, no waist seam), as in Sync.
+            if (tableDeposit) upper.Palm = TableDepositPalm(facing);
+            else if (pickingUp)
                 // A barrel reached from its side (La Renga) uses the side carry pose; otherwise the campaign's front reach.
                 upper = barrelPickup ? Carry(role, facing == StreetFacing.Left || facing == StreetFacing.Right ? facing : StreetFacing.Down, false)
                     : Beverage(role) ? Carry(role, facing, false) : Original(role, 11, pickupFlip);
@@ -443,9 +458,9 @@ namespace HayChoriYPaty
             Art legs = passing ? Walk(role, legFacing, 0, false) : Walk(role, facing, contact, true);
             if (legs.Texture == null) return false;
             float upperScale = Scale(upper), legScale = Scale(legs);
-            float splitRatio = Waist + WaistOverlap;
+            float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
             float split = upper.Bounds.height * splitRatio;
-            float reach = pickingUp ? Mathf.Sin(Mathf.Clamp01(pickupProgress) * Mathf.PI) * Height * (barrelPickup ? -.08f : .20f) : 0f;
+            float reach = pickingUp && !tableDeposit ? Mathf.Sin(Mathf.Clamp01(pickupProgress) * Mathf.PI) * Height * (barrelPickup ? -.08f : .20f) : 0f;
             float upperBottom = upper.Bounds.height * (1f - splitRatio) * upperScale - bob - reach;
             float legHeight = legs.Bounds.height * (1f - Waist + WaistOverlap), half = legs.Bounds.width * .5f;
             float barrelTorsoSink = 0f;
@@ -470,6 +485,7 @@ namespace HayChoriYPaty
                 Flip = legs.Flip, Offset = new Vector2(legs.Flip ? quarterWidth : -quarterWidth, leftLift), Scale = legScale };
             rightLeg = new BodyPart { Sprite = Slice(legs.Texture, new Rect(legs.Bounds.x + half, legs.Bounds.yMax - legHeight, half, legHeight)),
                 Flip = legs.Flip, Offset = new Vector2(legs.Flip ? -quarterWidth : quarterWidth, rightLift), Scale = legScale };
+            if (tableDeposit) leftLeg = rightLeg = default(BodyPart); // no sprite: the renderers switch off
             float handX = (upper.Palm.x - .5f) * upper.Bounds.width * upperScale;
             if (upper.Flip) handX = -handX;
             palm = new Vector2(handX, (1f - upper.Palm.y) * upper.Bounds.height * upperScale - bob + reach - barrelTorsoSink);
@@ -644,7 +660,10 @@ namespace HayChoriYPaty
                 float upperScale = Scale(upper) * presentationScale, legScale = Scale(legs) * presentationScale;
                 // Overlap the paired cutouts slightly; the upper layer hides the atlas seam
                 // without leaving a gap when the cook transitions back to gait/carry poses.
-                float splitRatio = Waist + WaistOverlap;
+                // The table-facing deposit pose is one complete diagonal figure: its own legs, no waist seam.
+                bool tableDeposit = IsTableFacingDeposit(sim, w);
+                if (tableDeposit) upper.Palm = TableDepositPalm(pose.Facing);
+                float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
                 float split = upper.Bounds.height * splitRatio;
                 float reach = pose.PickingUp ? Mathf.Sin(pose.PickupProgress * Mathf.PI) * Height * (barrelDrinkPickup ? -.08f : .20f) : 0f;
                 float barrelBodyLift = barrelDrinkPickup ? BarrelDrinkPickupBodyLift(sim, w) : 0f;
@@ -672,16 +691,24 @@ namespace HayChoriYPaty
                 else
                 {
                     DrawPart(v.Torso,upper,new Rect(upper.Bounds.x,upper.Bounds.y,upper.Bounds.width,split),new Vector2(0,upperBottom),upperOrder,presentationScale);
-                    float legHeight = legs.Bounds.height * (1f-Waist+WaistOverlap), half = legs.Bounds.width*.5f;
-                    // Passing keyframes articulate alternate legs; at least one foot stays planted.
-                    float leftLift = pose.Moving && pose.Frame == 1 ? 2f : 0f;
-                    float rightLift = pose.Moving && pose.Frame == 3 ? 2f : 0f;
-                    float quarterWidth = legs.Bounds.width * legScale * .25f;
-                    if (legs.Flip) { float t=leftLift; leftLift=rightLift; rightLift=t; }
-                    DrawPart(v.LeftLeg,legs,new Rect(legs.Bounds.x,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? quarterWidth : -quarterWidth,leftLift),depth,presentationScale);
-                    DrawPart(v.RightLeg,legs,new Rect(legs.Bounds.x+half,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? -quarterWidth : quarterWidth,rightLift),depth+1,presentationScale);
+                    if (tableDeposit)
+                    {
+                        v.LeftLeg.enabled = false;
+                        v.RightLeg.enabled = false;
+                    }
+                    else
+                    {
+                        float legHeight = legs.Bounds.height * (1f-Waist+WaistOverlap), half = legs.Bounds.width*.5f;
+                        // Passing keyframes articulate alternate legs; at least one foot stays planted.
+                        float leftLift = pose.Moving && pose.Frame == 1 ? 2f : 0f;
+                        float rightLift = pose.Moving && pose.Frame == 3 ? 2f : 0f;
+                        float quarterWidth = legs.Bounds.width * legScale * .25f;
+                        if (legs.Flip) { float t=leftLift; leftLift=rightLift; rightLift=t; }
+                        DrawPart(v.LeftLeg,legs,new Rect(legs.Bounds.x,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? quarterWidth : -quarterWidth,leftLift),depth,presentationScale);
+                        DrawPart(v.RightLeg,legs,new Rect(legs.Bounds.x+half,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? -quarterWidth : quarterWidth,rightLift),depth+1,presentationScale);
+                    }
                 }
-                v.Fingers.enabled = pose.Carrying;
+                v.Fingers.enabled = pose.Carrying && !tableDeposit;
                 v.CookingPose.enabled = false;
                 if (hasCookingPose)
                 {
@@ -705,7 +732,8 @@ namespace HayChoriYPaty
                 bool rear = pose.Facing == StreetFacing.Up || pose.Facing == StreetFacing.UpLeft || pose.Facing == StreetFacing.UpRight;
                 // Foreground carry belongs just above its owner, not above every worker.
                 v.ProductOrder = rear ? depth-1 : depth + (sim.UsesActiveCooks ? 3 : 10000);
-                if (pose.Carrying)
+                // No thumb overlay in the table-facing deposit: the sandwich sits behind the fist, which already covers it.
+                if (pose.Carrying && !tableDeposit)
                 {
                     Rect thumb = new Rect(upper.Bounds.x + upper.Bounds.width*(upper.Palm.x-.065f),
                         upper.Bounds.y + upper.Bounds.height*(upper.Palm.y-.065f), upper.Bounds.width*.13f,upper.Bounds.height*.065f);

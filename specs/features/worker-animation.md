@@ -2,6 +2,47 @@
 
 > Original four-role gait contract below; [Racing+ Mozo](#racing-mozo--2026-10-15) extends it to the fifth role. Keep open visual acceptance items open until actual evidence closes them; no new worker/animation QA in the documentation audit.
 
+## Apoyo del sándwich mirando a la mesa — 2026-12-03 (probado en Racing, extendido a todos los niveles)
+
+**Niveles normales.** Mientras un Parrillero o un Parrillero Premium apoya el sándwich en su mesa (estado `Deposit`, con la unidad en la mano), queda en la diagonal de espaldas mirando a la mesa. Si llegó caminando hacia la izquierda o derecho hacia arriba, mira arriba a la izquierda; si llegó caminando hacia la derecha, arriba a la derecha (`StreetWorkerProjection.IsTableFacingDeposit` / `TableDepositFacing`). Esa pose se dibuja como una figura entera del atlas de direcciones, sin la unión de cintura con las piernas de otra pose. Como el cocinero está de espaldas, el sándwich va del lado de la mesa: detrás de la figura, apoyado en el borde exterior del puño extendido y asomando más allá de él, sin la capa del pulgar (`TableDepositPalm`). Rige en todos los niveles cuyos cocineros llevan el sándwich a la mesa: Racing (ID5), San Lorenzo (6), River (7), Boca (8) y Argentinos Juniors (12). En los niveles 0–4 y en Huracán (11) el cocinero no camina a la mesa, así que la pose no aparece. Se probó primero solo en Racing; el usuario lo aprobó y pidió extenderlo.
+
+**Tower Defense, solo donde hace falta (pedido del usuario: «solo si es necesario, es decir que queda de costado, y lejos»).** Mientras el cocinero espera en su punto de entrega con el sándwich (`CookHandoffSeconds > 0`), se usa la misma figura entera solo si llegó de costado (`Left`/`Right`). En ese caso gira a la diagonal de espaldas hacia el centro de su mesa y conserva esa pose toda la pausa (`TowerDefenseWorldPresentation.CampaignCrew`, `TrySampleBody(..., tableDeposit)`). El giro se decide por la mesa y no por el lado de llegada porque la cocina de Tower Defense se ve espejada en pantalla. Medido en Los Redondos antes de pasar a una sola fila: los puestos de la primera fila quedaban a 18 px de la mesa y se llegaba de espaldas (arriba o diagonal), así que no cambiaban. Los de la segunda fila, que aparecían al contratar más cocineros, quedaban a 69 px y se llegaba de costado: esos giraban. Esa segunda fila ya no existe (ver abajo). En Luján el sándwich se deja al llegar, sin pausa, y la pose no llega a verse. En La Renga con cocina pasiva los cocineros no van a la mesa.
+
+La pose es solo presentación. Caminar con el sándwich y volver sin él conservan sus poses.
+
+**Todos a la misma distancia de la mesa (2026-12-03, a pedido: «que se acerque lo mismo que en Racing… revisa que todos queden a la misma distancia»).** Antes, con tres o cuatro cocineros por mesa, los puestos de entrega eran 2 columnas × 2 filas. El tercero y el cuarto quedaban 30 px más atrás: 44 px de la mesa en los niveles normales y 69 px en Los Redondos. Ahora `StreetKitchenLayout.DepositPosition(producto, índice, 4)` es una sola fila a 14 px del borde de la mesa:
+- Los puestos están separados 30 px (`DepositSlotSpacing`, por encima de los 28 px de separación de pies).
+- Los dos primeros cocineros van al centro (±15 px) y el tercero y el cuarto a los extremos (±45 px).
+- El grupo entero se corre para no salir de la pantalla: la mesa común toca el borde izquierdo.
+- En Racing quedan en x = 45, 75, 105 y 135 (mesa común) y 161, 191, 221 y 251 (Premium), todos en y = 587.
+
+Tower Defense usa esa misma regla, escalada por el tamaño del cuerpo (`TableDepositPosition`), así que en Los Redondos y Luján también quedan todos en una fila a 18 px de la mesa. Este ajuste sí cambia dónde se para el cocinero, y por lo tanto un poco su recorrido; no cambia tiempos, reservas ni economía. Con la fila única ya no queda ningún cocinero lejos de la mesa en Tower Defense. La regla de girar si llega de costado se conserva para los puestos de los extremos.
+
+**Cada sándwich frente a su producto (2026-12-03, a pedido: «si es paty lo guarda donde están los patys, y lo mismo con el chori, vacío, bondiola»).** Cuando la mesa vende sus dos sándwiches (chori y paty en la común; bondiola y vacío en la Premium), el cocinero que trae uno lo apoya frente a la mitad de la mesa donde está ese producto. Se usan los mismos cuatro puestos de la fila única, a la misma distancia:
+- Cada producto tiene los dos puestos de su mitad (`StreetKitchenLayout.ProductDepositPosition(producto, preferencia, true)`). La preferencia 0 es el más cercano a sus sándwiches y la 1, el otro.
+- El cocinero toma el primero libre: ni ocupado ni con otro cocinero yendo hacia él (`StreetSimulation.CookDepositPosition`). Si los dos de su producto están ocupados (tres cocineros con el mismo producto a la vez), usa el más cercano libre de la otra mitad.
+- En Racing: chori en x 45 y después 75; paty en 105 y después 135; bondiola en 191 y después 161; vacío en 221 y después 251.
+- Límite: la mesa común toca el borde izquierdo de la pantalla y solo un cocinero entra entero frente a los choris (x 45). El segundo chori simultáneo queda en x 75, en el hueco entre choris y patys.
+- Si la mesa vende un solo producto, ese producto ocupa toda la mesa y sigue la regla por índice de arriba.
+
+Tower Defense aplica lo mismo con el producto de la unidad que lleva el cocinero (`TowerDefenseGameMode.TryProductHandoffPosition` y `ProductTableDepositPosition`, con la escala del cuerpo). El que ya está parado en uno de sus puestos lo conserva. El que sale toma el primer puesto al que puede llegar, sin otro cocinero parado ahí ni yendo hacia ahí. Límites medidos:
+- En Los Redondos, el puesto exterior del chori (al lado de los barriles) no es alcanzable para los parrilleros, así que el segundo chori simultáneo va a la mitad de los patys.
+- Con cuatro parrilleros y solo tres puestos alcanzables, a veces dos quedan en el mismo lugar. Ya pasaba con la fila única por índice (dos en x −62).
+- En Luján, la fila de la mesa común se corre hacia la derecha por el borde del área de trabajo. El chori queda en −28 y, si hay un segundo chori, en 9; el paty en 51 y después en 92.
+
+**Validación:**
+- EditMode **PASS** 5/5: `CooksPutTheSandwichDownFacingTheTable` en los niveles 5, 6, 7, 8 y 12.
+- Racing: capturas en Game View a 720×1600 en `Logs/Acceptance/Entregas-Racing-v3/`.
+- Tower Defense (Los Redondos, con 4 cocineros más): registro de llegadas y capturas aisladas por cocinero en `Logs/Acceptance/Entregas-TD/` (Luján y La Renga también medidos).
+- Fila única: EditMode 337/337 PASS (`StreetActiveCooksTests`, `StreetKitchenPresentationTests`, `StreetSimulationTests`, `StreetSpecialtyPresentationTests`; incluye la separación mayor a 28 px entre puestos). Medido con 3 parrilleros y 2 Premium en Racing: todas las entregas en y = 587. Capturas en `Logs/Acceptance/Entregas-Racing-v4/`. Medido en Los Redondos con 6 cocineros más: las 40 entregas, a 18 px de la mesa. Capturas en `Logs/Acceptance/Entregas-TD/losredondos-una-fila/`. `PeregrinacionCookDepositSlotsMatchBocaLayout` PASS: Tower Defense usa la misma regla.
+- PlayMode `StreetWorkerProjectionTests` + `TowerDefensePlacementViewTests`: 115/120 PASS antes y después de la fila única, y otra vez después del cambio por producto. Las 5 que fallan (`LosRedondosCocacoleroCrouchFrames` y cuatro de Peregrinación sobre contratación y turnos) fallan igual con la pose de Tower Defense desactivada, así que son previas.
+- Cada sándwich frente a su producto: EditMode `CooksPutTheSandwichDownInFrontOfItsProduct` en los niveles 5, 6, 7, 8 y 12, PASS 5/5. Comprueba que el primer puesto de cada producto queda frente a sus sándwiches y que cada entrega usa uno de los dos puestos de su producto cuando alguno estaba libre. También que nunca hay dos cocineros en el mismo lugar y que todos quedan a 14 px de la mesa. Se comprobaron los cuatro productos en los cinco niveles.
+- La suite EditMode (las 4 clases de arriba) quedó en 342/342 PASS.
+- Medido en la simulación, nivel 5: chori 54 veces en x 45 y 3 en x 75; paty 51 en 105 y 3 en 135; bondiola 59 en 191 y 1 en 161; vacío 56 en 221 y 3 en 251.
+- Capturas de Racing con la mesa cargada en `Logs/Acceptance/Entregas-Racing-por-producto/`. Las de Los Redondos, con un solo cocinero visible, en `Logs/Acceptance/Entregas-TD/losredondos-por-producto/` (`zoom-chori.png`, `zoom-paty.png`). El registro por producto de Luján está en `Logs/Acceptance/Entregas-TD/lujan-por-producto/`.
+- No se capturaron los niveles normales 6, 7, 8 y 12: usan el mismo código que Racing.
+- APK y dispositivo **NOT_RUN** para la extensión.
+
 ## Mirada al mostrador durante la espera — 2026-11-28
 
 En los once niveles normales, cada trabajador libre que llegó a su puesto de espera mira al mostrador de clientes (espalda a cámara) desde la misma posición. Los cocineros sin estación también lo hacen al quedar quietos en el punto vigente de su cola de parrilla. La orientación se mantiene durante el pregón y después de que desaparece. Antes de llegar sigue mirando en la dirección del trayecto; cocinar en la parrilla, recoger, transportar y entregar conservan sus poses. Si el Mozo está enojado por un sándwich faltante, prevalece [la mirada a su mesa](active-cooks-mozos.md#señal-de-espera-del-mozo--actualizada-2026-11-27).

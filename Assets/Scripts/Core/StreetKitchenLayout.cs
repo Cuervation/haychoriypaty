@@ -25,6 +25,8 @@ namespace HayChoriYPaty
         public const float BarrelY = TableY + TableHeight - BarrelHeight;
         public const float WorkerLaneY = 450f;
         public const int MaxCookStationsPerGrill = 4;
+        /// <summary>Distance between neighbouring cook deposit slots on one table edge (above the 28 px foot clearance).</summary>
+        public const float DepositSlotSpacing = 30f;
         public const float TablePickupY = TableY + 36f;
         public const float GrillPickupY = TableY + TableHeight + GrillVerticalGap + 14.4f;
         // Cocacoleros step the final two points forward and meet the visible barrel front edge.
@@ -519,16 +521,56 @@ namespace HayChoriYPaty
                 StreetSceneLayout.Width - StreetWorkstationLayout.WorkerHalfWidth);
             if (count == MaxCookStationsPerGrill)
             {
-                // Four active cooks cannot fit side-by-side along a table narrower than their
-                // measured bodies. Two staggered depth rows preserve foot clearance.
-                int column = index % 2;
-                int row = index / 2;
-                float x = Mathf.Clamp(table.center.x + (column == 0 ? -24f : 24f),
-                    StreetWorkstationLayout.WorkerHalfWidth, StreetSceneLayout.Width - StreetWorkstationLayout.WorkerHalfWidth);
-                return new Vector2(x, table.yMax + 14f + row * 30f);
+                // 2026-12-03 (user: every cook puts the sandwich down at the same distance from the table): one row along
+                // the table's front edge, 14 px from it, instead of a second row 30 px further back. Feet stay 30 px apart:
+                // the first two cooks take the middle slots and the third and fourth the outer ones, and the group slides
+                // as a whole to stay on screen (the left table touches the screen edge).
+                return DepositSlot(table, index == 0 ? -.5f : index == 1 ? .5f : index == 2 ? -1.5f : 1.5f);
             }
             float accessX = count == 1 ? table.center.x : Mathf.Lerp(left, right, index / (float)(count - 1));
             return new Vector2(accessX, table.yMax + 14f);
+        }
+
+        /// <summary>Since 2026-12-03 (user: "si es paty lo guarda donde están los patys"): when the table shows both of its
+        /// sandwiches side by side, a cook carrying one of them puts it down in front of that product's half. The same four
+        /// one-row slots as <see cref="DepositPosition(int,int,int)"/> are used; <paramref name="preference"/> 0 and 1 are the
+        /// two in front of the product (nearest to its sandwiches first) and 2 and 3 the other half's, used only when both
+        /// are taken. Without the companion the product spans the whole table and the index rule applies unchanged.</summary>
+        public Vector2 ProductDepositPosition(int product, int preference, bool companionAvailable)
+        {
+            if (!companionAvailable || product < 0 || product > 3)
+                return DepositPosition(product, preference, MaxCookStationsPerGrill);
+            Rect table = BoundsForProduct(product);
+            if (table.width <= 0f) return Vector2.zero;
+            bool first = product == (product & ~1);
+            float inner = first ? -.5f : .5f, outer = first ? -1.5f : 1.5f;
+            float cluster = ProductClusterX(product);
+            bool innerFirst = Mathf.Abs(DepositSlot(table, inner).x - cluster) <= Mathf.Abs(DepositSlot(table, outer).x - cluster);
+            float near = innerFirst ? inner : outer, far = innerFirst ? outer : inner;
+            switch (Mathf.Clamp(preference, 0, MaxCookStationsPerGrill - 1))
+            {
+                case 0: return DepositSlot(table, near);
+                case 1: return DepositSlot(table, far);
+                case 2: return DepositSlot(table, -inner);
+                default: return DepositSlot(table, -outer);
+            }
+        }
+
+        private static Vector2 DepositSlot(Rect table, float slot)
+        {
+            float halfSpan = 1.5f * DepositSlotSpacing;
+            float center = Mathf.Clamp(table.center.x, StreetWorkstationLayout.WorkerHalfWidth + halfSpan,
+                StreetSceneLayout.Width - StreetWorkstationLayout.WorkerHalfWidth - halfSpan);
+            return new Vector2(center + slot * DepositSlotSpacing, table.yMax + 14f);
+        }
+
+        /// <summary>Middle of the sandwiches a product shows when it shares the table with its companion.</summary>
+        private float ProductClusterX(int product)
+        {
+            int count = TableBaseCount(true);
+            float sum = 0f;
+            for (int slot = 0; slot < count; slot++) sum += TableSlotPosition(product, slot, true, count).x;
+            return sum / count;
         }
 
         /// <summary>Shortest safe route from the initial counter position to this product's pickup.</summary>

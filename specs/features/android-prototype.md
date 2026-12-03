@@ -1,3 +1,56 @@
+# Android — 2026-12-03: APK de `618a74e` + cada sándwich apoyado frente a su producto (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la misma exportación aislada de `618a74e`. Tiene los archivos de la APK anterior y además `StreetSimulation.cs`, con el [apoyo por producto](worker-animation.md). No se incluyeron los cambios locales de `ProjectSettings.asset` ni de `PC_RPAsset.asset`.
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-apoyo-por-producto-20261203.apk`, **217.009.131 bytes**, SHA-256 `2edfbe8a689214013afb13f00a6b7663862862b805c9bc8abbe5eb35f3d3081d`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ProductDepositPosition`, `CookDepositPosition`, `IsCookDepositTaken` y `TryProductHandoffPosition`.
+
+**Instalación NOT_RUN:** al terminar el build, `adb devices` no listaba el Motorola (`ZY22MBNWRB`).
+
+**Smoke NOT_RUN.**
+
+# Android — 2026-12-03: APK de `618a74e` + apoyo del sándwich mirando a la mesa en todos los niveles y entrega en una sola fila (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación aislada de `618a74e`. A esa exportación se le sumaron los archivos del cambio:
+- `StreetWorkerProjection.cs`
+- `StreetKitchenLayout.cs`
+- `TowerDefenseGameMode.Peregrinacion.cs`
+- `TowerDefenseWorldPresentation.cs`
+- `TowerDefenseWorldPresentation.CampaignCrew.cs`
+- `StreetSimulationTests.cs`
+
+No se incluyeron los cambios locales de `ProjectSettings.asset` ni de `PC_RPAsset.asset`.
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-apoyo-mesa-todos-20261203.apk`, **217.007.091 bytes**, SHA-256 `31de126ef7392a66c7ed2a8f3eb4417af6506cf125a48e03e38587300740a809`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene los símbolos nuevos.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`), reemplazando la APK del apoyo en Racing.
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 16:42:02`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
+# Android — 2026-12-03: APK de `618a74e` + apoyo del sándwich mirando a la mesa en Racing (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre la misma exportación aislada de `618a74e`, a la que solo se agregaron los dos archivos sin commitear de la [prueba de Racing](worker-animation.md#apoyo-del-sándwich-mirando-a-la-mesa--racing-prueba--2026-12-03): `Assets/Scripts/UI/StreetWorkerProjection.cs` y su prueba EditMode. No incluye los otros cambios locales del checkout (`ProjectSettings.asset`, que quitaba los íconos de Android, ni `PC_RPAsset.asset`).
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-racing-apoyo-mesa-20261203.apk`, **217.005.471 bytes**, SHA-256 `5a38cefb3d5a65fd7d370b41a2f2d2f7930f349e9375b3881f40b5a889c57032`. ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión 0.2.83/código 85 (sin cambio de versión), min API 26/target API 36, `arm64-v8a`, sin `debuggable`. La metadata IL2CPP contiene `IsTableFacingDeposit` y `UsesTableFacingDeposit`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`), reemplazando la APK de bloques de pantalla. Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-03 11:53:31` y conserva `firstInstallTime=2026-10-03 18:49:24` (sin desinstalar ni borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local. El juego no se abrió en el teléfono: smoke y revisión visual en el dispositivo **NOT_RUN**.
+
+# Android — 2026-12-03: APK del commit `618a74e` (bloques de pantalla, fase 3) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre una exportación aislada de `618a74e` (`git archive` de `Assets`, `Packages` y `ProjectSettings`); la única adaptación fue la ruta de salida del método del Editor en la copia. No incluye los cambios locales sin commitear del checkout (entre ellos `ProjectSettings.asset`, que quitaba los íconos de Android).
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-bloques-pantalla-20261203.apk`, **217.006.155 bytes**, SHA-256 `72101c5237bf6439e5c86e43b25ad8b115632fa98387a34a8445a8fc7f8223a0`. ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`, el mismo de siempre), paquete `com.haychoriypaty.game`, versión 0.2.83/código 85, min API 26/target API 36, `arm64-v8a`, sin `debuggable`.
+
+**Instalación PASS:** tras reconectar el USB, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`). Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-03 08:49:22` y conserva `firstInstallTime=2026-10-03 18:49:24` (actualización en sitio; sin desinstalar ni borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local. El juego no se abrió en el teléfono: smoke y pruebas en el dispositivo **NOT_RUN**.
+
 # Android — 2026-12-02: APK del commit `9afd705` (campaña e insignias) (**BUILD/ARTEFACTO/INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre una exportación aislada de `9afd705` (el commit posterior de auditoría no cambia los archivos del juego). Se verificaron 968 archivos de `Assets`, `Packages` y `ProjectSettings` tras la build; la única adaptación fue la ruta de salida del método del Editor en la copia. Log local: `Logs/AndroidBuild-9afd705-20261201.log`.

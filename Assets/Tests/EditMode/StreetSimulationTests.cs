@@ -134,6 +134,129 @@ namespace HayChoriYPaty.Tests
             Assert.Greater(checkedPosts, 0);
         }
 
+        // 2026-12-03 (tried in Racing, then extended to every level): the cook sets the sandwich down facing the table in the
+        // rear diagonal, on the side it walked in from. These are the normal levels whose cooks walk the sandwich to the table.
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void CooksPutTheSandwichDownFacingTheTable(int level)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 100000);
+            Type roleType = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            foreach (string role in new[] { "Parrillero", "Parrillero", "ParrilleroPremium", "ParrilleroPremium" })
+                Call(sim, "TryHire", Enum.Parse(roleType, role));
+            Type projection = Type.GetType("HayChoriYPaty.StreetWorkerProjection, Assembly-CSharp", true);
+            MethodInfo sample = projection.GetMethod("SamplePresentationPose", BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo resolve = Type.GetType("HayChoriYPaty.StreetWorkerAnimation, Assembly-CSharp", true).GetMethod("ResolveFacing");
+            object facingDown = Enum.Parse(resolve.ReturnType, "Down");
+            MethodInfo depositFacing = projection.GetMethod("TableDepositFacing", BindingFlags.Static | BindingFlags.NonPublic);
+            int deposits = 0;
+            bool straightOrSideArrival = false;
+            for (int tick = 0; tick < 6000 && deposits < 40; tick++)
+            {
+                Step(sim, .02f);
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    if (!Get(worker, "Role").ToString().StartsWith("Parrillero", StringComparison.Ordinal) ||
+                        Get(worker, "State").ToString() != "Deposit" || (int)Get(worker, "CarriedItemId") <= 0) continue;
+                    Vector2 walked = (Vector2)Get(worker, "FacingVector");
+                    string arrival = resolve.Invoke(null, new[] { (object)walked, facingDown }).ToString();
+                    string facing = Get(sample.Invoke(null, new[] { sim, worker, (object)false }), "Facing").ToString();
+                    straightOrSideArrival |= arrival == "Up" || arrival == "Left" || arrival == "Right";
+                    string expected = walked.x > .0001f ? "UpRight" : "UpLeft";
+                    Assert.AreEqual(expected, depositFacing.Invoke(null, new object[] { walked.x > .0001f }).ToString());
+                    Assert.AreEqual(expected, facing, "Level " + level + ", arrival " + arrival);
+                    deposits++;
+                }
+            }
+            Assert.Greater(deposits, 0, "Cooks must reach the table during the sampled window.");
+            Assert.IsTrue(straightOrSideArrival, "The check must cover arrivals that are not already diagonal.");
+        }
+
+        // 2026-12-03 (user: "si es paty lo guarda donde están los patys"): with both of a table's sandwiches on sale, each cook puts
+        // the sandwich down in front of that product's half of the table, one row 14 px from it, and never on another cook's spot.
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void CooksPutTheSandwichDownInFrontOfItsProduct(int level)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 100000);
+            Type roleType = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            foreach (string role in new[] { "Parrillero", "Parrillero", "ParrilleroPremium", "ParrilleroPremium" })
+                Call(sim, "TryHire", Enum.Parse(roleType, role));
+            object layout = Get(sim, "KitchenLayout");
+            float Cluster(int product)
+            {
+                float sum = 0f;
+                for (int slot = 0; slot < 3; slot++) sum += ((Vector2)Call(layout, "TableSlotPosition", product, slot, true, 3)).x;
+                return sum / 3f;
+            }
+            // Where every carrying cook is heading (or standing) on the table, by worker Id.
+            Dictionary<int, Vector2> Claims()
+            {
+                var claims = new Dictionary<int, Vector2>();
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    string state = Get(worker, "State").ToString();
+                    if ((int)Get(worker, "CarriedItemId") <= 0 || (state != "ToTable" && state != "Deposit")) continue;
+                    var route = (Vector2[])Get(worker, "Route");
+                    claims[(int)Get(worker, "Id")] = route != null && route.Length > 0 ? route[route.Length - 1] : (Vector2)Get(worker, "Target");
+                }
+                return claims;
+            }
+            var checkedProducts = new HashSet<int>();
+            var crowded = new Dictionary<int, bool>();
+            int deposits = 0;
+            for (int tick = 0; tick < 15000 && deposits < 200; tick++)
+            {
+                Dictionary<int, Vector2> before = Claims();
+                Step(sim, .02f);
+                Dictionary<int, Vector2> after = Claims();
+                var standing = new List<Vector2>();
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    if (!Get(worker, "Role").ToString().StartsWith("Parrillero", StringComparison.Ordinal) ||
+                        (int)Get(worker, "CarriedItemId") <= 0) continue;
+                    int product = (int)Get(worker, "Product"), id = (int)Get(worker, "Id"), item = (int)Get(worker, "CarriedItemId");
+                    Vector2 near = (Vector2)Call(layout, "ProductDepositPosition", product, 0, true);
+                    Vector2 far = (Vector2)Call(layout, "ProductDepositPosition", product, 1, true);
+                    string state = Get(worker, "State").ToString();
+                    if (state == "ToTable" && !crowded.ContainsKey(item))
+                    {
+                        // Both of the product's slots already claimed by other cooks when this one set off: it takes the nearest free one.
+                        bool Taken(Vector2 slot) => before.Concat(after).Any(claim => claim.Key != id && Vector2.Distance(claim.Value, slot) < 1f);
+                        crowded[item] = Taken(near) && Taken(far);
+                    }
+                    if (state != "Deposit") continue;
+                    Vector2 at = (Vector2)Get(worker, "Position");
+                    foreach (Vector2 other in standing) Assert.Greater(Vector2.Distance(at, other), 28f, "Level " + level + ": two cooks on one spot");
+                    standing.Add(at);
+                    Rect table = (Rect)Call(layout, "BoundsForProduct", product);
+                    Assert.AreEqual(table.yMax + 14f, at.y, .01f, "Level " + level + ": same distance from the table");
+                    if (!(bool)Call(sim, "IsProductAvailable", product ^ 1)) continue;
+                    // Two cooks carrying the same product use that product's two slots. The first is the one nearest its sandwiches;
+                    // on the left table (at the screen edge) only that one fits in front of the choris.
+                    Assert.Less(Mathf.Abs(near.x - Cluster(product)), Mathf.Abs(near.x - Cluster(product ^ 1)),
+                        "Level " + level + ", product " + product + ": first slot must be in front of its own sandwiches");
+                    if (crowded.TryGetValue(item, out bool full) && full) continue;
+                    Assert.IsTrue(Mathf.Abs(at.x - near.x) < .01f || Mathf.Abs(at.x - far.x) < .01f,
+                        "Level " + level + ", product " + product + " at x " + at.x + " must use its own slots " + near.x + "/" + far.x);
+                    checkedProducts.Add(product);
+                    deposits++;
+                }
+            }
+            Assert.Greater(deposits, 0, "Cooks must reach the table during the sampled window.");
+            TestContext.WriteLine("Level " + level + " products checked: " + string.Join(",", checkedProducts));
+        }
+
         private static int StartingCoinsForLevel(object balance, int level)
         {
             MethodInfo getter = balance.GetType().GetMethod("GetStartingCoins", new[] { typeof(int) });

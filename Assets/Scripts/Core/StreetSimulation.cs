@@ -957,6 +957,34 @@ namespace HayChoriYPaty
             if (towardCustomer.sqrMagnitude > .0001f) worker.FacingVector = towardCustomer;
         }
 
+        /// <summary>Where a cook puts the sandwich down. Since 2026-12-03 each product goes in front of its own half of the
+        /// table when both of the table's sandwiches are on sale (first free slot of that half, then the other half);
+        /// otherwise the original one-row index rule.</summary>
+        private Vector2 CookDepositPosition(StreetWorker worker)
+        {
+            int count = StreetKitchenLayout.MaxCookStationsPerGrill;
+            if (!IsProductAvailable(worker.Product ^ 1))
+                return KitchenLayout.DepositPosition(worker.Product, WorkerAccessIndex(worker, count), count);
+            for (int preference = 0; preference < count; preference++)
+            {
+                Vector2 slot = KitchenLayout.ProductDepositPosition(worker.Product, preference, true);
+                if (!IsCookDepositTaken(worker, slot)) return slot;
+            }
+            return KitchenLayout.ProductDepositPosition(worker.Product, 0, true);
+        }
+
+        private bool IsCookDepositTaken(StreetWorker worker, Vector2 slot)
+        {
+            foreach (StreetWorker other in workers)
+            {
+                if (other == worker || other.Role != worker.Role || other.CarriedItemId <= 0 ||
+                    (other.State != StreetWorkerState.ToTable && other.State != StreetWorkerState.Deposit)) continue;
+                Vector2 destination = other.Route != null && other.Route.Length > 0 ? other.Route[other.Route.Length - 1] : other.Target;
+                if ((destination - slot).sqrMagnitude < 1f) return true;
+            }
+            return false;
+        }
+
         private int WorkerAccessIndex(StreetWorker worker, int accessCount)
         {
             int index = 0;
@@ -1460,8 +1488,7 @@ namespace HayChoriYPaty
                 if (!complete) return;
                 if (!Kitchen.TakeCooked(worker.CookingItemId, worker.Id)) return;
                 worker.CarriedItemId = worker.CookingItemId;
-                if (!SetWorkerRoute(worker, KitchenLayout.DepositPosition(worker.Product,
-                    WorkerAccessIndex(worker, StreetKitchenLayout.MaxCookStationsPerGrill), StreetKitchenLayout.MaxCookStationsPerGrill)))
+                if (!SetWorkerRoute(worker, CookDepositPosition(worker)))
                 { Kitchen.CancelCook(worker.Id); EnqueueCookWorker(worker); ResetWorker(worker); return; }
                 // A post becomes available as soon as the cook leaves to deliver the unit.
                 ReleaseCookStation(worker);

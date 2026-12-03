@@ -117,6 +117,21 @@ namespace HayChoriYPaty
                 workerView.Facing = !gameMode.BarrelsFromTheSide ? StreetFacing.Down
                     : source.Bounds.center.x < worker.Position.x ? StreetFacing.Left : StreetFacing.Right;
             if (finalBarrelApproach) workerView.Facing = StreetFacing.Down;
+            // Putting the sandwich down, as in the campaign kitchen (StreetWorkerProjection.IsTableFacingDeposit), but only where it is
+            // needed (user, 2026-12-03): a cook that arrived side-on (the far second row of Los Redondos' table slots) turns to its table
+            // in the rear diagonal, towards the table's centre. One that arrived from below already faces the table and keeps its pose.
+            // Held for the whole stop.
+            bool tableDeposit = IsCookPuttingSandwichDown(worker) &&
+                (workerView.TableDeposit || workerView.Facing == StreetFacing.Left || workerView.Facing == StreetFacing.Right);
+            if (tableDeposit && !workerView.TableDeposit)
+            {
+                TowerDefensePlacedStation table = FindCampaignCrewStation(gameMode, worker.Role == StreetWorkerRole.Parrillero
+                    ? TowerDefenseStationKind.NormalTable : TowerDefenseStationKind.PremiumTable);
+                float toTable = table != null ? table.Bounds.center.x - worker.Position.x : 0f;
+                bool right = Mathf.Abs(toTable) > pixel ? toTable > 0f : workerView.Facing == StreetFacing.Right;
+                workerView.Facing = StreetWorkerProjection.TableDepositFacing(right);
+            }
+            workerView.TableDeposit = tableDeposit;
             workerView.LastPosition = worker.Position;
             workerView.WasMoving = worker.IsMoving;
 
@@ -152,7 +167,7 @@ namespace HayChoriYPaty
             Vector2 palm;
             bool rear;
             if (cooking || projection == null || !projection.TrySampleBody(worker.Role, workerView.Facing, worker.IsMoving, frame,
-                    carryPose, pickingUp && !carryPose, pickupFlip, barrelPickup, frontBarrelHeight, pickupProgress, bob,
+                    carryPose, pickingUp && !carryPose, pickupFlip, barrelPickup, frontBarrelHeight, pickupProgress, bob, tableDeposit,
                     out torso, out leftLeg, out rightLeg, out palm, out rear))
             {
                 // The campaign's integrated grill pose (same cooking atlas as the kitchen levels).
@@ -174,6 +189,12 @@ namespace HayChoriYPaty
             workerView.PalmWorld = (Vector2)root + palm * unit;
             workerView.Rear = rear;
         }
+
+        /// <summary>A cook standing at its table handoff with the cooked sandwich, waiting to put it down (Los Redondos / La Renga dwell;
+        /// Luján puts it down on arrival, so there the pose never shows).</summary>
+        private static bool IsCookPuttingSandwichDown(TowerDefenseWorkerState worker) =>
+            (worker.Role == StreetWorkerRole.Parrillero || worker.Role == StreetWorkerRole.ParrilleroPremium) &&
+            !worker.IsMoving && !worker.IsCooking && worker.CookUnitId > 0 && worker.CookHandoffSeconds > 0f;
 
         private static void ApplyCampaignCrewPart(SpriteRenderer renderer, StreetWorkerProjection.BodyPart part, float unit)
         {

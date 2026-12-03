@@ -414,16 +414,26 @@ namespace HayChoriYPaty
         }
 
         // Cooks hand sandwiches over from the apron below the table with Boca's DepositPosition(product, index, 4) rule:
-        // the slot never depends on how many cooks there are. Two columns around the table center and the third and
-        // fourth cook one row further down. Boca spaces them 24 px / 30 px for a 60 px body; Luján draws a larger body,
-        // so the same proportion of the body is kept (otherwise the two cooks overlapped).
+        // the slot never depends on how many cooks there are. Since 2026-12-03 that rule is one row 14 px from the table
+        // (every cook at the same distance), slots 30 px apart for a 60 px body; Luján draws a larger body, so the offsets
+        // from the table centre keep the same proportion of the body (otherwise the cooks overlapped).
         private Vector2 TableDepositPosition(TowerDefensePlacedStation table, int index)
+        {
+            index = Mathf.Clamp(index, 0, BocaPostSlots - 1);
+            Vector2 slot = BocaKitchenLayout.DepositPosition(table.Kind == TowerDefenseStationKind.PremiumTable ? 2 : 0, index, BocaPostSlots);
+            return MapTableDepositSlot(table, slot, index);
+        }
+
+        // Since 2026-12-03 (user: "si es paty lo guarda donde están los patys"): with both of the table's sandwiches on sale, a cook
+        // puts the sandwich down in front of that product's half, with Boca's ProductDepositPosition(product, preference) rule.
+        private Vector2 ProductTableDepositPosition(TowerDefensePlacedStation table, int product, int preference) =>
+            MapTableDepositSlot(table, BocaKitchenLayout.ProductDepositPosition(product, preference, true), preference);
+
+        private Vector2 MapTableDepositSlot(TowerDefensePlacedStation table, Vector2 slot, int index)
         {
             Rect source = BocaKitchenSourceBounds(table.Kind);
             float bodyScale = ConstructionWorkerWidthLogical / BocaBodyWidthPx;
-            index = Mathf.Clamp(index, 0, BocaPostSlots - 1);
-            int column = index % 2, row = index / 2;
-            var boca = new Vector2(source.center.x + (column == 0 ? -24f : 24f) * bodyScale, source.yMax + 14f + row * 30f * bodyScale);
+            var boca = new Vector2(source.center.x + (slot.x - source.center.x) * bodyScale, source.yMax + 14f + (slot.y - (source.yMax + 14f)) * bodyScale);
             // 2026-11-25: only where the grill is stacked right under the table (La Renga's kitchen). Los Redondos' active kitchen keeps the campaign's 70 px
             // between table and grill, so its cooks walk up to the table's front edge (Boca's apron) to hand the sandwich over instead of "delivering" it
             // 16 px sideways from their own post, 100 px away from the table.
@@ -1034,6 +1044,7 @@ namespace HayChoriYPaty
         private Vector2 CookTableHandoffPosition(TowerDefenseWorkerState worker, TowerDefensePlacedStation table)
         {
             if (worker == null || table == null) return new Vector2(float.NaN, float.NaN);
+            if (IsBocaKitchenLevel && TryProductHandoffPosition(worker, table, out Vector2 productHandoff)) return productHandoff;
             if (IsBocaKitchenLevel)
             {
                 int index = 0, count = 0;
@@ -1085,6 +1096,39 @@ namespace HayChoriYPaty
 
         private TowerDefensePlacedStation FindPlacedStation(TowerDefenseStationKind kind)
         { foreach (var station in placedStations) if (station.Kind == kind) return station; return null; }
+        /// <summary>Per-product hand-over (2026-12-03): a cook already standing on one of its product's slots keeps it; otherwise it
+        /// takes the first reachable slot (its product's half first) that no other cook of the table is standing on or walking to.</summary>
+        private bool TryProductHandoffPosition(TowerDefenseWorkerState worker, TowerDefensePlacedStation table, out Vector2 handoff)
+        {
+            handoff = default;
+            StreetFoodUnit carried = null;
+            foreach (var unit in Kitchen.Units) if (unit.Id == worker.CookUnitId) { carried = unit; break; }
+            if (carried == null || carried.Product < 0 || carried.Product > 3 || Kitchen.TableCapacity(carried.Product ^ 1) <= 0) return false;
+            var candidates = new Vector2[BocaPostSlots];
+            for (int preference = 0; preference < BocaPostSlots; preference++)
+                candidates[preference] = ClampPostInsideWork(ProductTableDepositPosition(table, carried.Product, preference), worker.Role);
+            if (!worker.IsMoving)
+                foreach (Vector2 candidate in candidates)
+                    if (WorkerAt(worker, candidate)) { handoff = candidate; return true; }
+            float claimed = worldUnitsPerLogicalPixel;
+            foreach (Vector2 candidate in candidates)
+            {
+                bool taken = false;
+                foreach (TowerDefenseWorkerState other in workers)
+                {
+                    if (other == worker || other.Role != worker.Role || other.CookUnitId <= 0) continue;
+                    Vector2 destination = other.IsMoving && other.TransferRoute != null && other.TransferRoute.Length > 0
+                        ? other.TransferRoute[other.TransferRoute.Length - 1] : other.Position;
+                    if (Vector2.Distance(destination, candidate) <= claimed) { taken = true; break; }
+                }
+                if (taken || !TryBuildWorkerPath(worker, worker.Position, candidate, Rect.zero, out _)) continue;
+                handoff = candidate;
+                return true;
+            }
+            handoff = candidates[0];
+            return true;
+        }
+
         private bool WorkerAt(TowerDefenseWorkerState worker, Vector2 target) =>
             IsFinite(target.x) && IsFinite(target.y) && Vector2.Distance(worker.Position, target) <= worldUnitsPerLogicalPixel * .1f;
         private bool QueueFreeWorkerPath(TowerDefenseWorkerState worker, Vector2 target)
