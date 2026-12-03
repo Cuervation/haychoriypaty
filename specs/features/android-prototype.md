@@ -1,3 +1,21 @@
+# Android — 2026-12-03: APK de `28bb223` (monedas del Chulengo + resultado sin rótulos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `28bb223` (`git archive`; solo se cambió la ruta de salida). El código es el de `43ca6e7`: [monedas al frenar la aguja y resultado sin rótulos](../visual-reference.md). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-28bb223-chulengo-monedas-20261203.apk`, **217.016.523 bytes**, SHA-256 `6a5f02d4f99b36b890a6a0053619280a4c712c8c497b08e427218e2f9649c213`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `StartChulengoCoinBurst` y `DrawChulengoCoinBurst`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 20:08:54`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+Validación previa en Unity: EditMode del Chulengo, cobro y victoria 57/57 PASS; capturas PlayMode de la animación y del resultado fijado sin rótulos.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
 # Android — 2026-12-03: APK de `c7e3e9b` (apoyo del sándwich frente a su producto + vereda de Los Redondos en River) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 **Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `c7e3e9b` (`git archive`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
