@@ -606,3 +606,19 @@ Sin problemas en el resto (las bandas laterales oscuras de los Tower Defense en 
 - **HUD de Huracán:** las barras de progreso de la próxima mejora y de la próxima estrella se dibujaban con otra escala vertical que los textos: en el plegable abierto la primera tachaba "PUNTOS" y "MEJORAS" y la segunda caía sobre otra cosa. Ahora usan las coordenadas del HUD (`HudFill`), y la línea "PRÓXIMA ESTRELLA" tiene una franja oscura detrás para leerse sobre los globos de pedido.
 
 Sin problemas en el resto. Las bandas oscuras a los costados de los Tower Defense en tablets y en el plegable abierto son su encuadre compacto de siempre. Pendiente para publicar: recortes de cámara, bordes redondeados y barra de 3 botones (celular real o Device Simulator).
+
+### Vélez — vereda debajo del mural — 2026-12-02
+
+A pedido del usuario, el partido de Vélez (ID2) suma la misma franja de 24 unidades lógicas que Independiente, Argentinos y Los Redondos (TD): recorte del fondo base, pegada al borde inferior del mural y detrás de la hinchada. El mural no cambia; sólo en pantallas con poco alto se acorta su encuadre lo necesario para no cubrir el mostrador. No cambia colas, mostrador, estaciones ni recorridos.
+
+### Racing — vereda debajo del mural — 2026-12-02
+
+A pedido del usuario, el partido de Racing (ID5) suma la misma franja de 24 unidades lógicas que Vélez. Con cocineros activos el mural conserva su banda sin cambios: ya deja libre el espacio de la franja antes del mostrador.
+
+### Nueva Chicago — mural sin reja y vereda — 2026-12-02
+
+A pedido del usuario, Chicago (ID1) usa `street-background-chicago-v2.png`: el v1 con la franja superior (filas 0–240) reemplazada por la adaptación en caricatura del mural real (frase «Únicamente Chicago», estrellas, escudo C.A.N.CH., Diego, cartel Mataderos y Messi), sin reja ni árboles, con los costados completados con las franjas verdes y negras. La imagen fuente la entregó el usuario. El v1 se conserva. Suma la misma franja de vereda de 24 unidades que Vélez y Racing, y la card del selector recorta `Rect(230, 20, 480, 220)` para mostrar la composición completa. La frase y las estrellas van corridas a la izquierda, al hueco entre los dos contadores, y el mural ocupa las filas 72–277 para que detrás de la barra superior queden solo franjas.
+
+### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
+
+En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).

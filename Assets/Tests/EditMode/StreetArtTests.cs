@@ -366,10 +366,64 @@ namespace HayChoriYPaty.Tests
         [TestCase(600f, 600f)]
         public void IndependienteFarSidewalkKeepsTheSharedCounterClear(float screenWidth, float screenHeight)
         {
+            AssertFarSidewalkKeepsTheSharedCounterClear(4, screenWidth, screenHeight);
+        }
+
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void VelezFarSidewalkKeepsTheSharedCounterClear(float screenWidth, float screenHeight)
+        {
+            AssertFarSidewalkKeepsTheSharedCounterClear(2, screenWidth, screenHeight);
+        }
+
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void RacingFarSidewalkFitsBelowTheUnchangedActiveMural(float screenWidth, float screenHeight)
+        {
+            Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            Rect mural = (Rect)layout.GetMethod("ActiveMuralBand").Invoke(null, new object[] { canvasHeight, canvasHeight / 960f, hudBottom });
+            Rect sidewalk = (Rect)layout.GetMethod("FarSidewalkBounds").Invoke(null, new object[] { mural });
+            float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
+
+            Assert.AreEqual(new Rect(mural.x, mural.yMax, mural.width, 24f), sidewalk);
+            Assert.LessOrEqual(sidewalk.yMax, counterTop + .001f);
+        }
+
+        [TestCase(610f, 1356f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void ChicagoFarSidewalkKeepsTheSharedCounterClear(float screenWidth, float screenHeight)
+        {
+            AssertFarSidewalkKeepsTheSharedCounterClear(1, screenWidth, screenHeight);
+        }
+
+        [TestCase(147.5f)]
+        [TestCase(118f)]
+        [TestCase(87.4f)]
+        public void RacingMuralCropNeverCutsTheBanner(float bandHeight)
+        {
+            Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
+            float bannerBottom = (float)layout.GetField("RacingBannerBottom").GetRawConstantValue() * 1774f;
+            var source = new Rect(0f, 177.4f, 887f, 342.4f);
+            Rect crop = (Rect)layout.GetMethod("CoverKeepingRow").Invoke(null, new object[] { source, 540f / bandHeight, bannerBottom });
+
+            Assert.AreEqual(540f / bandHeight, crop.width / crop.height, .001f);
+            Assert.GreaterOrEqual(crop.yMax, bannerBottom - .01f);
+            Assert.GreaterOrEqual(crop.y, source.y - .01f);
+            Assert.LessOrEqual(crop.yMax, source.yMax + .01f);
+        }
+
+        private static void AssertFarSidewalkKeepsTheSharedCounterClear(int levelId, float screenWidth, float screenHeight)
+        {
             Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
             Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
             Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
-            object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { 4 });
+            object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { levelId });
             Rect crop = (Rect)themes.GetProperty("MuralSource").GetValue(theme);
             Texture2D muralArt = Resources.Load<Texture2D>((string)themes.GetProperty("MuralResource").GetValue(theme));
             Assert.NotNull(muralArt);
@@ -1420,10 +1474,10 @@ namespace HayChoriYPaty.Tests
             Assert.NotNull(Resources.Load<Texture2D>("street-mural-argentinos-master-v1"), "The final campaign card uses the Argentinos mural.");
 
             Assert.AreEqual("street-mural-real-v5", View.GetField("MuralResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
-            Assert.AreEqual("street-background-chicago-v1", View.GetField("ChicagoBackgroundResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
+            Assert.AreEqual("street-background-chicago-v2", View.GetField("ChicagoBackgroundResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
             Assert.NotNull(Resources.Load<Texture2D>("street-mural-real-v5"), "Floresta card uses the All Boys mural");
             Assert.NotNull(Resources.Load<Texture2D>("street-allboys-crest"));
-            Assert.NotNull(Resources.Load<Texture2D>("street-background-chicago-v1"), "Nueva Chicago card uses its own mural scene");
+            Assert.NotNull(Resources.Load<Texture2D>("street-background-chicago-v2"), "Nueva Chicago card uses its own mural scene");
             Assert.NotNull(Resources.Load<Texture2D>("street-new-chicago-crest-v1"));
         }
 
@@ -1535,7 +1589,7 @@ namespace HayChoriYPaty.Tests
         [Test]
         public void ChicagoLocationLoadsItsMuralCrestBottleAndBlueBarrelWithSidePickupLayout()
         {
-            foreach (string name in new[] { "street-background-chicago-v1", "street-new-chicago-crest-v1", "street-coca-bottle-v1", "street-beverage-barrel-v1" })
+            foreach (string name in new[] { "street-background-chicago-v2", "street-new-chicago-crest-v1", "street-coca-bottle-v1", "street-beverage-barrel-v1" })
                 Assert.NotNull(Resources.Load<Texture2D>(name), "Missing Nueva Chicago art: " + name);
             Assert.AreEqual("street-new-chicago-crest-v1", View.GetField("ChicagoCrestResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
             Texture2D bottle = Resources.Load<Texture2D>("street-coca-bottle-v1");

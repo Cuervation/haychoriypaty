@@ -15,7 +15,7 @@ namespace HayChoriYPaty
         private StreetKitchenRenderer kitchenRenderer;
         private const string AllBoysCrestResource = "street-allboys-crest";
         private const string ChicagoCrestResource = "street-new-chicago-crest-v1";
-        private const string ChicagoBackgroundResource = "street-background-chicago-v1";
+        private const string ChicagoBackgroundResource = "street-background-chicago-v2";
         private const string VelezBackgroundResource = "street-background-velez-v1";
         private const string VelezCrestResource = "street-velez-crest-v1";
         private const string RacingCrestResource = "street-racing-crest-v1";
@@ -80,7 +80,7 @@ namespace HayChoriYPaty
         private static readonly Rect MuralSource = new Rect(0, 0, 940, 280);
         private static readonly Rect MuralBounds = StreetSceneLayout.MuralBounds;
         private static readonly Rect AllBoysSelectorMuralSource = new Rect(45, 0, 610, 280);
-        private static readonly Rect ChicagoSelectorMuralSource = new Rect(0, 0, 610, 280);
+        private static readonly Rect ChicagoSelectorMuralSource = new Rect(180, 37, 524, 240);
         private static readonly int[][] LaterLevelCardProducts = {
             new[] { 0, 1, 2 }, new[] { 0, 1, 2 }, new[] { 3, 5, 6 }
         };

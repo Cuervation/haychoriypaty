@@ -67,7 +67,7 @@ namespace HayChoriYPaty
             }
             bool huracan = levelId == StreetSimulation.HuracanBonusLevelId;
             bool sharedFarSidewalk = backdrop != null &&
-                (huracan || levelId == 4 || levelId == StreetSimulation.ArgentinosJuniorsLevelId);
+                (huracan || levelId == 1 || levelId == 2 || levelId == 4 || levelId == 5 || levelId == StreetSimulation.ArgentinosJuniorsLevelId);
             Rect muralBounds = DrawGameplayMural(canvasHeight, verticalScale,
                 sharedFarSidewalk && !huracan ? StreetSceneLayout.FarSidewalkHeight : 0f,
                 raiseForSidewalk: sharedFarSidewalk && huracan);
@@ -170,6 +170,10 @@ namespace HayChoriYPaty
                 ? StreetSceneLayout.ActiveMuralBand(canvasHeight, verticalScale, HudBar.yMax)
                 : StreetSceneLayout.ThemedMuralBand(canvasHeight, verticalScale, HudBar.yMax, naturalHeight, streetReserve);
             if (raiseForSidewalk) band = StreetSceneLayout.RaiseMuralForFarSidewalk(band);
+            // Racing's banner sits low in its art: short bands (16:9, tablets) crop from the top instead of cutting it.
+            if (VisualLevelIndex == 5 && band.height > 0f)
+                source = StreetSceneLayout.CoverKeepingRow(source, band.width / band.height,
+                    StreetSceneLayout.RacingBannerBottom * clubMuralTexture.height);
             // Draw an independent neighborhood continuation behind the HUD. Prefer the full
             // club backdrop when the cropped mural has no suitable matching pixels above it.
             Texture2D continuation = VisualLevelIndex == RiverVisualLevelIndex && riverHeaderExtension != null

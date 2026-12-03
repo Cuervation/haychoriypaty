@@ -39,6 +39,19 @@ namespace HayChoriYPaty
             return new Rect(0f, hudBottom, Width, Mathf.Min(MuralBounds.height * verticalScale, Mathf.Max(0f, available)));
         }
 
+        /// <summary>Bottom of the "La cuna del aliento" banner in the Racing art, as a fraction of its height.</summary>
+        public const float RacingBannerBottom = .2725f;
+
+        /// <summary>Vertical cover crop that stays centred unless that would cut <paramref name="keepRow"/> (top-origin pixels).</summary>
+        public static Rect CoverKeepingRow(Rect source, float destinationAspect, float keepRow)
+        {
+            if (source.width <= 0f || source.height <= 0f || destinationAspect <= 0f ||
+                source.width / source.height >= destinationAspect) return source;
+            float height = source.width / destinationAspect;
+            float top = Mathf.Max(source.y + (source.height - height) * .5f, keepRow - height);
+            return new Rect(source.x, Mathf.Clamp(top, source.y, source.yMax - height), source.width, height);
+        }
+
         public static readonly Rect CleanCounterSideSource = new Rect(0f, 548f, 470f, 608f);
         public static readonly Rect BakedSideTableSource = new Rect(470f, 548f, 470f, 608f);
         public static Rect ProjectSourceRect(Rect source, float canvasHeight)
