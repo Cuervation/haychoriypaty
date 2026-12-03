@@ -1,3 +1,21 @@
+# Android — 2026-12-03: APK de `c7e3e9b` (apoyo del sándwich frente a su producto + vereda de Los Redondos en River) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `c7e3e9b` (`git archive`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-c7e3e9b-apoyo-producto-vereda-river-20261203.apk`, **217.010.539 bytes**, SHA-256 `763345b0c35e6cf1cb57fcbd515dc2230e0232baff96666418714e426917dcfc`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ProductDepositPosition`, `TryProductHandoffPosition` y `MuralFootSidewalkTexture`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 18:55:32`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+La APK anterior de este día (`…-618a74e-apoyo-por-producto-…`) nunca se instaló; esta la reemplaza.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
 # Android — 2026-12-03: APK de `618a74e` + cada sándwich apoyado frente a su producto (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
 
 **Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la misma exportación aislada de `618a74e`. Tiene los archivos de la APK anterior y además `StreetSimulation.cs`, con el [apoyo por producto](worker-animation.md). No se incluyeron los cambios locales de `ProjectSettings.asset` ni de `PC_RPAsset.asset`.
