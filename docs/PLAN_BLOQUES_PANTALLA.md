@@ -1,6 +1,6 @@
 # Plan: separar la pantalla de juego en bloques
 
-Fecha: 2026-12-02. Estado: **fase 1 hecha** (`3b05adf`, sin cambio visual; capturas antes/después comparadas). Fases 2 y 3 pendientes.
+Fecha: 2026-12-02. Estado: **fases 1 y 2 hechas** (fase 1 en `3b05adf`; ambas sin cambio visual, con capturas antes/después comparadas). Fase 3 pendiente: requiere las decisiones de abajo.
 
 ## Antes de empezar
 

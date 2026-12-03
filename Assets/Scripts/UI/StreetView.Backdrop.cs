@@ -58,15 +58,16 @@ namespace HayChoriYPaty
             // The root public ground/counter/operator floor is invariant; only scenery is themed.
             Color previous = GUI.color;
             GUI.color = theme.SceneryTint;
+            // Street, counter and kitchen floor are three pieces of the same root plate.
             if (backdrop != null)
-                GUI.DrawTexture(blocks.Background, backdrop, ScaleMode.StretchToFill, true);
+                DrawBackdropRows(backdrop, new Rect(Vector2.zero, StreetSceneLayout.ReferenceBackdropSize), 0f, blocks, false);
             GUI.color = previous;
             if (game != null && game.Sim != null && game.Sim.UsesActiveCooks && backdrop != null)
             {
                 // The wide root plate contains an obsolete condiment table on its right edge.
                 // Reuse its clean opposite counter/floor edge, not a new or repainted asset.
-                DrawRaw(StreetSceneLayout.ProjectSourceRect(StreetSceneLayout.BakedSideTableSource, canvasHeight),
-                    backdrop, StreetSceneLayout.CleanCounterSideSource, true, true);
+                DrawBackdropRows(backdrop, StreetSceneLayout.CleanCounterSideSource,
+                    StreetSceneLayout.BakedSideTableSource.x, blocks, true);
             }
             DrawGameplayMural(muralKind, blocks.Mural, muralSource);
             if (sidewalk == StreetSceneLayout.FarSidewalkKind.MuralFootStrip)
@@ -81,7 +82,7 @@ namespace HayChoriYPaty
                 // Start below the counter and table in the original artwork; keep horizontal grout aligned.
                 const float floorStart = 825f, floorEnd = 1154f;
                 Rect floor = StreetSceneLayout.BackgroundBounds(canvasHeight);
-                float top = StreetSceneLayout.SourceY(floorStart, canvasHeight);
+                float top = StreetSceneLayout.BackdropRowToCanvas(floorStart, blocks);
                 float sy = backdrop.height / StreetSceneLayout.ReferenceBackdropSize.y;
                 GUI.color = theme.SceneryTint;
                 DrawRaw(new Rect(floor.x, top, floor.width, canvasHeight - top), backdrop,
@@ -89,6 +90,53 @@ namespace HayChoriYPaty
                 GUI.color = previous;
             }
             else DrawClubPennants(canvasHeight, verticalScale, safeViewport, safePennants);
+        }
+
+        private readonly StreetSceneLayout.BackdropRowSpan[] backdropRowSpans = new StreetSceneLayout.BackdropRowSpan[3];
+        private const float BackdropPieceOverlapPixels = 2f;
+
+        /// <summary>
+        /// Draws root-plate rows (reference pixels) through the street/counter/kitchen pieces, each span with its own
+        /// vertical scale. Destination rows are the same source rows; columns start at <paramref name="destinationX"/>.
+        /// </summary>
+        private void DrawBackdropRows(Texture2D texture, Rect referenceSource, float destinationX,
+            StreetSceneLayout.ScreenBlocks blocks, bool flip)
+        {
+            Vector2 reference = StreetSceneLayout.ReferenceBackdropSize;
+            float scaleX = blocks.Background.width / reference.x;
+            float left = blocks.Background.x + destinationX * scaleX;
+            float right = left + referenceSource.width * scaleX;
+            float pixelsX = texture.width / reference.x, pixelsY = texture.height / reference.y;
+            int count = StreetSceneLayout.SplitBackdropRows(referenceSource.y, referenceSource.yMax, blocks, backdropRowSpans);
+            Rect pixelSource = new Rect(referenceSource.x * pixelsX, referenceSource.y * pixelsY,
+                referenceSource.width * pixelsX, referenceSource.height * pixelsY);
+            // Each piece draws the whole source with its own vertical scale and is clipped to its rows. Drawing
+            // sub-rects instead lets IMGUI align each quad to the pixel grid on its own (a 1 px shift) and soften
+            // its edges (a visible line). Clips overlap a little; the next piece is drawn on top.
+            float overlap = Screen.width > 0 ? BackdropPieceOverlapPixels * W / Screen.width : 0f;
+            for (int i = 0; i < count; i++)
+            {
+                StreetSceneLayout.BackdropRowSpan span = backdropRowSpans[i];
+                float sourceRows = span.SourceBottom - span.SourceTop;
+                if (sourceRows <= 0f) continue;
+                float rowScale = (span.CanvasBottom - span.CanvasTop) / sourceRows;
+                float quadTop = span.CanvasTop - (span.SourceTop - referenceSource.y) * rowScale;
+                float clipBottom = i < count - 1
+                    ? Mathf.Min(span.CanvasBottom + overlap, backdropRowSpans[i + 1].CanvasBottom)
+                    : span.CanvasBottom;
+                Rect clip = Rect.MinMaxRect(left, span.CanvasTop, right, clipBottom);
+                if (clip.height <= 0f) continue;
+                GUI.BeginClip(clip);
+                try
+                {
+                    Rect quad = new Rect(0f, quadTop - clip.y, right - left, referenceSource.height * rowScale);
+                    if (!flip && referenceSource == new Rect(Vector2.zero, reference))
+                        GUI.DrawTexture(quad, texture, ScaleMode.StretchToFill, true);
+                    else
+                        DrawRaw(quad, texture, pixelSource, true, flip);
+                }
+                finally { GUI.EndClip(); }
+            }
         }
 
         /// <summary>The level's sidewalk strip, only when the art it is cut from is loaded.</summary>

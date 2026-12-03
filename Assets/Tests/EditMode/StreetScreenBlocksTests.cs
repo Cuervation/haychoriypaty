@@ -123,6 +123,79 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        // Phase 2: the root plate is drawn as three pieces (street, counter, kitchen floor) of the same image.
+        [TestCase(360f, 800f)]
+        [TestCase(390f, 844f)]
+        [TestCase(610f, 1356f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(800f, 1280f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void BackdropPiecesTileTheRootPlateWithoutSeams(float screenWidth, float screenHeight)
+        {
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            foreach (bool activeCooks in new[] { false, true })
+            {
+                object blocks = Blocks(canvasHeight, screenWidth, activeCooks, "Themed", CompactMuralHeight, "SharedFarSidewalk");
+                Rect background = Block(blocks, "Background");
+                Rect street = Block(blocks, "BackdropStreet"), counter = Block(blocks, "BackdropCounter"), kitchen = Block(blocks, "BackdropKitchen");
+
+                Assert.AreEqual(Call("CounterBounds", canvasHeight), counter, "The counter piece is CounterBounds, so CounterTop stays the only source.");
+                Assert.AreEqual(Block(blocks, "Counter"), counter);
+                foreach (Rect piece in new[] { street, counter, kitchen })
+                {
+                    Assert.AreEqual(background.x, piece.x, .001f);
+                    Assert.AreEqual(background.width, piece.width, .001f);
+                }
+                Assert.AreEqual(background.y, street.y, .001f);
+                Assert.AreEqual(counter.y, street.yMax, .001f);
+                Assert.AreEqual(counter.yMax, kitchen.y, .001f);
+                Assert.AreEqual(background.yMax, kitchen.yMax, .001f);
+
+                // With today's heights every row lands where the single full-plate projection put it.
+                MethodInfo toCanvas = Layout.GetMethod("BackdropRowToCanvas");
+                foreach (float row in new[] { 0f, 150f, 180f, 548f, 600f, 656f, 825f, 1154f, 1673f })
+                    Assert.AreEqual((float)Call("SourceY", row, canvasHeight), (float)toCanvas.Invoke(null, new[] { (object)row, blocks }), .01f,
+                        "Row " + row + " at " + screenWidth + "x" + screenHeight);
+            }
+        }
+
+        [TestCase(390f, 844f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(768f, 1024f)]
+        public void BackdropSpansShareTheirEdgesAndMatchTheOldSidePatch(float screenWidth, float screenHeight)
+        {
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            object blocks = Blocks(canvasHeight, screenWidth, true, "Themed", CompactMuralHeight, "SharedFarSidewalk");
+            Type spanType = Type.GetType("HayChoriYPaty.StreetSceneLayout+BackdropRowSpan, Assembly-CSharp", true);
+            MethodInfo split = Layout.GetMethod("SplitBackdropRows");
+            float Field(object span, string name) => (float)spanType.GetField(name).GetValue(span);
+
+            Array spans = Array.CreateInstance(spanType, 3);
+            Assert.AreEqual(3, split.Invoke(null, new object[] { 0f, 1673f, blocks, spans }));
+            Rect background = Block(blocks, "Background");
+            Assert.AreEqual(0f, Field(spans.GetValue(0), "SourceTop"));
+            Assert.AreEqual(1673f, Field(spans.GetValue(2), "SourceBottom"));
+            Assert.AreEqual(background.y, Field(spans.GetValue(0), "CanvasTop"), .001f);
+            Assert.AreEqual(background.yMax, Field(spans.GetValue(2), "CanvasBottom"), .001f);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreEqual(Field(spans.GetValue(i), "SourceBottom"), Field(spans.GetValue(i + 1), "SourceTop"));
+                Assert.AreEqual(Field(spans.GetValue(i), "CanvasBottom"), Field(spans.GetValue(i + 1), "CanvasTop"),
+                    "Adjacent pieces must share the exact same canvas row (no seam, no overlap).");
+            }
+            Assert.AreEqual(548f, Field(spans.GetValue(1), "SourceTop"));
+            Assert.AreEqual(656f, Field(spans.GetValue(1), "SourceBottom"));
+
+            // The active-cooks side patch spans counter and kitchen and still lands where the old single projection drew it.
+            Rect side = (Rect)Layout.GetField("CleanCounterSideSource").GetValue(null);
+            Rect oldPatch = (Rect)Call("ProjectSourceRect", Layout.GetField("BakedSideTableSource").GetValue(null), canvasHeight);
+            Array sideSpans = Array.CreateInstance(spanType, 3);
+            Assert.AreEqual(2, split.Invoke(null, new object[] { side.y, side.yMax, blocks, sideSpans }));
+            Assert.AreEqual(oldPatch.y, Field(sideSpans.GetValue(0), "CanvasTop"), .01f);
+            Assert.AreEqual(oldPatch.yMax, Field(sideSpans.GetValue(1), "CanvasBottom"), .01f);
+        }
+
         [Test]
         public void SidewalkKindPerLevelMatchesTheLevelsThatDrewOneBefore()
         {

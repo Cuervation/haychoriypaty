@@ -182,6 +182,51 @@ namespace HayChoriYPaty
         public struct ScreenBlocks
         {
             public Rect Background, Hud, Mural, FarSidewalk, Street, Counter, Kitchen, Footer;
+            /// <summary>
+            /// Where the three horizontal pieces of the root backdrop are drawn: street (source rows above
+            /// the counter), counter (<see cref="CounterSource"/>) and kitchen floor (rows below it).
+            /// </summary>
+            public Rect BackdropStreet, BackdropCounter, BackdropKitchen;
+        }
+
+        /// <summary>A run of root-backdrop source rows (reference pixels) and the canvas rows it is drawn into.</summary>
+        public struct BackdropRowSpan
+        {
+            public float SourceTop, SourceBottom, CanvasTop, CanvasBottom;
+        }
+
+        /// <summary>Maps a top-origin row of the root backdrop (reference pixels) to the canvas through its three pieces.</summary>
+        public static float BackdropRowToCanvas(float sourceRow, ScreenBlocks blocks)
+        {
+            if (sourceRow <= CounterSource.y)
+                return Mathf.LerpUnclamped(blocks.BackdropStreet.y, blocks.BackdropStreet.yMax, sourceRow / CounterSource.y);
+            if (sourceRow <= CounterSource.yMax)
+                return Mathf.LerpUnclamped(blocks.BackdropCounter.y, blocks.BackdropCounter.yMax,
+                    (sourceRow - CounterSource.y) / CounterSource.height);
+            return Mathf.LerpUnclamped(blocks.BackdropKitchen.y, blocks.BackdropKitchen.yMax,
+                (sourceRow - CounterSource.yMax) / (ReferenceBackdropSize.y - CounterSource.yMax));
+        }
+
+        /// <summary>
+        /// Splits source rows <paramref name="sourceTop"/>–<paramref name="sourceBottom"/> at the piece edges so each
+        /// span is drawn with its own piece's scale. Shared edges map to the same canvas row, so the pieces never leave a seam.
+        /// </summary>
+        public static int SplitBackdropRows(float sourceTop, float sourceBottom, ScreenBlocks blocks, BackdropRowSpan[] spans)
+        {
+            int count = 0;
+            for (int piece = 0; piece < 3 && count < spans.Length; piece++)
+            {
+                float pieceTop = piece == 0 ? 0f : piece == 1 ? CounterSource.y : CounterSource.yMax;
+                float pieceBottom = piece == 0 ? CounterSource.y : piece == 1 ? CounterSource.yMax : ReferenceBackdropSize.y;
+                float top = Mathf.Max(sourceTop, pieceTop), bottom = Mathf.Min(sourceBottom, pieceBottom);
+                if (bottom <= top) continue;
+                spans[count++] = new BackdropRowSpan
+                {
+                    SourceTop = top, SourceBottom = bottom,
+                    CanvasTop = BackdropRowToCanvas(top, blocks), CanvasBottom = BackdropRowToCanvas(bottom, blocks)
+                };
+            }
+            return count;
         }
 
         /// <summary>
@@ -209,13 +254,18 @@ namespace HayChoriYPaty
                 : sidewalk == FarSidewalkKind.MuralFootStrip ? MuralSidewalkBounds(muralBand, screenWidth)
                 : FarSidewalkBounds(muralBand);
 
+            Rect background = BackgroundBounds(canvasHeight);
             Rect counter = CounterBounds(canvasHeight);
             float streetTop = Mathf.Max(hudBottom, muralBand.yMax, farSidewalk.yMax);
             float kitchenBottom = (activeCooks ? StreetKitchenLayout.ActivePlayfieldBottom
                 : StreetKitchenLayout.TiledPlayfieldBottom) * verticalScale;
             return new ScreenBlocks
             {
-                Background = BackgroundBounds(canvasHeight),
+                Background = background,
+                // The counter piece keeps its proportion and CounterTop; the street piece ends there.
+                BackdropStreet = Rect.MinMaxRect(background.x, background.y, background.xMax, counter.y),
+                BackdropCounter = counter,
+                BackdropKitchen = Rect.MinMaxRect(background.x, counter.yMax, background.xMax, background.yMax),
                 Hud = new Rect(0f, 0f, Width, hudBottom),
                 Mural = muralBand,
                 FarSidewalk = farSidewalk,
