@@ -1983,7 +1983,7 @@ namespace HayChoriYPaty.Tests
 
         private static float ExpectedResponsivePennantHeight(int levelIndex, int count, bool ready, float canvasHeight, float stageBottom, float bottomBleed)
         {
-            if (levelIndex >= 5 && levelIndex != HuracanBonusLevelId) return 0f;
+            if (levelIndex >= 5 && levelIndex != HuracanBonusLevelId && levelIndex != 12) return 0f;
             float compact = Mathf.Min(1f, canvasHeight / 960f);
             int rows = count == 0 ? 0 : count <= 3 ? 1 : 2;
             float cardHeight = (count >= 5 ? 100f : count == 4 ? 104f : 120f) * compact;
@@ -1995,7 +1995,7 @@ namespace HayChoriYPaty.Tests
             float panelHeight = badgeHeight + sectionGap + rows * cardHeight + Mathf.Max(0, rows - 1) * rowGap
                 + selectorGap + selectorHeight;
             float free = canvasHeight + bottomBleed - stageBottom - 4f * compact - panelHeight - 2f * compact;
-            return Mathf.Min(80f * compact, Mathf.Max(0f, free));
+            return free >= 80f * compact ? 80f * compact : 0f; // all or nothing: buttons always win
         }
 
         [Test]

@@ -22,22 +22,57 @@ namespace HayChoriYPaty
             float scale = Mathf.Max(Width / ReferenceBackdropSize.x, canvasHeight / ReferenceBackdropSize.y);
             return (canvasHeight - ReferenceBackdropSize.y * scale) * .5f + sourceY * scale;
         }
-        public static float CounterTop(float canvasHeight) => SourceY(CounterSource.y, canvasHeight);
+        /// <summary>Uniform scale of the root plate: width-bound below 16:9, height-bound above.</summary>
+        public static float BackdropScale(float canvasHeight) =>
+            Mathf.Max(Width / ReferenceBackdropSize.x, canvasHeight / ReferenceBackdropSize.y);
+
+        /// <summary>
+        /// From 16:9 up the counter is where the plate puts it. Below 16:9 the plate is width-bound and would leave
+        /// the counter too high for the kitchen, which scales with the height; keep its front edge where the kitchen
+        /// expects it (proportional to 16:9) and its own height whole.
+        /// </summary>
+        public static float CounterTop(float canvasHeight)
+        {
+            if (canvasHeight >= Height) return SourceY(CounterSource.y, canvasHeight);
+            return SourceY(CounterSource.yMax, Height) * canvasHeight / Height - CounterHeight(canvasHeight);
+        }
+        public static float CounterHeight(float canvasHeight) => CounterSource.height * BackdropScale(canvasHeight);
+
+        /// <summary>The mural never shrinks below this (keeps Racing's banner whole) unless there is not even that.</summary>
+        public const float MuralMinimumHeight = 88f;
+        /// <summary>Mirrors StreetView's order bubble: its tail sits this far above the customer's feet anchor.</summary>
+        public const float OrderBubbleTailGap = 68f;
+        /// <summary>Mirrors StreetView's tallest order bubble: two lines plus the "•••" footer.</summary>
+        public const float OrderBubbleMaxHeight = 88f;
+
+        /// <summary>
+        /// Street needed above the counter for the front row and the second row with its order bubble
+        /// (the same top StreetView.TopProjectedOrderBubbleY reports for the second row).
+        /// </summary>
+        public static float StreetMinimumHeight(float verticalScale) =>
+            (CustomerHeight - CustomerHiddenLegHeight)
+            + (StreetSimulation.QueueRowSpacing + OrderBubbleTailGap - CustomerHeight) * verticalScale
+            + Mathf.Min(OrderBubbleMaxHeight, StreetSimulation.QueueRowSpacing * verticalScale);
+
+        /// <summary>
+        /// Mural below the HUD, sized by priority: the street gives up space first down to its minimum, then the
+        /// mural down to <see cref="MuralMinimumHeight"/>; past that the street goes below its minimum. Never the counter.
+        /// </summary>
+        public static Rect MuralBand(float canvasHeight, float hudBottom, float preferredHeight, float streetReserve)
+        {
+            float available = Mathf.Max(0f, CounterTop(canvasHeight) - hudBottom - streetReserve);
+            float streetFirst = available - StreetMinimumHeight(canvasHeight / Height);
+            float height = Mathf.Min(preferredHeight, Mathf.Max(Mathf.Min(MuralMinimumHeight, available), streetFirst));
+            return new Rect(0f, hudBottom, Width, Mathf.Max(0f, height));
+        }
 
         public static Rect ThemedMuralBand(float canvasHeight, float verticalScale, float hudBottom,
-            float naturalHeight, float streetReserve)
-        {
-            float availableHeight = Mathf.Max(0f, CounterTop(canvasHeight) - hudBottom - streetReserve);
-            return new Rect(0f, hudBottom, Width,
-                Mathf.Min(Mathf.Max(MuralBounds.height * verticalScale, naturalHeight), availableHeight));
-        }
+            float naturalHeight, float streetReserve) =>
+            MuralBand(canvasHeight, hudBottom, Mathf.Max(MuralBounds.height * verticalScale, naturalHeight), streetReserve);
 
-        // Keep the far-wall overlay out of the public street, even with a wide/tall club mural.
-        public static Rect ActiveMuralBand(float canvasHeight, float verticalScale, float hudBottom)
-        {
-            float available = CounterTop(canvasHeight) - hudBottom - 90f * verticalScale;
-            return new Rect(0f, hudBottom, Width, Mathf.Min(MuralBounds.height * verticalScale, Mathf.Max(0f, available)));
-        }
+        /// <summary>Active cooks keep the authored 118-unit band, scaled; never the club art's natural height.</summary>
+        public static Rect ActiveMuralBand(float canvasHeight, float verticalScale, float hudBottom) =>
+            MuralBand(canvasHeight, hudBottom, MuralBounds.height * verticalScale, 0f);
 
         /// <summary>Bottom of the "La cuna del aliento" banner in the Racing art, as a fraction of its height.</summary>
         public const float RacingBannerBottom = .2725f;
@@ -74,7 +109,7 @@ namespace HayChoriYPaty
                 viewport.height / safeScale);
         }
 
-        public static float CounterFrontBottom(float canvasHeight) => SourceY(CounterSource.yMax, canvasHeight);
+        public static float CounterFrontBottom(float canvasHeight) => CounterTop(canvasHeight) + CounterHeight(canvasHeight);
         public static Rect BackgroundBounds(float canvasHeight)
         {
             float scale = Mathf.Max(Width / ReferenceBackdropSize.x, canvasHeight / ReferenceBackdropSize.y);
@@ -237,15 +272,16 @@ namespace HayChoriYPaty
             bool activeCooks, MuralKind mural, float muralNaturalHeight, FarSidewalkKind sidewalk)
         {
             float verticalScale = canvasHeight / Height;
+            // The shared sidewalk is reserved above the street; Ferro's thin foot strip overlays the street instead.
+            float reserve = sidewalk == FarSidewalkKind.SharedFarSidewalk ? FarSidewalkHeight : 0f;
+            float authoredMural = MuralBounds.height * verticalScale;
             Rect muralBand = Rect.zero;
             if (mural == MuralKind.Fixed)
-                muralBand = new Rect(0f, hudBottom, Width, MuralBounds.height * verticalScale);
+                muralBand = MuralBand(canvasHeight, hudBottom, authoredMural, reserve);
             else if (mural == MuralKind.Themed)
             {
-                float reserve = sidewalk == FarSidewalkKind.SharedFarSidewalk ? FarSidewalkHeight : 0f;
-                muralBand = activeCooks
-                    ? ActiveMuralBand(canvasHeight, verticalScale, hudBottom)
-                    : ThemedMuralBand(canvasHeight, verticalScale, hudBottom, muralNaturalHeight, reserve);
+                muralBand = MuralBand(canvasHeight, hudBottom,
+                    activeCooks ? authoredMural : Mathf.Max(authoredMural, muralNaturalHeight), reserve);
                 if (sidewalk == FarSidewalkKind.SharedFarSidewalkRaisingMural)
                     muralBand = RaiseMuralForFarSidewalk(muralBand);
             }

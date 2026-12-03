@@ -6,8 +6,9 @@ using UnityEngine;
 namespace HayChoriYPaty.Tests
 {
     /// <summary>
-    /// Phase 1 of docs/PLAN_BLOQUES_PANTALLA.md: StreetSceneLayout.GameplayBlocks is the single source of the
-    /// gameplay screen blocks and reproduces the pre-existing geometry exactly (no visual change).
+    /// docs/PLAN_BLOQUES_PANTALLA.md: StreetSceneLayout.GameplayBlocks is the single source of the gameplay screen
+    /// blocks (phase 1), the root plate is drawn as street/counter/kitchen pieces (phase 2) and, below 20:9, the
+    /// blocks adapt by priority: street down to its minimum, then the mural down to 88, never the counter (phase 3).
     /// </summary>
     public sealed class StreetScreenBlocksTests
     {
@@ -35,15 +36,12 @@ namespace HayChoriYPaty.Tests
         private static Rect Block(object blocks, string name) => (Rect)blocks.GetType().GetField(name).GetValue(blocks);
         private static object Call(string method, params object[] args) => Layout.GetMethod(method).Invoke(null, args);
 
-        // Values measured from the formulas before the refactor (logical units, width 540).
+        // Values measured from the formulas before the block refactor (logical units, width 540). Phase 3 must not
+        // change 20:9 phones; shorter screens follow the adaptation rules below instead.
         [TestCase(360f, 800f, 147.50f, 182.21f, 147.50f, 182.21f, 393.07f, 470.53f, 831.25f, 918.75f)]
         [TestCase(390f, 844f, 143.64f, 175.78f, 143.64f, 175.78f, 382.79f, 458.23f, 809.51f, 894.72f)]
         [TestCase(610f, 1356f, 147.55f, 182.29f, 147.55f, 182.29f, 393.20f, 470.69f, 831.52f, 919.05f)]
-        [TestCase(1080f, 1920f, 118.00f, 132.91f, 118.00f, 132.91f, 314.27f, 376.31f, 665.00f, 735.00f)]
-        [TestCase(800f, 1280f, 117.76f, 85.15f, 106.20f, 96.71f, 266.27f, 328.31f, 598.50f, 661.50f)]
-        [TestCase(768f, 1024f, 117.76f, 13.15f, 87.41f, 43.50f, 194.27f, 256.31f, 498.75f, 551.25f)]
-        [TestCase(600f, 600f, 40.91f, 0.00f, 14.28f, 26.62f, 104.27f, 166.31f, 374.06f, 413.44f)]
-        public void BlocksMatchTheCurrentGeometry(float screenWidth, float screenHeight,
+        public void TallPhonesKeepTheGeometryFromBeforeTheBlocks(float screenWidth, float screenHeight,
             float traditionalMural, float traditionalStreet, float activeMural, float activeStreet,
             float counterTop, float counterBottom, float traditionalKitchenBottom, float activeKitchenBottom)
         {
@@ -107,11 +105,14 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(themed, Block(foot, "Mural"));
             Assert.AreEqual(Call("FerroMuralSidewalkBounds", themed, screenWidth), Block(foot, "FarSidewalk"));
 
+            object activeNone = Blocks(canvasHeight, screenWidth, true, "Themed", CompactMuralHeight, "None");
+            Assert.AreEqual(activeBand, Block(activeNone, "Mural"), "Active cooks use the authored band, never the art's natural height.");
             object active = Blocks(canvasHeight, screenWidth, true, "Themed", CompactMuralHeight, "SharedFarSidewalk");
-            Assert.AreEqual(activeBand, Block(active, "Mural"), "Active cooks keep their mural band, sidewalk or not.");
+            Assert.AreEqual(Call("MuralBand", canvasHeight, hud, 118f * vs, 24f), Block(active, "Mural"),
+                "With a shared sidewalk active cooks reserve it too, like every other level.");
 
             object fixedMural = Blocks(canvasHeight, screenWidth, true, "Fixed", 0f, "None");
-            Assert.AreEqual(new Rect(0f, hud, 540f, 118f * vs), Block(fixedMural, "Mural"));
+            Assert.AreEqual(Call("MuralBand", canvasHeight, hud, 118f * vs, 0f), Block(fixedMural, "Mural"));
             Assert.AreEqual(Rect.zero, Block(Blocks(canvasHeight, screenWidth, false, "None", 0f, "SharedFarSidewalk"), "FarSidewalk"));
 
             foreach (object blocks in new[] { none, shared, raised, foot, active })
@@ -152,11 +153,25 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(counter.yMax, kitchen.y, .001f);
                 Assert.AreEqual(background.yMax, kitchen.yMax, .001f);
 
-                // With today's heights every row lands where the single full-plate projection put it.
                 MethodInfo toCanvas = Layout.GetMethod("BackdropRowToCanvas");
-                foreach (float row in new[] { 0f, 150f, 180f, 548f, 600f, 656f, 825f, 1154f, 1673f })
-                    Assert.AreEqual((float)Call("SourceY", row, canvasHeight), (float)toCanvas.Invoke(null, new[] { (object)row, blocks }), .01f,
-                        "Row " + row + " at " + screenWidth + "x" + screenHeight);
+                float Row(float row) => (float)toCanvas.Invoke(null, new[] { (object)row, blocks });
+                if (canvasHeight >= 960f)
+                {
+                    // From 16:9 up every row lands where the single full-plate projection put it.
+                    foreach (float row in new[] { 0f, 150f, 180f, 548f, 600f, 656f, 825f, 1154f, 1673f })
+                        Assert.AreEqual((float)Call("SourceY", row, canvasHeight), Row(row), .01f,
+                            "Row " + row + " at " + screenWidth + "x" + screenHeight);
+                }
+                Assert.AreEqual(background.y, Row(0f), .01f);
+                Assert.AreEqual(counter.y, Row(548f), .01f);
+                Assert.AreEqual(counter.yMax, Row(656f), .01f);
+                Assert.AreEqual(background.yMax, Row(1673f), .01f);
+                float previous = float.NegativeInfinity;
+                for (float row = 0f; row <= 1673f; row += 50f)
+                {
+                    Assert.Greater(Row(row), previous, "Rows keep their order: no piece folds over another.");
+                    previous = Row(row);
+                }
             }
         }
 
@@ -192,8 +207,130 @@ namespace HayChoriYPaty.Tests
             Rect oldPatch = (Rect)Call("ProjectSourceRect", Layout.GetField("BakedSideTableSource").GetValue(null), canvasHeight);
             Array sideSpans = Array.CreateInstance(spanType, 3);
             Assert.AreEqual(2, split.Invoke(null, new object[] { side.y, side.yMax, blocks, sideSpans }));
+            Assert.AreEqual(Block(blocks, "Counter").y, Field(sideSpans.GetValue(0), "CanvasTop"), .01f,
+                "The side patch starts at the counter, as the root plate does.");
+            Assert.AreEqual(Field(sideSpans.GetValue(0), "CanvasBottom"), Field(sideSpans.GetValue(1), "CanvasTop"));
+            if (canvasHeight < 960f) return; // below 16:9 phase 3 moves the counter on purpose
             Assert.AreEqual(oldPatch.y, Field(sideSpans.GetValue(0), "CanvasTop"), .01f);
             Assert.AreEqual(oldPatch.yMax, Field(sideSpans.GetValue(1), "CanvasBottom"), .01f);
+        }
+
+        // Phase 3: adaptation rules.
+        private static float StreetMinimum(float verticalScale) => (float)Call("StreetMinimumHeight", verticalScale);
+
+        [TestCase(.5625f)] [TestCase(.75f)] [TestCase(.9f)] [TestCase(1f)] [TestCase(1.25f)]
+        public void StreetMinimumFitsTheSecondFanRowWithItsOrderBubble(float verticalScale)
+        {
+            MethodInfo bubbleTop = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true)
+                .GetMethod("TopProjectedOrderBubbleY", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.NotNull(bubbleTop);
+            foreach (float counter in new[] { 150f, 314.27f, 393.07f })
+                Assert.AreEqual(counter - (float)bubbleTop.Invoke(null, new object[] { counter, verticalScale, 1f }),
+                    StreetMinimum(verticalScale), .01f, "The minimum is exactly the street the second row's bubble uses.");
+        }
+
+        [TestCase(540f)] [TestCase(720f)] [TestCase(864f)] [TestCase(960f)] [TestCase(1200f)]
+        public void CounterStaysWholeAndMovesWithTheKitchenScale(float canvasHeight)
+        {
+            float vs = canvasHeight / 960f;
+            Rect counter = (Rect)Call("CounterBounds", canvasHeight);
+            float backdropScale = (float)Call("BackdropScale", canvasHeight);
+            Assert.AreEqual(108f * backdropScale, counter.height, .01f, "The counter keeps its whole height, never squeezed.");
+            Assert.AreEqual(counter.yMax, (float)Call("CounterFrontBottom", canvasHeight), .01f);
+            if (canvasHeight >= 960f)
+                Assert.AreEqual((float)Call("SourceY", 548f, canvasHeight), counter.y, .01f, "From 16:9 up the counter does not move.");
+            else
+                Assert.AreEqual((float)Call("CounterFrontBottom", 960f) * vs, counter.yMax, .01f,
+                    "Below 16:9 the counter front scales with the height, like the kitchen under it.");
+            Assert.Less(counter.yMax, 400f * vs, "Workers' feet stay on the operator side.");
+        }
+
+        [TestCase(360f, 800f)]
+        [TestCase(390f, 844f)]
+        [TestCase(610f, 1356f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(800f, 1280f)]
+        [TestCase(768f, 1024f)]
+        [TestCase(600f, 600f)]
+        public void StreetGivesUpSpaceFirstThenTheMuralAndNeverTheCounter(float screenWidth, float screenHeight)
+        {
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            float vs = canvasHeight / 960f;
+            float hud = HudBottom;
+            float minimumStreet = StreetMinimum(vs);
+            Rect counter = (Rect)Call("CounterBounds", canvasHeight);
+            // Chicago-like, Huracán-like (very tall art), active cooks and a fixed mural, with and without the shared sidewalk.
+            var cases = new[]
+            {
+                (cooks: false, mural: "Themed", natural: CompactMuralHeight, sidewalk: "SharedFarSidewalk"),
+                (cooks: false, mural: "Themed", natural: 235.9f, sidewalk: "None"),
+                (cooks: false, mural: "Themed", natural: 154.7f, sidewalk: "SharedFarSidewalk"),
+                (cooks: true, mural: "Themed", natural: CompactMuralHeight, sidewalk: "SharedFarSidewalk"),
+                (cooks: true, mural: "Themed", natural: CompactMuralHeight, sidewalk: "None"),
+                (cooks: true, mural: "Fixed", natural: 0f, sidewalk: "None"),
+            };
+            foreach (var c in cases)
+            {
+                string label = c.mural + "/" + c.natural + "/" + c.sidewalk + "/cooks=" + c.cooks + " at " + screenWidth + "x" + screenHeight;
+                object blocks = Blocks(canvasHeight, screenWidth, c.cooks, c.mural, c.natural, c.sidewalk);
+                Rect mural = Block(blocks, "Mural"), street = Block(blocks, "Street");
+                float reserve = c.sidewalk == "SharedFarSidewalk" ? 24f : 0f;
+                float preferred = c.cooks || c.mural == "Fixed" ? 118f * vs : Mathf.Max(118f * vs, c.natural);
+                float available = Mathf.Max(0f, counter.y - hud - reserve);
+                float muralFloor = Mathf.Min(88f, preferred, available);
+
+                Assert.AreEqual(counter, Block(blocks, "Counter"), label);
+                Assert.AreEqual(hud, mural.y, .001f, label);
+                Assert.LessOrEqual(mural.height, preferred + .001f, label);
+                Assert.GreaterOrEqual(mural.height, muralFloor - .001f, "The mural never drops below 88 while there is room. " + label);
+                if (mural.height < preferred - .01f && mural.height > muralFloor + .01f)
+                    Assert.AreEqual(minimumStreet, street.height, .01f, "The mural only shrinks to give the street its minimum. " + label);
+                if (street.height < minimumStreet - .01f)
+                    Assert.AreEqual(muralFloor, mural.height, .01f, "The street only goes below its minimum once the mural is at 88. " + label);
+                Assert.GreaterOrEqual(street.height, 0f, label);
+                Assert.AreEqual(counter.y, street.yMax, .001f, label);
+            }
+        }
+
+        [TestCase(1200f, 40f)]
+        [TestCase(960f, 0f)]
+        [TestCase(720f, 0f)]
+        public void PennantsShowWholeOrNotAtAllAndArgentinosHasThem(float canvasHeight, float bottomBleed)
+        {
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            Type simType = Type.GetType("HayChoriYPaty.StreetSimulation, Assembly-CSharp", true);
+            Type balanceType = Type.GetType("HayChoriYPaty.StreetBalance, Assembly-CSharp", true);
+            ConstructorInfo constructor = simType.GetConstructor(new[] {
+                balanceType, typeof(int), typeof(float), typeof(int), typeof(int), typeof(int)
+            });
+            MethodInfo build = view.GetMethod("BuildResponsiveFooterLayoutWithBottomBleed", BindingFlags.Static | BindingFlags.NonPublic);
+            float full = 80f * Mathf.Min(1f, canvasHeight / 960f);
+            foreach (int level in new[] { 0, 1, 2, 12, 3, 11, 4, 5, 6, 7, 8 })
+            foreach (bool ready in new[] { false, true })
+            {
+                object sim = constructor.Invoke(new object[] { Activator.CreateInstance(balanceType), level, 5f, 0, 1, 0 });
+                object footer = build.Invoke(null, new object[] { sim, canvasHeight, true, ready, bottomBleed });
+                Rect pennants = (Rect)footer.GetType().GetField("Pennants").GetValue(footer);
+                string label = "Level " + level + " ready=" + ready + " at " + canvasHeight;
+                Assert.IsTrue(Mathf.Abs(pennants.height) < .01f || Mathf.Abs(pennants.height - full) < .01f,
+                    "Pennants are either whole or absent, never squeezed: " + pennants.height + ". " + label);
+                if (level >= 5 && level <= 8)
+                    Assert.AreEqual(0f, pennants.height, .01f, "Racing and later keep the match scenery clear. " + label);
+                if (pennants.height <= 0f) continue;
+                // Cards are authored in 960-reference rows: top scales with the height, size with the compact scale.
+                foreach (Rect card in (Rect[])footer.GetType().GetField("UpgradeBounds").GetValue(footer))
+                    Assert.GreaterOrEqual(pennants.yMin, card.y * canvasHeight / 960f + card.height * Mathf.Min(1f, canvasHeight / 960f) - .01f,
+                        "Buttons always win over pennants. " + label);
+            }
+            object argentinos = constructor.Invoke(new object[] { Activator.CreateInstance(balanceType), 12, 5f, 0, 1, 0 });
+            object chicago = constructor.Invoke(new object[] { Activator.CreateInstance(balanceType), 1, 5f, 0, 1, 0 });
+            Rect Pennants(object sim)
+            {
+                object footer = build.Invoke(null, new object[] { sim, canvasHeight, true, false, bottomBleed });
+                return (Rect)footer.GetType().GetField("Pennants").GetValue(footer);
+            }
+            if (canvasHeight >= 1200f && Pennants(chicago).height > 0f)
+                Assert.Greater(Pennants(argentinos).height, 0f, "Argentinos (selector level 4) shows pennants like levels 1-5.");
         }
 
         [Test]

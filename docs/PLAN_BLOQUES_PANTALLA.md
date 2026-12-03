@@ -1,6 +1,6 @@
 # Plan: separar la pantalla de juego en bloques
 
-Fecha: 2026-12-02. Estado: **fases 1 y 2 hechas** (fase 1 en `3b05adf`; ambas sin cambio visual, con capturas antes/después comparadas). Fase 3 pendiente: requiere las decisiones de abajo.
+Fecha: 2026-12-02. Estado: **fases 1, 2 y 3 hechas** (fase 1 en `3b05adf`; fases 1 y 2 sin cambio visual, con capturas antes/después comparadas). Fase 3 con las decisiones confirmadas el 2026-12-03: mínimo de calle de dos filas con globos, calle → mural (mínimo 88) → calle bajo su mínimo, banderines enteros o ninguno, Argentinos con banderines. Contrato en `specs/visual-reference.md`.
 
 ## Antes de empezar
 

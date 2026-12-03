@@ -237,10 +237,13 @@ namespace HayChoriYPaty
             float desiredPennantHeight = 80f * compactScale;
             float availablePennantHeight = Mathf.Max(0f, decorationBottom - stageBottom - topPadding
                 - panelHeight - pennantClearance);
-            // Levels 1–5 keep their pennants. Huracán is the explicit bonus-track exception;
-            // regular Racing and later campaign levels keep the match scenery unobstructed.
-            float pennantHeight = !StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex)
-                ? Mathf.Min(desiredPennantHeight, availablePennantHeight)
+            // Levels 1–5 keep their pennants, Argentinos (selector level 4) included. Huracán is the explicit
+            // bonus-track exception; Racing and later campaign levels keep the match scenery unobstructed.
+            // Buttons always win: pennants show at full size only when they fit with them, otherwise not at all.
+            bool levelHasPennants = !StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex)
+                || sim.LevelIndex == StreetSimulation.ArgentinosJuniorsLevelId;
+            float pennantHeight = levelHasPennants && availablePennantHeight >= desiredPennantHeight
+                ? desiredPennantHeight
                 : 0f;
             float pennantTop = decorationBottom - pennantHeight;
             // Keep every authored button/title bound intact. Reserve the visible pennant band
