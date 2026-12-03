@@ -514,6 +514,7 @@ namespace HayChoriYPaty
                 }
                 bool selected = a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked &&
                     game.TrySelectVictoryRewardMultiplierAtPosition(StreetChulengo.PositionAtTime(Time.unscaledTime));
+                if (selected) StartChulengoCoinBurst(game.ChulengoSelectedPosition);
                 if (a == ChulengoMultiplyAction || a == ChulengoCollectAction)
                 {
                     lastAction = a;

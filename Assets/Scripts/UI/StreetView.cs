@@ -1237,6 +1237,7 @@ namespace HayChoriYPaty
             }
             ObserveVictoryTransition();
             UpdateChulengoEdgeSound(Time.unscaledTime);
+            UpdateChulengoCoinBurst(Time.unscaledTime);
             if (introActive && !game.ShowChulengoResult) return;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
 #if UNITY_ANDROID && !UNITY_EDITOR

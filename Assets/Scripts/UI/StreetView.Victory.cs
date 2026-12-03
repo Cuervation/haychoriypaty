@@ -622,7 +622,8 @@ namespace HayChoriYPaty
             }
             else if (lockedRetry && sector >= 0)
             {
-                label = "RESULTADO FIJO: " + StreetChulengo.MultiplierLabel(game.ChulengoSelectedMultiplierNumerator);
+                // 2026-12-03 (user request, "menos es más"): the multiplied prize stands alone, without a caption above it.
+                label = null;
                 reward = game.ChulengoFinalRewardCents;
             }
             else if (lockedRetry)
@@ -645,17 +646,23 @@ namespace HayChoriYPaty
                 ? new Color(.75f, .075f, .035f) : cream;
             int preferredLabelSize = Mathf.RoundToInt(20f * fontScale);
             bool compactLabel = logicalCanvasHeight < 958f && preferredLabelSize < 12;
-            VictoryText(ChulengoPrizeCaptionBounds(frame, compactLabel), label,
-                preferredLabelSize, resultColor, TextAnchor.MiddleCenter,
-                new Color(.08f, .035f, .018f, .98f), compactLabel ? 1 : 12);
+            if (label != null)
+                VictoryText(ChulengoPrizeCaptionBounds(frame, compactLabel), label,
+                    preferredLabelSize, resultColor, TextAnchor.MiddleCenter,
+                    new Color(.08f, .035f, .018f, .98f), compactLabel ? 1 : 12);
             if (gameCoin != null)
             {
                 GUI.DrawTexture(VictorySlot(frame, new Rect(.385f, .435f, .075f, .075f)), gameCoin, ScaleMode.ScaleToFit, true);
                 GUI.DrawTexture(VictorySlot(frame, new Rect(.405f, .415f, .085f, .088f)), gameCoin, ScaleMode.ScaleToFit, true);
                 GUI.DrawTexture(VictorySlot(frame, new Rect(.425f, .445f, .075f, .077f)), gameCoin, ScaleMode.ScaleToFit, true);
             }
-            VictoryText(ChulengoPrizeAmountBoundsForFrame(frame), FormatChulengoMoney(reward),
-                Mathf.RoundToInt(80f * fontScale), sector == 0 || sector == 6 ? new Color(.75f, .075f, .035f) : new Color(1f, .69f, .14f), TextAnchor.MiddleCenter);
+            reward = ChulengoDisplayedReward(reward, out float amountScale);
+            Rect amount = ChulengoPrizeAmountBoundsForFrame(frame);
+            // The text fits its box, so the landing bounce grows the box around its centre.
+            amount = new Rect(amount.center.x - amount.width * amountScale * .5f, amount.center.y - amount.height * amountScale * .5f,
+                amount.width * amountScale, amount.height * amountScale);
+            VictoryText(amount, FormatChulengoMoney(reward),
+                Mathf.RoundToInt(80f * fontScale * amountScale), sector == 0 || sector == 6 ? new Color(.75f, .075f, .035f) : new Color(1f, .69f, .14f), TextAnchor.MiddleCenter);
         }
 
         private void DrawChulengoFooter(Rect frame, bool pending, bool lockedRetry, int sector)
@@ -666,9 +673,10 @@ namespace HayChoriYPaty
             // The pending claim stays uncluttered: prize, wheel and actions communicate the choice.
             if (lockedRetry)
             {
-                VictoryText(VictorySlot(frame, new Rect(.15f, .75f, .70f, .043f)),
-                    sector < 0 ? "EL COBRO SE REINTENTA SIN PERDER EL PREMIO" : "RESULTADO GUARDADO · NO SE VUELVE A MULTIPLICAR",
-                    Mathf.RoundToInt(13f * fontScale), new Color(.68f, .10f, .035f), TextAnchor.MiddleCenter);
+                // A multiplied result needs no footer note (user request 2026-12-03); only a failed claim explains its retry.
+                if (sector < 0)
+                    VictoryText(VictorySlot(frame, new Rect(.15f, .75f, .70f, .043f)), "EL COBRO SE REINTENTA SIN PERDER EL PREMIO",
+                        Mathf.RoundToInt(13f * fontScale), new Color(.68f, .10f, .035f), TextAnchor.MiddleCenter);
             }
             else
             {
@@ -743,10 +751,11 @@ namespace HayChoriYPaty
                     DrawChulengoPaper(frame);
                     DrawChulengoTitle(frame, fontScale);
                     DrawChulengoHero(frame, pending, lockedRetry, sector);
-                    DrawChulengoMeter(VictorySlot(frame, new Rect(.0625f, .50f, .875f, .245f)),
+                    DrawChulengoMeter(VictorySlot(frame, ChulengoMeterSlot),
                         !pending, sector, Mathf.RoundToInt(29f * fontScale));
                     DrawChulengoTicketBadge(frame, fontScale);
                     DrawChulengoFooter(frame, pending, lockedRetry, sector);
+                    DrawChulengoCoinBurst(frame);
                     if (pending)
                     {
                         DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
