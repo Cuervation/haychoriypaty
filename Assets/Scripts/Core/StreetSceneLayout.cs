@@ -158,5 +158,72 @@ namespace HayChoriYPaty
             return (counterTop + CustomerHiddenLegHeight - originalFrontFeet) / verticalScale;
         }
         public static Rect PlayerZone => new Rect(0, WorkerServiceY, Width, 700f - WorkerServiceY);
+
+        /// <summary>Which mural art fills the band below the HUD.</summary>
+        public enum MuralKind { None, Fixed, Themed }
+
+        /// <summary>
+        /// Strip under the mural: <see cref="SharedFarSidewalk"/> reserves it above the counter,
+        /// <see cref="SharedFarSidewalkRaisingMural"/> lifts the mural instead (Huracán), and
+        /// <see cref="MuralFootStrip"/> is the thin pixel-capped strip of Ferro and Los Redondos.
+        /// </summary>
+        public enum FarSidewalkKind { None, SharedFarSidewalk, SharedFarSidewalkRaisingMural, MuralFootStrip }
+
+        public static FarSidewalkKind FarSidewalkKindForLevel(int levelId)
+        {
+            if (levelId == StreetSimulation.HuracanBonusLevelId) return FarSidewalkKind.SharedFarSidewalkRaisingMural;
+            if (levelId == 1 || levelId == 2 || levelId == 4 || levelId == 5 ||
+                levelId == StreetSimulation.ArgentinosJuniorsLevelId) return FarSidewalkKind.SharedFarSidewalk;
+            if (levelId == 3 || levelId == 10) return FarSidewalkKind.MuralFootStrip;
+            return FarSidewalkKind.None;
+        }
+
+        /// <summary>Gameplay screen split top to bottom, in the full-screen logical canvas the backdrop uses.</summary>
+        public struct ScreenBlocks
+        {
+            public Rect Background, Hud, Mural, FarSidewalk, Street, Counter, Kitchen, Footer;
+        }
+
+        /// <summary>
+        /// Single source for the gameplay blocks: HUD, mural, sidewalk, street, counter, kitchen and footer.
+        /// Reproduces the pre-existing formulas; the street is whatever is left between sidewalk and counter.
+        /// </summary>
+        public static ScreenBlocks GameplayBlocks(float canvasHeight, float screenWidth, float hudBottom,
+            bool activeCooks, MuralKind mural, float muralNaturalHeight, FarSidewalkKind sidewalk)
+        {
+            float verticalScale = canvasHeight / Height;
+            Rect muralBand = Rect.zero;
+            if (mural == MuralKind.Fixed)
+                muralBand = new Rect(0f, hudBottom, Width, MuralBounds.height * verticalScale);
+            else if (mural == MuralKind.Themed)
+            {
+                float reserve = sidewalk == FarSidewalkKind.SharedFarSidewalk ? FarSidewalkHeight : 0f;
+                muralBand = activeCooks
+                    ? ActiveMuralBand(canvasHeight, verticalScale, hudBottom)
+                    : ThemedMuralBand(canvasHeight, verticalScale, hudBottom, muralNaturalHeight, reserve);
+                if (sidewalk == FarSidewalkKind.SharedFarSidewalkRaisingMural)
+                    muralBand = RaiseMuralForFarSidewalk(muralBand);
+            }
+
+            Rect farSidewalk = sidewalk == FarSidewalkKind.None ? Rect.zero
+                : sidewalk == FarSidewalkKind.MuralFootStrip ? MuralSidewalkBounds(muralBand, screenWidth)
+                : FarSidewalkBounds(muralBand);
+
+            Rect counter = CounterBounds(canvasHeight);
+            float streetTop = Mathf.Max(hudBottom, muralBand.yMax, farSidewalk.yMax);
+            float kitchenBottom = (activeCooks ? StreetKitchenLayout.ActivePlayfieldBottom
+                : StreetKitchenLayout.TiledPlayfieldBottom) * verticalScale;
+            return new ScreenBlocks
+            {
+                Background = BackgroundBounds(canvasHeight),
+                Hud = new Rect(0f, 0f, Width, hudBottom),
+                Mural = muralBand,
+                FarSidewalk = farSidewalk,
+                Street = new Rect(0f, streetTop, Width, Mathf.Max(0f, counter.y - streetTop)),
+                Counter = counter,
+                Kitchen = new Rect(0f, counter.yMax, Width, Mathf.Max(0f, kitchenBottom - counter.yMax)),
+                Footer = new Rect(0f, kitchenBottom, Width, Mathf.Max(0f, canvasHeight - kitchenBottom))
+            };
+        }
     }
 }

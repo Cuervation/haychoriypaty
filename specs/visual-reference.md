@@ -622,3 +622,7 @@ A pedido del usuario, Chicago (ID1) usa `street-background-chicago-v2.png`: el v
 ### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
 
 En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).
+
+### Bloques de la pantalla de juego — fase 1 — 2026-12-02
+
+`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (compartida: IDs 1, 2, 4, 5 y 12; Huracán sube el mural; Ferro y Los Redondos usan su franja de 25 px). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
