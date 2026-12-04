@@ -3,7 +3,7 @@
 Luckiest Guy Regular by Brian J. Bonislawsky / Astigmatic (AOETI).
 Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI).
 All rights reserved. Distributed under the Apache License 2.0;
-the complete license is retained in LICENSE-LuckiestGuy.txt.
+the complete license is retained in Assets/Art/Street/Resources/Menu/LICENSE-LuckiestGuy.txt (it ships in the APK with the font).
 
 Unmodified original from the official Google Fonts repository:
 https://github.com/google/fonts/tree/main/apache/luckiestguy

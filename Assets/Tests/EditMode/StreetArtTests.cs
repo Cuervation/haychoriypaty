@@ -1071,14 +1071,16 @@ namespace HayChoriYPaty.Tests
         {
             const string frontResource = "street-chicago-fans-front-v1";
             const string walkResource = "street-chicago-fans-walk-v1";
-            const string riotResource = "street-chicago-riot-fans-v1";
+            // Chicago's own riot sheet is v2 (ClubVisualTheme); the v1 one was moved out of Resources (2026-12-04). The frame
+            // layout checked below is the generic riot atlas's, the same 1774x887 grid the old Chicago sheet had.
+            const string riotResource = "street-riot-fans-v1";
             const string resourceRoot = "Assets/Art/Street/Resources/";
             Texture2D front = Resources.Load<Texture2D>(frontResource);
             Texture2D walk = Resources.Load<Texture2D>(walkResource);
             Texture2D riot = Resources.Load<Texture2D>(riotResource);
             Assert.NotNull(front, "Eight complete front-facing Chicago outfits must be bundled");
             Assert.NotNull(walk, "Matching side-walking Chicago outfit sprites must be bundled");
-            Assert.NotNull(riot, "The timeout animation must keep the Chicago apparel integrated too");
+            Assert.NotNull(riot, "The generic riot atlas must be bundled");
             foreach (Texture2D atlas in new[] { front, walk })
             {
                 Assert.AreEqual(1254, atlas.width);
@@ -1699,8 +1701,6 @@ namespace HayChoriYPaty.Tests
             var android = importer.GetPlatformTextureSettings("Android");
             Assert.IsTrue(android.overridden); AssertCompressedAndroidAlphaFormat(android.format);
             Assert.GreaterOrEqual(android.maxTextureSize, texture.width);
-            Assert.NotNull(Resources.Load<Texture2D>("street-parrilla-large"), "Retain the previous grill resource");
-            Assert.AreNotEqual(AssetDatabase.AssetPathToGUID(path), AssetDatabase.AssetPathToGUID("Assets/Art/Street/Resources/street-parrilla-large.png"));
             Assert.NotNull(Resources.Load<Texture2D>("street-items"), "Keep original fallback and drinks");
         }
 
@@ -2994,53 +2994,12 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
         }
 
         [Test]
-        public void FerroAndIndependienteHaveDistinctBackgroundsMatchedFullBodyCrowdAndStationArt()
+        public void FerroAndIndependienteStationArtIsBundled()
         {
-            string[] resources = {
-                "street-background-ferro-v1", "street-ferro-fans-front-v1", "street-ferro-fans-walk-v1", "street-ferro-riot-fans-v1",
-                "street-background-independiente-v1", "street-independiente-fans-front-v1", "street-independiente-fans-walk-v1", "street-independiente-riot-fans-v1",
-                "street-grill-four-zones-v1", "street-beer-barrel-v1", "street-fernet-table-v1", "street-coca-bottle-v1"
-            };
+            // The v1 Ferro/Independiente backgrounds and fan atlases were moved out of Resources on 2026-12-04: the game uses
+            // the v2/v3 sheets from ClubVisualTheme (covered by ClubFanContractTests), so they no longer ship in the APK.
+            string[] resources = { "street-grill-four-zones-v1", "street-beer-barrel-v1", "street-fernet-table-v1", "street-coca-bottle-v1" };
             foreach (string resource in resources) Assert.NotNull(Resources.Load<Texture2D>(resource), "Missing Resources asset: " + resource);
-
-            foreach (string path in new[] {
-                "Assets/Art/Street/Resources/street-ferro-fans-front-v1.png", "Assets/Art/Street/Resources/street-ferro-fans-walk-v1.png",
-                "Assets/Art/Street/Resources/street-ferro-riot-fans-v1.png", "Assets/Art/Street/Resources/street-independiente-fans-front-v1.png",
-                "Assets/Art/Street/Resources/street-independiente-fans-walk-v1.png", "Assets/Art/Street/Resources/street-independiente-riot-fans-v1.png"
-            })
-            {
-                TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                Assert.NotNull(importer, "Unity must import the team outfit atlas: " + path);
-                Assert.IsTrue(importer.DoesSourceTextureHaveAlpha()); Assert.IsTrue(importer.alphaIsTransparency);
-                Assert.IsFalse(importer.mipmapEnabled); Assert.AreEqual(TextureImporterNPOTScale.None, importer.npotScale);
-                Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression);
-                var android = importer.GetPlatformTextureSettings("Android");
-                Assert.IsTrue(android.overridden); AssertCompressedAndroidAlphaFormat(android.format);
-            }
-
-            Texture2D ferroFront = Resources.Load<Texture2D>("street-ferro-fans-front-v1");
-            Texture2D ferroWalk = Resources.Load<Texture2D>("street-ferro-fans-walk-v1");
-            Texture2D ferroRiot = Resources.Load<Texture2D>("street-ferro-riot-fans-v1");
-            Texture2D rojoFront = Resources.Load<Texture2D>("street-independiente-fans-front-v1");
-            Texture2D rojoWalk = Resources.Load<Texture2D>("street-independiente-fans-walk-v1");
-            Texture2D rojoRiot = Resources.Load<Texture2D>("street-independiente-riot-fans-v1");
-            MethodInfo teamSource = View.GetMethod("TeamFanSourceRect", BindingFlags.Static | BindingFlags.NonPublic);
-            MethodInfo riotSource = View.GetMethod("TeamRiotFanFrameSource", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.NotNull(teamSource); Assert.NotNull(riotSource);
-            foreach (Texture2D[] atlases in new[] { new[] { ferroFront, ferroWalk, ferroRiot }, new[] { rojoFront, rojoWalk, rojoRiot } })
-            for (int customerId = 0; customerId < 9; customerId++)
-            {
-                Rect front = (Rect)teamSource.Invoke(null, new object[] { atlases[0], customerId });
-                Rect walking = (Rect)teamSource.Invoke(null, new object[] { atlases[1], customerId });
-                Rect riotPose = (Rect)riotSource.Invoke(null, new object[] { atlases[2], customerId, 0 });
-                Rect riotSwing = (Rect)riotSource.Invoke(null, new object[] { atlases[2], customerId, 1 });
-                Assert.AreEqual(front.width, walking.width); Assert.AreEqual(front.height, walking.height);
-                Assert.AreEqual(riotPose.y, riotSwing.y); Assert.AreEqual(riotPose.height, riotSwing.height);
-                Assert.AreEqual(Mathf.RoundToInt(front.x / front.width), Mathf.RoundToInt(riotPose.x / riotPose.width) / 2,
-                    "Normal, walking and riot renderers must choose the same apparel column for one customer.");
-                Assert.AreEqual(Mathf.RoundToInt(front.y / front.height), Mathf.RoundToInt(riotPose.y / riotPose.height),
-                    "Normal, walking and riot renderers must choose the same apparel row for one customer.");
-            }
             Assert.AreEqual(9, (int)View.GetField("TeamFanVariantCount", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
         }
     }
