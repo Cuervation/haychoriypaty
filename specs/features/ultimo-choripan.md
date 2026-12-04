@@ -1,6 +1,6 @@
 # El Último Choripán — cinemática final
 
-**Contrato nuevo — 2026-12-03, a pedido del usuario.** El usuario eligió, entre cinco propuestas, la idea «El barrio te espera»: una fiesta sorpresa en el Barrio. Pidió que se llame **«El Último Choripán»** y que, cuando termina, al «FIN» se le agregue un **«?»**, como diciendo que puede haber niveles nuevos. Es solo presentación: no cambia la economía, los premios, los desbloqueos, el guardado ni el resultado.
+**Contrato nuevo — 2026-12-03, a pedido del usuario; guion reemplazado el 2026-12-04 por «La última brasa» (ver abajo).** El usuario eligió, entre cinco propuestas, la idea «El barrio te espera»: una fiesta sorpresa en el Barrio. Pidió que se llame **«El Último Choripán»** y que, cuando termina, al «FIN» se le agregue un **«?»**, como diciendo que puede haber niveles nuevos. Es solo presentación: no cambia la economía, los premios, los desbloqueos, el guardado ni el resultado.
 
 ## Cuándo se ve
 
@@ -9,55 +9,74 @@
 - No se guarda nada nuevo. Una segunda victoria en Boca ya tiene `winsByLevel[8] == 2`, así que no la repite. Si la app se cierra durante la cinemática, esta se pierde: es aceptable y está documentado.
 - Una victoria restaurada al abrir la app que se cobra por ese mismo camino también la dispara, porque es la misma primera victoria.
 
-## Guion (≈ 58 s; los tiempos son `FinaleShot` en código)
+## Guion «La última brasa» (≈ 58 s; los tiempos son constantes `Finale…At` en código)
+
+**Cambio de tono — 2026-12-04, a pedido del usuario.** La fiesta sorpresa le pareció «muy de final feliz, muy película para chicos». Eligió la propuesta «La última brasa», melancólica y nocturna: el puestero cierra solo después del último partido. Se conservan el disparador, SALTAR, la persiana con «FIN?» y el atajo temporal de prueba. La fiesta (guion del 2026-12-03) queda solo como historia en `decisions.md`/git.
 
 | # | Tiempo | Plano | Contenido |
 |---|---|---|---|
-| 1 | 0–7 s | **Vuelta al barrio** | El Barrio **de noche**, apagado y vacío; acercamiento lento al puesto JUGAR. El puestero entra de espaldas desde abajo, caminando con el delantal al hombro. Textos: «Después de la Bombonera…» → «…de vuelta en el barrio» (antes «Después de la peregrinación…»). |
-| 2 | 7–10 s | **¿Y acá qué pasó?** | El puestero se frena frente al puesto apagado. Una lamparita parpadea. Texto: «¿Y acá qué pasó?». |
-| 3 | 10–11 s | **¡SORPRESA!** | Destello blanco y se encienden todas las luces. Cartel «¡SORPRESA!» con rebote. Explota el confeti, arranca la música del Barrio y el puestero levanta los brazos sorprendido. |
-| 4 | 11–20 s | **La fiesta** | El Barrio de fiesta, de noche: guirnaldas, estadio iluminado y fuegos artificiales. Abajo, la hinchada mezclada de todos los clubes salta; los cinco roles (Parrillero, Premium, Mozo, Cocacolero, Fernetero) festejan. |
-| 5 | 20–30 s | **El Último Choripán** | Primer plano: el equipo le alcanza al puestero el último choripán (20–25 s); él le da el mordisco con los ojos cerrados (25–30 s). Cartel de título «EL ÚLTIMO CHORIPÁN». |
-| 6 | 30–42 s | **El recorrido** | Sobre la fiesta oscurecida cuelga una soga con **15 fotos**, una por posición de la campaña, que caen de a una cada 0,5 s. Son las mismas tarjetas del selector, con el escudo de cada club. Debajo van los números del jugador: canchas ganadas, choris vendidos (`deliveredByProduct[0]`), hinchas atendidos (`customersAttended`) y partidos ganados (`wins`). |
-| 7 | 42–50 s | **Festejo final** | Plano general de la fiesta con los fuegos en su punto máximo, sin texto (el usuario pidió sacar «¡GRACIAS POR JUGAR!» el 2026-12-03). |
-| 8 | 50–55 s | **Persiana** | Baja despacio la persiana del puesto (el arte `street-reward-shutter-v1`) con «FIN» pintado. |
-| 9 | 55 s → | **FIN?** | Un instante después aparece **«?»** al lado de «FIN», con un rebote y el sonido `order-complete-bubble`. A los 1,5 s se lee «TOCÁ PARA VOLVER AL BARRIO»; un toque termina la cinemática. |
+| 1 | 0–6 s | **Pitazo final** | El estadio de La Boca de noche, visto desde la calle, sin escudos ni nombres. Torres de luz encendidas y acercamiento lento. Desde los 4 s las torres se apagan de a una con un «clac» y la imagen se oscurece en escalones. Texto: «La Boca. Último partido.». Sonido: la hinchada que se apaga hasta el silencio. |
+| 2 | 6–14 s | **Se fue la gente** | La calle de chapas de colores de noche, con el puesto a la izquierda que todavía humea. Siluetas oscuras de hinchas (el arte `street-boca-fans-paired-v1` oscurecido) salen de cuadro; caen los últimos papelitos y cruza un barrendero con la escoba. Texto: «Se fue la gente.». Sonido: pasos, escoba y una bocina lejana. |
+| 3 | 14–22 s | **Hacer la caja** | Primer plano de las manos contando billetes sobre el mostrador, con el cuaderno abierto. Los números se escriben a mano, renglón por renglón: «15 canchas», «12.480 choripanes», «9.302 clientes», «61 victorias», con los números reales del jugador (canchas ganadas, `deliveredByProduct[0]`, `customersAttended`, `wins`). Sonido: billetes y lapicera. |
+| 4 | 22–30 s | **Queda uno** | Primer plano de la parrilla con UN solo chorizo sobre las brasas que laten y largan chispas. Desde los 26,5 s las manos lo ponen en el pan con chimichurri. Texto: «Queda uno.». Sonido: crepitar de brasas. |
+| 5 | 30–40 s | **Las fotos** | El lado de adentro de la tapa de chapa del puesto (el arte de la persiana, oscurecido) con las 15 fotos pegadas con cinta: las tarjetas del selector, con su escudo. La cámara recorre despacio en orden de campaña y termina en Boca. Sin textos. Suena un **bandoneón solo** con una frase de tango lenta y original (a pedido del usuario, 2026-12-04, en lugar de la radio, que «parecía un robot»). |
+| 6 | 40–48 s | **El cordón** | Plano general quieto: el puestero sentado en el cordón bajo un farol, el delantal al hombro, comiendo el último choripán. Calle vacía y el estadio apagado atrás. Mastica, sube el humo y el farol parpadea. Sin música, solo ambiente nocturno. |
+| 7 | 48–52 s | **¿Queda uno?** | Primer plano de la cara cansada. Una voz fuera de cuadro pregunta «—¿Queda uno?» (subtítulo). Levanta la vista con media sonrisa y sopla la brasa, que revive. Sonido: soplido y brasa que vuelve. |
+| 8 | 52–55 s | **Persiana** | Baja la persiana de siempre (`street-reward-shutter-v1`) con «FIN» pintado. Sonido: la persiana que ya existe. |
+| 9 | 55 s → | **FIN?** | Chispas de la brasa saltan sobre la persiana y aparece el **«?»** al lado de «FIN», con un chisporroteo (en lugar de la burbuja). A los 57 s se lee «TOCÁ PARA VOLVER AL BARRIO»; un toque termina la cinemática. |
 
-- **SALTAR** (con `StreetView.DrawStandardButton`, arriba a la derecha) aparece a partir de 1,5 s. Saltar lleva a los 52,5 s, con la persiana ya bajando (plano 8), y sigue sola hasta «FIN» y el «?», así que el «?» nunca se pierde. El toque final es la única forma de salir.
-- La cinemática se dibuja a pantalla completa en píxeles físicos, como la persiana. Usa la fuente Luckiest Guy (`menuFont`) para los carteles y Google Sans para los textos chicos, con texto en vivo y nunca dibujado dentro del arte. Mientras está activa no se procesa ningún otro control y no suena la música del Barrio hasta el plano 3.
-- Música: la del Barrio, que ya existe, desde el plano 3, respetando el ajuste de música del jugador. Efectos: los que ya existen (persiana, burbuja y monedas para los fuegos). No se agrega audio nuevo en este corte.
+- **SALTAR** (con `StreetView.DrawStandardButton`, arriba a la derecha) aparece a partir de 1,5 s. Saltar lleva a los 52,5 s, con la persiana ya bajando, y sigue sola hasta «FIN» y el «?», así que el «?» nunca se pierde. Saltar corta los sonidos largos que estaban sonando. El toque final es la única forma de salir.
+- La cinemática se dibuja a pantalla completa en píxeles físicos, como la persiana. Todos los textos (carteles, subtítulos, números del cuaderno, «FIN?» y «TOCÁ PARA VOLVER AL BARRIO») usan la letra del juego, Luckiest Guy (`menuFont`), por pedido del usuario del 2026-12-04; siempre son texto en vivo y nunca van dibujados dentro del arte. Las frases largas se achican hasta entrar. Mientras está activa no se procesa ningún otro control.
+- **Música:** la del Barrio queda callada durante **toda** la cinemática y vuelve sola al terminar, en el Barrio, respetando el ajuste del jugador.
+- **Sonido:** efectos y el bandoneón sintetizados por código, originales y deterministas, con `tools/audio/generate_finale_sounds.py` (solo biblioteca estándar de Python, sin servicios pagos), en `Assets/Resources/Audio/finale-*.wav`. Suenan por una fuente propia que se corta al saltar o terminar, respetando el ajuste de efectos. Además se reusa `reward-shutter-close` en el plano 8.
+
+| Archivo (`Audio/…`) | Momento | Contenido |
+|---|---|---|
+| `finale-crowd-fade` | 0 s | Hinchada que se apaga hasta el silencio (≈ 5 s) |
+| `finale-floodlight-clac` | 4,0 / 4,4 / 4,8 / 5,2 s | Golpe seco de contactor y zumbido que se corta |
+| `finale-street-night` | 6 s | Pasos que se alejan, escoba y bocina lejana (≈ 8 s) |
+| `finale-caja` | 14 s | Billetes que se cuentan y lapicera en cada renglón (≈ 8 s) |
+| `finale-embers` | 22 s | Crepitar de brasas (≈ 8 s) |
+| `finale-bandoneon` | 30 s | Bandoneón solo: frase de tango lenta, original, en la menor (melodía ligada y marcato en cuatro); lengüetas en octava leídas de una tabla de onda con envolvente de fuelle (≈ 10 s) |
+| `finale-night-ambience` | 40 s | Noche: viento suave, grillos y un perro lejos (≈ 8 s) |
+| `finale-ember-blow` | 50,4 s | Soplido y brasa que revive (≈ 2 s) |
+| `finale-spark` | 55,6 s | Chisporroteo del «?» |
 
 ## Arte: nuevo con alternativa provisoria
 
-Las imágenes nuevas van en `Assets/Art/Street/Resources/Finale/` y se generan con el ImageGen de Codex, el mismo método que el resto del arte (sin API paga). El código **funciona sin ellas**: si falta un archivo, usa la alternativa existente indicada abajo. Así la cinemática se puede probar ya y mejora sola cuando llega cada imagen, sin tocar código.
+Las imágenes nuevas van en `Assets/Art/Street/Resources/Finale/` y se generan con el ImageGen de Codex (sin API paga). El código **funciona sin ellas**: si falta un archivo, usa la alternativa indicada. Las 8 imágenes de la fiesta del 2026-12-03 se borraron el 2026-12-04 a pedido del usuario (quedan en el historial de Git, commit `8207e7f`).
 
 | Archivo (`Resources/Finale/…`) | Uso | Alternativa provisoria |
 |---|---|---|
-| `finale-barrio-night-v1.png` | Planos 1–2 | `street-hub-stadium-v1` oscurecido con tinte azul noche |
-| `finale-barrio-party-v1.png` | Planos 3, 4, 6 y 7 | `street-hub-stadium-v1` con tinte cálido de noche + guirnaldas por código |
-| `finale-puestero-walk-back-v1.png` (hoja 4×1) | Plano 1 | Sin personaje caminando |
-| `finale-puestero-surprised-v1.png` (hoja 2×1) | Planos 2–4 y 7 | Planos 3–4 y 7: el retrato `street-parrillero-icon` sube desde abajo y rebota; plano 2 sin personaje |
-| `finale-crowd-mixed-v1.png` | Plano 4 (franja inferior que salta) | Sin hinchada en primer plano |
-| `finale-workers-cheer-v1.png` (hoja 5×1) | Planos 4 y 7 | Sin trabajadores en primer plano |
-| `finale-ultimo-choripan-receive-v1.png` | Plano 5a | Portada (`IntroBackdropResource`) con acercamiento lento |
-| `finale-ultimo-choripan-bite-v1.png` | Plano 5b | La misma imagen de 5a, con más acercamiento |
+| `finale-boca-stadium-on-v1.png` | Plano 1 (luces prendidas) | `street-hub-stadium-v1` con tinte de noche |
+| `finale-boca-stadium-off-v1.png` | Plano 1 (luces apagadas, por escalones) | La misma, más oscura |
+| `finale-boca-street-night-v1.png` | Planos 2 y 6 | `street-background-boca-v1` con tinte de noche |
+| `finale-barrendero-v1.png` (hoja 2×1) | Plano 2 | Sin barrendero |
+| `finale-caja-hands-v1.png` | Plano 3 | Mostrador y hoja de cuaderno dibujados por código |
+| `finale-parrilla-ultimo-v1.png` | Plano 4a | Fondo oscuro con brasas por código |
+| `finale-parrilla-pan-v1.png` | Plano 4b (desde 26,5 s) | La imagen 4a con más acercamiento |
+| `finale-puestero-cordon-v1.png` (hoja 2×1) | Plano 6 | Sin personaje (calle vacía) |
+| `finale-puestero-face-tired-v1.png` | Plano 7a | Retrato `street-parrillero-icon` en penumbra |
+| `finale-puestero-face-smile-v1.png` | Plano 7b (desde 49,6 s) | La imagen 7a |
 
-El confeti, los fuegos, las guirnaldas y las lamparitas se hacen por código. Las fotos del recorrido son las tarjetas del selector. La persiana es la de siempre.
+Las brasas, chispas, humo, papelitos, el parpadeo del farol, las cintas de las fotos, los números del cuaderno y el oscurecido de las siluetas se hacen por código. La tapa del puesto es el arte de la persiana, las fotos son las tarjetas del selector y la persiana final es la de siempre.
 
 ### Reglas comunes de generación
 
-Estilo de dibujo animado casual 2D para celular, con contornos oscuros limpios, sombreado cel y formas redondeadas, igual que `street-hub-stadium-v1` y `street-parrillero-icon`. El **puestero** es exactamente el personaje de `street-parrillero-icon.png`/portada: rulos castaños, cara redonda y sonriente, delantal blanco manchado, sin remera. Pasar ese archivo como referencia de identidad en cada imagen donde aparece. Nunca hornear texto, logos, UI ni marcas de agua. No dibujar mesas para sentarse (puesto callejero, gente de pie). Los productos son solo los del catálogo (choripán en pan). Importador como el resto: Sprite, NPOT none, sin mipmaps, sin compresión por defecto, ASTC 6x6 en Android (igual que `street-hub-stadium-v1`), Clamp/Bilinear y tamaño máximo 4096 solo para las hojas de más de 2048 px de ancho. Registrar en `Assets/Art/Street/GenerationPrompts.md` el prompt, el tamaño y el SHA-256.
+Estilo de dibujo animado casual 2D para celular, con contornos oscuros limpios, sombreado cel y formas redondeadas, como `street-hub-stadium-v1` y `street-parrillero-icon`; ahora con **paleta nocturna y melancólica**: azules profundos, luz cálida de farol y de brasa, sin fiesta ni confeti. El **puestero** es exactamente el personaje de `street-parrillero-icon.png`/portada (rulos castaños, cara redonda, delantal blanco manchado, sin remera); pasarlo como referencia de identidad cada vez que aparece. Nunca hornear texto, números, logos, escudos reales, UI ni marcas de agua. Sin mesas para sentarse (puesto callejero). El único producto que se ve es el choripán. Importador como el resto: Sprite, NPOT none, sin mipmaps, ASTC 6x6 en Android, Clamp/Bilinear. Registrar en `Assets/Art/Street/GenerationPrompts.md` prompt, tamaño y SHA-256.
 
 ### Prompts
 
-1. **`finale-barrio-night-v1.png`** — *precise-object-edit* de `street-hub-stadium-v1.png` (841×1870, opaca). «Same exact composition, camera, buildings, stall, market, gate, stadium and street of the reference, but at NIGHT after closing time: deep blue moonlit sky with a few stars, stadium floodlights OFF, shop shutters and the JUGAR stall closed and dark, market lights off, one single warm street lamp near the stall barely lit. Completely EMPTY: no people, no police, no seller, no fans, no clothes on the blanket. Quiet, slightly melancholic but cozy. No text on signs, no logos added, no UI.»
-2. **`finale-barrio-party-v1.png`** — *precise-object-edit* de la misma imagen (841×1870, opaca). «Same exact composition at NIGHT during a huge surprise street party for the stall owner: stadium floodlights ON, warm string lights / bulb garlands zig-zagging across the whole street, colorful paper bunting in many football-club colors (no crests or real logos), confetti on the pavement, every window lit, the JUGAR stall glowing warm with smoke from the grill. Keep the lower third of the street EMPTY of people (characters are layered later). No text, no UI, no seated tables.»
-3. **`finale-puestero-walk-back-v1.png`** — 4 cuadros en una fila (≈2048×640, transparente). «The puestero seen from BEHIND walking away from camera up the street, tired, apron strap over one shoulder, a rolled bag in one hand; 4-frame walk cycle (contact, passing, contact, passing), same scale, feet on a common baseline, transparent gutters.»
-4. **`finale-puestero-surprised-v1.png`** — 2 cuadros (≈1280×768, transparente). «Puestero full body, front three-quarter: (1) stopped, scratching his head, puzzled; (2) arms thrown up, mouth wide open laughing, totally surprised. Same scale/baseline.»
-5. **`finale-crowd-mixed-v1.png`** — franja (≈2048×700, transparente). «A dense back-to-front row of cheering Argentine football supporters seen from behind/three-quarter, arms up, jumping, scarves and flags, wearing shirts with plain stripes and colors of many different clubs mixed together (black-white, blue-gold, red, light-blue-white, red-white, green-white, blue-red, etc.) — NO real crests, sponsors or numbers. Bottom edge cut flat; top edge silhouettes of raised hands.»
-6. **`finale-workers-cheer-v1.png`** — 5 cuadros en una fila (≈2560×640, transparente). «The game's five stall workers celebrating, one per cell, same scale/baseline: Parrillero (white stained apron), Parrillero Premium (blue apron), Mozo (green apron), Cocacolero (red shirt, holding a 600 ml cola bottle up), Fernetero (dark shirt, holding a large fernet cup up). Jumping/fists up, big smiles.» Usar como referencia los retratos de las cards de contratación.
-7. **`finale-ultimo-choripan-receive-v1.png`** — lámina vertical (1024×1536, opaca). «Close-up, night party light with bokeh bulb garlands and a lit stadium behind: the puestero, sweaty and moved, receives with both hands ONE perfect choripán on a napkin, handed to him from the left and right by his team's hands (white, blue and green apron sleeves). He looks at it like a trophy. Warm, emotional, funny.»
-8. **`finale-ultimo-choripan-bite-v1.png`** — lámina vertical (1024×1536, opaca); misma escena y encuadre que la 7. «He takes a huge bite, eyes closed in bliss, chimichurri on his cheek, team hands patting his shoulders, confetti falling.»
+1. **`finale-boca-stadium-on-v1.png`** — vertical 1024×1536, opaca. Referencias: `street-hub-stadium-v1.png` (estilo) y `street-background-boca-v1.png` (barrio). «Night. A big old football stadium in La Boca seen from the street outside, low angle, filling the upper two thirds: tall stands painted in plain blue and yellow blocks (NO crest, NO letters, NO sponsor), four tall floodlight towers ON with bright white lamps, light haze above the stadium. Foreground: empty cobbled street and a sidewalk with a curb, a couple of colorful corrugated-metal houses at the edges, paper streamers on the ground. Nobody in the street. Deep blue sky, few stars.»
+2. **`finale-boca-stadium-off-v1.png`** — *precise-object-edit* de la 1, mismo encuadre exacto. «Same exact image, but the four floodlight towers are now OFF (dark lamps, no haze), the stadium is a dark silhouette lit only by moonlight, the street darker; only one warm street lamp stays on. Nothing else changes.»
+3. **`finale-boca-street-night-v1.png`** — vertical 1024×1536, opaca. Referencia `street-background-boca-v1.png`. «Night after a match in La Boca: an empty street lined with colorful corrugated-metal houses (conventillos) in muted night colors. On the LEFT third, a small street food stall (choripán grill cart with a metal lid, no seats, no tables) still giving off a thin column of smoke, its grill glowing faintly. On the RIGHT third, an old street lamp casting a warm cone of light onto the sidewalk. In the far background, at the end of the street, the dark silhouette of the stadium with its floodlights off. Foreground: the curb of the sidewalk running horizontally across the lower quarter, empty, with a few paper streamers and confetti on the asphalt. Melancholic, quiet, deep blue night. No people, no text, no logos.»
+4. **`finale-barrendero-v1.png`** — hoja de 2 cuadros en una fila, ≈1280×768, transparente. «A tired night street sweeper (orange high-visibility vest over a dark jacket, cap) pushing a wide broom, seen from the side walking to the right; 2-frame sweep cycle (broom forward / broom back), same scale, feet on a common baseline, transparent gutters, night lighting.»
+5. **`finale-caja-hands-v1.png`** — vertical 1024×1536, opaca. «Top-down close-up on the wooden counter of a street choripán stall at night, lit by a single warm bulb: the stall owner's hands (same skin tone as the reference character, white stained apron edge visible at the top) counting a small stack of generic banknotes (plain colors, no real currency designs, no numbers). In the LOWER HALF, an open spiral notebook with two EMPTY lined pages filling roughly the area from 15% to 85% of the width and 50% to 92% of the height, with a pencil beside it. A tin box with coins, a few napkins. No writing on the notebook, no text anywhere.»
+6. **`finale-parrilla-ultimo-v1.png`** — vertical 1024×1536, opaca. «Dramatic close-up of a street grill (parrilla) at night: glowing orange embers under the iron grate, the grate almost empty, ONE single chorizo sausage in the center, juicy and browned, a few small sparks and a thin wisp of smoke. Dark surroundings, the embers are the main light. No people, no text.»
+7. **`finale-parrilla-pan-v1.png`** — *precise-object-edit* de la 6. «Same grill and camera; now the stall owner's hands (from the reference) come in from the top holding an open bread roll and place that single chorizo into it, green chimichurri spooned on top. Embers still glowing. Nothing else changes.»
+8. **`finale-puestero-cordon-v1.png`** — hoja de 2 cuadros, ≈2048×1024, transparente. «The puestero (exact character of the reference: brown curly hair, round face, white stained apron) sitting alone on a street curb, seen from the front three-quarter, the apron taken off and hung over one shoulder, tired; holding a choripán in bread with both hands. Frame 1: taking a bite. Frame 2: chewing, looking down the empty street, a calm tired face. Warm street-lamp light from above-right, night colors. Same scale/baseline, transparent background (no curb drawn).»
+9. **`finale-puestero-face-tired-v1.png`** — vertical 1024×1536, opaca. «Cinematic close-up of the puestero's face (exact reference character) at night, lit from below by the orange glow of embers, tired eyes looking down, sweat and a smudge of soot on the cheek, a bit of smoke drifting. Dark blue background with soft bokeh of a street lamp. Emotional but not sad.»
+10. **`finale-puestero-face-smile-v1.png`** — *precise-object-edit* de la 9. «Same framing and light; he lifts his eyes toward someone off-camera with a small, tired half smile, as if answering "yes, there is one more". Nothing else changes.»
 
 ## Criterios de aceptación
 
@@ -68,9 +87,11 @@ Obligatorios:
 - **C4** «SALTAR» lleva al cierre (persiana a los 52,5 s) y el «?» igual aparece. Antes del plano 9 un toque fuera de «SALTAR» no termina la cinemática.
 - **C5** Si falta cualquiera de las imágenes nuevas, la cinemática se dibuja completa con la alternativa provisoria, sin excepciones en la consola.
 - **C6** Compila en Editor y en Android, y no hay errores nuevos en la Console.
+- **C9** La música del Barrio no suena en ningún momento de la cinemática y vuelve al terminar. Saltar o terminar corta los sonidos propios de la cinemática.
+- **C10** El cuaderno del plano 3 muestra los cuatro números reales del jugador con formato `es-AR`.
 
 Opcionales:
-- **C7** Revisión visual en Game View de los planos 1, 3, 5, 6 y 9 a 1080×1920 y en una proporción alta (por ejemplo 1080×2400).
+- **C7** Revisión visual en Game View de los nueve planos a 720×1280 y en una proporción alta (por ejemplo 1080×2400).
 - **C8** Prueba en el celular: NOT_RUN hasta que se pida una APK.
 
 ## Límites
@@ -93,6 +114,13 @@ Opcionales:
 - **Arte definitivo — 2026-12-03**: Codex generó los 8 PNG de `Finale/`; los prompts, tamaños y SHA-256 están en `GenerationPrompts.md`. Importados como Sprite, sin mipmaps, NPOT none, ASTC 6x6 en Android y tamaño máximo 4096 solo para las tres hojas anchas. Con ese arte, C3, C4 y C5 vuelven a dar PASS (PlayMode 3/3) y `CaptureEveryShot` se revisó de nuevo. Diferencias aceptadas: los fondos conservan el encuadre del Barrio, pero no coinciden píxel a píxel con él; en la hoja de caminata los cuadros 2 y 4 se parecen mucho.
 - **Video de revisión**: `RecordVideoFrames` [Explicit] graba 59,5 s a 24 fps con 720×1280. Un script local de AVFoundation lo arma con los mismos sonidos del juego. El resultado, `Logs/Acceptance/UltimoChoripan/ultimo-choripan-cinematica.mp4`, queda ignorado por Git.
 - **Final en Boca — 2026-12-03, a pedido**: el usuario pidió que Luján sea anteúltima y que el final sea en Boca. `CampaignOrder` ahora es `…,7,14,8`, el disparador toma la última posición y el texto del plano 1 dice «Después de la Bombonera…». El arte no cambió: nada era propio de Luján. Además, el usuario pidió sacar «¡GRACIAS POR JUGAR!», así que el plano 7 queda sin texto. C1 se actualizó a ID8. Las notas de C2 que hablan de Luján son históricas: Boca es tradicional, así que en su cobro `game.Sim.LevelIndex` vale 8 sin pasar por el runtime TD.
+
+## Implementación y validación — 2026-12-04 («La última brasa»)
+
+- Código: `StreetView.UltimoChoripan.cs` reescrito con los 9 planos nuevos; se conservan el disparador, SALTAR, la persiana con «FIN?», el sistema de texto y el atajo temporal. Los sonidos van por una fuente propia (`UltimoChoripanAudio`) con una tabla de momentos (`FinaleSoundCues`); un sonido solo arranca si se llega a tiempo, así que saltar o un cuadro largo nunca disparan una tanda atrasada. La música del Barrio queda callada durante toda la cinemática.
+- Arte: Codex generó los 10 PNG de la tabla (prompts, tamaños y SHA-256 en `GenerationPrompts.md`). Importación como el resto (Sprite, sin mipmaps, NPOT none, ASTC 6x6 en Android). Las posiciones que el código usa dentro de cada lámina (renglones del cuaderno, farol, cordón y humo del puesto) están en constantes normalizadas junto al dibujo. Diferencias aceptadas: los pares para fundido conservan encuadre y tamaño pero no coinciden píxel a píxel; la hoja del cordón quedó de 1774×887. La calle se tiñe un poco más fría en código porque en el celular se leía como atardecer.
+- Sonido: `tools/audio/generate_finale_sounds.py` genera los 9 `finale-*.wav` (mono, 44,1 kHz; importados como Vorbis).
+- Validación: compila sin errores (Editor, copia del proyecto en modo batch) y EditMode `UltimoChoripanTests` da 11/11 PASS (C1). PlayMode con editor gráfico sobre una copia del proyecto: `SkipLeadsToFinQuestionAndOnlyTheFinalTapReturnsToTheBarrio` PASS (C3, C4) y `EveryShotDrawsWithProvisionalArtWithoutErrors` PASS con el arte nuevo (C5 con arte; sin arte, solo revisado en código). `CaptureEveryShot` revisada a 720×1280 (C7 parcial: no se probó otra proporción). C9: la música del Barrio se calla con `UltimoChoripanMutesHubMusic`; revisado en código, sin escucha en el editor. C10: PASS en la captura del cuaderno con los números de ejemplo. C2, compilación Android y C8: NOT_RUN. El editor principal no se usó porque estaba trabado en «Hold on...» con la pantalla bloqueada.
 
 ## ⚠️ Atajo temporal de prueba — 2026-12-04 (SACAR ANTES DE PRODUCCIÓN)
 

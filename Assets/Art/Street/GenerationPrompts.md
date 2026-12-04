@@ -529,3 +529,132 @@ Final prompt:
 > Use case: identity-preserve, second beat of a matched cinematics pair. He takes a huge bite, eyes closed in bliss, chimichurri on his cheek, team hands patting his shoulders, confetti falling. Image 1 is the receive shot to edit for the next instant: preserve its EXACT 1024×1536 canvas, same crop, camera, character's body scale and position, tree canopy, stadium, background crowd, lighting, bulb locations and palette. Image 2 locks his short brown curls, round face, bare shoulders, white stained apron with gold rings, and grill tattoo on screen-left arm. Image 3 guides only the existing game close-up illustration style. Edit ONLY the action: both of his own hands lift the same single choripán on the same napkin to his mouth, teeth taking a big bite of the visible sandwich, eyes blissfully closed; a few recognizable chimichurri leaves on his cheek. Visible separate teammate hands in white, blue and green sleeves have moved out of the lower foreground to touch his shoulders from the sides. A few pieces of confetti in the air. Keep the same medium close-up and show the single choripán clearly as bread around grilled chorizo; do not zoom or recrop. Full-bleed opaque portrait. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
 
 **Visual limitations:** The hub edits retain the layout and framing but are re-rendered, not pixel-registered. The party plate still shows some loose grill ingredients and small market produce; the alternate revisions eliminated those elements but shifted the framing and came back at a different ratio. The walk atlas keeps separated full-body sprites and a shared baseline; its second and fourth poses are too similar for a clean alternating contact/passing cycle. The corrected-gait variant was not used because of background alpha noise. The sprite sheets can contain trace alpha in nominally transparent gutters.
+
+
+## Último Choripán «La última brasa» — 2026-12-04
+
+Generación con ImageGen integrado; los SHA-256 corresponden a los archivos entregados en `Resources/Finale/`.
+
+### `finale-boca-stadium-on-v1.png`
+
+- Modo: `generate`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `0346495cf43b9e9918514f6f07382e1e2e2c9bf0592b11e5c8030c5cf0f0c12e`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-b2bd8c71-8a9f-4709-bfe6-c362d4a16601.png`
+
+Prompt final:
+
+> A production still for the game Hay Chori y Paty, La última brasa. Original 2D casual mobile-game cartoon art matching the supplied game references: clean dark contours, rounded graphic shapes, warm cel-shaded key lights with deep-night indigo and blue shadows. A quiet, melancholic night after the match, never a celebration. No text, numbers, letters, logos, real crests, UI, borders, watermarks, garlands, big confetti, or tables for seating. Any visible food must be only chorizo or choripán. Night. A big old football stadium in La Boca seen from the street outside, low angle, filling the upper two thirds: tall stands painted in plain blue and yellow blocks (NO crest, NO letters, NO sponsor), four tall floodlight towers ON with bright white lamps, light haze above the stadium. Foreground: empty cobbled street and a sidewalk with a curb, a couple of colorful corrugated-metal houses at the edges, paper streamers on the ground. Nobody in the street. Deep blue sky, few stars. Of the user reference images, use the stadium hub for drawing style and stadium architecture (not its daytime scene or signage), and the Boca street for colorful corrugated-metal houses and curb (not its mural or any lettering). Four visually distinct floodlight towers with exactly four white lamp heads; a single visibly warm old street lamp on the right sidewalk will remain lit in the next shot. Concentrate the white light on the stadium face to make the subsequent blackout legible. No banners, characters or signs. Only two or three tiny scraps on the cobblestones. Export exactly 1024×1536 px, portrait 2:3, opaque RGB, scene full-bleed to all four edges.
+
+### `finale-boca-stadium-off-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `dd2d7b89ffa66c0cfc3c34e1939810af8480270dafc4acaf6a18197cfd8154ef`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-97e1e4b7-d643-4c93-8e22-44ec40e0c079.png`
+
+Prompt final:
+
+> PRECISE OBJECT EDIT for an on/off video dissolve. Same exact image, but the four floodlight towers are now OFF (dark lamps, no haze), the stadium is a dark silhouette lit only by moonlight, the street darker; only one warm street lamp stays on. Nothing else changes. Use Image 1 as the fixed source plate, not inspiration. Strict 1024×1536 opaque RGB full bleed, no resizing, recropping, reframing, redraw or camera motion. Preserve all linework, location, shape and geometry at their exact source coordinates, most importantly the roof and gate profiles, standing lights, buildings, windows, foliage, cobbles, curb, scraps, stars, and the warm lamp at right and its pool of orange on the sidewalk. Four towers stay exactly where they are, with their lamp heads now dark blue gray. Only remove the source stadium lights' white illumination and their haze. No new moon disk, objects, people, light sources, text, symbols, or effects. Match the source drawing style exactly. High priority: redraw zero edges; only change lighting values where necessary.
+
+### `finale-boca-street-night-v1.png`
+
+- Modo: `generate`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `c32014d74e3eb5dc79e3b99fd0d480d76fd728ba620cc8b3035759ffa98bc94f`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-5aafa53e-c180-4a10-8827-47b41031e69f.png`
+
+Prompt final:
+
+> A production still for the game Hay Chori y Paty, La última brasa. Original 2D casual mobile-game cartoon art matching the supplied game references: clean dark contours, rounded graphic shapes, warm cel-shaded key lights with deep-night indigo and blue shadows. A quiet, melancholic night after the match, never a celebration. No text, numbers, letters, logos, real crests, UI, borders, watermarks, garlands, big confetti, or tables for seating. Any visible food must be only chorizo or choripán. Night after a match in La Boca: an empty street lined with colorful corrugated-metal houses (conventillos) in muted night colors. On the LEFT third, a small street food stall (choripán grill cart with a metal lid, no seats, no tables) still giving off a thin column of smoke, its grill glowing faintly. On the RIGHT third, an old street lamp casting a warm cone of light onto the sidewalk. In the far background, at the end of the street, the dark silhouette of the stadium with its floodlights off. Foreground: the curb of the sidewalk running horizontally across the lower quarter, empty, with a few paper streamers and confetti on the asphalt. Melancholic, quiet, deep blue night. No people, no text, no logos. Use the supplied hub illustration for drawing style and the supplied Boca mural image only for the neighborhood's sheet-metal homes and blue-yellow curb, transferring absolutely no text or murals. Unobstructed, nearly horizontal foreground curb around 75–78% down the frame, so a separate seated character can be composited there. A modest cart, no other vendors or shopfront displays. No airborne paper. Export exactly 1024×1536 px, portrait 2:3, opaque RGB, scene full-bleed to all four edges.
+
+### `finale-barrendero-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1280×768 px
+- Alfa: sí (RGBA)
+- SHA-256: `8b91dc410be31fae7efd481f4630360af8633f81e0a00c102b1a9ddd5605eac0`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-8e618a9a-4b89-4d41-8dc3-921527736b32.png`
+- Encuadre: recorte sin remuestreo desde 1619×971 (x=159, y=96); dos celdas de 640×768.
+
+Prompt final:
+
+> Create a corrected version of Image 1, an actual transparent PNG production sprite sheet with these two same characters and broom poses, no extra copies. Image 2 is the game style only. A tired night street sweeper (orange high-visibility vest over a dark jacket, cap) pushing a wide broom, seen from the side walking to the right; 2-frame sweep cycle (broom forward / broom back), same scale, feet on a common baseline, transparent gutters, night lighting. Aim for the design to fit a 1280×768 (5:3) centered extraction cleanly, no redrawing outside the existing silhouettes. Render SMALLER full-body figures, only about 70% of the source height, leaving ample transparent breathing room at all four edges and between the figures. If your output is 1619×971, put all artwork inside x=190–1429 and y=170–855 inclusive, keep each figure + broom centered near x=490 / x=1130 respectively in their separate cells, and keep the actual shoes aligned at y=840, both the same size. Both fully visible, no clipped cap, broom or shoes. Keep waist, expression, brow, work uniform and level of detail, genuinely different forward vs back broom poses, same side right profile. Every empty pixel in and around the artwork must be alpha zero, especially around the center and outer edges. No residual ghost speckles, texture, vignettes, background color, grid, text, marks, ground, shadows, or checkerboard.
+
+### `finale-caja-hands-v1.png`
+
+- Modo: `generate`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `d0913ebe2268f447ee09885538b4e21458e77528247bf80d681189822e54a085`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-a463005d-4e1e-4cdd-8f2b-2c105a9c3d9c.png`
+
+Prompt final:
+
+> A production still for the game Hay Chori y Paty, La última brasa. Original 2D casual mobile-game cartoon art matching the supplied game references: clean dark contours, rounded graphic shapes, warm cel-shaded key lights with deep-night indigo and blue shadows. A quiet, melancholic night after the match, never a celebration. No text, numbers, letters, logos, real crests, UI, borders, watermarks, garlands, big confetti, or tables for seating. Any visible food must be only chorizo or choripán. Top-down close-up on the wooden counter of a street choripán stall at night, lit by a single warm bulb: the stall owner's hands (same skin tone as the reference character, white stained apron edge visible at the top) counting a small stack of generic banknotes (plain colors, no real currency designs, no numbers). In the LOWER HALF, an open spiral notebook with two EMPTY lined pages filling roughly the area from 15% to 85% of the width and 50% to 92% of the height, with a pencil beside it. A tin box with coins, a few napkins. No writing on the notebook, no text anywhere. The attached parrillero icon locks the puestero's bare forearms, rounded broad hands, warm peach-orange skin, stained white apron. The stadium hub is only a cel-shaded art-style reference. Camera directly overhead, no perspective skew. Everything above the center except the open cream notebook and its small pencil. The two broad page interiors are light, unobstructed and contain only straight faint horizontal rules: never vertical tables, numbers, writing, pseudo-glyphs, or scribbles. The banknotes are simple muted paper rectangles with no inscriptions or portraits; coins are featureless metal discs. Export exactly 1024×1536 px, portrait 2:3, opaque RGB, scene full-bleed to all four edges.
+
+### `finale-parrilla-ultimo-v1.png`
+
+- Modo: `generate`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `f1f4716874238e568ee401ee3a323426456311b20e71733c6acb20c473dee8f3`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-97f71154-52a0-4469-af09-d22f79481d9e.png`
+
+Prompt final:
+
+> A production still for the game Hay Chori y Paty, La última brasa. Original 2D casual mobile-game cartoon art matching the supplied game references: clean dark contours, rounded graphic shapes, warm cel-shaded key lights with deep-night indigo and blue shadows. A quiet, melancholic night after the match, never a celebration. No text, numbers, letters, logos, real crests, UI, borders, watermarks, garlands, big confetti, or tables for seating. Any visible food must be only chorizo or choripán. Dramatic close-up of a street grill (parrilla) at night: glowing orange embers under the iron grate, the grate almost empty, ONE single chorizo sausage in the center, juicy and browned, a few small sparks and a thin wisp of smoke. Dark surroundings, the embers are the main light. No people, no text. Use the supplied stadium hub only as a drawing-style reference. Simple heavy dark iron grate, rendered as bold diagonal parallel bars across the bottom two-thirds, fixed cinematic close-up angled downward; charcoal black field above. Put the single uncut browned chorizo centered with lightly scored grill marks, so it can be replaced locally in a paired edit. Quiet understated ember glow; reserve dark room at the top for the hands in the next frame. No other food, bread, utensils, or hands in this frame. Export exactly 1024×1536 px, portrait 2:3, opaque RGB, scene full-bleed to all four edges.
+
+### `finale-parrilla-pan-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `a411545b244f32c368f50b1e938c65855f1175244461720bd8733662b1590eae`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-52201799-8cb3-4b31-9a7a-9fce23b41b40.png`
+
+Prompt final:
+
+> PRECISE OBJECT EDIT for a video dissolve. Same grill and camera; now the stall owner's hands (from the reference) come in from the top holding an open bread roll and place that single chorizo into it, green chimichurri spooned on top. Embers still glowing. Nothing else changes. Image 1 is the fixed 1024×1536 reference plate. Image 2 supplies the exact broad rounded bare hands, warm orange skin and character identity; Image 3 supplies the game's outline and cel shading style only. Image 1 locks perspective, grill silhouette, crop, all bar positions and diagonal angles, grill bolts, individual coals, cracks and light. Keep these stationary. Over precisely where the original chorizo lay, show him lifting it slightly in its open bread roll, one hand supporting the bread, the other guiding the same chorizo into it, with the chimichurri already spooned on. There is exactly ONE chorizo and ONE roll, no duplicate on the grate and no other food. Both forearms descend from the top of frame; no shirt, no face, no third hand. Alter only pixels necessary for the action, preserve surrounding pixels in their exact coordinates. Exact same portrait 2:3 crop, opaque RGB full bleed, no text, symbols, marks, border, UI, or numbers. Retry instruction: the prior result moved the lower horizontal front rail and bolts UP by 30 pixels versus the original. That cannot occur. In Image 1 the left bolt has center about (115,1497), the right bolt at (942,1423), and the front rail crosses x=0 at y=1405 and x=1023 at y=1292. These and the bottom crop MUST remain at those exact source locations. Treat y=1080 to y=1535 as locked and COPY it untouched from the original through the image edit. Start with unchanged Image 1 and only inpaint the added arms and sandwich, masking no lower pixels. Keep the same framing, not a reinterpretation or closer camera.
+
+### `finale-puestero-cordon-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1774×887 px
+- Alfa: sí (RGBA)
+- SHA-256: `55a7682e3ff512bc6c983f232d894822d0e7ab7f2176438424ec915cb64149eb`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-940c9c8d-26b6-47a6-ba71-a442c523bf40.png`
+- Dos celdas de 887×887; se conservó la salida nativa de ImageGen.
+
+Prompt final:
+
+> Production RGBA sprite sheet refinement. Image 1 is the two-pose sprite-sheet template. Image 2 locks the SAME shirtless heavy Argentine stallholder's round adult face, exact chestnut curls, bare arms, light stubble and stained white apron; Image 3 is game style only. The puestero sits late at night in a front three-quarter view turned a little to screen right, on an implied curb that's NOT drawn. Drape his stained white apron over one shoulder. Both hands hold just one choripán. First character taking a bite; second chewing looking down the street; tired, calm, not jovial. Preserve Image 1's outfit, poses and precise centers. Single row, two equal square cells, left x=0%–50%, right 50%–100% of the 2:1 wide sheet, no dividers or text. Render figures about 90% of full cell height, ensuring no elements touch the outer boundaries, heads fully shown, equal scale and shared baseline at 94% down the canvas. Retain the exact boots and knees between frames and equal balanced side padding. Authentic clean PNG RGBA with strictly alpha=0 at every unpainted pixel in the empty areas, starting with a true transparent canvas. Prevent residual alpha haze or speckles, no shadows, curb, floor, horizon, background colors, checkerboards, letters or logos. Aim for 2048×1024, keep the exact 2:1 ratio and equal cell widths.
+
+### `finale-puestero-face-tired-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `01c8e30f3aa15efed9955ad9dd7e93a3f7c68aa09631600acd35e2d5d0e1a0ea`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-eafd066e-8ec1-476c-8a2b-c76deca26f01.png`
+
+Prompt final:
+
+> Transform the EXACT face and identity shown in Image 1, the reference character portrait, into a new cinematic close-up of the puestero’s face at night, lit from below by the orange glow of embers, tired eyes looking down, sweat and a smudge of soot on the cheek, a bit of smoke drifting. Dark blue background with soft bokeh of a street lamp. Emotional but not sad. Image 1 is the rigid face and character model: very full rounded face, double chin, small realistic brown eyes, distinct bulbous nose, his facial proportions, short dense chestnut curls exposed across the entire top of his head, bare big shoulders, gray-brown stubble, white stained apron with brass rings. ABSOLUTELY NO HAT, HEAD COVERING, BANDANA, HOOD OR SHIRT. Preserve his exact round cheeks, hair shape, eyebrow and eye shape and proportions; do not invent a different nose, thin long face, giant eyes or different facial hair. Image 2 is game graphic style only, no characters transferred. Image 3 guides framing and bold outline style only, not background, character pose or action. Gentle three-quarter just toward screen right, curls entirely visible, mouth gently closed neutral, eyes looking down; quiet, tired but not miserable. Deep indigo night with small orange reflected light. Crop from upper apron to fully above his curls. No food, other figures, text, marks, logos or UI. Output a portrait 1024×1536 full-bleed opaque RGB PNG, no frame or border. This exact shot becomes the base of a precise paired eye and mouth edit.
+
+### `finale-puestero-face-smile-v1.png`
+
+- Modo: `edit`
+- Tamaño: 1024×1536 px
+- Alfa: no (RGB opaco)
+- SHA-256: `3b0fddea18f1fe7eceb17814e019b037a31cd895eef65e72bcdbf9ab96cddfb9`
+- Origen: `~/.codex/generated_images/01a240c6-0701-70f0-a4ed-6055da4e4e98/exec-5c5cf459-ba03-40dc-ab9b-dfe0746dc380.png`
+
+Prompt final:
+
+> PRECISE OBJECT EDIT on Image 1 ONLY, for an exact dissolve: Same framing and light; he lifts his eyes toward someone off-camera with a small, tired half smile, as if answering "yes, there is one more". Nothing else changes. This is a two-spot inpaint, NOT a new portrait. Retain the exact 1024×1536 full-bleed opaque RGB canvas, camera crop, head tilt, scale, proportions and pixel placement. Inside the existing eyelid contours, shift both pupils toward the camera and slightly to screen right and raise upper lids a touch. Inside the existing small mouth region, gently lift one corner in the faintest tired half smile, lips touching; no teeth. Preserve even the exact position and shape of his eyebrows, nose, ear, hair, head outline, grease spots, tattoo, sweat drops, soot, smoke, background orange lamp, and every edge of his apron and face. Lock palette and contrast. Pixels outside tiny eye and mouth patches must be unchanged. Image 2 is the original exact identity; Images 3 and 4 are style and close-up reference only, already present in Image 1; do not substitute any part of them. No other changes, no text or UI.
+
+**Control visual:** las hojas tienen fondo transparente real y poses completas a escala y línea base comunes; el chequeo de alfa detecta trazas tenues residuales en los márgenes, incluido el separador central. Los tres pares conservan el tamaño y el encuadre visual, con pequeñas diferencias de renderizado fuera del cambio pedido; no son idénticos píxel a píxel. No se importaron ni probaron en Unity.

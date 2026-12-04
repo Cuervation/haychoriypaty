@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 6f23bb52d51234241bd8c34110fc1ee0
+guid: 6b11aa03df0b4b679c8ddb3bc8707e2a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2830125594291444350
-    second: finale-ultimo-choripan-receive-v1_0
+      213: 2086522509549538039
+    second: finale-puestero-cordon-v1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: finale-ultimo-choripan-receive-v1_0
+      name: finale-puestero-cordon-v1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1024
-        height: 1536
+        width: 1774
+        height: 887
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e7a9b7dbb30a64720800000000000000
-      internalID: 2830125594291444350
+      spriteID: b5cffb8392824ba10800000000000000
+      internalID: 2086522509549538039
       vertices: []
       indices: 
       edges: []
@@ -140,7 +140,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 0964fec3b30b49010800000000000000
     internalID: 0
     vertices: []
     indices: 

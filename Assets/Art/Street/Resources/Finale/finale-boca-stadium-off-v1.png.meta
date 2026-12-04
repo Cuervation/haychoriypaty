@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c6eb393c31bad45408f6c37091f33215
+guid: 5edf6b229a9c458495b56c5c978a4fda
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1171616581521662136
-    second: finale-puestero-surprised-v1_0
+      213: -3306693586551941209
+    second: finale-boca-stadium-off-v1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: finale-puestero-surprised-v1_0
+      name: finale-boca-stadium-off-v1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1774
-        height: 887
+        width: 1024
+        height: 1536
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8b06e8ac21b624010800000000000000
-      internalID: 1171616581521662136
+      spriteID: 9cb1b01559ae4a070800000000000000
+      internalID: -3306693586551941209
       vertices: []
       indices: 
       edges: []
@@ -140,7 +140,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: c980161bb28748870800000000000000
     internalID: 0
     vertices: []
     indices: 

@@ -115,7 +115,7 @@ namespace HayChoriYPaty.Tests
         [UnityTest] public IEnumerator EveryShotDrawsWithProvisionalArtWithoutErrors()
         {
             // C5: whichever new Finale/ art is still missing, every shot renders through its fallback.
-            foreach (float t in new[] { .4f, 2.5f, 8f, 10.3f, 14f, 22f, 27f, 33f, 39f, 45f, 52f, 56f, 58f })
+            foreach (float t in new[] { .4f, 2.5f, 4.6f, 6.1f, 9f, 12f, 15f, 21f, 24f, 28f, 31f, 36f, 39.5f, 42f, 46f, 48.5f, 50f, 51f, 52.6f, 55.3f, 55.8f, 58f })
             {
                 Freeze(t);
                 yield return null;
@@ -135,9 +135,11 @@ namespace HayChoriYPaty.Tests
             vt.GetField("finaleStats", P).SetValue(view, new long[] { 15, 12480, 9302, 61 });
             var shots = new (float time, string name)[]
             {
-                (2.5f, "01-vuelta-al-barrio"), (8.5f, "02-y-aca-que-paso"), (10.35f, "03-sorpresa"), (15f, "04-fiesta"),
-                (23f, "05a-ultimo-choripan"), (27.5f, "05b-mordisco"), (34f, "06a-recorrido"), (40.5f, "06b-numeros"),
-                (45f, "07-festejo-final"), (53f, "08-persiana"), (53.8f, "08b-persiana"), (54.3f, "08c-persiana"), (54.8f, "08d-persiana"), (55.3f, "09a-fin"), (57.8f, "09b-fin-pregunta")
+                (2.5f, "01a-estadio"), (5.5f, "01b-estadio-apagado"), (8f, "02a-se-fue-la-gente"), (11.5f, "02b-barrendero"),
+                (16f, "03a-caja"), (21.5f, "03b-caja-numeros"), (24f, "04a-queda-uno"), (28.5f, "04b-pan"), (31f, "05a-fotos"),
+                (35f, "05b-fotos"), (39.5f, "05c-fotos-boca"), (41f, "06a-cordon-mordisco"), (46f, "06b-cordon"),
+                (48.8f, "07a-queda-uno-pregunta"), (50.4f, "07b-media-sonrisa"), (51.6f, "07c-brasa"), (53f, "08-persiana"),
+                (55.3f, "09a-fin-chispas"), (55.8f, "09b-fin-pregunta"), (57.8f, "09c-toca")
             };
             foreach (var shot in shots)
             {

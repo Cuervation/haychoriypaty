@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c7fb8d44ad86e49c8813949335d8068f
+guid: 7035473fcf7a44c2b653da07e984423c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -627265322735917651
-    second: finale-barrio-party-v1_0
+      213: -1150304208713632972
+    second: finale-boca-street-night-v1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: finale-barrio-party-v1_0
+      name: finale-boca-street-night-v1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 841
-        height: 1870
+        width: 1024
+        height: 1536
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: da5a76a23818b47f0800000000000000
-      internalID: -627265322735917651
+      spriteID: 80a492b997054a2c0800000000000000
+      internalID: -1150304208713632972
       vertices: []
       indices: 
       edges: []
@@ -140,7 +140,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: c2c7f29314ef401d0800000000000000
     internalID: 0
     vertices: []
     indices: 

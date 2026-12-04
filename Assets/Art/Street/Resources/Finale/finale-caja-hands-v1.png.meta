@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7fd050cea236149eea9c80e6fb272ad0
+guid: abf8da576fac4facb797d98956679711
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7609902027913141853
-    second: finale-barrio-night-v1_0
+      213: 446811943778565615
+    second: finale-caja-hands-v1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: finale-barrio-night-v1_0
+      name: finale-caja-hands-v1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 841
-        height: 1870
+        width: 1024
+        height: 1536
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3a166b2bc62346690800000000000000
-      internalID: -7609902027913141853
+      spriteID: 7cfe469daac844050800000000000000
+      internalID: 446811943778565615
       vertices: []
       indices: 
       edges: []
@@ -140,7 +140,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 51663f54f4864f150800000000000000
     internalID: 0
     vertices: []
     indices: 
