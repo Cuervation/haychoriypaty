@@ -132,7 +132,7 @@ namespace HayChoriYPaty.Tests
             if (string.IsNullOrEmpty(folder)) folder = Path.Combine(Path.GetTempPath(), "hcyp-ultimo-choripan");
             Directory.CreateDirectory(folder);
             // Sample numbers so the board is reviewed with realistic widths (the test profile has none).
-            vt.GetField("finaleStats", P).SetValue(view, new long[] { 15, 12480, 9302, 61 });
+            vt.GetField("finaleStats", P).SetValue(view, new long[] { 15, 12480, 6235, 3110, 1874, 8920, 4386, 5541, 18640, 61 });
             var shots = new (float time, string name)[]
             {
                 (2.5f, "01a-estadio"), (5.5f, "01b-estadio-apagado"), (8f, "02a-se-fue-la-gente"), (11.5f, "02b-barrendero"),
@@ -160,7 +160,7 @@ namespace HayChoriYPaty.Tests
             folder = Path.Combine(folder, "frames");
             Directory.CreateDirectory(folder);
             foreach (string old in Directory.GetFiles(folder, "*.jpg")) File.Delete(old);
-            vt.GetField("finaleStats", P).SetValue(view, new long[] { 15, 12480, 9302, 61 });
+            vt.GetField("finaleStats", P).SetValue(view, new long[] { 15, 12480, 6235, 3110, 1874, 8920, 4386, 5541, 18640, 61 });
             int fps = int.TryParse(Environment.GetEnvironmentVariable("HCYP_VIDEO_FPS"), out int f) && f >= 6 ? f : 24;
             const float length = 59.5f;
             int count = Mathf.CeilToInt(length * fps);

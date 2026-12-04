@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Synthesizes the original sounds and the bandoneón of «La última brasa» (specs/features/ultimo-choripan.md).
+"""Synthesizes the original sounds of «La última brasa» (specs/features/ultimo-choripan.md).
+
+The bandoneón of the photos shot (finale-bandoneon.wav) is not synthesized here: it is the first phrase cut from the
+user-supplied bandoneón loop, so this script never writes it.
 
 Pure stdlib and deterministic, like generate_reward_shutter_sounds.py (whose helpers it reuses).
 Usage: python3 tools/audio/generate_finale_sounds.py [output_dir]
@@ -177,16 +180,15 @@ def pen_line(rng, seconds):
 
 
 def caja(rng):
-    """Counting bills, then four handwritten lines (numbers appear at 1.5, 3.0, 4.5 and 6.0 s)."""
+    """Counting bills, then ten short handwritten lines (FinaleNotebookLineAt: from 1.4 s, every .58 s, .5 s each)."""
     seconds = 8.0
     out = buf(seconds)
     t = .15
-    while t < 1.35:
+    while t < 1.3:
         add(out, bill_flick(rng), t, rng.uniform(.5, .9))
         t += rng.uniform(.14, .2)
-    for start in (1.5, 3.0, 4.5, 6.0):
-        add(out, pen_line(rng, .95), start, .5)
-        add(out, bill_flick(rng), start + 1.05, .35)
+    for line in range(10):
+        add(out, pen_line(rng, .48), 1.4 + line * .58, .5)
     add(out, ping(2300, .3, .05, ((1.0, 1.0), (1.5, .4))), 7.3, .12)  # a coin dropped in the tin
     return out
 
@@ -202,100 +204,6 @@ def embers(rng):
     n = len(sizzle)
     add(out, shaped(sizzle, [math.sin(math.pi * i / n) for i in range(n)]), 4.4, .35)
     return out
-
-
-# ---- Bandoneón for the photos shot: octave-paired free reeds read from an additive wavetable, with a bellows envelope.
-TABLE = 2048
-
-
-def reed_table():
-    """Free-reed spectrum: strong low harmonics, slow rolloff, a little odd-harmonic emphasis."""
-    table = [0.0] * TABLE
-    for k in range(1, 28):
-        amp = 1.0 / (k ** .85) * (1.15 if k % 2 else .85)
-        phase = (k * 0.7) % (2 * math.pi)
-        for i in range(TABLE):
-            table[i] += amp * math.sin(2 * math.pi * k * i / TABLE + phase)
-    top = max(abs(v) for v in table)
-    return [v / top for v in table]
-
-
-REED = reed_table()
-
-
-def note_freq(name):
-    names = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
-    octave = int(name[-1])
-    semis = names[name[0]] + (1 if "#" in name else 0) + (octave - 4) * 12
-    return 440.0 * 2 ** (semis / 12)
-
-
-def bellows_note(rng, f, seconds, attack=.07, release=.12, swell=0.0, gain=1.0, cutoff=2600):
-    n = int((seconds + release) * SR)
-    out = [0.0] * n
-    phases = [rng.random(), rng.random()]
-    ratios = (1.0, 2.0)  # octave pair of reeds
-    mixes = (1.0, .38)
-    detune = (1.0, 1.0 + rng.uniform(.0008, .0016))  # reeds are never perfectly in tune
-    for i in range(n):
-        t = i / SR
-        if t < attack:
-            env = (t / attack) ** 1.5
-        elif t < seconds:
-            env = 1.0 + swell * math.sin(math.pi * (t - attack) / max(.01, seconds - attack))
-        else:
-            env = (1.0 + 0.0) * max(0.0, 1 - (t - seconds) / release)
-        pressure = env * (1 + .02 * math.sin(2 * math.pi * 5.2 * t))  # slight bellows shake
-        s = 0.0
-        for r in range(2):
-            phases[r] = (phases[r] + f * ratios[r] * detune[r] / SR) % 1.0
-            x = phases[r] * TABLE
-            j = int(x)
-            frac = x - j
-            s += mixes[r] * (REED[j] * (1 - frac) + REED[(j + 1) % TABLE] * frac)
-        out[i] = s * pressure * gain
-    # Brighter with pressure is approximated by a fixed reed-chamber low-pass plus a soft body resonance.
-    out = one_pole_lp(out, cutoff)
-    return out
-
-
-def bandoneon(rng):
-    """A lone bandoneón: an original slow tango phrase in A minor, melody legato over a tango marcato (10 s)."""
-    seconds = 10.0
-    out = buf(seconds + 1.5)
-    bar = 2.4
-    # Right hand: an original, slow phrase (note, start beat in seconds within the bar, duration, swell).
-    melody = [
-        [("E5", 0.0, 1.05, .25), ("D5", 1.1, .3, 0), ("C5", 1.42, .3, 0), ("B4", 1.74, .3, 0), ("C5", 2.06, .5, .1)],
-        [("A4", 0.0, .75, .1), ("F5", .8, .75, .3), ("E5", 1.6, .38, 0), ("D5", 2.0, .5, .1)],
-        [("G#4", 0.0, .6, .1), ("B4", .62, .36, 0), ("D5", 1.0, .4, 0), ("F5", 1.42, .5, .2), ("E5", 1.95, .6, .1)],
-        [("C5", 0.0, .55, .1), ("B4", .58, .3, 0), ("A4", .92, 1.9, .25)],
-    ]
-    # Left hand: tango marcato in four, accents on 1 and 3.
-    chords = [["A3", "C4", "E4"], ["D3", "F3", "A3"], ["E3", "G#3", "D4"], ["A3", "C4", "E4"]]
-    basses = ["A2", "D2", "E2", "A2"]
-    start = .2
-    for b in range(4):
-        t0 = start + b * bar
-        for note_name, at, dur, swell in melody[b]:
-            add(out, bellows_note(rng, note_freq(note_name), dur, .06, .1, swell, .55, 3000), t0 + at + rng.uniform(-.01, .015))
-        beats = 4 if b < 3 else 2
-        for beat in range(beats):
-            accent = 1.0 if beat % 2 == 0 else .7
-            tb = t0 + beat * bar / 4
-            add(out, bellows_note(rng, note_freq(basses[b]), .22, .02, .08, 0, .30 * accent, 1500), tb)
-            for c in chords[b]:
-                add(out, bellows_note(rng, note_freq(c), .2, .02, .08, 0, .14 * accent, 1800), tb + .01)
-    # A small, slightly dark room.
-    room = list(out)
-    for d, g in ((.023, .22), (.041, .17), (.067, .12), (.11, .09), (.17, .06)):
-        add(room, out, d, g)
-    room = room[: int(seconds * SR)]
-    n = len(room)
-    fade = int(1.0 * SR)
-    for i in range(fade):
-        room[n - 1 - i] *= i / fade
-    return room
 
 
 def chirp_train(rng, seconds, freq, period, offset):
@@ -394,7 +302,6 @@ def main():
         "finale-street-night": street_night(random.Random(43)),
         "finale-caja": caja(random.Random(44)),
         "finale-embers": embers(random.Random(45)),
-        "finale-bandoneon": bandoneon(random.Random(51)),
         "finale-night-ambience": night_ambience(random.Random(47)),
         "finale-ember-blow": ember_blow(random.Random(48)),
         "finale-spark": spark(random.Random(49)),

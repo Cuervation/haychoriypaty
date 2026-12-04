@@ -18,8 +18,10 @@ namespace HayChoriYPaty
             FinaleQuestionAt = 55.6f, FinalePromptAt = 57f, FinaleSkipVisibleAt = 1.5f, FinaleSkipTarget = 52.5f;
         // The four floodlight towers switch off one by one (shot 1).
         private static readonly float[] FinaleLightsOffAt = { 4f, 4.4f, 4.8f, 5.2f };
-        // Notebook lines of shot 3, written at these seconds after FinaleCajaAt (the pen sound follows the same beats).
-        private static readonly float[] FinaleNotebookLineAt = { 1.5f, 3f, 4.5f, 6f };
+        // Notebook lines of shot 3 (courts, the seven products, customers, wins), written at these seconds after FinaleCajaAt;
+        // the pen sound of finale-caja follows the same beats.
+        private static readonly float[] FinaleNotebookLineAt = { 1.4f, 1.98f, 2.56f, 3.14f, 3.72f, 4.3f, 4.88f, 5.46f, 6.04f, 6.62f };
+        private const float FinaleNotebookPenSeconds = .5f;
         private static readonly float[] FinaleShotCuts = { FinaleStreetAt, FinaleCajaAt, FinaleGrillAt, FinalePhotosAt, FinaleCurbAt, FinaleFaceAt };
         // Short photo captions by stable ID (0–14); the selector's full names do not fit a small photo.
         private static readonly string[] FinaleCardNames =
@@ -105,7 +107,8 @@ namespace HayChoriYPaty
             finaleStats = new[]
             {
                 courts,
-                statistics?.deliveredByProduct != null && statistics.deliveredByProduct.Length > 0 ? statistics.deliveredByProduct[0] : 0L,
+                FinaleDelivered(statistics, 0), FinaleDelivered(statistics, 1), FinaleDelivered(statistics, 2), FinaleDelivered(statistics, 3),
+                FinaleDelivered(statistics, 4), FinaleDelivered(statistics, 5), FinaleDelivered(statistics, 6),
                 statistics?.customersAttended ?? 0L,
                 statistics?.wins ?? 0L
             };
@@ -417,19 +420,19 @@ namespace HayChoriYPaty
             }
 
             // The ledger: the number on the left page, the word on the right one, written by hand line by line.
-            string[] singular = { "cancha", "choripán", "cliente", "victoria" };
-            string[] plural = { "canchas", "choripanes", "clientes", "victorias" };
+            string[] singular = FinaleNotebookSingular, plural = FinaleNotebookPlural;
             var culture = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
             float lineHeight = left.height / FinaleNotebookLineAt.Length;
-            float size = Mathf.Min(lineHeight * .55f, left.width * .17f);
+            float size = Mathf.Min(lineHeight * .72f, left.width * .17f);
             for (int i = 0; i < FinaleNotebookLineAt.Length; i++)
             {
                 float written = local - FinaleNotebookLineAt[i];
                 if (written <= 0f) break;
                 long value = finaleStats != null && i < finaleStats.Length ? finaleStats[i] : 0L;
                 string number = value.ToString("N0", culture), word = value == 1 ? singular[i] : plural[i];
-                // The pen takes .9 s per line: first the number, then the word.
-                int letters = Mathf.Clamp(Mathf.CeilToInt(written / .9f * (number.Length + word.Length)), 1, number.Length + word.Length);
+                // The pen takes FinaleNotebookPenSeconds per line: first the number, then the word.
+                int letters = Mathf.Clamp(Mathf.CeilToInt(written / FinaleNotebookPenSeconds * (number.Length + word.Length)), 1,
+                    number.Length + word.Length);
                 float y = left.y + i * lineHeight;
                 DrawFinaleText(new Rect(left.x, y, left.width * .9f, lineHeight), number.Substring(0, Mathf.Min(letters, number.Length)), size,
                     FinalePenInk, Color.clear, menuFont, TextAnchor.MiddleRight, .92f, true);
@@ -439,6 +442,15 @@ namespace HayChoriYPaty
             }
             DrawFinaleVignette(sw, sh, .35f);
         }
+
+        // Notebook words, in the order of finaleStats: courts, the seven catalog products (StreetSimulation.ProductNames), customers, wins.
+        private static readonly string[] FinaleNotebookSingular =
+            { "cancha", "choripán", "paty", "bondiola", "vacío", "coca", "fernet", "cerveza", "cliente", "victoria" };
+        private static readonly string[] FinaleNotebookPlural =
+            { "canchas", "choripanes", "patys", "bondiolas", "vacíos", "cocas", "fernets", "cervezas", "clientes", "victorias" };
+
+        private static long FinaleDelivered(StreetPlayerStatistics statistics, int product) =>
+            statistics?.deliveredByProduct != null && product < statistics.deliveredByProduct.Length ? statistics.deliveredByProduct[product] : 0L;
 
         // Writing area of the notebook's two empty pages inside finale-caja-hands-v1 (x, y from the top-left, width, height).
         private static readonly Rect FinaleNotebookLeft = new Rect(.08f, .585f, .37f, .29f);
