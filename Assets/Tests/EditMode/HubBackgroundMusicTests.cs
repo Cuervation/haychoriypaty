@@ -7,8 +7,8 @@ namespace HayChoriYPaty.Tests
 {
     public sealed class HubBackgroundMusicTests
     {
-        private const string ResourcePath = "Audio/Muchachos_16bit_20pct_mas_lento_LOOP";
-        private const string AssetPath = "Assets/Resources/Audio/Muchachos_16bit_20pct_mas_lento_LOOP.wav";
+        private const string ResourcePath = "Audio/dale_dale_san_lorenzo";
+        private const string AssetPath = "Assets/Resources/Audio/dale_dale_san_lorenzo.wav";
         private const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
 
         [Test]
@@ -18,7 +18,7 @@ namespace HayChoriYPaty.Tests
             Assert.NotNull(clip);
             Assert.AreEqual(2, clip.channels);
             Assert.AreEqual(32000, clip.frequency);
-            Assert.That(clip.length, Is.InRange(43f, 45f));
+            Assert.That(clip.length, Is.InRange(42f, 43f));
 
             var importer = AssetImporter.GetAtPath(AssetPath) as AudioImporter;
             Assert.NotNull(importer);

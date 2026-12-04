@@ -483,7 +483,7 @@ namespace HayChoriYPaty
         private static readonly Rect VictoryExit = new Rect(.195f, .839f, .62f, .151f);
         private const string IntroBackdropResource = "street-cover-user-v5";
         private const string HubBackdropResource = "street-hub-stadium-v1";
-        private const string HubMusicResourcePath = "Audio/Muchachos_16bit_20pct_mas_lento_LOOP";
+        private const string HubMusicResourcePath = "Audio/dale_dale_san_lorenzo";
         private const float HubMusicVolume = 0.35f;
         private const string HubMusicObjectName = "Hub Background Music";
         private static readonly Vector2 HubArtworkSize = new Vector2(841, 1870);
