@@ -1240,6 +1240,10 @@ namespace HayChoriYPaty
                     !data.unlockedLevelIds[0] ||
                     (data.tickets != null && !data.tickets.IsValid())) { data = null; return false; }
                 data.unlockedLevel = Mathf.Clamp(data.unlockedLevel, 0, 10);
+                // 2026-12-03 order (… River, Luján, Boca): River now opens Luján and Luján opens Boca.
+                // A profile that reached Boca under the old order (River → Boca) keeps it and also gets Luján, never a locked gap.
+                if (data.unlockedLevelIds[8] && !data.unlockedLevelIds[StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId])
+                    data.unlockedLevelIds[StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId] = true;
                 data.price = Mathf.Clamp(data.price, balance.minPrice, balance.maxPrice);
                 data.staff = Mathf.Max(1, data.staff);
                 data.speed = Mathf.Max(0, data.speed);

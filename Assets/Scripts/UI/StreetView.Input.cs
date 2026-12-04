@@ -862,22 +862,26 @@ namespace HayChoriYPaty
             else if(a==2) ok=game.TryHireParrillero(); else if(a==3) ok=game.TryUpgradeSpeed(); else if (a==HireCocacoleroAction || a==HirePremiumAction || a==HireFerneteroAction) ok=game.TryHire(RoleForAction(a)); else if (a==HireMozoAction) ok=game.TryHireMozo();
             else if (a == RiotReturnAction && game.Sim.Phase == RoundPhase.Lost)
             {
+                int finishedLevel = game.Sim.LevelIndex;
                 ok = game.ReturnToLevels();
-                if (ok) { levelSelectActive = true; levelSelectScroll = 0f; }
+                if (ok) { levelSelectActive = true; levelSelectScroll = 0f; StartUltimoChoripanTestHook(finishedLevel); } // TEMPORARY hook.
             }
             else if (a == VictoryExitAction && game.Sim.Phase == RoundPhase.Won)
             {
                 if (game.CanAdvanceAfterResult)
                 {
+                    int finishedLevel = game.Sim.LevelIndex;
                     ok=game.NextLevel();
                     if(ok && game.IsBonusTrack) ok = game.TryStartRound();
                     else if(ok){marketActive=true;marketFromSelector=true;marketOtherExpanded=true;marketMessage="";}
+                    if (ok) StartUltimoChoripanTestHook(finishedLevel); // TEMPORARY hook.
                 }
                 else ok=false;
             }
             else if (a == ResultLevelsAction && (game.Sim.Phase == RoundPhase.Won || game.Sim.Phase == RoundPhase.Lost))
             {
-                ok=game.ReturnToLevels(); if(ok){marketActive=false;levelSelectActive=true;levelSelectScroll=0f;}
+                int finishedLevel = game.Sim.LevelIndex;
+                ok=game.ReturnToLevels(); if(ok){marketActive=false;levelSelectActive=true;levelSelectScroll=0f;StartUltimoChoripanTestHook(finishedLevel);} // TEMPORARY hook.
             }
             lastAction=a; feedbackUntil=Time.unscaledTime+0.22f; feedbackScale=ok?1.04f:0.97f;
         }

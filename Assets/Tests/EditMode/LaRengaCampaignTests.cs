@@ -95,7 +95,7 @@ namespace HayChoriYPaty.Tests
         public void CampaignOrderAppendsLaRengaBeforeUnchangedTraditionalIds()
         {
             Type simulation = RuntimeType("StreetSimulation");
-            Assert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 8, 14 },
+            Assert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 14, 8 },
                 simulation.GetField("CampaignOrder", PublicStatic).GetValue(null));
             Assert.AreEqual(15, ((string[])simulation.GetField("LevelNames", PublicStatic).GetValue(null)).Length);
             Assert.AreEqual(13, simulation.GetField("LaRengaTowerDefenseCampaignLevelId", PublicStatic).GetRawConstantValue());

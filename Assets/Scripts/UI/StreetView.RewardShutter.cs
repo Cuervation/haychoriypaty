@@ -84,6 +84,7 @@ namespace HayChoriYPaty
                 }
                 if (game == null) return;
 
+                int claimedLevel = game.Sim != null ? game.Sim.LevelIndex : -1;
                 int soundKind = RewardClaimSoundKind(game.HasPendingChulengo, game.ChulengoSelectedMultiplierNumerator);
                 bool claimed = !game.HasPendingChulengo ||
                     (game.ChulengoChoiceLocked && game.ChulengoSelectedSector >= 0
@@ -98,6 +99,9 @@ namespace HayChoriYPaty
                     marketActive = false;
                     levelSelectActive = true;
                     levelSelectScroll = 0f;
+                    // First win of the last level (Boca): the shutter opens on «El Último Choripán» instead of the selector.
+                    if (ShouldPlayUltimoChoripan(claimedLevel, game.PlayerStatistics)) StartUltimoChoripan();
+                    else StartUltimoChoripanTestHook(claimedLevel); // TEMPORARY, remove before release.
                 }
             }
             if (!rewardShutterOpenSounded && elapsed >= RewardShutterTravel + RewardShutterHold)

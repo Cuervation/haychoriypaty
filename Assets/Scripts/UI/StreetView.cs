@@ -1049,6 +1049,7 @@ namespace HayChoriYPaty
             ReleaseHubSignageResources();
             ReleaseHubAmbientEffectsResources();
             ReleaseHubLayeredEnvironmentResources();
+            ReleaseUltimoChoripanResources();
             ReleaseHubCharacterAnimationsResources();
             ReleaseHubControlIcons();
             if (startupResourceRoutine != null) StopCoroutine(startupResourceRoutine);
@@ -1144,7 +1145,7 @@ namespace HayChoriYPaty
 
         private void UpdateHubMusic()
         {
-            bool shouldPlay = HubMusicEnabled() && ShouldPlayHubMusic(hubActive, introActive, marketActive, levelSelectActive,
+            bool shouldPlay = HubMusicEnabled() && !UltimoChoripanMutesHubMusic && ShouldPlayHubMusic(hubActive, introActive, marketActive, levelSelectActive,
                 badgesActive, rankingActive, game != null && game.ShowChulengoResult);
             if (!shouldPlay)
             {
@@ -1192,6 +1193,13 @@ namespace HayChoriYPaty
         {
             UpdatePostProcessingPolicy();
             UpdateRewardShutter();
+            if (UltimoChoripanActive)
+            {
+                // The ending owns the whole screen and every touch until its final tap (ultimo-choripan.md).
+                UpdateHubMusic();
+                UpdateUltimoChoripan();
+                return;
+            }
             if (RoundPriceBoardActive)
             {
                 // Unscaled time keeps the countdown independent of game speed. A long frame must not skip a number.
@@ -1293,7 +1301,8 @@ namespace HayChoriYPaty
         private void OnGUI()
         {
             bool enabled = GUI.enabled;
-            if (RoundPriceBoardActive) DrawRoundPriceBoard();
+            if (UltimoChoripanActive) DrawUltimoChoripan();
+            else if (RoundPriceBoardActive) DrawRoundPriceBoard();
             else
             {
                 if (RewardShutterActive) GUI.enabled = false;

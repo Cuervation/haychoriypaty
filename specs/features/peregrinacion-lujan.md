@@ -4,6 +4,7 @@
 
 ## Identidad, campaña y compatibilidad
 
+- **Posición vigente (2026-12-03, a pedido): 14 de 15, anteúltima, antes de Boca.** `CampaignOrder = 0,1,9,2,12,3,13,11,4,5,10,6,7,14,8`. Ganar River (ID7) desbloquea ID14, y terminar ID14 (ganado, o perdido como los demás TD) desbloquea Boca ID8, que cierra la campaña. Al cargar un perfil con Boca ya abierta, se abre ID14. Las líneas de abajo con otra posición son históricas.
 - Nombre exacto `Peregrinación a Luján — Moreno`, ID estable **14**, posición visible **10**. Se verificó La Renga ID13 incorporada en código/config; la campaña pasa a quince posiciones: `0,1,9,2,12,3,11,10,13,14,4,5,6,7,8`.
 - Ganar13 desbloquea14; ganar14 desbloquea4 por el cierre común idempotente. Preservar significado y unlocks de todos los IDs anteriores. Camioneros conserva120/.20475, Los Redondos y La Renga60/.1575; no retocar tradicionales/Huracán.
 - Guardado vivo **v8→v9**, unlocks/estadísticas15 entradas copiando índices0–13 sin reordenar. Nuevos perfiles14cerrado. Migración abre14 si ya estaba abierto cualquier ID4–8 o hay victoria13 no-legacy; no inferirlo de la frontera `unlockedLevel` legacy0–10. Conservar victoria pendiente y premios deduplicados. Repetir carga/migración no cambia estado.

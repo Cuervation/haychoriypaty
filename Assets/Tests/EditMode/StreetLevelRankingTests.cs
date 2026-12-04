@@ -22,9 +22,9 @@ namespace HayChoriYPaty.Tests
         public void CampaignCaptionsNumberOnlyNormalLevelsWithoutMovingAnyCard()
         {
             var order = (int[])Runtime("StreetSimulation").GetField("CampaignOrder", Static).GetValue(null);
-            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 8, 14 }, order);
+            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 14, 8 }, order);
             string[] expected = { "NIVEL 1", "NIVEL 2", "BONUS TRACK", "NIVEL 3", "NIVEL 4", "NIVEL 5",
-                "BONUS TRACK", "NIVEL 6", "NIVEL 7", "NIVEL 8", "BONUS TRACK", "NIVEL 9", "NIVEL 10", "NIVEL 11", "BONUS TRACK" };
+                "BONUS TRACK", "NIVEL 6", "NIVEL 7", "NIVEL 8", "BONUS TRACK", "NIVEL 9", "NIVEL 10", "BONUS TRACK", "NIVEL 11" };
             Type view = Runtime("StreetView");
             MethodInfo caption = view.GetMethod("CampaignLevelCaption", Static);
             for (int position = 0; position < expected.Length; position++)

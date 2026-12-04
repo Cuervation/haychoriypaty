@@ -11,7 +11,10 @@
 
 ## Campaña (15 posiciones; posición ≠ ID)
 
-`CampaignOrder` = `{0,1,9,2,12,3,13,11,4,5,10,6,7,8,14}`: All Boys, Chicago, **Camioneros (TD)**, Vélez, Argentinos, Ferro, **La Renga (TD)**, **Huracán**, Independiente, Racing, **Los Redondos (TD)**, San Lorenzo, River, Boca, **Peregrinación (TD)**.
+`CampaignOrder` = `{0,1,9,2,12,3,13,11,4,5,10,6,7,14,8}`: All Boys, Chicago, **Camioneros (TD)**, Vélez, Argentinos, Ferro, **La Renga (TD)**, **Huracán**, Independiente, Racing, **Los Redondos (TD)**, San Lorenzo, River, **Peregrinación (TD)**, Boca.
+
+- **Desde el 2026-12-03, a pedido, Peregrinación a Luján es la anteúltima y Boca cierra la campaña.** River abre Luján y Luján abre Boca; si se termina Luján aunque se pierda, también abre Boca, como los demás TD. Al cargar un perfil que ya tenía Boca abierto, también se abre Luján, así no queda un hueco cerrado. La primera victoria de Boca dispara la cinemática [«El Último Choripán»](features/ultimo-choripan.md).
+- ⚠️ **Atajo temporal (2026-12-04, sacar antes de producción):** terminar Los Redondos, ganando o perdiendo, también muestra «El Último Choripán», para poder probarlo. Ver [ultimo-choripan.md](features/ultimo-choripan.md#️-atajo-temporal-de-prueba--2026-12-04-sacar-antes-de-producción).
 
 - **Huracán ID11 es un nivel normal desde el 2026-11-27** (antes Bonus Track): dificultad entre Ferro e Independiente, menú de Ferro + vacío, cocina pasiva; el código del bonus quedó inactivo (`IsBonusTrack == false`). No suma Puntos de Liga (tope de 14 canchas de las reglas de Firestore). [Contrato](features/huracan-bonus-track.md).
 - Reglas "desde Racing" (cocina activa, Mozos, trabajadores por tickets) en `StreetSimulation.IsRacingOrLaterLevel` (ID ≥ 5 salvo Huracán).

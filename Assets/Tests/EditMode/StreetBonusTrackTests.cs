@@ -54,7 +54,7 @@ namespace HayChoriYPaty.Tests
         [Test]
         public void ReorganizedCampaignOrderKeepsAllStableIdsAndBothDefenseModes()
         {
-            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 8, 14 },
+            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 14, 8 },
                 (int[])simType.GetField("CampaignOrder", BindingFlags.Public | BindingFlags.Static).GetValue(null));
             Assert.AreEqual(15, ((string[])simType.GetField("LevelNames", BindingFlags.Public | BindingFlags.Static).GetValue(null)).Length);
             Assert.AreEqual(9, CallStatic(simType, "CampaignLevelAt", 2));
@@ -64,8 +64,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(4, CallStatic(simType, "NextCampaignLevelId", 11));
             Assert.AreEqual(10, CallStatic(simType, "NextCampaignLevelId", 5));
             Assert.AreEqual(6, CallStatic(simType, "NextCampaignLevelId", 10));
-            Assert.AreEqual(14, CallStatic(simType, "NextCampaignLevelId", 8));
-            Assert.AreEqual(-1, CallStatic(simType, "NextCampaignLevelId", 14));
+            Assert.AreEqual(14, CallStatic(simType, "NextCampaignLevelId", 7));
+            Assert.AreEqual(8, CallStatic(simType, "NextCampaignLevelId", 14));
+            Assert.AreEqual(-1, CallStatic(simType, "NextCampaignLevelId", 8));
                         Assert.AreEqual(3, CallStatic(simType, "NextCampaignLevelId", 12));
             Assert.IsTrue((bool)CallStatic(simType, "IsTowerDefenseLevel", 9));
             Assert.IsTrue((bool)CallStatic(simType, "IsTowerDefenseLevel", 10));
@@ -161,7 +162,36 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(game, "IsLevelUnlocked", 12));
             Assert.AreEqual(10, Read(liveSave, "unlockedLevel"), "Unlocking ID12 must not move the legacy stable-ID frontier.");
             Assert.AreEqual(3, CallStatic(simType, "NextCampaignLevelId", 12));
-            Assert.AreEqual(14, CallStatic(simType, "NextCampaignLevelId", 8));
+            Assert.AreEqual(14, CallStatic(simType, "NextCampaignLevelId", 7));
+            Assert.AreEqual(-1, CallStatic(simType, "NextCampaignLevelId", 8), "Boca closes the campaign again since 2026-12-03.");
+        }
+
+        [Test]
+        public void ProfileThatReachedBocaBeforeTheReorderAlsoGetsLujanWithoutLosingAnything()
+        {
+            // Old order: River opened Boca and Boca opened Luján. New order: River → Luján → Boca.
+            object save = Activator.CreateInstance(saveType);
+            Put(save, "version", 9);
+            var unlocked = new bool[15];
+            for (int id = 0; id <= 8; id++) unlocked[id] = true;
+            unlocked[9] = unlocked[10] = unlocked[11] = unlocked[12] = unlocked[13] = true;
+            Put(save, "unlockedLevelIds", unlocked);
+            Put(save, "unlockedLevel", 8);
+            object tickets = Activator.CreateInstance(ticketType);
+            Put(tickets, "migrationApplied", true);
+            Put(save, "tickets", tickets);
+            object game = CreateGame(JsonUtility.ToJson(save));
+
+            Assert.IsTrue((bool)Call(game, "IsLevelUnlocked", 8), "Boca stays open.");
+            Assert.IsTrue((bool)Call(game, "IsLevelUnlocked", 14), "No locked Luján between River and an open Boca.");
+            for (int id = 0; id <= 13; id++) Assert.IsTrue((bool)Call(game, "IsLevelUnlocked", id), "ID " + id);
+
+            // A profile that has not reached Boca keeps Luján closed until River is won.
+            unlocked[8] = false;
+            Put(save, "unlockedLevelIds", unlocked);
+            object earlier = CreateGame(JsonUtility.ToJson(save));
+            Assert.IsFalse((bool)Call(earlier, "IsLevelUnlocked", 14));
+            Assert.IsFalse((bool)Call(earlier, "IsLevelUnlocked", 8));
         }
 
         [Ignore("Huracán dejó de ser Bonus Track el 2026-11-27 (a pedido: nivel normal entre Ferro e Independiente); el modo bonus quedó inactivo.")]

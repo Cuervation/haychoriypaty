@@ -601,7 +601,7 @@ namespace HayChoriYPaty.Tests
         [TestCase("Camioneros-PlazaDeMayo", 3, false, new int[] { 0, 4 })]
         [TestCase("LaRenga-AutodromoBuenosAires", 7, false, new int[] { 0, 2, 4, 6 })]
         [TestCase("LosRedondos-Tandil", 11, true, new int[] { 0, 1, 2, 4, 5, 6 })]
-        [TestCase("Peregrinacion-LujanMoreno", 15, true, new int[] { 0, 4 })]
+        [TestCase("Peregrinacion-LujanMoreno", 14, true, new int[] { 0, 4 })]
         public void TowerDefenseSpecialtiesShareOneFanAndKeepExclusiveOwnershipAcrossTrips(
             string resource, int campaignPosition, bool active, int[] products)
         {

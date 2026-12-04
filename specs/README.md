@@ -16,7 +16,8 @@
 | Argentinos Juniors ID12 / La Paternal (posición visible 5) | [argentinos-juniors.md](features/argentinos-juniors.md) |
 | Tower Defense — Camioneros ID9 (posición 3) y Los Redondos ID10 (posición 11; sin cuotas ni deadline) | [tower-defense.md](features/tower-defense.md) |
 | La Renga ID13 / Autódromo Bs. As. (posición 7; tercer Tower Defense) | [la-renga.md](features/la-renga.md) |
-| Peregrinación a Luján ID14 / Moreno (posición 15; TD horizontal, única valla y construcción libre) | [peregrinacion-lujan.md](features/peregrinacion-lujan.md) |
+| Peregrinación a Luján ID14 / Moreno (posición 14 desde 2026-12-03, antes de Boca; TD horizontal, única valla y construcción libre) | [peregrinacion-lujan.md](features/peregrinacion-lujan.md) |
+| Cinemática final «El Último Choripán» (primera victoria de Boca ID8, último nivel desde 2026-12-03; arte de Codex) | [ultimo-choripan.md](features/ultimo-choripan.md) |
 | Firebase/Google obligatorio, perfiles UID, outbox y estado de integración | [firebase-player.md](features/firebase-player.md) (implementación local, aceptación real pendiente) |
 | Workers, gait y agarre físico | [worker-animation.md](features/worker-animation.md) |
 | Arte/UI y composición | [visual-reference.md](visual-reference.md) (solo si se modifica presentación) |

@@ -422,3 +422,110 @@ Prompt summary: retain the panoramic Moreno setting and game art style but remov
 Built-in image_gen edit from v3. Final `Resources/street-background-peregrinacion-moreno-v4.png`, 2172×724 (3:1), is a strict perpendicular roadside/side-elevation view: road crosses the frame horizontally, with parallel railway/green verge, tree line, poles, unattended support tents and vehicles behind it. No people. This is the current ID14 resource; animated pilgrims remain runtime sprites.
 
 Prompt summary: recompose the empty Moreno scenery to a strict side-on/orthographic view from the sidewalk, with the empty road running left-to-right, parallel tracks/curb/tree line/poles, and roadside assistance tents and parked vehicles. No vanishing point, no road receding into the distance, no diagonal route, and no people/silhouettes/staff/customers. Keep the playfield road legible for lateral-moving characters; no text or UI.
+
+
+## Último Choripán finale — 2026-12-03
+
+Built-in ImageGen. Originals remain at the paths below. Sizes and SHA-256 hashes are for the PNGs in `Resources/Finale/`.
+
+### `finale-barrio-night-v1.png`
+
+- Mode: `edit`
+- Size: 841×1870 px
+- Alpha: no (opaque RGB)
+- SHA-256: `65dd96ec3ab42032b099b90cc7842aad31d2e97419c054529bd8c93dc53b023c`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-413b889e-65bd-453e-bdb2-6907f181fa7f.png`
+
+Final prompt:
+
+> Use case: precise-object-edit. Edit the attached original stadium hub in place, a night plate for the finale. Same exact composition, camera, buildings, stall, market, gate, stadium and street of the reference, but at NIGHT after closing time: deep blue moonlit sky with a few stars, stadium floodlights OFF, shop shutters and the JUGAR stall closed and dark, market lights off, one single warm street lamp near the stall barely lit. Completely EMPTY: no people, no police, no seller, no fans, no clothes on the blanket. Quiet, slightly melancholic but cozy. No text on signs, no logos added, no UI. Keep the reference camera and full original framing; this is a targeted edit, not a new camera or reinterpretation. Anchor the upper-left tree canopy, stadium and gate, left stall and market, right railing and foreground street/paving at their existing relative coordinates. Preserve the signboard silhouettes as unlettered surfaces, remove the little corner controls, replacing them with the surrounding sky/tree texture. Full bleed to all four edges, no borders, opaque. Output size exactly 841×1870, preserve the 841:1870 shape; if an exact size is unavailable, use the closest ratio with the same entire picture composition. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+### `finale-barrio-party-v1.png`
+
+- Mode: `edit`
+- Size: 841×1870 px
+- Alpha: no (opaque RGB)
+- SHA-256: `776a127197131e82e7795e702c5d5890d04415d0e5f137bc4d213e9aefcca672`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-078db7b1-48c0-4f0e-b66a-39c47e3d27e9.png`
+
+Final prompt:
+
+> Use case: precise-object-edit. Edit the attached original stadium hub in place, a night party plate for the finale. Same exact composition at NIGHT during a huge surprise street party for the stall owner: stadium floodlights ON, warm string lights / bulb garlands zig-zagging across the whole street, colorful paper bunting in many football-club colors (no crests or real logos), confetti on the pavement, every window lit, the JUGAR stall glowing warm with smoke from the grill. Keep the lower third of the street EMPTY of people (characters are layered later). No text, no UI, no seated tables. Any people are distant at the stadium gate; leave the stall unattended, do not include a different cook. Keep the reference camera and full original framing; this is a targeted edit, not a new camera or reinterpretation. Anchor the upper-left tree canopy, stadium and gate, left stall and market, right railing and foreground street/paving at their existing relative coordinates. Preserve the signboard silhouettes as unlettered surfaces, remove the little corner controls, replacing them with the surrounding sky/tree texture. Full bleed to all four edges, no borders, opaque. Output size exactly 841×1870, preserve the 841:1870 shape; if an exact size is unavailable, use the closest ratio with the same entire picture composition. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+### `finale-puestero-walk-back-v1.png`
+
+- Mode: `generate`
+- Size: 2172×724 px
+- Alpha: yes (RGBA)
+- SHA-256: `9e14686fffc01285e6c5a79cba57037e4488faafea662f296e115debaf41bacf`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-fc299123-20a6-42fa-b06b-d6f559d9f20a.png`
+- Layout: 4×1, 543×724 px per cell.
+
+Final prompt:
+
+> Use case: illustration-story, production game sprite sheet. The puestero seen from BEHIND walking away from camera up the street, tired, apron strap over one shoulder, a rolled bag in one hand; 4-frame walk cycle (contact, passing, contact, passing), same scale, feet on a common baseline, transparent gutters. The reference is the exact identity: short brown curls, sturdy round body, bare torso, white stained apron with rear straps and ties, same grill tattoo on the same upper arm, rear silhouette recognizable from reference. Back view in all four frames, same orthographic viewpoint, striking with alternating legs. Exactly 4×1, target approximately 2048×640; centers at 12.5%, 37.5%, 62.5%, 87.5% of canvas width. Equal width cells fill the whole canvas, with one complete centered figure per cell, identical body scale, head and feet entirely visible, narrow clear top/bottom margins, soles aligned to one common horizontal baseline near the bottom edge, transparent gutters separating cells and no figure crossing a cell boundary. No visible grid, no borders, no panels, no shadows on the ground, no painted checkerboard. Deliver RGBA with genuinely transparent pixels outside the figures. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+### `finale-puestero-surprised-v1.png`
+
+- Mode: `edit`
+- Size: 1774×887 px
+- Alpha: yes (RGBA)
+- SHA-256: `57b5075f8852ed12c6d83ba0bbba59029d9208dfa77dd5f4804e9bb693567dda`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-b56a9372-beef-4779-8fc9-66dd881df8e5.png`
+- Layout: 2×1, 887×887 px per cell.
+
+Final prompt:
+
+> Use case: illustration-story, production game sprite sheet. Puestero full body, front three-quarter: (1) stopped, scratching his head, puzzled; (2) arms thrown up, mouth wide open laughing, totally surprised. Same scale/baseline. Both actors are the identical reference character: short brown curls, same round face, nose, brows and body, bare torso, white stained apron with ring fastenings, grill tattoo on the reference arm; no redesign. Exactly 2×1, approximately 1280×768, centers at 25% and 75% width. Fit the upraised arms inside the second half. The whole body including shoes in both poses. Equal width cells fill the whole canvas, with one complete centered figure per cell, identical body scale, head and feet entirely visible, narrow clear top/bottom margins, soles aligned to one common horizontal baseline near the bottom edge, transparent gutters separating cells and no figure crossing a cell boundary. No visible grid, no borders, no panels, no shadows on the ground, no painted checkerboard. Deliver RGBA with genuinely transparent pixels outside the figures. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears. Image 1 is the draft to fix, image 2 locks identity. Retain the strong likeness and two expressions. REMOVE the entire brown/black gradient and all gold action rays. There must be absolutely zero alpha behind both sprites and between them, no glow, no floor, no gradient, no colored matte. Render both separate figures slightly narrower, especially the laughing figure: arms raised in a narrower upward V so the whole left hand of pose 2 is well to the right of the midpoint. Give a wide transparent gutter straddling the midpoint. Keep feet low and aligned.
+
+### `finale-crowd-mixed-v1.png`
+
+- Mode: `generate`
+- Size: 2143×734 px
+- Alpha: yes (RGBA)
+- SHA-256: `dfb093dfdaabbaa3e03ac676d29a20adb1596925ce06ea0bf3e82e9807c0ca6e`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-5716f7c6-df88-404d-bcf7-406469c75905.png`
+
+Final prompt:
+
+> Use case: illustration-story, foreground game sprite. A dense back-to-front row of cheering Argentine football supporters seen from behind/three-quarter, arms up, jumping, scarves and flags, wearing shirts with plain stripes and colors of many different clubs mixed together (black-white, blue-gold, red, light-blue-white, red-white, green-white, blue-red, etc.) — NO real crests, sponsors or numbers. Bottom edge cut flat; top edge silhouettes of raised hands. Single uninterrupted panoramic crowd band, approximately 2048×700, bodies reach and are clipped by the bottom canvas edge; alpha in all empty spaces above and between silhouettes, no floor, no background scene, no painted checkerboard; export genuine RGBA transparency. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+### `finale-workers-cheer-v1.png`
+
+- Mode: `generate`
+- Size: 2170×724 px
+- Alpha: yes (RGBA)
+- SHA-256: `82950e203abcee79fcee33b6f26a1869b4a874546477418d62e35aa652dd76a4`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-1af83f26-e00f-4d60-9d3e-a5e448c088d8.png`
+- Layout: 5×1, 434×724 px per cell.
+- Canvas-only center crop: 1 px removed from each side (2172 → 2170 px) to divide exactly into five cells.
+
+Final prompt:
+
+> Use case: illustration-story, production game sprite sheet. The game's five stall workers celebrating, one per cell, same scale/baseline: Parrillero (white stained apron), Parrillero Premium (blue apron), Mozo (green apron), Cocacolero (red shirt, holding a 600 ml cola bottle up), Fernetero (dark shirt, holding a large fernet cup up). Jumping/fists up, big smiles. Reference image: use only the five little role portraits in the bottom cards for faces, body shape, costumes and hair; the speed arrows, game view, card framing, labels and prices are NOT part of the art. In left-to-right order use Parrillero, Parrillero Premium, Mozo, Cocacolero, Fernetero. The first three are stocky curly-haired cooks with apron colors white, blue, green; fourth and fifth match the distinct red-shirt and dark-shirt people in their cards. Bottle and cup are unbranded. Exactly 5×1, approximately 2560×640; target centers at 10%, 30%, 50%, 70%, 90%. Implied cheering jumps, but all feet share the same image-space baseline. Equal width cells fill the whole canvas, with one complete centered figure per cell, identical body scale, head and feet entirely visible, narrow clear top/bottom margins, soles aligned to one common horizontal baseline near the bottom edge, transparent gutters separating cells and no figure crossing a cell boundary. No visible grid, no borders, no panels, no shadows on the ground, no painted checkerboard. Deliver RGBA with genuinely transparent pixels outside the figures. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+### `finale-ultimo-choripan-receive-v1.png`
+
+- Mode: `edit`
+- Size: 1024×1536 px
+- Alpha: no (opaque RGB)
+- SHA-256: `f0bdbe9fc586a620de9208da1837543cf00a7fc353b92c3f4a0b7b534ff4bed2`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-4a5a869a-0488-43bb-b70e-4f7525e4f11d.png`
+
+Final prompt:
+
+> Use case: illustration-story, first of two closely matched full-bleed cinematics. Image 1 is exact character identity. Image 2 is the close framing, perspective, Argentine comic illustration and choripán visual reference, NOT the underlying action to copy. Close-up, night party light with bokeh bulb garlands and a lit stadium behind: the puestero, sweaty and moved, receives with both hands ONE perfect choripán on a napkin, handed to him from the left and right by his team's hands (white, blue and green apron sleeves). He looks at it like a trophy. Warm, emotional, funny. Frame mid-torso to above his curls, main subject centered, apron, bare shoulders, exact round face, brown curls, grill tattoo and stained white apron with gold rings; position the choripán at chest height, visibly below his mouth and in both his hands with supporting hands from edges. Exactly 1024×1536 portrait, full bleed without borders, opaque. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears. Refinement: use image 1, the completed receive frame, as the exact image to edit; images 2 and 3 are the character and illustration references. Keep all existing positions, crop, head, two hands, visible white and green supporting sleeves and stadium background. Make one change only: add one third teammate’s natural blue-sleeved hand emerging from behind the lower-right green sleeve, reaching in to support the outside of the white napkin. All sleeves and hands must be clearly separate. Do not replace the green or white sleeve. Do not add food. Maintain exact 1024×1536.
+
+### `finale-ultimo-choripan-bite-v1.png`
+
+- Mode: `edit`
+- Size: 1024×1536 px
+- Alpha: no (opaque RGB)
+- SHA-256: `2a8797129b8377bdee741d0f375b24b7b2f92046ac31f4a1e0bf5d4f57808303`
+- Source: `~/.codex/generated_images/01a23ea7-0dc6-74c2-8e21-85c57771ce96/exec-e0c2011e-eaeb-485f-b795-0e2760f9a009.png`
+
+Final prompt:
+
+> Use case: identity-preserve, second beat of a matched cinematics pair. He takes a huge bite, eyes closed in bliss, chimichurri on his cheek, team hands patting his shoulders, confetti falling. Image 1 is the receive shot to edit for the next instant: preserve its EXACT 1024×1536 canvas, same crop, camera, character's body scale and position, tree canopy, stadium, background crowd, lighting, bulb locations and palette. Image 2 locks his short brown curls, round face, bare shoulders, white stained apron with gold rings, and grill tattoo on screen-left arm. Image 3 guides only the existing game close-up illustration style. Edit ONLY the action: both of his own hands lift the same single choripán on the same napkin to his mouth, teeth taking a big bite of the visible sandwich, eyes blissfully closed; a few recognizable chimichurri leaves on his cheek. Visible separate teammate hands in white, blue and green sleeves have moved out of the lower foreground to touch his shoulders from the sides. A few pieces of confetti in the air. Keep the same medium close-up and show the single choripán clearly as bread around grilled chorizo; do not zoom or recrop. Full-bleed opaque portrait. 2D casual mobile game cartoon art matching the existing Argentine street-food game: clean dark contours, rounded forms, cel shading. No text, letter shapes, logos, real crests, baked UI, or watermark. No sit-down tables. Only choripán in bread if food appears.
+
+**Visual limitations:** The hub edits retain the layout and framing but are re-rendered, not pixel-registered. The party plate still shows some loose grill ingredients and small market produce; the alternate revisions eliminated those elements but shifted the framing and came back at a different ratio. The walk atlas keeps separated full-body sprites and a shared baseline; its second and fourth poses are too similar for a clean alternating contact/passing cycle. The corrected-gait variant was not used because of background alpha noise. The sprite sheets can contain trace alpha in nominally transparent gutters.
