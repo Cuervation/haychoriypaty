@@ -1,4 +1,18 @@
-# Android — 2026-12-04: APK de `8207e7f` («El Último Choripán», Boca como último nivel y atajo temporal de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+# Android — 2026-12-04: APK de `f73b80f` («El Último Choripán» con el guion «La última brasa») (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit `f73b80f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de la copia aislada de `8207e7f`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f73b80f-ultima-brasa-20261204.apk`, **227.284.768 bytes**, SHA-256 `19f900c46f45cea9d6651b2fcc415713f448e979b1859ab55c063644f6781851`.
+- `zipalign -c -P 16 4` OK; firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), target API 36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `DrawFinaleCaja`, `DrawFinalePhotos`, `PlayFinaleCue` y `StartUltimoChoripanTestHook`.
+- ⚠️ **Build de prueba:** sigue incluyendo el atajo temporal: terminar Los Redondos, ganando o perdiendo, muestra la cinemática final. No debe salir a producción así; ver [ultimo-choripan.md](ultimo-choripan.md).
+
+**Validación previa:** compila sin errores; EditMode `UltimoChoripanTests` 11/11 PASS y PlayMode `UltimoChoripanViewTests` 4/4 PASS (copia del proyecto con editor gráfico); video de 59 s revisado por el usuario.
+
+**Instalación y smoke NOT_RUN:** no se pidió instalarla.
+
+# Android — 2026-12-04: APK de `8207e7f` («El Último Choripán», Boca como último nivel y atajo temporal de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 **Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit publicado `8207e7f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de una copia aislada anterior; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
 
@@ -10,7 +24,12 @@
 
 **Validación previa en Unity:** EditMode completo con 1544 de 1548 PASS (las 4 fallas no dependen del orden de campaña); EditMode y PlayMode de la cinemática PASS, y video revisado.
 
-**Instalación y smoke NOT_RUN:** no se pidió instalarla.
+**Instalación PASS (a pedido, 2026-12-04):** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-04 08:07:39`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+**Smoke NOT_RUN:** no se abrió el juego.
 
 # Android — 2026-12-03: APK de `28bb223` (monedas del Chulengo + resultado sin rótulos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
