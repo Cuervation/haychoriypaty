@@ -334,14 +334,15 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void SidewalkKindPerLevelMatchesTheLevelsThatDrewOneBefore()
+        public void EveryNormalLevelHasTheSharedSidewalk()
         {
+            // 2026-12-03 (user request): all normal levels share Chicago's 24-unit sidewalk; Tower Defense draws its own.
             MethodInfo kindFor = Layout.GetMethod("FarSidewalkKindForLevel");
             for (int level = 0; level < 15; level++)
             {
                 string expected = level == 11 ? "SharedFarSidewalkRaisingMural"
-                    : level == 1 || level == 2 || level == 4 || level == 5 || level == 12 ? "SharedFarSidewalk"
-                    : level == 3 || level == 7 || level == 10 ? "MuralFootStrip" : "None";
+                    : level == 10 ? "MuralFootStrip"
+                    : level == 9 || level == 13 || level == 14 ? "None" : "SharedFarSidewalk";
                 Assert.AreEqual(expected, kindFor.Invoke(null, new object[] { level }).ToString(), "Level " + level);
             }
         }

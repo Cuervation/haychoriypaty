@@ -200,18 +200,21 @@ namespace HayChoriYPaty
         /// <summary>
         /// Strip under the mural: <see cref="SharedFarSidewalk"/> reserves it above the counter,
         /// <see cref="SharedFarSidewalkRaisingMural"/> lifts the mural instead (Huracán), and
-        /// <see cref="MuralFootStrip"/> is the thin pixel-capped strip of Ferro and Los Redondos (also River).
+        /// <see cref="MuralFootStrip"/> is the legacy thin pixel-capped strip, now only reported for Los Redondos (TD).
         /// </summary>
         public enum FarSidewalkKind { None, SharedFarSidewalk, SharedFarSidewalkRaisingMural, MuralFootStrip }
 
         public static FarSidewalkKind FarSidewalkKindForLevel(int levelId)
         {
             if (levelId == StreetSimulation.HuracanBonusLevelId) return FarSidewalkKind.SharedFarSidewalkRaisingMural;
-            if (levelId == 1 || levelId == 2 || levelId == 4 || levelId == 5 ||
-                levelId == StreetSimulation.ArgentinosJuniorsLevelId) return FarSidewalkKind.SharedFarSidewalk;
-            // River (ID7) reuses Los Redondos' strip since 2026-12-03 (user: same sidewalk, mural size unchanged).
-            if (levelId == 3 || levelId == 7 || levelId == 10) return FarSidewalkKind.MuralFootStrip;
-            return FarSidewalkKind.None;
+            // Tower Defense levels draw their own 24-unit far sidewalk (DrawTowerDefenseSceneLayers); ID10 keeps its legacy kind.
+            if (levelId == StreetSimulation.LosRedondosTowerDefenseCampaignLevelId) return FarSidewalkKind.MuralFootStrip;
+            if (levelId == StreetSimulation.TowerDefenseCampaignLevelId ||
+                levelId == StreetSimulation.LaRengaTowerDefenseCampaignLevelId ||
+                levelId == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) return FarSidewalkKind.None;
+            // 2026-12-03 (user request): every normal level gets the same 24-unit sidewalk as Chicago, Vélez and Racing
+            // (54 px on a 1220-wide phone, scaling with the screen), replacing Ferro/River's thin strip and the levels without one.
+            return levelId >= 0 && levelId < StreetSimulation.LevelNames.Length ? FarSidewalkKind.SharedFarSidewalk : FarSidewalkKind.None;
         }
 
         /// <summary>Gameplay screen split top to bottom, in the full-screen logical canvas the backdrop uses.</summary>
