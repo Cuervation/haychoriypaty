@@ -1,4 +1,18 @@
-# Android — 2026-12-04: APK de `f73b80f` («El Último Choripán» con el guion «La última brasa») (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+# Android — 2026-12-04: APK de `1636026` (música del barrio «Dale dale San Lorenzo», bandoneón y cuaderno de la cinemática, `Resources` sin archivos sin uso) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, solo `Assets/Scenes/Main.unity`, mediante `BuildAndroid.Build` en batch sobre una exportación limpia de `1636026` (`git archive` de `Assets`, `Packages` y `ProjectSettings`; solo se cambió la ruta de salida). **Build Finished, Result: Success.** No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-1636026-dale-dale-20261204.apk`, **216.837.302 bytes** (la de `f73b80f` pesaba 227.284.768), SHA-256 `3f515c05cc58d7d41b299a98d04361537b0af7273b3bde8638418a4b734c18c4`. `zipalign -c -p 4` OK; firma v2 con el certificado SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`; `com.haychoriypaty.game` 0.2.83/código 85, target API 36, `arm64-v8a`.
+
+**Contenido de la APK (pedido del usuario: que no entre ningún archivo sin uso):** todo lo que está en una carpeta `Resources` entra a la APK aunque no se cargue. Se cruzaron los 274 archivos de `Resources` con el código de juego (nombres literales y nombres armados, como los estados de la carne) y con las referencias por GUID: 16 no se usaban y se movieron con su `.meta` (mismos GUID) a `Assets/Archive/` y `Assets/Art/Notices/` (commit `1636026`). Queda a propósito `LICENSE-LuckiestGuy.txt` junto a la fuente (Apache 2.0). `StreamingAssets/google-services-desktop.json` (1,3 KB) lo regenera el SDK de Firebase. `SampleScene.unity` figura en la lista de escenas del editor, pero el build solo empaqueta `Main.unity`.
+
+**Restos de builds anteriores:** el build con la `Library` clonada de otra exportación mantenía en `Library/Bee/Android/Prj` los datos viejos, que se empaquetaban aunque el asset ya no existiera: la APK de `f73b80f` traía 16 archivos de assets borrados (por ejemplo, las imágenes de la fiesta) y el primer intento de esta APK, los 16 movidos. Se borró esa carpeta en la copia temporal de build y se recompiló. Verificación por GUID de los 262 archivos de datos de la APK final: ninguno de los movidos ni de los borrados; dos fuera de `Resources` son el shader y el material de sprites de URP, y otros dos (3,6 KB) los genera en cada build `com.unity.test-framework.performance`, que llega como dependencia transitiva y no lo usa ninguna prueba (sacarlo implica cambiar dependencias: NOT_RUN, sin autorización). **Para próximos builds con `Library` clonada: borrar antes `Library/Bee/Android/Prj` de la copia.**
+
+**Pruebas:** EditMode completo en copia aislada: 1516 PASS, 8 FAIL, 24 omitidas. Dos fallas eran de la copia (le faltaban `firebase/` y `ConceptArt/`; con esas carpetas, PASS). Las otras 6 (`SecurityGuardAtlas…`, `LujanStartsWithAllSevenStations…`, `RacingCapacitySeed501…`, `HudQuotaCountersShareOneFitFontSize…`, `FirstUnlockRestockReward…`, `BothDefenseConfigsShareGameplay…`) fallan igual en `5168b59`, antes de estos cambios: preexistentes, no tocadas.
+
+**Instalación PASS:** a pedido del usuario, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`); `lastUpdateTime=2026-12-04 20:29:30`, conserva `firstInstallTime=2026-10-03 18:49:24` (sin borrar datos) y el SHA-256 del `base.apk` instalado coincide con el archivo local. **Smoke NOT_RUN:** el teléfono se desconectó de `adb` justo después de instalar, antes de abrir el juego. Sigue incluyendo el atajo temporal de Los Redondos para ver la cinemática.
+
+# Android — 2026-12-04: APK de `f73b80f` («El Último Choripán» con el guion «La última brasa») (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE PASS; CINEMÁTICA EN DISPOSITIVO NOT_RUN**)
 
 **Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit `f73b80f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de la copia aislada de `8207e7f`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
 
@@ -10,7 +24,9 @@
 
 **Validación previa:** compila sin errores; EditMode `UltimoChoripanTests` 11/11 PASS y PlayMode `UltimoChoripanViewTests` 4/4 PASS (copia del proyecto con editor gráfico); video de 59 s revisado por el usuario.
 
-**Instalación y smoke NOT_RUN:** no se pidió instalarla.
+**Instalación PASS:** a pedido del usuario, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`). Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-04 17:20:28` y conserva `firstInstallTime=2026-10-03 18:49:24` (actualización en sitio, sin borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local.
+
+**Arranque PASS:** el juego abrió, pasó la carga y llegó al hub con el progreso intacto (1.905 puntos, 14/14 canchas), sin excepciones en `logcat` salvo el aviso habitual de Unity por `AssetPackManager` ausente. **NOT_RUN:** reproducir la cinemática en el teléfono (atajo de Los Redondos o victoria de Boca) y escuchar su audio.
 
 # Android — 2026-12-04: APK de `8207e7f` («El Último Choripán», Boca como último nivel y atajo temporal de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
