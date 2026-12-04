@@ -1,3 +1,17 @@
+# Android — 2026-12-04: APK de `8207e7f` («El Último Choripán», Boca como último nivel y atajo temporal de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit publicado `8207e7f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de una copia aislada anterior; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-8207e7f-ultimo-choripan-20261204.apk`, **221.201.451 bytes**, SHA-256 `d2f7b0b48b585865b467a06e8accf10b86dbaa2d8eb8a43d3f26d2ab5027be6a`.
+- `zipalign -c -P 16 4` OK; firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), target API 36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ShouldPlayUltimoChoripan`, `DrawUltimoChoripan` y `StartUltimoChoripanTestHook`.
+- ⚠️ **Build de prueba:** incluye el atajo temporal: terminar Los Redondos, ganando o perdiendo, muestra la cinemática final. No debe salir a producción así; ver [ultimo-choripan.md](ultimo-choripan.md).
+
+**Validación previa en Unity:** EditMode completo con 1544 de 1548 PASS (las 4 fallas no dependen del orden de campaña); EditMode y PlayMode de la cinemática PASS, y video revisado.
+
+**Instalación y smoke NOT_RUN:** no se pidió instalarla.
+
 # Android — 2026-12-03: APK de `28bb223` (monedas del Chulengo + resultado sin rótulos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
 
 **Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `28bb223` (`git archive`; solo se cambió la ruta de salida). El código es el de `43ca6e7`: [monedas al frenar la aguja y resultado sin rótulos](../visual-reference.md). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
