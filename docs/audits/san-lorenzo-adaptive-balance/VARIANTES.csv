@@ -1,0 +1,11 @@
+variant,name,exactChange,openingCoins,initialNormalParrilleros,initialMozos,initialPremium,durationSec,hireDiscount,seeds,completedMatches,wins,losses,meanDeliveries,meanChoriShortfall,meanCocaShortfall,meanEndingCoins,meanWinMarginSec,note
+A,Aprendizaje,Configuración original; se exploraron cuatro estrategias distintas,250,1,1,0,270,sin descuento,estrategias distintas; seeds 1337/407/2026/7717,4,0,4,590.5,120.75,102.75,675.75,,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.
+B,Referencia,"Balance original, estrategia BalancedRoleFirst",250,1,1,0,270,sin descuento,1337/407/2026/7717,4,0,4,796,80.75,60,951,,
+C,Parrillero adicional,+1 Parrillero normal gratis,250,2,1,0,270,sin descuento,1337/407/2026/7717,4,0,4,859.75,58.5,44.75,1577.25,,
+D,Más capital,$350 iniciales; plantilla original,350,1,1,0,270,sin descuento,1337/407/2026/7717,4,0,4,850.75,62.25,44.25,1388.5,,
+E,Primer hire más barato,25% off al primer hire pagado por rol; rounding a $5,250,1,1,0,270,25% solo primer hire/rol,1337/407/2026/7717,4,0,4,843.5,64.5,45.5,1307.5,,
+F,Adaptativa +15s,+1 Parrillero normal; duración 285s,250,2,1,0,285,sin descuento,seed 2026,1,0,1,990,26,20,2440,,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.
+G,Adaptativa +30s,+1 Parrillero normal; duración 300s,250,2,1,0,300,sin descuento,seed 2026,1,0,1,1059,15,5,2971,,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.
+H,Adaptativa +45s,+1 Parrillero normal; duración 315s,250,2,1,0,315,sin descuento,seed 2026,1,0,1,1153,4,0,3630,,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.
+I,Adaptativa +60s,+1 Parrillero normal; duración 330s,250,2,1,0,330,sin descuento,2026/1337/407,3,2,1,1129,3.67,0.67,3470.67,6.74,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.
+J,Adaptativa +75s,+1 Parrillero normal; duración 345s,250,2,1,0,345,sin descuento,407/1337/2026,3,3,0,1166.67,0,0,3770.33,16.09,A combina políticas de aprendizaje; para F–J el starter adicional y más tiempo se modificaron simultáneamente como adaptación.

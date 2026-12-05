@@ -1,0 +1,31 @@
+2026-12-01 · Unity Editor 6000.6.3f1 macOS, Test Runner, casos individuales sobre HEAD 8953abe, sin cambios en fixtures.
+Extractos de XML de cada ejecución (UTC). Resultado: 0 PASS / 6 FAIL. No reemplazan las suites de baseline.
+
+EditMode | 2026-12-01 13:33:20Z | LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint | Failed
+  Missing public member PostPosition Expected: not null But was: null
+  at HayChoriYPaty.Tests.PeregrinacionGameModeTests.Get[T] (System.Object target, System.String property) [0x00034] in Assets/Tests/EditMode/PeregrinacionGameModeTests.cs:644
+
+EditMode | 2026-12-01 13:40:33Z | TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture | Failed
+  Expected: True But was: False
+  at HayChoriYPaty.Tests.RacingBalanceAuditGameplayTests.TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture () [0x00149] in Assets/Tests/EditMode/RacingBalanceAuditGameplayTests.cs:94
+  Theoretical capacity result: phase=Lost, elapsed=260, goals=210,145,80,75,175,75,90, delivered=211,165,118,101,173,123,112, team=4,2,3,1,3, speed=9
+
+PlayMode | 2026-12-01 13:34:42Z | OperationalSmoke_AllBoys_InMemoryWithoutWinRequirement | Failed
+  Expected: True But was: False
+  at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<OperationalSmoke>d__42.MoveNext () [0x00184] in Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:202
+  Campaign UI resolution=720x1280
+
+PlayMode | 2026-12-01 13:36:37Z | OperationalSmoke_Racing_InMemoryWithoutWinRequirement | Failed
+  Expected: 5 But was: 0
+  at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<OperationalSmoke>d__42.MoveNext () [0x0015c] in Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:199
+  Campaign UI resolution=720x1280
+
+PlayMode | 2026-12-01 13:37:52Z | CamionerosShowsRejectedAttemptSaveOnSelectorAndRetriesByTouch | Failed
+  540x960 Expected: 1 But was: 0
+  at HayChoriYPaty.Tests.AuditSelectorAndSaleViewTests+<CamionerosShowsRejectedAttemptSaveOnSelectorAndRetriesByTouch>d__45.MoveNext () [0x00219] in Assets/Tests/PlayMode/AuditSelectorAndSaleViewTests.cs:324
+
+PlayMode | 2026-12-01 13:39:01Z | LaRengaRealWaveKeepsTheAuditedOutcomeAndDeliveryCount | Failed
+  Expected is <System.ValueTuple`4[System.String,System.Boolean,System.Int32,System.Int32][2]>, actual is <System.Collections.Generic.List`1[System.ValueTuple`4[System.String,System.Boolean,System.Int32,System.Int32]]> with 2 elements Values differ at index [0] Expected: (540x960, False, 223, 873) But was: (540x960, False, 255, 758)
+  at NUnit.Framework.CollectionAssert.AreEqual (System.Collections.IEnumerable expected, System.Collections.IEnumerable actual, System.String message, System.Object[] args) [0x00008] in <8b63e8ac0a4746599ed207982825ae6c>:0
+  Renga real wave: 540x960; won=False; served=255; deliveries=758; collision checks=55950
+  Renga real wave: 610x1356; won=False; served=253; deliveries=756; collision checks=56160

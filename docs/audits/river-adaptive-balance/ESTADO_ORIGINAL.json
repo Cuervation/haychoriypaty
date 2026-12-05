@@ -1,0 +1,21 @@
+{
+  "source": "active checkout /Users/celestino/HayChoriYPaty, branch codex/street-automation, HEAD cde6c8930b545f3b6b96c7cbe13f4bf58a09b422",
+  "capturedBeforeExperiment": true,
+  "level": "River",
+  "levelIndex": 7,
+  "goalsByProductId": [250, 180, 110, 95, 210, 90, 115],
+  "durationSeconds": 295,
+  "startingCoins": 250,
+  "initialTeam": {"Parrillero": 1, "Cocacolero": 0, "ParrilleroPremium": 0, "Fernetero": 0, "Mozo": 0},
+  "initialSpeedMultiplier": 1.0,
+  "firstPaidHireBaseByRole": {"Parrillero": 50, "Cocacolero": 50, "ParrilleroPremium": 65, "Fernetero": 55, "Mozo": 60},
+  "speedCostMultiplier": 10.5,
+  "serializedMainSceneOverridesLevelBalances": false,
+  "verifiedFilesSha256": {
+    "Assets/Scripts/Core/StreetSimulation.cs": "b62084f1f18bd0e61c430bb855eb5a32efdfcaeafab70f06d1c5c41b1860b029",
+    "Assets/Scripts/Core/StreetGame.cs": "3cff8cd655a96a07fe6619a7ea14b4aad6276f57fb9cb6ae9685f6479fa25227",
+    "Assets/Scenes/Main.unity": "9dd59ff78336027dfbb3196711de8809533d8210594af800db450d939771d4c8",
+    "Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs": "7bf88c8bd641bfa17f81953f8de77bc22a634a70a30d870a9d4ddd3dc040256d"
+  },
+  "notes": ["The official checkout contained pre-existing unrelated local modifications; they were preserved.", "No official source, scene, settings, Firebase, PlayerPrefs, or user save data were modified by this experiment. All QA-only experiment flags exist only in the disposable isolated clone."]
+}

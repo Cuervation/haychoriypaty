@@ -1,0 +1,55 @@
+sim-9-loss prepara snapshot: commit HTTP 200
+sim-9-loss resultado TD v2: commit HTTP 200
+sim-9-win prepara snapshot: commit HTTP 200
+sim-9-win resultado TD v2: commit HTTP 200
+sim-13-loss prepara snapshot: commit HTTP 200
+sim-13-loss resultado TD v2: commit HTTP 200
+sim-13-win prepara snapshot: commit HTTP 200
+sim-13-win resultado TD v2: commit HTTP 200
+sim-10-loss prepara snapshot: commit HTTP 200
+sim-10-loss resultado TD v2: commit HTTP 200
+sim-10-win prepara snapshot: commit HTTP 200
+sim-10-win resultado TD v2: commit HTTP 200
+sim-14-loss prepara snapshot: commit HTTP 200
+sim-14-loss resultado TD v2: commit HTTP 200
+sim-14-win prepara snapshot: commit HTTP 200
+sim-14-win resultado TD v2: commit HTTP 200
+Base Google (snapshot sin partida): commit HTTP 200
+Los Redondos: derrota v2 con pedidos parciales: commit HTTP 200
+Los Redondos: derrota v2 con cero pedidos: commit HTTP 200
+Control: derrota v2 fuera de rango: commit HTTP 403
+  PERMISSION_DENIED
+Control: derrota etiquetada como marca v1: commit HTTP 403
+  PERMISSION_DENIED
+Control: inventario del resultado no coincide con el estado: commit HTTP 403
+  PERMISSION_DENIED
+Control: identidad sin proveedor Google: read HTTP 403
+  PERMISSION_DENIED
+Control: dueño del match incorrecto: commit HTTP 403
+  PERMISSION_DENIED
+Control: revisión del match no coincide: commit HTTP 403
+  PERMISSION_DENIED
+Control: identidad del intento no coincide: commit HTTP 403
+  PERMISSION_DENIED
+Control: identificador de operación no coincide: commit HTTP 403
+  PERMISSION_DENIED
+Control: campo extra no permitido: commit HTTP 403
+  PERMISSION_DENIED
+Control: stock consumido negativo: commit HTTP 403
+  PERMISSION_DENIED
+Control: ventas de tipo no entero: commit HTTP 403
+  PERMISSION_DENIED
+Control: premio no coincide con sus componentes: commit HTTP 403
+  PERMISSION_DENIED
+Reintento tras controles no dejó escrituras parciales: commit HTTP 200
+Ranking v1-0: top REST HTTP 200 en orden esperado (2 filas)
+Ranking v1-0: proveedor distinto de Google HTTP 403
+Ranking v1-0: cursor con clave implícita y orderBy sin __name__ HTTP 400
+  Cursor has too many values.
+Ranking v1-0: cursor con __name__ explícito HTTP 200, posición 2 verificada
+Ranking v2-9: top REST HTTP 200 en orden esperado (2 filas)
+Ranking v2-9: proveedor distinto de Google HTTP 403
+Ranking v2-9: cursor con clave implícita y orderBy sin __name__ HTTP 400
+  Cursor has too many values.
+Ranking v2-9: cursor con __name__ explícito HTTP 200, posición 2 verificada
+fixture_exit=0

@@ -6,7 +6,7 @@ namespace HayChoriYPaty
     // Fondos, murales y banderines de partida. Extraído de StreetView.cs sin cambios de lógica.
     public sealed partial class StreetView
     {
-        private void DrawGameplayScreenFill()
+        private void DrawGameplayScreenFill(bool sceneryOnly = false)
         {
             // SafeArea is for controls, not a clipping boundary for scenery.
             // Paint behind the camera/cutout and navigation insets before the safe canvas.
@@ -17,13 +17,13 @@ namespace HayChoriYPaty
             Rect viewport = CanvasViewport(new Vector2(Screen.width, Screen.height), Screen.safeArea);
             float canvasHeight = CanvasLogicalHeight(viewport);
             float bottomBleed = SafeAreaBottomInsetLogical(viewport, Screen.height);
-            ResponsiveFooterLayout footer = CurrentResponsiveFooter(game.Sim, canvasHeight, bottomBleed);
-            Rect pennantArtBounds = FooterPennantRenderBounds(footer.Pennants, canvasHeight, bottomBleed);
+            Rect pennantArtBounds = sceneryOnly ? Rect.zero : FooterPennantRenderBounds(
+                CurrentResponsiveFooter(game.Sim, canvasHeight, bottomBleed).Pennants, canvasHeight, bottomBleed);
             try
             {
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 GUI.color = Color.white;
-                DrawBackdropLayers(fullHeight, fullHeight / H, viewport, pennantArtBounds);
+                DrawBackdropLayers(fullHeight, fullHeight / H, viewport, pennantArtBounds, sceneryOnly);
             }
             finally { GUI.matrix = previous; GUI.color = color; }
         }
@@ -48,66 +48,160 @@ namespace HayChoriYPaty
             if (game.Sim.LevelIndex == 10 && losRedondosBackground != null) return losRedondosBackground;
             return backdrop;
         }
-        private void DrawBackdropLayers(float canvasHeight, float verticalScale, Rect safeViewport, Rect safePennants)
+        private void DrawBackdropLayers(float canvasHeight, float verticalScale, Rect safeViewport, Rect safePennants, bool sceneryOnly)
         {
-            ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
+            int levelId = VisualLevelIndex;
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(levelId);
+            StreetSceneLayout.FarSidewalkKind sidewalk = AvailableFarSidewalk(levelId);
+            StreetSceneLayout.ScreenBlocks blocks = CurrentGameplayBlocks(canvasHeight, sidewalk,
+                out StreetSceneLayout.MuralKind muralKind, out Rect muralSource);
             // The root public ground/counter/operator floor is invariant; only scenery is themed.
             Color previous = GUI.color;
             GUI.color = theme.SceneryTint;
+            // Street, counter and kitchen floor are three pieces of the same root plate.
             if (backdrop != null)
-                GUI.DrawTexture(StreetSceneLayout.BackgroundBounds(canvasHeight), backdrop, ScaleMode.StretchToFill, true);
+                DrawBackdropRows(backdrop, new Rect(Vector2.zero, StreetSceneLayout.ReferenceBackdropSize), 0f, blocks, false);
             GUI.color = previous;
             if (game != null && game.Sim != null && game.Sim.UsesActiveCooks && backdrop != null)
             {
                 // The wide root plate contains an obsolete condiment table on its right edge.
                 // Reuse its clean opposite counter/floor edge, not a new or repainted asset.
-                DrawRaw(StreetSceneLayout.ProjectSourceRect(StreetSceneLayout.BakedSideTableSource, canvasHeight),
-                    backdrop, StreetSceneLayout.CleanCounterSideSource, true, true);
+                DrawBackdropRows(backdrop, StreetSceneLayout.CleanCounterSideSource,
+                    StreetSceneLayout.BakedSideTableSource.x, blocks, true);
             }
-            Rect muralBounds = DrawGameplayMural(canvasHeight, verticalScale);
-            DrawFerroMuralSidewalk(muralBounds);
-            DrawLosRedondosMuralSidewalk(muralBounds);
-            DrawClubPennants(canvasHeight, verticalScale, safeViewport, safePennants);
-        }
-
-        private void DrawFerroMuralSidewalk(Rect muralBounds)
-        {
-            if (VisualLevelIndex != 3 || ferroBackground == null || Screen.width <= 0) return;
-            Rect destination = StreetSceneLayout.FerroMuralSidewalkBounds(muralBounds, Screen.width);
-            Rect source = StreetSceneLayout.FerroMuralSidewalkSource(
-                new Vector2(ferroBackground.width, ferroBackground.height));
-            if (destination.width <= 0f || destination.height <= 0f || source.width <= 0f || source.height <= 0f) return;
-
-            // Reuse only the sidewalk/curb at the mural foot; stretch it to one thin strip rather
-            // than layering the former full-height curb-and-road crop over the shared ground.
-            DrawRaw(destination, ferroBackground, source, true, false);
-        }
-
-        private void DrawLosRedondosMuralSidewalk(Rect muralBounds)
-        {
-            if (VisualLevelIndex != 10 || losRedondosBackground == null || Screen.width <= 0) return;
-            Rect destination = StreetSceneLayout.LosRedondosMuralSidewalkBounds(muralBounds, Screen.width);
-            Rect source = StreetSceneLayout.LosRedondosMuralSidewalkSource(
-                new Vector2(losRedondosBackground.width, losRedondosBackground.height));
-            if (destination.width <= 0f || destination.height <= 0f || source.width <= 0f || source.height <= 0f) return;
-
-            // Match Ferro: stretch one original tile-and-curb crop into a single thin strip
-            // directly below the mural. Do not retain the broad road band or draw a second curb.
-            DrawRaw(destination, losRedondosBackground, source, true, false);
-        }
-
-        private Rect DrawGameplayMural(float canvasHeight, float verticalScale)
-        {
-            ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
-            if (!string.IsNullOrEmpty(theme.MuralResource))
-                return DrawThemedMural(theme, canvasHeight, verticalScale);
-            else if (muralArt != null)
+            DrawGameplayMural(muralKind, blocks.Mural, muralSource);
+            if (sidewalk == StreetSceneLayout.FarSidewalkKind.MuralFootStrip)
+                DrawMuralFootSidewalk(blocks.FarSidewalk);
+            else if (sidewalk != StreetSceneLayout.FarSidewalkKind.None)
+                DrawRawCover(blocks.FarSidewalk, backdrop,
+                    StreetSceneLayout.FarSidewalkSource(new Vector2(backdrop.width, backdrop.height)));
+            if (sceneryOnly)
             {
-                Rect band = new Rect(0f, HudBar.yMax, W, MuralBounds.height * verticalScale);
-                DrawRawCover(band, muralArt, MuralSource);
-                return band;
+                if (backdrop == null) return;
+                // Continue the original pavement in one uninterrupted projection, without the baked footer.
+                // Start below the counter and table in the original artwork; keep horizontal grout aligned.
+                const float floorStart = 825f, floorEnd = 1154f;
+                Rect floor = StreetSceneLayout.BackgroundBounds(canvasHeight);
+                float top = StreetSceneLayout.BackdropRowToCanvas(floorStart, blocks);
+                float sy = backdrop.height / StreetSceneLayout.ReferenceBackdropSize.y;
+                GUI.color = theme.SceneryTint;
+                DrawRaw(new Rect(floor.x, top, floor.width, canvasHeight - top), backdrop,
+                    new Rect(0, floorStart * sy, backdrop.width, (floorEnd - floorStart) * sy), true, false);
+                GUI.color = previous;
             }
-            return Rect.zero;
+            else DrawClubPennants(canvasHeight, verticalScale, safeViewport, safePennants);
+        }
+
+        private readonly StreetSceneLayout.BackdropRowSpan[] backdropRowSpans = new StreetSceneLayout.BackdropRowSpan[3];
+        private const float BackdropPieceOverlapPixels = 2f;
+
+        /// <summary>
+        /// Draws root-plate rows (reference pixels) through the street/counter/kitchen pieces, each span with its own
+        /// vertical scale. Destination rows are the same source rows; columns start at <paramref name="destinationX"/>.
+        /// </summary>
+        private void DrawBackdropRows(Texture2D texture, Rect referenceSource, float destinationX,
+            StreetSceneLayout.ScreenBlocks blocks, bool flip)
+        {
+            Vector2 reference = StreetSceneLayout.ReferenceBackdropSize;
+            float scaleX = blocks.Background.width / reference.x;
+            float left = blocks.Background.x + destinationX * scaleX;
+            float right = left + referenceSource.width * scaleX;
+            float pixelsX = texture.width / reference.x, pixelsY = texture.height / reference.y;
+            int count = StreetSceneLayout.SplitBackdropRows(referenceSource.y, referenceSource.yMax, blocks, backdropRowSpans);
+            Rect pixelSource = new Rect(referenceSource.x * pixelsX, referenceSource.y * pixelsY,
+                referenceSource.width * pixelsX, referenceSource.height * pixelsY);
+            // Each piece draws the whole source with its own vertical scale and is clipped to its rows. Drawing
+            // sub-rects instead lets IMGUI align each quad to the pixel grid on its own (a 1 px shift) and soften
+            // its edges (a visible line). Clips overlap a little; the next piece is drawn on top.
+            float overlap = Screen.width > 0 ? BackdropPieceOverlapPixels * W / Screen.width : 0f;
+            for (int i = 0; i < count; i++)
+            {
+                StreetSceneLayout.BackdropRowSpan span = backdropRowSpans[i];
+                float sourceRows = span.SourceBottom - span.SourceTop;
+                if (sourceRows <= 0f) continue;
+                float rowScale = (span.CanvasBottom - span.CanvasTop) / sourceRows;
+                float quadTop = span.CanvasTop - (span.SourceTop - referenceSource.y) * rowScale;
+                float clipBottom = i < count - 1
+                    ? Mathf.Min(span.CanvasBottom + overlap, backdropRowSpans[i + 1].CanvasBottom)
+                    : span.CanvasBottom;
+                Rect clip = Rect.MinMaxRect(left, span.CanvasTop, right, clipBottom);
+                if (clip.height <= 0f) continue;
+                GUI.BeginClip(clip);
+                try
+                {
+                    Rect quad = new Rect(0f, quadTop - clip.y, right - left, referenceSource.height * rowScale);
+                    if (!flip && referenceSource == new Rect(Vector2.zero, reference))
+                        GUI.DrawTexture(quad, texture, ScaleMode.StretchToFill, true);
+                    else
+                        DrawRaw(quad, texture, pixelSource, true, flip);
+                }
+                finally { GUI.EndClip(); }
+            }
+        }
+
+        /// <summary>The level's sidewalk strip, only when the art it is cut from is loaded.</summary>
+        private StreetSceneLayout.FarSidewalkKind AvailableFarSidewalk(int levelId)
+        {
+            StreetSceneLayout.FarSidewalkKind kind = StreetSceneLayout.FarSidewalkKindForLevel(levelId);
+            if (kind == StreetSceneLayout.FarSidewalkKind.MuralFootStrip)
+                return MuralFootSidewalkTexture(levelId) != null && Screen.width > 0 ? kind
+                    : StreetSceneLayout.FarSidewalkKind.None;
+            return kind == StreetSceneLayout.FarSidewalkKind.None || backdrop != null ? kind
+                : StreetSceneLayout.FarSidewalkKind.None;
+        }
+
+        private Texture2D MuralFootSidewalkTexture(int levelId) =>
+            levelId == 3 ? ferroBackground : levelId == 10 || levelId == RiverVisualLevelIndex ? losRedondosBackground : null;
+
+        private StreetSceneLayout.ScreenBlocks CurrentGameplayBlocks(float canvasHeight,
+            StreetSceneLayout.FarSidewalkKind sidewalk, out StreetSceneLayout.MuralKind muralKind, out Rect muralSource)
+        {
+            muralKind = PrepareGameplayMural(ClubVisualTheme.ForLevel(VisualLevelIndex), out muralSource, out float naturalHeight);
+            bool activeCooks = game != null && game.Sim != null && game.Sim.UsesActiveCooks;
+            return StreetSceneLayout.GameplayBlocks(canvasHeight, Screen.width, HudBar.yMax, activeCooks,
+                muralKind, naturalHeight, sidewalk);
+        }
+
+        private void DrawMuralFootSidewalk(Rect destination)
+        {
+            int levelId = VisualLevelIndex;
+            Texture2D texture = MuralFootSidewalkTexture(levelId);
+            if (texture == null) return;
+            Vector2 textureSize = new Vector2(texture.width, texture.height);
+            Rect source = levelId == 3
+                ? StreetSceneLayout.FerroMuralSidewalkSource(textureSize)
+                : StreetSceneLayout.LosRedondosMuralSidewalkSource(textureSize);
+            if (destination.width <= 0f || destination.height <= 0f || source.width <= 0f || source.height <= 0f) return;
+
+            // Reuse only the original tile-and-curb crop at the mural foot, stretched to one thin strip,
+            // rather than layering the broad curb-and-road crop over the shared ground.
+            DrawRaw(destination, texture, source, true, false);
+        }
+
+        /// <summary>Loads the level's mural art and reports its kind, crop and natural height at full width.</summary>
+        private StreetSceneLayout.MuralKind PrepareGameplayMural(ClubVisualTheme theme, out Rect source, out float naturalHeight)
+        {
+            source = Rect.zero;
+            naturalHeight = 0f;
+            if (string.IsNullOrEmpty(theme.MuralResource))
+                return muralArt != null ? StreetSceneLayout.MuralKind.Fixed : StreetSceneLayout.MuralKind.None;
+            if (clubMuralResource != theme.MuralResource)
+            {
+                clubMuralResource = theme.MuralResource;
+                clubMuralTexture = Resources.Load<Texture2D>(clubMuralResource);
+            }
+            if (clubMuralTexture == null) return StreetSceneLayout.MuralKind.None;
+            Rect normalized = theme.MuralSource;
+            source = new Rect(normalized.x * clubMuralTexture.width, normalized.y * clubMuralTexture.height,
+                normalized.width * clubMuralTexture.width, normalized.height * clubMuralTexture.height);
+            naturalHeight = W * source.height / Mathf.Max(1f, source.width);
+            return StreetSceneLayout.MuralKind.Themed;
+        }
+
+        private void DrawGameplayMural(StreetSceneLayout.MuralKind kind, Rect band, Rect source)
+        {
+            if (kind == StreetSceneLayout.MuralKind.Themed) DrawThemedMural(source, band);
+            else if (kind == StreetSceneLayout.MuralKind.Fixed) DrawRawCover(band, muralArt, MuralSource);
         }
 
         private void DrawGameplayMuralInScreenSpace()
@@ -122,31 +216,22 @@ namespace HayChoriYPaty
             {
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 GUI.color = Color.white;
-                DrawGameplayMural(fullHeight, fullHeight / H);
+                // Same mural band as gameplay, but without a sidewalk reserve (unchanged riot behaviour).
+                StreetSceneLayout.ScreenBlocks blocks = CurrentGameplayBlocks(fullHeight,
+                    StreetSceneLayout.FarSidewalkKind.None, out StreetSceneLayout.MuralKind kind, out Rect source);
+                DrawGameplayMural(kind, blocks.Mural, source);
             }
             finally { GUI.matrix = previous; GUI.color = previousColor; }
         }
 
-        private Rect DrawThemedMural(ClubVisualTheme theme, float canvasHeight, float verticalScale)
+        /// <summary>Draws the themed mural into the band chosen by <see cref="StreetSceneLayout.GameplayBlocks"/>.</summary>
+        private void DrawThemedMural(Rect source, Rect band)
         {
-            if (clubMuralResource != theme.MuralResource)
-            {
-                clubMuralResource = theme.MuralResource;
-                clubMuralTexture = Resources.Load<Texture2D>(clubMuralResource);
-            }
-            if (clubMuralTexture == null) return Rect.zero;
-            // Fit the complete mural below the fixed HUD, never hide portraits behind it.
-            Rect band = new Rect(0, HudBar.yMax, W, MuralBounds.height * verticalScale);
-            Rect normalized = theme.MuralSource;
-            Rect source = new Rect(normalized.x * clubMuralTexture.width, normalized.y * clubMuralTexture.height,
-                normalized.width * clubMuralTexture.width, normalized.height * clubMuralTexture.height);
-            float naturalHeight = W * source.height / Mathf.Max(1f, source.width);
-            float availableHeight = Mathf.Max(0f, StreetSceneLayout.CounterTop(canvasHeight) - band.y);
-            // Align the complete, aspect-preserved crop directly below the HUD; expand only to its
-            // natural aspect or the available counter band, whichever is smaller.
-            band.height = Mathf.Min(Mathf.Max(band.height, naturalHeight), availableHeight);
-            if (game != null && game.Sim != null && game.Sim.UsesActiveCooks)
-                band = StreetSceneLayout.ActiveMuralBand(canvasHeight, verticalScale, HudBar.yMax);
+            if (clubMuralTexture == null) return;
+            // Racing's banner sits low in its art: short bands (16:9, tablets) crop from the top instead of cutting it.
+            if (VisualLevelIndex == 5 && band.height > 0f)
+                source = StreetSceneLayout.CoverKeepingRow(source, band.width / band.height,
+                    StreetSceneLayout.RacingBannerBottom * clubMuralTexture.height);
             // Draw an independent neighborhood continuation behind the HUD. Prefer the full
             // club backdrop when the cropped mural has no suitable matching pixels above it.
             Texture2D continuation = VisualLevelIndex == RiverVisualLevelIndex && riverHeaderExtension != null
@@ -156,7 +241,6 @@ namespace HayChoriYPaty
             else
                 DrawMuralContinuation(clubMuralTexture, source, band);
             DrawRawCover(band, clubMuralTexture, source);
-            return band;
         }
 
         private static void DrawMuralHeaderFromBackdrop(Texture2D texture, Rect muralBand)

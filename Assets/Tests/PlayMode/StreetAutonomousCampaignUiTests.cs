@@ -195,6 +195,8 @@ namespace HayChoriYPaty.Tests
             yield return Click(InvokeViewRect("HubArtworkActionBounds", 200).center);
             Assert.IsTrue((bool)Get(view, "levelSelectActive"));
             yield return SelectLevelThroughUi(level);
+            yield return WaitForOperationalShutter();
+            Assert.IsFalse((bool)Get(view, "levelSelectActive"), "The visible card must leave the selector.");
             object sim = Get(game, "Sim");
             Assert.AreEqual(level, Get(sim, "LevelIndex"));
             if (level == 0)
@@ -213,7 +215,13 @@ namespace HayChoriYPaty.Tests
                 }
                 Assert.IsTrue((bool)Get(game, "CanStartRound"));
                 yield return ClickMarket(InvokeViewRectNoArgs("MarketPlayBounds").center);
+                yield return WaitForOperationalShutter();
             }
+            Assert.IsTrue(OperationalTransitionActive("RoundPriceBoardActive"), "The start action must open the price board.");
+            float startDeadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RoundPriceBoardActive") && Time.realtimeSinceStartup < startDeadline)
+                yield return null;
+            Assert.IsFalse(OperationalTransitionActive("RoundPriceBoardActive"), "The price board must complete its countdown.");
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
             if (level >= 5 && (int)Get(sim, "MozoCount") == 0)
             {
@@ -1309,8 +1317,25 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)property.GetValue(view, null), "Timed out waiting for the genuine intro-to-hub transition.");
         }
 
+        private bool OperationalTransitionActive(string name)
+        {
+            PropertyInfo state = ViewType.GetProperty(name, PrivateInstance);
+            Assert.NotNull(state, "Transition state missing: " + name);
+            return (bool)state.GetValue(view);
+        }
+
+        private IEnumerator WaitForOperationalShutter()
+        {
+            Assert.IsTrue(OperationalTransitionActive("RewardShutterActive"), "The real click must open the shutter transition.");
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RewardShutterActive") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(OperationalTransitionActive("RewardShutterActive"), "The shutter must finish before inspecting the destination.");
+        }
+
         private IEnumerator SelectLevelThroughUi(int levelIndex)
         {
+            MarketPermitFixture.Provide(game, levelIndex);
             float logicalHeight = (float)Get(view, "logicalCanvasHeight");
             Assert.Greater(logicalHeight, 0f, "Wait for responsive selector geometry before selecting a level.");
             float verticalScale = logicalHeight / 960f;

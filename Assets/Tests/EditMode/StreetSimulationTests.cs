@@ -33,6 +33,230 @@ namespace HayChoriYPaty.Tests
             if (coins > 0) Set(sim, "Coins", coins); // Synthetic fixture balance, not resumed save data.
             return sim;
         }
+        [TestCase(0, false)]
+        [TestCase(1, false)]
+        [TestCase(2, false)]
+        [TestCase(3, false)]
+        [TestCase(4, false)]
+        [TestCase(5, true)]
+        [TestCase(6, true)]
+        [TestCase(7, true)]
+        [TestCase(8, true)]
+        [TestCase(11, false)]
+        [TestCase(12, true)]
+        public void TraditionalLevelAdvertisesOnlyItsMenuThroughTheRightWorker(int level, bool activeCooks)
+        {
+            object sim = Make(level: level);
+            Type role = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            MethodInfo select = view.GetMethod("CampaignCrewChantTextFor", BindingFlags.Static | BindingFlags.NonPublic);
+            string Line(string namedRole, bool choosePremium = false) =>
+                (string)select.Invoke(null, new[] { sim, Enum.Parse(role, namedRole), (object)choosePremium });
+            bool Sells(int product) => (bool)Call(sim, "IsProductAvailable", product);
+
+            Assert.AreEqual(activeCooks, Get(sim, "UsesActiveCooks"));
+            if (activeCooks)
+            {
+                Assert.AreEqual("¡Hay\nchori y Paty!", Line("Mozo"));
+                Assert.AreEqual("¡Hay Bondio\ny Vacío!", Line("Mozo", true));
+                foreach (string namedRole in Enum.GetNames(role))
+                    if (namedRole != "Mozo")
+                    {
+                        Assert.IsNull(Line(namedRole), namedRole);
+                        Assert.IsNull(Line(namedRole, true), namedRole);
+                    }
+                return;
+            }
+            string sandwich = Line("Parrillero");
+            StringAssert.Contains("chori", sandwich);
+            Assert.AreEqual(Sells(1), sandwich.Contains("Paty"));
+            Assert.IsNull(Line("Mozo"));
+            Assert.AreEqual(Sells(2), Line("ParrilleroPremium")?.Contains("Bondio") == true);
+            Assert.AreEqual(Sells(3), Line("ParrilleroPremium")?.Contains("Vacío") == true);
+            Assert.AreEqual(Sells(4), Line("Cocacolero")?.Contains("coca") == true);
+            Assert.AreEqual(Sells(6), Line("Cocacolero")?.Contains("birra") == true);
+            Assert.AreEqual(Sells(5), Line("Fernetero")?.Contains("Fernet") == true);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(11)]
+        [TestCase(12)]
+        public void OrdinaryWorkersTurnTowardTheCounterOnlyAtTheirWaitingPost(int level)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 10000);
+            Type roleType = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            foreach (string role in new[] { "ParrilleroPremium", "Cocacolero", "Fernetero" })
+                Call(sim, "TryHire", Enum.Parse(roleType, role));
+
+            Type projection = Type.GetType("HayChoriYPaty.StreetWorkerProjection, Assembly-CSharp", true);
+            MethodInfo sample = projection.GetMethod("SamplePresentationPose", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(sample);
+            object Pose(object w) => sample.Invoke(null, new[] { sim, w, (object)false });
+            bool active = (bool)Get(sim, "UsesActiveCooks");
+            int checkedPosts = 0;
+            foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+            {
+                Vector2 post = (Vector2)Get(worker, "WaitPosition");
+                string role = Get(worker, "Role").ToString();
+                Set(worker, "FacingVector", Vector2.right);
+                if (active && role.StartsWith("Parrillero", StringComparison.Ordinal))
+                {
+                    // Hiring can re-space grill posts before workers reach them. Model an actual cooking pose,
+                    // not an assumption that every fresh hire is already on its latest station anchor.
+                    Set(worker, "VisualCooking", true);
+                    Assert.AreEqual("Down", Get(Pose(worker), "Facing").ToString(), role);
+                    continue;
+                }
+                checkedPosts++;
+                Vector2 offPost = post + new Vector2(0f, 24f);
+                Set(worker, "Position", offPost);
+                FieldInfo returning = worker.GetType().GetField("ReturningToWaitPosition", BindingFlags.Instance | BindingFlags.NonPublic);
+                returning.SetValue(worker, true);
+                Assert.AreEqual("Right", Get(Pose(worker), "Facing").ToString(), role + " on the way back");
+                returning.SetValue(worker, false);
+                Assert.AreEqual("Right", Get(Pose(worker), "Facing").ToString(), role + " away from its post");
+                Set(worker, "Position", post);
+                Assert.AreEqual("Up", Get(Pose(worker), "Facing").ToString(), role + " at its post");
+                Assert.AreEqual(post, Get(worker, "Position"));
+                Assert.AreEqual(post, Get(worker, "WaitPosition"));
+                Assert.AreEqual(Vector2.right, Get(worker, "FacingVector"), "The renderer does not alter the simulation's route direction.");
+            }
+            Assert.Greater(checkedPosts, 0);
+        }
+
+        // 2026-12-03 (tried in Racing, then extended to every level): the cook sets the sandwich down facing the table in the
+        // rear diagonal, on the side it walked in from. These are the normal levels whose cooks walk the sandwich to the table.
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void CooksPutTheSandwichDownFacingTheTable(int level)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 100000);
+            Type roleType = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            foreach (string role in new[] { "Parrillero", "Parrillero", "ParrilleroPremium", "ParrilleroPremium" })
+                Call(sim, "TryHire", Enum.Parse(roleType, role));
+            Type projection = Type.GetType("HayChoriYPaty.StreetWorkerProjection, Assembly-CSharp", true);
+            MethodInfo sample = projection.GetMethod("SamplePresentationPose", BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo resolve = Type.GetType("HayChoriYPaty.StreetWorkerAnimation, Assembly-CSharp", true).GetMethod("ResolveFacing");
+            object facingDown = Enum.Parse(resolve.ReturnType, "Down");
+            MethodInfo depositFacing = projection.GetMethod("TableDepositFacing", BindingFlags.Static | BindingFlags.NonPublic);
+            int deposits = 0;
+            bool straightOrSideArrival = false;
+            for (int tick = 0; tick < 6000 && deposits < 40; tick++)
+            {
+                Step(sim, .02f);
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    if (!Get(worker, "Role").ToString().StartsWith("Parrillero", StringComparison.Ordinal) ||
+                        Get(worker, "State").ToString() != "Deposit" || (int)Get(worker, "CarriedItemId") <= 0) continue;
+                    Vector2 walked = (Vector2)Get(worker, "FacingVector");
+                    string arrival = resolve.Invoke(null, new[] { (object)walked, facingDown }).ToString();
+                    string facing = Get(sample.Invoke(null, new[] { sim, worker, (object)false }), "Facing").ToString();
+                    straightOrSideArrival |= arrival == "Up" || arrival == "Left" || arrival == "Right";
+                    string expected = walked.x > .0001f ? "UpRight" : "UpLeft";
+                    Assert.AreEqual(expected, depositFacing.Invoke(null, new object[] { walked.x > .0001f }).ToString());
+                    Assert.AreEqual(expected, facing, "Level " + level + ", arrival " + arrival);
+                    deposits++;
+                }
+            }
+            Assert.Greater(deposits, 0, "Cooks must reach the table during the sampled window.");
+            Assert.IsTrue(straightOrSideArrival, "The check must cover arrivals that are not already diagonal.");
+        }
+
+        // 2026-12-03 (user: "si es paty lo guarda donde están los patys"): with both of a table's sandwiches on sale, each cook puts
+        // the sandwich down in front of that product's half of the table, one row 14 px from it, and never on another cook's spot.
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void CooksPutTheSandwichDownInFrontOfItsProduct(int level)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 100000);
+            Type roleType = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            foreach (string role in new[] { "Parrillero", "Parrillero", "ParrilleroPremium", "ParrilleroPremium" })
+                Call(sim, "TryHire", Enum.Parse(roleType, role));
+            object layout = Get(sim, "KitchenLayout");
+            float Cluster(int product)
+            {
+                float sum = 0f;
+                for (int slot = 0; slot < 3; slot++) sum += ((Vector2)Call(layout, "TableSlotPosition", product, slot, true, 3)).x;
+                return sum / 3f;
+            }
+            // Where every carrying cook is heading (or standing) on the table, by worker Id.
+            Dictionary<int, Vector2> Claims()
+            {
+                var claims = new Dictionary<int, Vector2>();
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    string state = Get(worker, "State").ToString();
+                    if ((int)Get(worker, "CarriedItemId") <= 0 || (state != "ToTable" && state != "Deposit")) continue;
+                    var route = (Vector2[])Get(worker, "Route");
+                    claims[(int)Get(worker, "Id")] = route != null && route.Length > 0 ? route[route.Length - 1] : (Vector2)Get(worker, "Target");
+                }
+                return claims;
+            }
+            var checkedProducts = new HashSet<int>();
+            var crowded = new Dictionary<int, bool>();
+            int deposits = 0;
+            for (int tick = 0; tick < 15000 && deposits < 200; tick++)
+            {
+                Dictionary<int, Vector2> before = Claims();
+                Step(sim, .02f);
+                Dictionary<int, Vector2> after = Claims();
+                var standing = new List<Vector2>();
+                foreach (object worker in (IEnumerable)Get(sim, "Workers"))
+                {
+                    if (!Get(worker, "Role").ToString().StartsWith("Parrillero", StringComparison.Ordinal) ||
+                        (int)Get(worker, "CarriedItemId") <= 0) continue;
+                    int product = (int)Get(worker, "Product"), id = (int)Get(worker, "Id"), item = (int)Get(worker, "CarriedItemId");
+                    Vector2 near = (Vector2)Call(layout, "ProductDepositPosition", product, 0, true);
+                    Vector2 far = (Vector2)Call(layout, "ProductDepositPosition", product, 1, true);
+                    string state = Get(worker, "State").ToString();
+                    if (state == "ToTable" && !crowded.ContainsKey(item))
+                    {
+                        // Both of the product's slots already claimed by other cooks when this one set off: it takes the nearest free one.
+                        bool Taken(Vector2 slot) => before.Concat(after).Any(claim => claim.Key != id && Vector2.Distance(claim.Value, slot) < 1f);
+                        crowded[item] = Taken(near) && Taken(far);
+                    }
+                    if (state != "Deposit") continue;
+                    Vector2 at = (Vector2)Get(worker, "Position");
+                    foreach (Vector2 other in standing) Assert.Greater(Vector2.Distance(at, other), 28f, "Level " + level + ": two cooks on one spot");
+                    standing.Add(at);
+                    Rect table = (Rect)Call(layout, "BoundsForProduct", product);
+                    Assert.AreEqual(table.yMax + 14f, at.y, .01f, "Level " + level + ": same distance from the table");
+                    if (!(bool)Call(sim, "IsProductAvailable", product ^ 1)) continue;
+                    // Two cooks carrying the same product use that product's two slots. The first is the one nearest its sandwiches;
+                    // on the left table (at the screen edge) only that one fits in front of the choris.
+                    Assert.Less(Mathf.Abs(near.x - Cluster(product)), Mathf.Abs(near.x - Cluster(product ^ 1)),
+                        "Level " + level + ", product " + product + ": first slot must be in front of its own sandwiches");
+                    if (crowded.TryGetValue(item, out bool full) && full) continue;
+                    Assert.IsTrue(Mathf.Abs(at.x - near.x) < .01f || Mathf.Abs(at.x - far.x) < .01f,
+                        "Level " + level + ", product " + product + " at x " + at.x + " must use its own slots " + near.x + "/" + far.x);
+                    checkedProducts.Add(product);
+                    deposits++;
+                }
+            }
+            Assert.Greater(deposits, 0, "Cooks must reach the table during the sampled window.");
+            TestContext.WriteLine("Level " + level + " products checked: " + string.Join(",", checkedProducts));
+        }
+
         private static int StartingCoinsForLevel(object balance, int level)
         {
             MethodInfo getter = balance.GetType().GetMethod("GetStartingCoins", new[] { typeof(int) });
@@ -592,6 +816,101 @@ object sim = Make(level: 2);
             Assert.AreEqual(1, completedOrderSignals, "The completed ticket emits no duplicate completion event on later simulation steps.");
             productUnitDelivered.RemoveEventHandler(sim, deliveredItemHandler);
             orderCompleted.RemoveEventHandler(sim, completedOrderHandler);
+        }
+
+        [TestCase(0)]  // All Boys
+        [TestCase(6)]  // San Lorenzo
+        [TestCase(11)] // Huracán
+        public void CampaignDeliveryAudioLoadsDistinctClipsForUnitOrderAndProductGoal(int level)
+        {
+            object sim = Make(level: level);
+            var host = new GameObject("Campaign delivery audio");
+            try
+            {
+                Type soundType = Type.GetType("HayChoriYPaty.OrderDeliverySound, Assembly-CSharp", true);
+                Component sound = host.AddComponent(soundType);
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+                // Observe the exact clips selected by the event handlers without playing audio in EditMode.
+                soundType.GetField("audioSource", fields).SetValue(sound, null);
+                FieldInfo deliveryClip = soundType.GetField("deliveryClip", fields);
+                FieldInfo completeClip = soundType.GetField("completeClip", fields);
+                FieldInfo productGoalClip = soundType.GetField("productGoalClip", fields);
+                deliveryClip.SetValue(sound, null);
+                Call(sound, "Initialize", sim);
+
+                ((Action)simType.GetField("ProductUnitDelivered", fields).GetValue(sim))();
+                Assert.AreEqual("order-delivery-soft-pop", ((AudioClip)deliveryClip.GetValue(sound)).name);
+                Assert.IsNull(completeClip.GetValue(sound), "A partial handoff does not request the completion cue.");
+
+                ((Action)simType.GetField("OrderCompleted", fields).GetValue(sim))();
+                Assert.AreEqual("order-complete-bubble", ((AudioClip)completeClip.GetValue(sound)).name);
+                Assert.IsNull(productGoalClip.GetValue(sound), "An ordinary delivery or completed ticket does not request the coin.");
+
+                FieldInfo goalSignal = simType.GetField("ProductGoalCompleted", fields);
+                ((Action<int>)goalSignal.GetValue(sim))(0);
+                Assert.AreEqual("coin-appear-classic", ((AudioClip)productGoalClip.GetValue(sound)).name);
+                Call(sound, "Initialize", Make(level: level));
+                Assert.IsNull(goalSignal.GetValue(sim), "The previous round no longer owns an audio listener.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void AProductQuotaSignalsOnceEvenIfTheOrderIsStillOpenAndMoreUnitsSell()
+        {
+            object balance = NewBalance();
+            Tune(balance, "maxCustomers", 1);
+            Tune(balance, "workerSpeed", 100000f); Tune(balance, "customerSpeed", 100000f); Tune(balance, "pickupSeconds", .01f);
+            TuneProductGoal(balance, 2, 0, 2); // 3 choris in the order: only the second one completes the quota.
+            TuneProductGoal(balance, 2, 4, 1); // 2 Cocas in the same order: only the first one completes the quota.
+            TuneProductGoal(balance, 2, 1, 3); // The only Paty delivered does not reach its quota.
+            object sim = Make(staff: 2, level: 2, balance: balance);
+            var goals = new List<int>();
+            bool quotaHeardWhileTicketWasOpen = false;
+            simType.GetEvent("ProductGoalCompleted").AddEventHandler(sim, (Action<int>)(product =>
+            {
+                Assert.AreEqual(Call(sim, "GetProductGoal", product), Call(sim, "GetProductDelivered", product));
+                Assert.IsTrue((bool)Call(sim, "IsProductGoalComplete", product));
+                quotaHeardWhileTicketWasOpen |= (int)Get(sim, "OrdersCompleted") == 0;
+                goals.Add(product);
+            }));
+            Start(sim);
+            Assert.IsTrue((bool)Call(sim, "SpawnCustomerWithProducts", new[] { 0, 1, 4 }, new[] { 3, 1, 2 }));
+            SetWaiting(Customers(sim)[0]);
+            Assert.IsEmpty(goals, "Starting and taking the order are not deliveries.");
+            for (int i = 0; i < 800 && (int)Get(sim, "Delivered") < 6; i++) Step(sim, .02f);
+            Assert.AreEqual(6, Get(sim, "Delivered"));
+            Assert.AreEqual(1, Get(sim, "OrdersCompleted"));
+            Assert.IsTrue(quotaHeardWhileTicketWasOpen);
+            CollectionAssert.AreEquivalent(new[] { 0, 4 }, goals, "Play one coin for each reached quota; no extras for overselling.");
+            Assert.IsFalse((bool)Get(sim, "GoalReached"), "An individual product target does not win the level.");
+        }
+
+        [Test]
+        public void FinalProductQuotaSignalsBeforeVictoryAndAgainOnANewAttempt()
+        {
+            object balance = NewBalance();
+            Tune(balance, "maxCustomers", 1);
+            Tune(balance, "workerSpeed", 100000f); Tune(balance, "customerSpeed", 100000f); Tune(balance, "pickupSeconds", .01f);
+            TuneProductGoal(balance, 0, 0, 1);
+            object sim = Make(level: 0, balance: balance);
+            var goals = new List<int>();
+            simType.GetEvent("ProductGoalCompleted").AddEventHandler(sim, (Action<int>)(product =>
+            {
+                Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
+                goals.Add(product);
+            }));
+            for (int attempt = 1; attempt <= 2; attempt++)
+            {
+                if (attempt == 1) Start(sim); else Restart(sim);
+                Assert.AreEqual(attempt - 1, goals.Count, "No coin at match start.");
+                Assert.IsTrue(Spawn(sim, 0, 1));
+                SetWaiting(Customers(sim)[0]);
+                for (int i = 0; i < 800 && Get(sim, "Phase").ToString() == "Playing"; i++) Step(sim, .02f);
+                Assert.AreEqual("Won", Get(sim, "Phase").ToString());
+                Assert.AreEqual(attempt, goals.Count);
+            }
+            CollectionAssert.AreEqual(new[] { 0, 0 }, goals);
         }
 
         [Test]
@@ -1896,19 +2215,28 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         }
 
         [Test]
-        public void IndependientePremiumTableStartsAndRefillsLikeNormalTable()
+        public void IndependientePremiumTableStartsAndRefillsLikeNormalTable() => AssertPassiveTablesRestock(4);
+
+        [Test]
+        public void HuracanPremiumTableStartsAndRefillsLikeNormalTable() => AssertPassiveTablesRestock(11);
+
+        private void AssertPassiveTablesRestock(int level)
         {
             object balance = NewBalance();
             object kitchenBalance = Get(balance, "kitchen");
             kitchenBalance.GetType().GetField("cookSeconds", BindingFlags.Instance | BindingFlags.Public).SetValue(kitchenBalance, .1f);
-            object sim = Make(level: 4, balance: balance);
+            object sim = Make(level: level, balance: balance);
             Start(sim);
 
             Assert.AreEqual(1, Get(sim, "ParrilleroCount"));
             Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"), "The fix must not add or hire a worker.");
             object kitchen = Get(sim, "Kitchen");
+            Assert.IsFalse((bool)Get(sim, "UsesActiveCooks"));
             foreach (int product in new[] { 0, 1, 2, 3 })
                 Assert.AreEqual(24, Call(kitchen, "TableCount", product), "Normal and Premium tables start with the same real sandwich stock.");
+            Type role = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
+            Assert.IsNull(Call(kitchen, "TryTake", 3, Enum.Parse(role, "Parrillero"), 1),
+                "The worker who stocks the Premium table does not take over Premium delivery.");
 
             simType.GetField("arrival", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(sim, 10000f);
             for (int frame = 0; frame < 40; frame++) Step(sim, .05f);
@@ -2185,8 +2513,8 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1020, 1050, 1150, 1450 };
-            float[] expectedDurations = { 260f, 300f, 340f, 340f, 315f };
+            int[] expectedGoals = { 850, 1020, 1050, 1150, 669 };
+            float[] expectedDurations = { 260f, 300f, 340f, 315f, 315f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
             string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | BindingFlags.Static).GetValue(null);
@@ -2199,6 +2527,16 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                 Assert.AreEqual(expectedDurations[i], Get(sim, "TimeRemaining")); Assert.AreEqual(7, Get(sim, "ProductCount"));
                 CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(sim));
                 Assert.AreEqual(expectedDemand[i], demand[level], 0.00001f);
+                if (level == 12)
+                {
+                    var quotas = new int[7];
+                    for (int product = 0; product < quotas.Length; product++)
+                        quotas[product] = (int)Call(sim, "GetProductGoal", product);
+                    CollectionAssert.AreEqual(new[] { 118, 105, 85, 80, 115, 76, 90 }, quotas);
+                    Assert.AreEqual(105, Get(sim, "SpeedCost"), "Only Argentinos' targets changed, not speed prices.");
+                    Start(sim);
+                    Assert.AreEqual(500, Get(sim, "Coins"), "Argentinos retains the original attempt budget.");
+                }
             }
         }
 
@@ -2213,7 +2551,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Tune(balance, "levelProductIds", new[] { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5" });
             object sim = Make(level: level, balance: balance);
             Assert.AreEqual(goal, Get(sim, "Goal"));
-            Assert.AreEqual(level == 5 ? 260f : level == 6 ? 300f : (level == 7 || level == 8) ? 340f : level == 9 ? 380f : level == 10 ? 315f : 300f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(level == 5 ? 260f : level == 6 ? 300f : level == 7 ? 340f : level == 8 ? 315f : level == 9 ? 380f : level == 10 ? 315f : 300f, Get(sim, "TimeRemaining"));
             Assert.AreEqual(7, Get(sim, "ProductCount"));
             Start(sim); Assert.DoesNotThrow(() => Step(sim, 1f));
         }
@@ -2242,7 +2580,7 @@ object sim = Make(level: level);
                 new[] {210,145,80,75,175,75,90}, new[] {230,175,110,95,205,90,115},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-            float[] durations = {120f,150f,180f,210f,240f,260f,300f,340f,340f,380f,315f};
+            float[] durations = {120f,150f,180f,210f,240f,260f,300f,340f,315f,380f,315f};
             int[] openingCoins = {0,10,0,0,20,250,250,800,800,500,500};
             for (int level = 0; level < 11; level++)
             {
@@ -2273,7 +2611,7 @@ object sim = Make(level: level);
             Start(sim);
 
             Assert.AreEqual(800, Get(sim, "Coins"));
-            Assert.AreEqual(340f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(level == 8 ? 315f : 340f, Get(sim, "TimeRemaining"));
             Assert.AreEqual(1, Get(sim, "ParrilleroCount"));
             Assert.AreEqual(0, Get(sim, "CocacoleroCount"));
             Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"));
@@ -2297,7 +2635,7 @@ object sim = Make(level: level);
             Restart(sim);
 
             Assert.AreEqual(800, Get(sim, "Coins"));
-            Assert.AreEqual(340f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(level == 8 ? 315f : 340f, Get(sim, "TimeRemaining"));
             Assert.AreEqual(1 + expectedMozoCount, Get(sim, "StaffCount"));
             Assert.AreEqual(1, Get(sim, "ParrilleroCount"));
             Assert.AreEqual(expectedMozoCount, Get(sim, "MozoCount"), "Retry restores only Boca's free Mozo and discards paid hires.");
@@ -2342,7 +2680,7 @@ object sim = Make(level: level);
                     new[] {210,145,80,75,175,75,90}, new[] {230,175,110,95,205,90,115},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-                float[] expectedDurations = {120f,150f,180f,210f,240f,260f,300f,340f,340f,380f,315f};
+                float[] expectedDurations = {120f,150f,180f,210f,240f,260f,300f,340f,315f,380f,315f};
                 int[] expectedOpeningCoins = {0,10,0,0,20,250,250,800,800,500,500};
                 object sanLorenzo = null;
                 for (int level = 0; level < 11; level++)
@@ -2427,7 +2765,7 @@ object sim = Make(level: level);
             }
         }
 
-        [TestCase(1, 10)] [TestCase(4, 20)] [TestCase(8, 800)] [TestCase(9, 500)] [TestCase(10, 500)]
+        [TestCase(1, 10)] [TestCase(4, 20)] [TestCase(8, 800)] [TestCase(9, 20)] [TestCase(10, 40)]
         public void AdjustedOpeningBalanceAppliesOnSelectionAdvanceStartAndRetry(int level, int expectedCoins)
         {
             object balance = NewBalance();

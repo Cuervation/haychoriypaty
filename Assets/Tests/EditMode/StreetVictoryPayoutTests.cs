@@ -256,6 +256,7 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(cashAfterFirst, Get(market, "BalanceCents"));
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0), "Unlocked Level 1 can be replayed without resetting the campaign save.");
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 long cashBeforeStaleSettlement = (long)Get(market, "BalanceCents");
                 Assert.IsNotNull(Call(market, "SettleAttempt", firstSim), "A stale completed simulation may only return the existing receipt.");
@@ -279,7 +280,11 @@ namespace HayChoriYPaty.Tests
         private static long RunLevelOneVictory(object game, StreetSimulationTests strategy, MethodInfo applyPolicy)
         {
             object sim = Get(game, "Sim"), market = Get(game, "Market");
-            if (Get(sim, "Phase").ToString() == "Ready") Assert.IsTrue((bool)Call(game, "TryStartRound"));
+            if (Get(sim, "Phase").ToString() == "Ready")
+            {
+                MarketPermitFixture.Provide(game);
+                Assert.IsTrue((bool)Call(game, "TryStartRound"));
+            }
             long attempt = (long)Get(Get(market, "Data"), "attemptId");
             for (int tick = 0; tick < 1300 && Get(sim, "Phase").ToString() == "Playing"; tick++)
             {

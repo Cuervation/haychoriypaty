@@ -43,7 +43,7 @@ namespace HayChoriYPaty
         public int[] consumedUnits, remainingUnits;
         // Additive v4 fields: absent on legacy receipts, which retain their original payout policy.
         public bool chulengoManaged, chulengoPending, chulengoChoiceLocked;
-        public int chulengoSector = -1, chulengoMultiplierNumerator = 2;
+        public int chulengoSector = -1, chulengoMultiplierNumerator = StreetChulengo.BaseMultiplierNumerator;
         public long chulengoBaseRewardCents;
         public bool chulengoHasNeedlePosition;
         public float chulengoNeedlePosition;
@@ -61,7 +61,7 @@ namespace HayChoriYPaty
         public bool attemptActive, kitGranted, legacyTransitionRepairApplied, legacyZeroBalanceRecoveryApplied;
         // Preparation-only permissions are isolated from merchandise, product stock and player statistics.
         public int preparationLevelId = -1;
-        public bool municipalPermitPurchased, policeContributionPurchased;
+        public bool municipalPermitPurchased, policeContributionPurchased, requiredPermitsCreditApplied;
         public int victoryPayoutVersion; // Additive v4 compatibility: latest receipt reconciled once.
         public StreetMarketResult lastResult;
     }
@@ -93,6 +93,10 @@ namespace HayChoriYPaty
         private StreetBalance unlockCacheBalance;
         private int unlockCacheLevel = -1;
         private bool[] unlockedIngredients = new bool[10];
+        // Cache for the explicit stable-ID overload of IsIngredientUnlocked (key = copy of the unlock set + balance).
+        private StreetBalance explicitUnlockCacheBalance;
+        private bool[] explicitUnlockCacheKey;
+        private readonly bool[] explicitUnlockedIngredients = new bool[10];
         private static readonly int[] DefaultPackPrices = { 150, 100, 150, 100, 400, 500, 250, 350, 1600, 800 };
 
         public StreetMarket(StreetMarketData data, StreetBalance balance)
@@ -143,18 +147,49 @@ namespace HayChoriYPaty
             if (unlockedLevelIds == null || unlockedLevelIds.Length != StreetSimulation.LevelNames.Length)
                 return IsIngredientUnlocked(id, legacyUnlockedLevel);
 
-            for (int level = 0; level < unlockedLevelIds.Length; level++)
+            // The Market asks this hundreds of times per frame. The answer only depends on the explicit unlock set and the
+            // balance, so build it once per change: a full StreetSimulation per unlocked level costs ~200 ms/frame on phones.
+            if (!ExplicitUnlockCacheMatches(unlockedLevelIds))
             {
-                if (!unlockedLevelIds[level]) continue;
-                StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
-                for (int slot = 0; slot < simulation.ProductCount; slot++)
-                    foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
-                        if (ingredient == id) return true;
+                Array.Clear(explicitUnlockedIngredients, 0, explicitUnlockedIngredients.Length);
+                for (int level = 0; level < unlockedLevelIds.Length; level++)
+                {
+                    if (!unlockedLevelIds[level]) continue;
+                    StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
+                    for (int slot = 0; slot < simulation.ProductCount; slot++)
+                        foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
+                            if (ingredient >= 0 && ingredient < explicitUnlockedIngredients.Length) explicitUnlockedIngredients[ingredient] = true;
+                }
+                explicitUnlockCacheBalance = Balance;
+                explicitUnlockCacheKey = (bool[])unlockedLevelIds.Clone();
             }
-            return false;
+            return explicitUnlockedIngredients[id];
+        }
+
+        private bool ExplicitUnlockCacheMatches(bool[] unlockedLevelIds)
+        {
+            if (explicitUnlockCacheKey == null || explicitUnlockCacheBalance != Balance ||
+                explicitUnlockCacheKey.Length != unlockedLevelIds.Length) return false;
+            for (int i = 0; i < unlockedLevelIds.Length; i++)
+                if (explicitUnlockCacheKey[i] != unlockedLevelIds[i]) return false;
+            return true;
         }
 
         public bool HasPreparationPermitPurchases => Data.municipalPermitPurchased || Data.policeContributionPurchased;
+
+        public bool HasRequiredPreparationPermits(int levelId) => Data.preparationLevelId == levelId &&
+            Data.municipalPermitPurchased && Data.policeContributionPurchased;
+
+        // Once per save, bridge only the cost of unpaid permits when the mandatory rule is introduced.
+        internal void EnsureInitialRequiredPermitsCredit(int levelId)
+        {
+            if (Data.requiredPermitsCreditApplied || Data.attemptActive) return;
+            int missing = StreetMarketPreparationCatalog.ItemCount;
+            if (IsPreparationPermitPurchased((int)StreetMarketPermitItem.MunicipalLicense, levelId)) missing--;
+            if (IsPreparationPermitPurchased((int)StreetMarketPermitItem.PoliceContribution, levelId)) missing--;
+            Data.balanceCents = Math.Max(BalanceCents, missing * StreetMarketPreparationCatalog.ItemPriceCents);
+            Data.requiredPermitsCreditApplied = true;
+        }
 
         /// <summary>Bind preparation-only purchases to the explicitly selected stable level ID.</summary>
         public bool SelectPreparationLevel(int levelId)
@@ -378,9 +413,7 @@ namespace HayChoriYPaty
                 result.level < 0 || result.level >= Data.highestRecognizedSalesByLevel.Length ||
                 !Data.bonusPaidByLevel[result.level] || Data.highestRecognizedSalesByLevel[result.level] < result.halfSalesCents) return 0L;
 
-            int nextLevel = StreetSimulation.NextCampaignLevelId(result.level);
-            if (nextLevel == StreetSimulation.HuracanBonusLevelId)
-                nextLevel = StreetSimulation.NextCampaignLevelId(StreetSimulation.HuracanBonusLevelId);
+            int nextLevel = StreetSimulation.NextCampaignLevelId(result.level); // Huracán buys stock like any level since 2026-11-27
             if (nextLevel < 0 || nextLevel >= StreetSimulation.LevelNames.Length) return 0L;
             long missingCost = MinimumPurchaseCostCents(new StreetSimulation(Balance, nextLevel, 5f));
             if (missingCost <= 0 || missingCost == long.MaxValue) return 0L;
@@ -464,9 +497,13 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public bool BeginAttempt(StreetSimulation sim)
+        public bool BeginAttempt(StreetSimulation sim) => BeginAttemptCore(sim, true);
+        internal bool BeginReplayAttempt(StreetSimulation sim) => BeginAttemptCore(sim, false);
+
+        private bool BeginAttemptCore(StreetSimulation sim, bool needsStock)
         {
-            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready || Data.attemptActive || !HasRequiredStock(sim) || Data.nextAttemptId == long.MaxValue) return false;
+            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready ||
+                Data.attemptActive || (needsStock && !HasRequiredStock(sim)) || Data.nextAttemptId == long.MaxValue) return false;
             Data.attemptId = Data.nextAttemptId++; Data.attemptLevel = sim.LevelIndex; Data.attemptStock = (int[])Data.stockUnits.Clone(); Data.attemptActive = true;
             attemptSimulation = sim; Array.Clear(attemptConsumed, 0, 10); Array.Clear(consumedProducts, 0, 7); reservations.Clear(); return true;
         }
@@ -519,7 +556,7 @@ namespace HayChoriYPaty
             if (r == null || !r.won || !r.chulengoManaged || !r.chulengoPending ||
                 sector < -1 || sector >= StreetChulengo.SectorCount) return false;
             if (r.chulengoChoiceLocked) return r.chulengoSector == sector;
-            int numerator = sector < 0 ? 2 : StreetChulengo.MultiplierNumerator(sector);
+            int numerator = sector < 0 ? StreetChulengo.BaseMultiplierNumerator : StreetChulengo.MultiplierNumerator(sector);
             try
             {
                 long amount = StreetChulengo.ScaleCents(r.chulengoBaseRewardCents, numerator);

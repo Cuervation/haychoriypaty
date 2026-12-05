@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -14,7 +15,7 @@ namespace HayChoriYPaty
         private StreetKitchenRenderer kitchenRenderer;
         private const string AllBoysCrestResource = "street-allboys-crest";
         private const string ChicagoCrestResource = "street-new-chicago-crest-v1";
-        private const string ChicagoBackgroundResource = "street-background-chicago-v1";
+        private const string ChicagoBackgroundResource = "street-background-chicago-v2";
         private const string VelezBackgroundResource = "street-background-velez-v1";
         private const string VelezCrestResource = "street-velez-crest-v1";
         private const string RacingCrestResource = "street-racing-crest-v1";
@@ -79,7 +80,7 @@ namespace HayChoriYPaty
         private static readonly Rect MuralSource = new Rect(0, 0, 940, 280);
         private static readonly Rect MuralBounds = StreetSceneLayout.MuralBounds;
         private static readonly Rect AllBoysSelectorMuralSource = new Rect(45, 0, 610, 280);
-        private static readonly Rect ChicagoSelectorMuralSource = new Rect(0, 0, 610, 280);
+        private static readonly Rect ChicagoSelectorMuralSource = new Rect(180, 37, 524, 240);
         private static readonly int[][] LaterLevelCardProducts = {
             new[] { 0, 1, 2 }, new[] { 0, 1, 2 }, new[] { 3, 5, 6 }
         };
@@ -209,7 +210,6 @@ namespace HayChoriYPaty
                 canvasHeight + Mathf.Max(0f, bottomBleed));
         }
 
-
         private static ResponsiveFooterLayout BuildResponsiveFooterLayoutCore(
             StreetSimulation sim, float canvasHeight, bool showUpgrades, bool showReadySelector, float decorationBottom)
         {
@@ -237,10 +237,13 @@ namespace HayChoriYPaty
             float desiredPennantHeight = 80f * compactScale;
             float availablePennantHeight = Mathf.Max(0f, decorationBottom - stageBottom - topPadding
                 - panelHeight - pennantClearance);
-            // Levels 1–5 keep their pennants. Huracán is the explicit bonus-track exception;
-            // regular Racing and later campaign levels keep the match scenery unobstructed.
-            float pennantHeight = sim.LevelIndex < 5 || sim.IsBonusTrack
-                ? Mathf.Min(desiredPennantHeight, availablePennantHeight)
+            // Levels 1–5 keep their pennants, Argentinos (selector level 4) included. Huracán is the explicit
+            // bonus-track exception; Racing and later campaign levels keep the match scenery unobstructed.
+            // Buttons always win: pennants show at full size only when they fit with them, otherwise not at all.
+            bool levelHasPennants = !StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex)
+                || sim.LevelIndex == StreetSimulation.ArgentinosJuniorsLevelId;
+            float pennantHeight = levelHasPennants && availablePennantHeight >= desiredPennantHeight
+                ? desiredPennantHeight
                 : 0f;
             float pennantTop = decorationBottom - pennantHeight;
             // Keep every authored button/title bound intact. Reserve the visible pennant band
@@ -447,7 +450,7 @@ namespace HayChoriYPaty
         private static readonly Rect ReadyLevelSelector = new Rect(161, 905, 218, 44);
         private bool marketActive, marketFromSelector;
         private int marketTab;
-        private bool marketOtherExpanded;
+        private bool marketOtherExpanded = true;
         private int marketExpandedIngredient = -1;
         private GUIStyle marketLabelStyle;
         private readonly Sprite[] marketIngredientSprites = new Sprite[10];
@@ -480,7 +483,7 @@ namespace HayChoriYPaty
         private static readonly Rect VictoryExit = new Rect(.195f, .839f, .62f, .151f);
         private const string IntroBackdropResource = "street-cover-user-v5";
         private const string HubBackdropResource = "street-hub-stadium-v1";
-        private const string HubMusicResourcePath = "Audio/Muchachos_16bit_20pct_mas_lento_LOOP";
+        private const string HubMusicResourcePath = "Audio/dale_dale_san_lorenzo";
         private const float HubMusicVolume = 0.35f;
         private const string HubMusicObjectName = "Hub Background Music";
         private static readonly Vector2 HubArtworkSize = new Vector2(841, 1870);
@@ -763,11 +766,16 @@ namespace HayChoriYPaty
         private void DrawLevelCrest(Rect slot, Texture2D crest)
         {
             if (crest == null) return;
-            Rect uv, body;
+            Rect drawn = LevelCrestVisibleBounds(slot, crest, out Rect uv);
+            GUI.DrawTextureWithTexCoords(drawn, crest, uv, true);
+        }
+
+        private Rect LevelCrestVisibleBounds(Rect slot, Texture2D crest, out Rect uv)
+        {
             if (!crestVisibleUvs.TryGetValue(crest, out uv)) uv = new Rect(0, 0, 1, 1);
-            if (!crestBodyUvs.TryGetValue(crest, out body)) body = uv;
+            if (!crestBodyUvs.TryGetValue(crest, out Rect body)) body = uv;
             slot = LevelCrestSizedSlot(slot, crest);
-            GUI.DrawTextureWithTexCoords(FitLevelCrest(slot, new Vector2(crest.width, crest.height), uv, body), crest, uv, true);
+            return FitLevelCrest(slot, new Vector2(crest.width, crest.height), uv, body);
         }
 
         private static Texture2D CreateLevelCrestCutout(Texture2D source)
@@ -831,7 +839,7 @@ namespace HayChoriYPaty
                 ? levelCrests[levelIndex] : null;
         }
 
-        private const int TotalStartupResourceRequests = 68;
+        private const int TotalStartupResourceRequests = 69;
         private Coroutine startupResourceRoutine;
         private int startupResourcesCompleted;
         private float startupLoadProgress, startupLoadStartedAt;
@@ -952,6 +960,7 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Texture2D>(RiotImpactCloudResource, loaded => riotImpactCloud = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(ChulengoBowlResource, loaded => chulengoBowl = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-grill-premium-v1", loaded => premiumGrill = loaded);
+            yield return LoadStartupResourceAsync<AudioClip>(IntroArrivalVoiceResource, loaded => introArrivalVoice = loaded);
 
             chulengoMeter = CreateChulengoMeterTexture();
             yield return null;
@@ -1003,6 +1012,7 @@ namespace HayChoriYPaty
             startupResourcesCompleted = 0;
             startupLoadProgress = 0f;
             introActive = true;
+            introArrivalVoiceStarted = false;
             levelSelectActive = false;
             levelOneTutorialActive = false;
             levelOneTutorialStep = 0;
@@ -1027,12 +1037,19 @@ namespace HayChoriYPaty
         }
         private void OnDisable()
         {
+            chulengoObservedEdge = -1;
+            ClearRoundPriceBoard();
+            roundPriceBoardChalk?.Dispose();
+            roundPriceBoardChalk = null;
             rewardShutterStarted = -1f; // Uncommitted choices remain pending in the existing save.
+            rewardShutterWhenCovered = null;
             DisposeTowerDefenseUi();
             if (hubMusicAudioSource != null) hubMusicAudioSource.Stop();
+            if (introArrivalVoiceSource != null) introArrivalVoiceSource.Stop();
             ReleaseHubSignageResources();
             ReleaseHubAmbientEffectsResources();
             ReleaseHubLayeredEnvironmentResources();
+            ReleaseUltimoChoripanResources();
             ReleaseHubCharacterAnimationsResources();
             ReleaseHubControlIcons();
             if (startupResourceRoutine != null) StopCoroutine(startupResourceRoutine);
@@ -1098,6 +1115,7 @@ namespace HayChoriYPaty
                     if (texture != null) Destroy(texture);
             marketPanelTextures.Clear();
             if (clubPennantTexture != null) Destroy(clubPennantTexture);
+            if (towerDefensePremiumCookingPoses != null) Destroy(towerDefensePremiumCookingPoses);
             clubPennantTexture = null;
             clubPennantThemeName = null;
             foreach (Texture2D variant in new[] { premiumWorker, premiumDiagonal, fernetWorker, fernetWorkerLater, mozoWorker })
@@ -1127,7 +1145,7 @@ namespace HayChoriYPaty
 
         private void UpdateHubMusic()
         {
-            bool shouldPlay = HubMusicEnabled() && ShouldPlayHubMusic(hubActive, introActive, marketActive, levelSelectActive,
+            bool shouldPlay = HubMusicEnabled() && !UltimoChoripanMutesHubMusic && ShouldPlayHubMusic(hubActive, introActive, marketActive, levelSelectActive,
                 badgesActive, rankingActive, game != null && game.ShowChulengoResult);
             if (!shouldPlay)
             {
@@ -1175,13 +1193,28 @@ namespace HayChoriYPaty
         {
             UpdatePostProcessingPolicy();
             UpdateRewardShutter();
+            if (UltimoChoripanActive)
+            {
+                // The ending owns the whole screen and every touch until its final tap (ultimo-choripan.md).
+                UpdateHubMusic();
+                UpdateUltimoChoripan();
+                return;
+            }
+            if (RoundPriceBoardActive)
+            {
+                // Unscaled time keeps the countdown independent of game speed. A long frame must not skip a number.
+                AdvanceRoundPriceBoard(Mathf.Min(Time.unscaledDeltaTime, .15f));
+                return;
+            }
+            if (badgesActive && viewResourcesReady) EnsureBadgeShapes(); // trophy art is sampled outside OnGUI
+            UpdateProfileKeyboard();
             UpdateHubMusic();
             // The branded presentation belongs to startup, not to the authenticated game session.
             // Let it complete while Firebase resolves; game actions remain gated separately.
             if (introActive && startupArtReady)
             {
                 if (!splashClockStarted) { introStarted = Time.unscaledTime; splashClockStarted = true; }
-                if (viewResourcesReady && SplashComplete) OpenHubFromIntro();
+                AdvanceIntroToHub();
             }
             if (IsTowerDefenseNavigationActive)
             {
@@ -1205,8 +1238,14 @@ namespace HayChoriYPaty
 #endif
                 return;
             }
-            if (!viewResourcesReady || game == null || !game.IsPlayerActive || game.Sim == null) return;
+            if (!viewResourcesReady || game == null || !game.IsPlayerActive || game.Sim == null)
+            {
+                chulengoObservedEdge = -1;
+                return;
+            }
             ObserveVictoryTransition();
+            UpdateChulengoEdgeSound(Time.unscaledTime);
+            UpdateChulengoCoinBurst(Time.unscaledTime);
             if (introActive && !game.ShowChulengoResult) return;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -1220,6 +1259,17 @@ namespace HayChoriYPaty
                     var press = touch.primaryTouch.press;
                     if (press.isPressed || press.wasReleasedThisFrame)
                         HandleLevelSelectorTouchScroll(touch.primaryTouch.position.ReadValue(),
+                            press.wasPressedThisFrame, press.isPressed, press.wasReleasedThisFrame);
+                }
+            }
+            if (badgesActive && !game.ShowChulengoResult)
+            {
+                Touchscreen badgesTouch = Touchscreen.current;
+                if (badgesTouch != null)
+                {
+                    var press = badgesTouch.primaryTouch.press;
+                    if (press.isPressed || press.wasReleasedThisFrame)
+                        HandleBadgesTouchScroll(badgesTouch.primaryTouch.position.ReadValue(),
                             press.wasPressedThisFrame, press.isPressed, press.wasReleasedThisFrame);
                 }
             }
@@ -1245,15 +1295,20 @@ namespace HayChoriYPaty
 #endif
         }
 
-        public bool AccountMenuVisible => !introActive && (hubActive || badgesActive || rankingActive || marketActive);
+        public bool AccountMenuVisible => !introActive && (hubActive || badgesActive || rankingActive || marketActive || profileActive);
         public bool HubAccountActionRendered => false;
 
         private void OnGUI()
         {
             bool enabled = GUI.enabled;
-            if (RewardShutterActive) GUI.enabled = false;
-            DrawGameGui();
-            GUI.enabled = enabled;
+            if (UltimoChoripanActive) DrawUltimoChoripan();
+            else if (RoundPriceBoardActive) DrawRoundPriceBoard();
+            else
+            {
+                if (RewardShutterActive) GUI.enabled = false;
+                DrawGameGui();
+                GUI.enabled = enabled;
+            }
             DrawRewardShutter();
         }
 
@@ -1267,6 +1322,7 @@ namespace HayChoriYPaty
                 return;
             }
             Styles();
+            WarmFontFallbacks();
             Vector2 viewSize = IsTowerDefenseNavigationActive ? TowerDefenseRenderSize(Camera.main) : new Vector2(Screen.width, Screen.height);
             Rect v=CanvasViewport(viewSize,Screen.safeArea); if(v.width<=0)return;
             logicalCanvasHeight = CanvasLogicalHeight(v);
@@ -1319,6 +1375,13 @@ namespace HayChoriYPaty
                 GUI.color=old; GUI.matrix=m;
                 return;
             }
+            if (profileActive && !chulengoResult)
+            {
+                float pageScale = layoutVerticalScale; layoutVerticalScale = 1f;
+                DrawProfileScreen(); layoutVerticalScale = pageScale;
+                GUI.color=old; GUI.matrix=m;
+                return;
+            }
             if (badgesActive && !chulengoResult)
             {
                 float pageScale = layoutVerticalScale; layoutVerticalScale = 1f;
@@ -1368,6 +1431,9 @@ namespace HayChoriYPaty
             }
             ResponsiveFooterLayout footer = CurrentResponsiveFooter(sim, logicalCanvasHeight);
             // The baked counter is rendered once by the full-bleed backdrop; queue clipping uses that same projection.
+            PrepareSaleFeedback(sim, v);
+            // An emerging bubble from the back row must stay readable over a coin on the mural.
+            DrawSaleFeedback(true);
             DrawWaitingCrowd(sim);
             if (kitchenRenderer == null)
                 kitchenRenderer = GetComponent<StreetKitchenRenderer>() ?? gameObject.AddComponent<StreetKitchenRenderer>();
@@ -1387,12 +1453,9 @@ namespace HayChoriYPaty
             if (kitchenRenderer.CarriedTexture != null)
                 GUI.DrawTexture(kitchenCanvas, kitchenRenderer.CarriedTexture, ScaleMode.StretchToFill, true);
             if (sim.UsesActiveCooks) DrawCookingProgress(sim);
-            for(int i=0;i<sim.Sales.Count;i++)
-            {
-                var s=sim.Sales[i];float a=Mathf.Clamp01(2.2f-s.Age);GUI.color=new Color(1,1,1,a);
-                Item(new Rect(s.Position.x-27,s.Position.y-86-s.Age*33,23,23),10);
-                Label(new Rect(s.Position.x-3,s.Position.y-86-s.Age*33,48,25),"+"+s.Amount,text);GUI.color=Color.white;
-            }
+            DrawSaleFeedback(false);
+            // Keep the worker's callout legible when a sale marker crosses it.
+            DrawCampaignCrewChants(sim);
             if (sim.IsBonusTrack) DrawBonusTrackHud(sim);
             else DrawCounters(sim);
             // The same footer geometry drives rendering, touch targets and the decorative pennant gap.
@@ -1427,7 +1490,6 @@ namespace HayChoriYPaty
             else if (levelSixRacingTutorialActive) DrawLevelSixRacingTutorial();
             GUI.color=old;GUI.matrix=m;
         }
-
 
         private const float CookingRingRadius = 10f;
         private const float CookingRingDotSize = 3f;
@@ -1509,7 +1571,7 @@ namespace HayChoriYPaty
             if (measured + 8f > available)
                 levelTitle.fontSize = Mathf.Max(12, Mathf.FloorToInt(originalSize * (available - 8f) / measured));
             Rect[] layout = LevelBadgeLayoutForWidth(bounds, levelTitle.CalcSize(new GUIContent(caption)).x + 8f, crestWidth);
-            if (showCrest) DrawLevelCrest(LayoutRect(layout[0]), crest);
+            if (showCrest) DrawLevelCrest(LevelBadgeCrestDisplaySlot(levelIndex, LayoutRect(layout[0]), crest), crest);
             levelTitle.normal.textColor = new Color(.005f, .035f, .16f);
             for (int y = -1; y <= 1; y++)
             for (int x = -1; x <= 1; x++)
@@ -1518,6 +1580,25 @@ namespace HayChoriYPaty
             levelTitle.normal.textColor = Color.white;
             Label(layout[1], caption, levelTitle);
             levelTitle.fontSize = originalSize;
+        }
+
+        private Rect LevelBadgeCrestDisplaySlot(int levelIndex, Rect slot, Texture2D crest)
+        {
+            if (logicalCanvasHeight >= 958f) return slot;
+            StreetSimulation sim = game?.Sim;
+            if (sim == null || sim.LevelIndex != levelIndex || sim.IsBonusTrack || StreetSimulation.IsTowerDefenseLevel(levelIndex)) return slot;
+            Rect drawn = LevelCrestVisibleBounds(slot, crest, out _);
+            // Keep the badge's width, artwork and the card hitboxes. Shift only the shield
+            // by its visible overlap with the real compact cards (rather than its texture padding).
+            foreach (Rect bounds in CurrentResponsiveFooter(sim, logicalCanvasHeight).UpgradeBounds)
+            {
+                Rect card = LayoutRect(ScaleCardBounds(bounds, layoutVerticalScale));
+                if (drawn.xMin >= card.xMax || drawn.xMax <= card.xMin || drawn.yMin >= card.yMax) continue;
+                float overlap = Mathf.Max(0f, drawn.yMax - card.yMin + 2f);
+                drawn.y -= overlap;
+                slot.y -= overlap;
+            }
+            return slot;
         }
         private static Rect[] LevelBadgeLayout(Rect bounds, float preferredTextWidth, bool includeCrest)
         {
@@ -1541,16 +1622,20 @@ namespace HayChoriYPaty
             GUI.DrawTexture(LayoutRect(bounds), Texture2D.whiteTexture, ScaleMode.StretchToFill, true);
             GUI.color = previous;
         }
-        private void OutlineLabel(Rect bounds, string value, GUIStyle style, Color fill, float offset)
+        private void OutlineLabel(Rect bounds, string value, GUIStyle style, Color fill, float offset) =>
+            OutlineLabelAtGuiBounds(LayoutRect(bounds), value, style, fill, new Color(.08f, .035f, .018f, .98f),
+                new Vector2(offset, offset * layoutVerticalScale));
+
+        private static void OutlineLabelAtGuiBounds(Rect bounds, string value, GUIStyle style, Color fill, Color outline, Vector2 offset)
         {
             Color previous = style.normal.textColor;
-            style.normal.textColor = new Color(.08f, .035f, .018f, .98f);
+            style.normal.textColor = outline;
             for (int y = -1; y <= 1; y++)
             for (int x = -1; x <= 1; x++)
                 if (x != 0 || y != 0)
-                    Label(new Rect(bounds.x + x * offset, bounds.y + y * offset, bounds.width, bounds.height), value, style);
+                    GUI.Label(new Rect(bounds.x + x * offset.x, bounds.y + y * offset.y, bounds.width, bounds.height), value, style);
             style.normal.textColor = fill;
-            Label(bounds, value, style);
+            GUI.Label(bounds, value, style);
             style.normal.textColor = previous;
         }
         // The cover is the sole visual source for ordinary runtime buttons.
@@ -1625,7 +1710,7 @@ namespace HayChoriYPaty
             // Sign-in resolves the player profile but must not replay the presentation or
             // bypass the hub's explicit Jugar -> selector -> Mercado flow.
             if (game == null || !game.IsPlayerActive) return;
-            if (introActive && viewResourcesReady && SplashComplete) OpenHubFromIntro();
+            AdvanceIntroToHub();
         }
 
         public void ReturnToHubAfterAuthenticationRequired()
@@ -1637,6 +1722,7 @@ namespace HayChoriYPaty
             levelFourSpecialistsTutorialActive = false; levelFourSpecialistsTutorialStep = 0;
             levelFiveSpecialistsTutorialActive = false; levelFiveSpecialistsTutorialStep = 0;
             marketActive = false; badgesActive = false; rankingActive = false; hubActive = true;
+            CloseProfile();
             marketFromSelector = false; pressedAction = 0;
         }
 
@@ -1656,7 +1742,7 @@ namespace HayChoriYPaty
             ClearLevelOneTutorialMarkerForTesting();
 #endif
             introActive = false; levelSelectActive = false; marketActive = false;
-            badgesActive = false; rankingActive = false; settingsActive = false;
+            badgesActive = false; rankingActive = false; settingsActive = false; CloseProfile();
             hubActive = true; marketFromSelector = false;
             pressedAction = 0;
         }
@@ -1669,13 +1755,6 @@ namespace HayChoriYPaty
 
         private static Rect GrillRect(int productCount) => StreetWorkstationLayout.GrillBounds;
         private static Rect GrillRectForLevel(int productCount, int levelIndex) => StreetWorkstationLayout.GrillBounds;
-        private Rect DrawGrillArtwork(Rect bounds, Texture2D art)
-        {
-            if (art == null) { Item(bounds,7); return LayoutRect(bounds); }
-            Rect drawn = StreetWorkstationLayout.FitArtwork(LayoutRect(bounds), new Vector2(art.width,art.height));
-            GUI.DrawTexture(drawn,art,ScaleMode.StretchToFill,true);
-            return drawn;
-        }
         private static string StationLabelForProduct(int product)
         {
             return product == 4 ? "COCA 600 ml" : product == 6 ? "CERVEZA" : product == 5 ? "FERNET 1 L" : string.Empty;
@@ -1730,6 +1809,116 @@ namespace HayChoriYPaty
             levelOneTutorialSkipStyle.normal.textColor = new Color(.045f, .14f, .29f);
         }
         private static GUIStyle Style(int size){var s=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};s.normal.textColor=new Color(.16f,.10f,.08f);return s;}
+        private const float SaleFeedbackDuration = 2.2f;
+        private const float SaleCoinSize = 23f, SaleAmountWidth = 48f, SaleFeedbackHeight = 25f, SaleFeedbackGap = 6f;
+        private const float SaleFeedbackOriginalRise = 33f * SaleFeedbackDuration;
+        private readonly List<Rect> saleFeedbackHudObstacles = new List<Rect>(8);
+        private readonly List<(Rect Coin, int Amount, float Alpha, bool Above)> saleFeedbackDraws =
+            new List<(Rect, int, float, bool)>(40);
+        private static float SaleFeedbackRise(float verticalScale) => SaleFeedbackOriginalRise * .60f * verticalScale;
+
+        private void PrepareSaleFeedback(StreetSimulation sim, Rect viewport)
+        {
+            saleFeedbackDraws.Clear();
+            if (sim.Sales.Count == 0) return;
+            Vector2 upperBand = PrepareSaleFeedbackUpperBand(viewport, sim);
+            float kitchenTop = SaleFeedbackTop(viewport);
+            for (int i = 0; i < sim.Sales.Count; i++)
+            {
+                var sale = sim.Sales[i];
+                float alpha = Mathf.Clamp01(SaleFeedbackDuration - sale.Age);
+                if (alpha <= 0f) continue;
+                float upperEnd = SaleFeedbackUpperEnd(upperBand, sale.Position.x, layoutVerticalScale);
+                Rect coin = SaleFeedbackBounds(sale.Position, sale.Age, kitchenTop, layoutVerticalScale, upperEnd);
+                saleFeedbackDraws.Add((coin, sale.Amount, alpha, upperEnd >= 0f));
+            }
+        }
+
+        private void DrawSaleFeedback(bool aboveOrders)
+        {
+            foreach (var marker in saleFeedbackDraws)
+            {
+                if (marker.Above != aboveOrders) continue;
+                Rect coin = marker.Coin;
+                GUI.color = new Color(1f, 1f, 1f, marker.Alpha);
+                Item(new Rect(coin.x, coin.y / layoutVerticalScale, SaleCoinSize, SaleCoinSize), 10);
+                OutlineLabelAtGuiBounds(SaleFeedbackAmountBounds(coin), "+" + marker.Amount, text,
+                    Color.black, Color.white, new Vector2(1.25f, 1.25f));
+                GUI.color = Color.white;
+            }
+        }
+
+        private Vector2 PrepareSaleFeedbackUpperBand(Rect viewport, StreetSimulation sim)
+        {
+            saleFeedbackHudObstacles.Clear();
+            if (sim.IsBonusTrack) return new Vector2(-1f, -1f);
+            float span = SaleFeedbackHeight + SaleFeedbackRise(layoutVerticalScale);
+            float counter = CustomerCounterTopY();
+            // Prefer the conservative projection for a moving queue. If a HUD card occupies
+            // the last part of the flight, use the margin above the settled second row instead.
+            float preferred = TopProjectedOrderBubbleY(counter, layoutVerticalScale) - SaleFeedbackGap - span;
+            float latest = TopProjectedOrderBubbleY(counter, layoutVerticalScale, 1f) - SaleFeedbackGap - span;
+            if (latest < SaleFeedbackGap) return new Vector2(preferred, latest);
+            Vector2 screen = new Vector2(Screen.width, Screen.height);
+            float hudScale = Screen.width / W, viewportScale = viewport.width / W;
+            Rect cutout = TopHudCutoutBounds(screen, Screen.cutouts);
+            Rect InViewport(Rect r) => new Rect((r.x * hudScale - viewport.x) / viewportScale,
+                (r.y * hudScale - viewport.y) / viewportScale, r.width * hudScale / viewportScale,
+                r.height * hudScale / viewportScale);
+            SetHudQuotaProducts(sim);
+            Rect status = Rect.zero;
+            Rect compact = (sim.Phase == RoundPhase.Playing || VictoryTransitionActive)
+                ? CompactHudQuotaBand(cutout, hudQuotaProductIds, hudQuotaProductCount, out status) : Rect.zero;
+            saleFeedbackHudObstacles.Add(InViewport(status.width > 0f ? status : new Rect(0f, 0f, W, HudBarHeightFor(cutout))));
+            for (int slot = 0; slot < hudQuotaProductCount; slot++)
+                saleFeedbackHudObstacles.Add(InViewport(HudQuotaDisplayBounds(slot, hudQuotaProductIds,
+                    hudQuotaProductCount, cutout, compact)));
+            saleFeedbackHudObstacles.Sort((a, b) => a.yMin.CompareTo(b.yMin));
+            return new Vector2(preferred, latest);
+        }
+
+        private float SaleFeedbackUpperEnd(Vector2 band, float handoffX, float verticalScale)
+        {
+            if (band.y < SaleFeedbackGap) return -1f;
+            float end = Mathf.Max(band.x, SaleFeedbackGap);
+            float height = SaleFeedbackRise(verticalScale) + SaleFeedbackHeight;
+            var coin = new Rect(handoffX - SaleCoinSize * .5f, 0f, SaleCoinSize, SaleFeedbackHeight);
+            Rect amount = SaleFeedbackAmountBounds(coin);
+            float left = Mathf.Min(coin.xMin, amount.xMin), right = Mathf.Max(coin.xMax, amount.xMax);
+            foreach (Rect hud in saleFeedbackHudObstacles)
+                if (hud.xMin < right && hud.xMax > left && hud.yMin - SaleFeedbackGap < end + height &&
+                    hud.yMax + SaleFeedbackGap > end)
+                    end = hud.yMax + SaleFeedbackGap;
+            return end <= band.y ? end : -1f;
+        }
+
+        private static Rect SaleFeedbackAmountBounds(Rect coin)
+        {
+            float x = coin.xMax + 1f;
+            if (x + SaleAmountWidth > W) x = coin.xMin - SaleAmountWidth - 1f;
+            return new Rect(x, coin.y, SaleAmountWidth, coin.height);
+        }
+
+        private float SaleFeedbackTop(Rect viewport)
+        {
+            float top = CustomerCounterTopY();
+            // Short screens may place the compact quota/status band on the counter face.
+            if (logicalCanvasHeight < H - 2f)
+            {
+                float fullCanvasHeight = Screen.height * W / Screen.width;
+                top += StreetSceneLayout.CounterBounds(fullCanvasHeight).height * Screen.width / viewport.width;
+            }
+            return top;
+        }
+
+        private static Rect SaleFeedbackBounds(Vector2 handoff, float age, float clearTop, float verticalScale, float upperEnd)
+        {
+            float endY = upperEnd >= 0f ? upperEnd :
+                Mathf.Max((handoff.y - 86f - SaleFeedbackOriginalRise) * verticalScale, clearTop + SaleFeedbackGap);
+            float progress = Mathf.Clamp01(age / SaleFeedbackDuration);
+            float y = endY + SaleFeedbackRise(verticalScale) * (1f - progress);
+            return new Rect(handoff.x - SaleCoinSize * .5f, y, SaleCoinSize, SaleFeedbackHeight);
+        }
         private void Label(Rect r,string value,GUIStyle style){GUI.Label(LayoutRect(r),value,style);}
         private void Item(Rect r,int id,bool stretch=false)
         {

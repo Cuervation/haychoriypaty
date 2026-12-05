@@ -125,6 +125,34 @@ namespace HayChoriYPaty.Tests
                 "Startup should not draw the separate generic PREPARANDO EL BARRIO screen.");
         }
 
+        [UnityTest]
+        public IEnumerator RankingNeedsAnActualBocaWinBeforeShowingTheCampaignComplete()
+        {
+            for (int frame = 0; frame < 1200 && !(bool)Field("viewResourcesReady"); frame++) yield return null;
+            Assert.IsTrue((bool)Field("viewResourcesReady"));
+            vt.GetField("introActive", P).SetValue(view, false);
+            vt.GetField("hubActive", P).SetValue(view, true);
+            object save = gt.GetField("save", P).GetValue(game);
+            var unlocks = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            var stats = save.GetType().GetField("statistics").GetValue(save);
+            var wins = (long[])stats.GetType().GetField("winsByLevel").GetValue(stats);
+            for (int id = 0; id < unlocks.Length; id++) { unlocks[id] = true; wins[id] = id == 8 ? 0L : 1L; }
+
+            ClickAction(203); // Ranking sign in the real hub.
+            Assert.IsTrue((bool)Field("rankingActive"));
+            var objective = vt.GetMethod("RankingObjectiveText", P);
+            var unlockedCounter = new object[] { 0 };
+            StringAssert.Contains("PRÓXIMO OBJETIVO: BOCA JUNIORS", (string)objective.Invoke(view, unlockedCounter));
+            Assert.AreEqual(15, unlockedCounter[0]);
+            if (!Application.isBatchMode) yield return Capture("qa03-ranking-boca-pending-1080x1920");
+
+            wins[8] = 1L;
+            Assert.AreEqual("TODAS LAS CANCHAS SUPERADAS", objective.Invoke(view, unlockedCounter));
+            if (!Application.isBatchMode) yield return Capture("qa03-ranking-campaign-completed-1080x1920");
+            wins[6] = 0L; // A legacy profile can know only part of its victory history.
+            StringAssert.Contains("SAN LORENZO", (string)objective.Invoke(view, unlockedCounter));
+        }
+
         [UnityTest] public IEnumerator PermanentFirebaseSyncFailureReturnsToHubAndOpensAccountPanel()
         {
             float deadline = Time.realtimeSinceStartup + 20f;
@@ -292,6 +320,8 @@ namespace HayChoriYPaty.Tests
 
         [UnityTest] public IEnumerator StartupPresentationAndHubRenderBeforeFirebaseActivatesThePlayer()
         {
+            vt.GetField("splashClockStarted", P).SetValue(view, true);
+            vt.GetField("introStarted", P).SetValue(view, Time.unscaledTime + 30f);
             float deadline = Time.realtimeSinceStartup + 20f;
             while (!(bool)Field("viewResourcesReady") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsTrue((bool)Field("viewResourcesReady"), "Startup art should finish loading.");
@@ -310,12 +340,85 @@ namespace HayChoriYPaty.Tests
 
             vt.GetField("introStarted", P).SetValue(view, Time.unscaledTime - duration - .1f);
             vt.GetMethod("Update", P).Invoke(view, null);
+            Assert.IsTrue(((AudioSource)Field("introArrivalVoiceSource")).isPlaying, "The announcement does not wait for login.");
+            Assert.IsFalse((bool)Field("hubActive"));
+            yield return Capture("startup-voice-before-hub-1080x1920");
+            deadline = Time.realtimeSinceStartup + 5f;
+            while ((bool)Field("introActive") && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsFalse((bool)Field("introActive"));
             Assert.IsTrue((bool)Field("hubActive"), "The hub must appear before Firebase login.");
             Assert.IsFalse((bool)gt.GetProperty("IsPlayerActive").GetValue(game));
             Assert.IsFalse((bool)vt.GetProperty("HubAccountActionRendered").GetValue(view),
                 "No separate account button is shown on the hub.");
             yield return Capture("hub-before-auth-1080x1920");
+        }
+
+        [UnityTest] public IEnumerator IntroVoiceFinishesBeforeTheLoadedPresentationOpensTheHub()
+        {
+            var flags = BindingFlags.NonPublic | BindingFlags.Static;
+            string musicKey = (string)vt.GetField("HubMusicEnabledPlayerPrefKey", flags).GetRawConstantValue();
+            bool hadMusic = PlayerPrefs.HasKey(musicKey);
+            int oldMusic = PlayerPrefs.GetInt(musicKey, 1);
+            FieldInfo started = vt.GetField("introStarted", P), ready = vt.GetField("viewResourcesReady", P);
+            MethodInfo update = vt.GetMethod("Update", P);
+            try
+            {
+                PlayerPrefs.SetInt(musicKey, 1);
+                vt.GetField("splashClockStarted", P).SetValue(view, true);
+                started.SetValue(view, Time.unscaledTime + 30f);
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (!(bool)ready.GetValue(view) && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsTrue((bool)ready.GetValue(view));
+                Assert.IsTrue((bool)Field("introActive"));
+                Assert.IsNull(Field("introArrivalVoiceSource"), "Loading the clip must not play it.");
+
+                float duration = (float)vt.GetField("IntroDuration", flags).GetRawConstantValue();
+                started.SetValue(view, Time.unscaledTime - duration - .1f);
+                ready.SetValue(view, false);
+                update.Invoke(view, null);
+                Assert.IsTrue((bool)Field("introActive"), "Elapsed time alone cannot open the hub before loading finishes.");
+                Assert.IsNull(Field("introArrivalVoiceSource"));
+                ready.SetValue(view, true);
+                update.Invoke(view, null);
+                Assert.IsTrue((bool)Field("introActive"));
+                Assert.IsFalse((bool)Field("hubActive"), "The Barrio must not appear when the voice starts.");
+
+                var voice = (AudioSource)Field("introArrivalVoiceSource");
+                Assert.NotNull(voice);
+                Assert.IsTrue(voice.isPlaying);
+                Assert.IsFalse(voice.loop);
+                Assert.AreEqual("intro-hay-chori-y-paty", voice.clip.name);
+                Assert.That(voice.clip.length, Is.EqualTo(2.3535f).Within(.01f));
+                vt.GetMethod("ContinueToGameAfterGoogleSignIn").Invoke(view, null);
+                update.Invoke(view, null);
+                Assert.IsTrue(voice.isPlaying);
+                Assert.IsFalse(((AudioSource)Field("hubMusicAudioSource"))?.isPlaying ?? false,
+                    "The background music must not cover the phrase.");
+
+                deadline = Time.realtimeSinceStartup + 5f;
+                while (voice.isPlaying && Time.realtimeSinceStartup < deadline)
+                {
+                    Assert.IsTrue((bool)Field("introActive"));
+                    Assert.IsFalse((bool)Field("hubActive"), "Neither Update nor the sign-in callback may open the Barrio mid-phrase.");
+                    yield return null;
+                }
+                Assert.IsFalse(voice.isPlaying, "The phrase is a single non-looping sound.");
+                update.Invoke(view, null);
+                Assert.IsFalse((bool)Field("introActive"));
+                Assert.IsTrue((bool)Field("hubActive"), "The Barrio should open as soon as the phrase ends.");
+                update.Invoke(view, null);
+                Assert.IsTrue(((AudioSource)Field("hubMusicAudioSource"))?.isPlaying ?? false,
+                    "The usual hub loop starts after the phrase.");
+                vt.GetMethod("ContinueToGameAfterGoogleSignIn").Invoke(view, null);
+                vt.GetMethod("ReturnToHubAfterAuthenticationRequired").Invoke(view, null);
+                update.Invoke(view, null);
+                Assert.IsFalse(voice.isPlaying, "Reentering the hub or repeating the callback must not replay the voice.");
+            }
+            finally
+            {
+                if (hadMusic) PlayerPrefs.SetInt(musicKey, oldMusic);
+                else PlayerPrefs.DeleteKey(musicKey);
+            }
         }
 
         [Test] public void LoginRequiredHubActionOpensAccountAndReadyJugarOpensSelector()
@@ -414,13 +517,28 @@ namespace HayChoriYPaty.Tests
             object statistics = save.GetType().GetField("statistics").GetValue(save);
             statistics.GetType().GetField("deliveredByProduct").SetValue(statistics, new long[] { 499, 500, 2499, 2500, 4999, 5000, 0 });
             statistics.GetType().GetMethod("Normalize").Invoke(statistics, null);
-            MethodInfo rows = vt.GetMethod("SalesBadgeRowBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            // 2026-11-26: the badges are a scrollable trophy vitrina, one case per product with its three trophies.
+            MethodInfo viewportOf = vt.GetMethod("BadgesViewportBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            MethodInfo caseOf = vt.GetMethod("BadgeCaseBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            MethodInfo campaignCaseOf = vt.GetMethod("CampaignBadgeCaseBounds", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.AreEqual(23, vt.GetProperty("TotalBadgeCount", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null));
+            MethodInfo maxScroll = vt.GetMethod("BadgesMaxScroll", BindingFlags.NonPublic | BindingFlags.Static);
             foreach (float height in new[] { 900f, 960f, 1200f })
-            for (int product = 0; product < 7; product++)
             {
-                Rect row = (Rect)rows.Invoke(null, new object[] { product, height });
-                Assert.GreaterOrEqual(row.yMin, 160); Assert.Less(row.yMax, height - 109f);
-                Assert.AreEqual(500f, row.width);
+                Rect viewport = (Rect)viewportOf.Invoke(null, new object[] { height });
+                Assert.GreaterOrEqual(viewport.yMin, 160f); Assert.LessOrEqual(viewport.yMax, height - 100f, "the vitrina ends above the back button");
+                Rect lastProduct = (Rect)caseOf.Invoke(null, new object[] { 6, viewport.width });
+                Rect silver = (Rect)campaignCaseOf.Invoke(null, new object[] { 0, viewport.width });
+                Rect gold = (Rect)campaignCaseOf.Invoke(null, new object[] { 1, viewport.width });
+                Assert.Less(lastProduct.yMax, silver.y);
+                Assert.Less(silver.yMax, gold.y);
+                Assert.AreEqual(gold.yMax - viewport.height, (float)maxScroll.Invoke(null, new object[] { height }), .5f,
+                    "scrolling reaches the gold badge after the product cases and silver");
+                for (int product = 0; product < 7; product++)
+                {
+                    Rect shelf = (Rect)caseOf.Invoke(null, new object[] { product, viewport.width });
+                    Assert.LessOrEqual(shelf.xMax, viewport.width - 5f, "room for the scroll bar");
+                }
             }
             yield return Capture("badges-playmode-1080x1920");
             Dispatch(205); Assert.IsTrue((bool)Field("hubActive"));

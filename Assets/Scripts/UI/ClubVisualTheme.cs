@@ -160,7 +160,7 @@ namespace HayChoriYPaty
         {
             new ClubVisualTheme("Floresta / All Boys", new Color32(245, 242, 234, 255), new Color32(0, 0, 0, 255), fans: Grid3("street-allboys-fans-front-v1", "street-allboys-fans-walk-v1", "street-allboys-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Nueva Chicago", new Color32(0, 122, 61, 255), new Color32(0, 0, 0, 255),
-                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-background-chicago-v1", muralSource: new Rect(0, .0209f, 1, .1225f), fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4)),
+                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-background-chicago-v2", muralSource: new Rect(0, .04304f, 1, .12253f), fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4)),
             new ClubVisualTheme("Liniers - Velez Sarsfield", new Color32(8, 48, 132, 255), new Color32(245, 242, 234, 255),
                 sceneryTint: new Color(1f, .99f, .95f), muralResource: "street-mural-velez-master-v1", muralSource: new Rect(0, .22f, 1, .69f), fans: Grid3("street-velez-fans-front-v1", "street-velez-fans-walk-v1", "street-velez-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Ferro Carril Oeste", new Color32(0, 105, 63, 255), new Color32(245, 242, 234, 255),

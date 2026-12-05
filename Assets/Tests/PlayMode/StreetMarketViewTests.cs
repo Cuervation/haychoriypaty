@@ -21,6 +21,14 @@ namespace HayChoriYPaty.Tests
         private Type gameType, viewType;
         private bool hadSave;
         private string previousSave;
+        private int batchSaveCalls;
+        private bool failBatchWrite;
+
+        private bool PersistBatchProbe<TMatch>(string json, TMatch match)
+        {
+            batchSaveCalls++;
+            return !failBatchWrite;
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -59,7 +67,20 @@ namespace HayChoriYPaty.Tests
         private object GetGame(string name) => gameType.GetProperty(name, Pub).GetValue(game, null);
         private object Sim => GetGame("Sim");
         private object Market => GetGame("Market");
-        private void Dispatch(int action) => viewType.GetMethod("DispatchAction", Priv).Invoke(view, new object[] { action });
+        private void Dispatch(int action)
+        {
+            viewType.GetMethod("DispatchAction", Priv).Invoke(view, new object[] { action });
+            // The level tap and JUGAR PARTIDO run behind the reward shutter: let it close, run its action and open.
+            FieldInfo started = viewType.GetField("rewardShutterStarted", Priv);
+            MethodInfo update = viewType.GetMethod("UpdateRewardShutter", Priv);
+            for (int i = 0; i < 3 && (float)started.GetValue(view) >= 0f; i++)
+            {
+                started.SetValue(view, Time.unscaledTime - 5f);
+                update.Invoke(view, null);
+            }
+            viewType.GetMethod("AdvanceRoundPriceBoard", Priv).Invoke(view, new object[] { 3f });
+            viewType.GetMethod("AdvanceRoundPriceBoard", Priv).Invoke(view, new object[] { .12f });
+        }
         private Vector2 Pixel(float x, float y)
         {
             Rect viewport = (Rect)viewType.GetMethod("CanvasViewport", PrivStatic)
@@ -74,6 +95,65 @@ namespace HayChoriYPaty.Tests
             MethodInfo pointer = viewType.GetMethod("HandlePointer", Priv);
             pointer.Invoke(view, new object[] { p, true, false });
             pointer.Invoke(view, new object[] { p, false, true });
+        }
+
+        [UnityTest]
+        public IEnumerator BuyingAllMissingIngredientsIsOneAtomicSaveAndDoesNotChargeAgain()
+        {
+            Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 1 }));
+            viewType.GetField("marketActive", Priv).SetValue(view, true);
+            viewType.GetField("hubActive", Priv).SetValue(view, false);
+            viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
+            object data = Market.GetType().GetProperty("Data").GetValue(Market);
+            var stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+            Array.Clear(stock, 0, stock.Length);
+            FieldInfo balance = data.GetType().GetField("balanceCents");
+            long cost = (long)Market.GetType().GetMethod("MinimumPurchaseCostCents").Invoke(Market, new[] { Sim });
+            Assert.Greater(cost, 0);
+            long nextId = (long)Market.GetType().GetProperty("NextPurchaseId").GetValue(Market);
+            object save = gameType.GetField("save", Priv).GetValue(game);
+            object stats = save.GetType().GetField("statistics").GetValue(save);
+            string originalStats = JsonUtility.ToJson(stats);
+            FieldInfo persist = gameType.GetField("persist", Priv);
+            Type match = persist.FieldType.GetGenericArguments()[1];
+            persist.SetValue(game, GetType().GetMethod("PersistBatchProbe", Priv).MakeGenericMethod(match)
+                .CreateDelegate(persist.FieldType, this));
+            batchSaveCalls = 0;
+            var buy = gameType.GetMethod("TryBuyMissingIngredients", Pub);
+            var dataProperty = Market.GetType().GetProperty("Data");
+
+            balance.SetValue(data, cost - 1);
+            string lowBalanceSnapshot = JsonUtility.ToJson(data);
+            Assert.IsFalse((bool)buy.Invoke(game, null));
+            Assert.AreEqual(0, batchSaveCalls);
+            Assert.AreEqual(lowBalanceSnapshot, JsonUtility.ToJson(dataProperty.GetValue(Market)));
+
+            balance.SetValue(data, cost);
+            string prior = JsonUtility.ToJson(data);
+            failBatchWrite = true;
+            Dispatch(150);
+            Assert.AreEqual(1, batchSaveCalls, "The entire basket attempts one durable write.");
+            Assert.AreEqual(prior, JsonUtility.ToJson(dataProperty.GetValue(Market)), "Balance, stock and purchase IDs roll back together.");
+            Assert.AreEqual(originalStats, JsonUtility.ToJson(stats));
+            Assert.IsFalse((bool)GetGame("CanStartRound"));
+            StringAssert.Contains("no cambiaron", (string)viewType.GetField("marketMessage", Priv).GetValue(view));
+
+            yield return new WaitForSecondsRealtime(.3f);
+            failBatchWrite = false;
+            Dispatch(150);
+            Assert.AreEqual(2, batchSaveCalls);
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)GetGame("CanStartRound"));
+            Assert.AreEqual(0L, Market.GetType().GetProperty("BalanceCents").GetValue(Market));
+            Assert.AreEqual(nextId + 3, Market.GetType().GetProperty("NextPurchaseId").GetValue(Market));
+            Assert.AreEqual(cost, stats.GetType().GetField("ingredientSpendTotalCents").GetValue(stats));
+            foreach (int id in new[] { 0, 1, 6 })
+                Assert.Greater(((long[])stats.GetType().GetField("purchasedUnitsByIngredient").GetValue(stats))[id], 0L);
+            StringAssert.Contains("Stock completo", (string)viewType.GetField("marketMessage", Priv).GetValue(view));
+            string committed = JsonUtility.ToJson(dataProperty.GetValue(Market));
+            Assert.IsFalse((bool)buy.Invoke(game, null), "An immediate repeat with no shortages cannot charge twice.");
+            Assert.AreEqual(2, batchSaveCalls);
+            Assert.AreEqual(committed, JsonUtility.ToJson(dataProperty.GetValue(Market)));
         }
 
         [UnityTest]
@@ -141,6 +221,61 @@ namespace HayChoriYPaty.Tests
             yield return null;
         }
 
+        private bool ShutterActive => (float)viewType.GetField("rewardShutterStarted", Priv).GetValue(view) >= 0f;
+        private void CoverShutter()
+        {
+            // Jump to the instant the panels fully cover the screen: the hidden action runs now.
+            viewType.GetField("rewardShutterStarted", Priv).SetValue(view, Time.unscaledTime - .6f);
+            viewType.GetMethod("UpdateRewardShutter", Priv).Invoke(view, null);
+        }
+
+        [UnityTest]
+        public IEnumerator TappingALevelAndPlayingFromTheMarketBothCloseTheShutterFirst()
+        {
+            MethodInfo dispatchRaw = viewType.GetMethod("DispatchAction", Priv);
+            // 1. A level tap does nothing until the shutter covers the screen, then it opens that level's Market.
+            viewType.GetField("levelSelectActive", Priv).SetValue(view, true);
+            dispatchRaw.Invoke(view, new object[] { 31 });
+            Assert.IsTrue(ShutterActive, "Tapping a level closes the shutter.");
+            Assert.IsTrue((bool)viewType.GetField("levelSelectActive", Priv).GetValue(view), "The selector stays under the closing shutter.");
+            Assert.IsFalse((bool)viewType.GetField("marketActive", Priv).GetValue(view));
+            dispatchRaw.Invoke(view, new object[] { 31 }); // input is ignored while the shutter moves
+            CoverShutter();
+            Assert.IsTrue((bool)viewType.GetField("marketActive", Priv).GetValue(view), "Behind the shutter the level's Market opens.");
+            Assert.IsFalse((bool)viewType.GetField("levelSelectActive", Priv).GetValue(view));
+            for (int i = 0; i < 3 && ShutterActive; i++)
+            {
+                viewType.GetField("rewardShutterStarted", Priv).SetValue(view, Time.unscaledTime - 5f);
+                viewType.GetMethod("UpdateRewardShutter", Priv).Invoke(view, null);
+            }
+            Assert.IsFalse(ShutterActive, "The shutter opens again afterwards.");
+
+            // 2. JUGAR PARTIDO closes the shutter first; the menu board is next, then the attempt starts.
+            object data = Market.GetType().GetProperty("Data", Pub).GetValue(Market, null);
+            data.GetType().GetField("balanceCents", Pub).SetValue(data, 150000L);
+            for (int id = 0; id < 10; id++)
+                if ((int)Market.GetType().GetMethod("MissingPacks", Pub).Invoke(Market, new[] { Sim, (object)id }) > 0)
+                    Assert.IsTrue((bool)gameType.GetMethod("BuyMissingIngredient", Pub).Invoke(game, new object[] { id }));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)GetGame("CanStartRound"));
+            dispatchRaw.Invoke(view, new object[] { 160 });
+            Assert.IsTrue(ShutterActive, "Playing from the Market closes the shutter.");
+            Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString(), "The round has not started yet.");
+            CoverShutter();
+            Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+            var advance = viewType.GetMethod("AdvanceRoundPriceBoard", Priv);
+            advance.Invoke(view, new object[] { 3f });
+            Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString(), "The countdown does not run under a closed shutter.");
+            viewType.GetField("rewardShutterStarted", Priv).SetValue(view, Time.unscaledTime - 5f);
+            viewType.GetMethod("UpdateRewardShutter", Priv).Invoke(view, null);
+            advance.Invoke(view, new object[] { 3f });
+            Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString(), "0 stays on the board for its short beep.");
+            advance.Invoke(view, new object[] { .12f });
+            Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+            Assert.IsFalse((bool)viewType.GetField("marketActive", Priv).GetValue(view));
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator PlayIsStockGatedCashOnlyRestockAndRetryIsGone()
         {
@@ -177,11 +312,57 @@ namespace HayChoriYPaty.Tests
                 int missing = (int)Market.GetType().GetMethod("MissingPacks", Pub).Invoke(Market, new[] { Sim, (object)id });
                 if (missing > 0) Assert.IsTrue((bool)gameType.GetMethod("BuyMissingIngredient", Pub).Invoke(game, new object[] { id }));
             }
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)GetGame("CanStartRound"));
-            Dispatch(160);
-            Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
-            Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));
-            yield return null;
+            yield return WaitForStreetViewResources();
+            string tutorialKey = (string)viewType.GetField("LevelTwoCocacoleroTutorialCompletedKey", PrivStatic).GetRawConstantValue();
+            bool hadTutorial = PlayerPrefs.HasKey(tutorialKey);
+            int previousTutorial = PlayerPrefs.GetInt(tutorialKey, 0);
+            PlayerPrefs.SetInt(tutorialKey, 0);
+            try
+            {
+                viewType.GetField("hubActive", Priv).SetValue(view, false);
+                yield return null;
+                Rect play = (Rect)viewType.GetMethod("MarketPlayBounds", Priv).Invoke(view, null);
+                float fit = (float)viewType.GetProperty("MarketFitScale", Priv).GetValue(view);
+                float left = (float)viewType.GetProperty("MarketFitLeft", Priv).GetValue(view);
+                Click(left + play.center.x * fit, play.center.y * fit);
+
+                FieldInfo tutorial = viewType.GetField("levelTwoCocacoleroTutorialActive", Priv);
+                PropertyInfo shutter = viewType.GetProperty("RewardShutterActive", Priv);
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while ((!(bool)tutorial.GetValue(view) || (bool)shutter.GetValue(view)) && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.IsTrue((bool)tutorial.GetValue(view), "After restock the first visit opens Chicago's Cocacolero tutorial.");
+                Assert.IsFalse((bool)shutter.GetValue(view), "Wait for the opening shutter before tapping the tutorial.");
+                Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+                if (!Application.isBatchMode)
+                {
+                    yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"chicago-stock-repuesto-guia-{Screen.width}x{Screen.height}");
+                }
+
+                Rect skip = (Rect)viewType.GetMethod("LevelTwoCocacoleroTutorialSkipBounds", Priv).Invoke(view, null);
+                float vertical = (float)viewType.GetField("layoutVerticalScale", Priv).GetValue(view);
+                Click(skip.center.x, skip.center.y * vertical);
+                deadline = Time.realtimeSinceStartup + 10f;
+                while (Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString() == "Ready" &&
+                       Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
+                Assert.IsFalse((bool)tutorial.GetValue(view));
+                Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));
+                if (!Application.isBatchMode)
+                {
+                    yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"chicago-stock-repuesto-jugando-{Screen.width}x{Screen.height}");
+                }
+            }
+            finally
+            {
+                if (hadTutorial) PlayerPrefs.SetInt(tutorialKey, previousTutorial);
+                else PlayerPrefs.DeleteKey(tutorialKey);
+                PlayerPrefs.Save();
+            }
         }
 
         [Test]
@@ -353,7 +534,6 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 0 }));
             MethodInfo visible = viewType.GetMethod("MarketVisibleIngredients", Priv);
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null), "Level 1 initially shows only Chorizo and Pan común.");
-            Assert.IsTrue((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view) == false);
             Assert.AreEqual(0, ((int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { false })).Length,
                 "All Boys only sells the two products required for its opening match.");
             viewType.GetField("marketActive", Priv).SetValue(view, true);
@@ -361,7 +541,6 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0, (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { hiddenOthers.center }),
                 "There is no invisible hit target where the optional section would have been.");
             Dispatch(190); // A stale/direct action cannot open a section that is absent.
-            Assert.IsFalse((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view));
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
             Assert.AreEqual((float)viewType.GetMethod("MarketRequiredContentHeight", Priv).Invoke(view, null),
                 (float)viewType.GetMethod("MarketContentHeight", Priv).Invoke(view, null),
@@ -389,13 +568,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(before, Market.GetType().GetProperty("BalanceCents", Pub).GetValue(Market, null));
             CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
             Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 1 }));
-            CollectionAssert.AreEqual(new[] { 0, 1, 6 }, (int[])visible.Invoke(view, null), "Next level automatically includes Coca only because its current goals require it.");
+            CollectionAssert.AreEqual(new[] { 0, 1, 6 }, (int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { true }), "Coca is one of the next level’s required ingredients.");
             Assert.AreEqual(7, ((int[])viewType.GetMethod("MarketIngredientIds", Priv).Invoke(view, new object[] { false })).Length,
                 "Later levels retain unlocked optional products.");
-            Assert.IsFalse((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view), "The optional section starts collapsed in later levels.");
+            Assert.IsTrue((bool)viewType.GetField("marketOtherExpanded", Priv).GetValue(view), "The optional section starts expanded in later levels.");
             Rect levelTwoOthers = (Rect)viewType.GetMethod("MarketOthersBounds", Priv).Invoke(view, null);
             Assert.AreEqual(190, (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { levelTwoOthers.center }));
-            Dispatch(190);
             int[] expandedList = (int[])visible.Invoke(view, null);
             Assert.AreEqual(10, expandedList.Length);
             Assert.AreEqual(10, expandedList.Distinct().Count());
@@ -408,6 +586,57 @@ namespace HayChoriYPaty.Tests
             Assert.AreNotEqual(8, viewType.GetMethod("MarketExpandedId", Priv).Invoke(view, null), "Locked ingredients cannot expose purchase controls.");
             Assert.IsFalse((bool)gameType.GetMethod("TryBuyIngredient", Pub).Invoke(game, new object[] { 8, 1, 0L }));
             Assert.AreEqual(before, Market.GetType().GetProperty("BalanceCents", Pub).GetValue(Market, null));
+        }
+
+        [Test]
+        public void MarketOpensWithOtherIngredientsExpandedEvenOnReplay()
+        {
+            const int argentinosJuniors = 12;
+            object save = gameType.GetField("save", Priv).GetValue(game);
+            bool[] unlocks = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            unlocks[argentinosJuniors] = true;
+            object statistics = GetGame("PlayerStatistics");
+            long[] wins = (long[])statistics.GetType().GetField("winsByLevel").GetValue(statistics);
+            wins[argentinosJuniors] = 1;
+
+            int hubMarket = (int)viewType.GetField("HubMarketAction", PrivStatic).GetRawConstantValue();
+            int otherAction = (int)viewType.GetField("MarketOtherAction", PrivStatic).GetRawConstantValue();
+            int backAction = (int)viewType.GetField("MarketBackAction", PrivStatic).GetRawConstantValue();
+            MethodInfo enterLevel = viewType.GetMethod("EnterSelectedLevel", Priv);
+            MethodInfo ingredientIds = viewType.GetMethod("MarketIngredientIds", Priv);
+            MethodInfo visible = viewType.GetMethod("MarketVisibleIngredients", Priv);
+            FieldInfo hubActive = viewType.GetField("hubActive", Priv);
+            FieldInfo marketActive = viewType.GetField("marketActive", Priv);
+
+            Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 0 }));
+            hubActive.SetValue(view, true);
+            Dispatch(hubMarket);
+            Assert.IsTrue((bool)marketActive.GetValue(view));
+            CollectionAssert.AreEqual(new[] { 0, 1 }, (int[])visible.Invoke(view, null));
+            Assert.IsEmpty((int[])ingredientIds.Invoke(view, new object[] { false }), "All Boys has no optional group.");
+            Dispatch(backAction);
+            hubActive.SetValue(view, false);
+
+            foreach (int level in new[] { 1, argentinosJuniors })
+            {
+                enterLevel.Invoke(view, new object[] { 0, level });
+                Assert.IsTrue((bool)marketActive.GetValue(view));
+                Assert.AreEqual(level == argentinosJuniors, GetGame("IsReplayingCompletedLevel"));
+                int[] required = (int[])ingredientIds.Invoke(view, new object[] { true });
+                int[] optional = (int[])ingredientIds.Invoke(view, new object[] { false });
+                Assert.IsNotEmpty(optional, "The test must include an unlocked optional group.");
+                CollectionAssert.AreEqual(required.Concat(optional), (int[])visible.Invoke(view, null),
+                    "The group must already be expanded before any tap.");
+
+                Dispatch(otherAction);
+                CollectionAssert.AreEqual(required, (int[])visible.Invoke(view, null), "Manual collapse still works.");
+                Dispatch(backAction);
+                enterLevel.Invoke(view, new object[] { 0, level });
+                Assert.IsTrue((bool)marketActive.GetValue(view));
+                CollectionAssert.AreEqual(required.Concat(optional), (int[])visible.Invoke(view, null),
+                    "Reentering the market resets the group to expanded.");
+                Dispatch(backAction);
+            }
         }
 
         [UnityTest]
@@ -438,6 +667,76 @@ namespace HayChoriYPaty.Tests
             int hit = (int)viewType.GetMethod("HitAction", Priv).Invoke(view, new object[] { new Vector2(next.center.x, next.center.y / scale) });
             Assert.AreEqual(0, hit);
             Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));
+        }
+
+        [UnityTest]
+        public IEnumerator ExtrasStaysDisabledForIncompatiblePreparationsEvenWithTickets()
+        {
+            yield return WaitForStreetViewResources();
+            viewType.GetField("marketActive", Priv).SetValue(view, true);
+            viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
+            viewType.GetField("logicalCanvasHeight", Priv).SetValue(view, 1200f);
+            FieldInfo activeTab = viewType.GetField("marketTab", Priv);
+            object save = gameType.GetField("save", Priv).GetValue(game);
+            bool[] unlocked = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            unlocked[4] = unlocked[5] = unlocked[9] = unlocked[12] = true;
+            object tickets = save.GetType().GetField("tickets").GetValue(save);
+            tickets.GetType().GetField("balance").SetValue(tickets, 1300L);
+            tickets.GetType().GetField("totalEarned").SetValue(tickets, 1300L);
+            MethodInfo select = gameType.GetMethod("SelectLevel", Pub);
+
+            int HitExtras()
+            {
+                Rect tab = (Rect)viewType.GetMethod("MarketTabBounds", Priv).Invoke(view, new object[] { 1 });
+                float scale = (float)viewType.GetProperty("MarketFitScale", Priv).GetValue(view);
+                float left = (float)viewType.GetProperty("MarketFitLeft", Priv).GetValue(view);
+                var hitPoint = new Vector2(left + tab.center.x * scale, tab.center.y * scale);
+                return (int)viewType.GetMethod("HitMarketAction", Priv).Invoke(view, new object[] { hitPoint });
+            }
+
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 4 }));
+            object stats = GetGame("PlayerStatistics");
+            ((long[])stats.GetType().GetField("winsByLevel").GetValue(stats))[4] = 1;
+            Assert.IsTrue((bool)GetGame("IsReplayingCompletedLevel"));
+            Assert.IsTrue((bool)GetGame("TicketExtrasUnlocked"), "Racing is unlocked but Independiente is not an eligible preparation.");
+            Assert.AreEqual(0, HitExtras());
+            Dispatch(192);
+            Dispatch(220);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+            Assert.AreEqual(1300L, GetGame("TicketBalance"));
+#if UNITY_EDITOR
+            var portrait = new PortraitGameView(610, 1356);
+            portrait.Begin();
+            try
+            {
+                yield return portrait.WaitUntilApplied();
+                yield return new WaitForEndOfFrame();
+                SaveCurrentGameViewCapture("extras-deshabilitado-independiente-610x1356");
+            }
+            finally { portrait.End(); }
+#endif
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 9 }));
+            activeTab.SetValue(view, 1); // An old tab cannot survive a switch to Tower Defense.
+            Assert.AreEqual(0, HitExtras());
+            Assert.AreEqual(0, activeTab.GetValue(view));
+            Dispatch(192);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+
+            unlocked[5] = false;
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 12 }));
+            Assert.IsFalse((bool)GetGame("TicketExtrasUnlocked"));
+            Assert.AreEqual(0, HitExtras(), "A compatible level still needs the campaign unlock.");
+            Dispatch(192);
+            Assert.AreEqual(0, activeTab.GetValue(view));
+
+            unlocked[5] = true;
+            Assert.IsTrue((bool)select.Invoke(game, new object[] { 5 }));
+            tickets.GetType().GetField("balance").SetValue(tickets, 0L);
+            Assert.AreEqual(192, HitExtras(), "A lack of tickets blocks redemption, not the compatible tab.");
+            Dispatch(192);
+            Assert.AreEqual(1, activeTab.GetValue(view));
+            Dispatch(220);
+            Assert.AreEqual(0L, GetGame("TicketBalance"));
         }
 
         [UnityTest]
@@ -518,12 +817,50 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest]
+        public IEnumerator FerroShortageIsVisibleWithoutScrollingAndClearsWhenStockIsReady()
+        {
+            yield return WaitForStreetViewResources();
+            Assert.IsTrue((bool)gameType.GetMethod("SelectLevel", Pub).Invoke(game, new object[] { 3 }));
+            MarketPermitFixture.Provide(game);
+            viewType.GetField("marketActive", Priv).SetValue(view, true);
+            viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
+            object data = Market.GetType().GetProperty("Data", Pub).GetValue(Market, null);
+            int[] stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+            int[] needed = (int[])Market.GetType().GetMethod("RequiredUnits", Pub).Invoke(Market, new[] { Sim });
+            Array.Copy(needed, stock, needed.Length);
+            const int coca = 6;
+            Assert.Greater(needed[coca], 0);
+            stock[coca] = 0;
+            MethodInfo message = viewType.GetMethod("MarketShortageMessage", Priv);
+            MethodInfo caption = viewType.GetMethod("MarketPlayCaption", PrivStatic);
+            Assert.AreEqual("FALTA: COCA", message.Invoke(view, null));
+            Assert.AreEqual("JUGAR · FALTA STOCK", caption.Invoke(null, new[] { message.Invoke(view, null) }));
+            Assert.IsFalse((bool)GetGame("CanStartRound"));
+#if UNITY_EDITOR
+            var portrait = new PortraitGameView(540, 960);
+            portrait.Begin();
+            try
+            {
+                yield return portrait.WaitUntilApplied();
+                yield return new WaitForEndOfFrame();
+                SaveCurrentGameViewCapture("qa05-ferro-stock-missing-540x960");
+            }
+            finally { portrait.End(); }
+#endif
+            stock[coca] = needed[coca];
+            Assert.AreEqual("", message.Invoke(view, null));
+            Assert.AreEqual("JUGAR PARTIDO", caption.Invoke(null, new[] { message.Invoke(view, null) }));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)GetGame("CanStartRound"));
+        }
+
+        [UnityTest]
         public IEnumerator CaptureUnifiedMarketLevelsAtPortraitGameViewSizes()
         {
             yield return WaitForStreetViewResources();
             viewType.GetField("marketActive", Priv).SetValue(view, true);
             viewType.GetField("levelSelectActive", Priv).SetValue(view, false);
-            int[] levels = { 1, 3, 9 };
+            int[] levels = { 1, 3, 5, 9 };
             int[,] sizes = { { 540, 960 }, { 540, 1170 }, { 540, 1200 } };
             foreach (int level in levels)
             {
@@ -630,17 +967,20 @@ namespace HayChoriYPaty.Tests
                     yield return null; yield return new WaitForEndOfFrame();
                     SaveCurrentGameViewCapture($"mercado-compra-nivel-{level:00}-{width}x{height}");
                 }
-                viewType.GetField("marketTab", Priv).SetValue(view, 1);
-                viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-superior-nivel-{level:00}-{width}x{height}");
-                float extrasScroll = (float)viewType.GetMethod("MarketMaxScroll", Priv).Invoke(view, null);
-                viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll * .5f);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-medio-nivel-{level:00}-{width}x{height}");
-                viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll);
-                yield return null; yield return new WaitForEndOfFrame();
-                SaveCurrentGameViewCapture($"extras-inferior-nivel-{level:00}-{width}x{height}");
+                Dispatch(192);
+                if ((int)viewType.GetField("marketTab", Priv).GetValue(view) == 1)
+                {
+                    viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-superior-nivel-{level:00}-{width}x{height}");
+                    float extrasScroll = (float)viewType.GetMethod("MarketMaxScroll", Priv).Invoke(view, null);
+                    viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll * .5f);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-medio-nivel-{level:00}-{width}x{height}");
+                    viewType.GetField("marketScroll", Priv).SetValue(view, extrasScroll);
+                    yield return null; yield return new WaitForEndOfFrame();
+                    SaveCurrentGameViewCapture($"extras-inferior-nivel-{level:00}-{width}x{height}");
+                }
                 viewType.GetField("marketTab", Priv).SetValue(view, 0);
                 viewType.GetField("marketScroll", Priv).SetValue(view, 0f);
             }

@@ -1,0 +1,4 @@
+Assets/Scripts/Core/StreetSimulation.cs: OK
+Assets/Scripts/Core/StreetGame.cs: OK
+Assets/Scenes/Main.unity: OK
+Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs: OK

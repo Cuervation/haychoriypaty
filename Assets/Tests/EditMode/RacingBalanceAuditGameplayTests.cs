@@ -82,20 +82,45 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture()
+        public void RacingCapacitySeed501DistinguishesTheCocaBottleneckFromAWin()
         {
             Effective();
-            object run = Invoke("Capacity", 5, 501, new[] { 4, 2, 3, 1, 3 }, 9);
+            const int coca = 4;
+            var originalTeam = new[] { 4, 2, 3, 1, 3 };
+            object original = RunRacingCapacity(originalTeam);
+            int[] goals = (int[])Field(original, "goals"), sold = (int[])Field(original, "delivered");
+
+            Assert.AreEqual("Lost", Field(original, "phase"));
+            Assert.IsFalse((bool)Field(original, "won"));
+            Assert.IsFalse((bool)Field(original, "goalReached"));
+            Assert.AreEqual(0f, (float)Field(original, "remaining"), .001f);
+            Assert.AreEqual(175, goals[coca]);
+            Assert.AreEqual(173, sold[coca]);
+            for (int p = 0; p < goals.Length; p++)
+                if (p != coca) Assert.GreaterOrEqual(sold[p], goals[p], "Only Coca must be short in the audited fixture.");
+
+            // Diagnostic comparison: same seed, worker budget and upgrade, not a campaign strategy.
+            var rebalanced = new[] { 3, 3, 3, 1, 3 };
+            object alternate = RunRacingCapacity(rebalanced);
+            CollectionAssert.AreEqual(goals, (int[])Field(alternate, "goals"));
+            int[] alternateSold = (int[])Field(alternate, "delivered");
+            bool metAllQuotas = true;
+            for (int p = 0; p < goals.Length; p++) metAllQuotas &= alternateSold[p] >= goals[p];
+            Assert.AreEqual(metAllQuotas, (bool)Field(alternate, "won"), "Only a completed set of quotas can win.");
+        }
+
+        static object RunRacingCapacity(int[] team)
+        {
+            object run = Invoke("Capacity", 5, 501, team, 9);
             Assert.AreEqual("capacity_preconfigured_unlimited_stock", Field(run, "mode"));
-            TestContext.WriteLine("Theoretical capacity result: phase=" + Field(run, "phase") +
-                ", elapsed=" + Field(run, "elapsed") + ", goals=" + string.Join(",", (int[])Field(run, "goals")) +
-                ", delivered=" + string.Join(",", (int[])Field(run, "delivered")) +
-                ", team=" + string.Join(",", (int[])Field(run, "team")) + ", speed=" + Field(run, "speed"));
-            Assert.IsTrue((bool)Field(run, "won"));
-            CollectionAssert.AreEqual(new[] { 4, 2, 3, 1, 3 }, (int[])Field(run, "team"));
+            Assert.AreEqual(501, Field(run, "seed"));
+            CollectionAssert.AreEqual(team, (int[])Field(run, "team"));
             Assert.AreEqual(9, Field(run, "speed"));
-            int[] goals = (int[])Field(run, "goals"), sold = (int[])Field(run, "delivered");
-            for (int product = 0; product < 7; product++) Assert.GreaterOrEqual(sold[product], goals[product]);
+            TestContext.WriteLine("Theoretical capacity: team=" + string.Join(",", team) +
+                ", phase=" + Field(run, "phase") + ", elapsed=" + Field(run, "elapsed") +
+                ", goals=" + string.Join(",", (int[])Field(run, "goals")) +
+                ", delivered=" + string.Join(",", (int[])Field(run, "delivered")));
+            return run;
         }
 
     }

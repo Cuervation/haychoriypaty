@@ -3,9 +3,66 @@ using UnityEngine;
 
 namespace HayChoriYPaty
 {
-    // Pantalla de introducción. Extraído de StreetView.cs sin cambios de lógica.
+    // Pantalla de introducción.
     public sealed partial class StreetView
     {
+        private const string IntroArrivalVoiceResource = "Audio/intro-hay-chori-y-paty";
+        private AudioClip introArrivalVoice;
+        private AudioSource introArrivalVoiceSource;
+        private bool introArrivalVoiceStarted;
+
+        // The game fonts (Luckiest Guy, Google Sans) lack some symbols the interface uses: bullet, multiplication sign, middle dot,
+        // ellipsis, arrows, stars. The first time one is laid out Unity searches the system's fallback fonts, which took about half a
+        // second inside the first gameplay frames on phones. Resolving them once here, behind the intro, moves that cost out of play.
+        // Also every printable ASCII character: adding glyphs one text at a time rebuilt the font's kerning tables over and over
+        // (about 13 ms each, ten times in the first Tower Defense frame), so add them all in one measurement per font.
+        private const string FontWarmupSymbols = "áéíóúñüÁÉÍÓÚÑÜ¡¿º·×•…—–→−★✦‹›";
+        private static bool fontFallbacksWarmed;
+
+        private void WarmFontFallbacks()
+        {
+            if (fontFallbacksWarmed || menuFont == null) return;
+            fontFallbacksWarmed = true;
+            var text = new System.Text.StringBuilder();
+            for (char c = ' '; c <= '~'; c++) text.Append(c);
+            text.Append(FontWarmupSymbols);
+            foreach (Font font in new[] { menuFont, googleSansFont })
+            {
+                if (font == null) continue;
+                var style = new GUIStyle { font = font, fontSize = 24, wordWrap = false };
+                style.CalcSize(new GUIContent(text.ToString()));
+            }
+        }
+
+        private void AdvanceIntroToHub()
+        {
+            if (!introActive || !viewResourcesReady || !SplashComplete) return;
+            // A restored result takes precedence over the Barrio and must not wait for its greeting.
+            if (game == null || !game.ShowChulengoResult)
+            {
+                if (!introArrivalVoiceStarted)
+                {
+                    introArrivalVoiceStarted = true;
+                    PlayIntroArrivalVoice();
+                }
+                if (introArrivalVoiceSource != null && introArrivalVoiceSource.isPlaying) return;
+            }
+            else if (introArrivalVoiceSource != null) introArrivalVoiceSource.Stop();
+            OpenHubFromIntro();
+        }
+
+        private void PlayIntroArrivalVoice()
+        {
+            if (introArrivalVoice == null) return;
+            if (introArrivalVoiceSource == null)
+                introArrivalVoiceSource = gameObject.AddComponent<AudioSource>();
+            introArrivalVoiceSource.playOnAwake = false;
+            introArrivalVoiceSource.loop = false;
+            introArrivalVoiceSource.spatialBlend = 0f;
+            introArrivalVoiceSource.clip = introArrivalVoice;
+            introArrivalVoiceSource.Play();
+        }
+
         private static Rect IntroScreenRect(Vector2 size)
         {
             return new Rect(0, 0, Mathf.Max(0, size.x), Mathf.Max(0, size.y));
