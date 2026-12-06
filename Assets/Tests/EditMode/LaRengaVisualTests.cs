@@ -16,6 +16,20 @@ namespace HayChoriYPaty.Tests
         static object Get(object o, string name) => o.GetType().GetProperty(name, I).GetValue(o);
         static object Fans(int id) => Get(T("ClubVisualTheme").GetMethod("ForLevel", S).Invoke(null, new object[] {id}), "Fans");
 
+        // 2026-12-06 (a pedido): Los Redondos' mural is its own 2:1 image (2048x1024), shown whole; the old portrait background keeps serving
+        // the sidewalks and the rest of the scene.
+        [Test]
+        public void LosRedondosOwnsItsTwoToOneMuralAndKeepsItsOldBackground()
+        {
+            object theme = T("ClubVisualTheme").GetMethod("ForLevel", S).Invoke(null, new object[] {10});
+            Assert.AreEqual("street-background-losredondos-mural-v1", Get(theme, "MuralResource"));
+            Assert.AreEqual(new Rect(0, 0, 1, 1), (Rect)Get(theme, "MuralSource"));
+            Texture2D mural = Resources.Load<Texture2D>("street-background-losredondos-mural-v1");
+            Assert.NotNull(mural);
+            Assert.That(mural.width / (float)mural.height, Is.EqualTo(2f).Within(.02f));
+            Assert.NotNull(Resources.Load<Texture2D>("street-background-losredondos-v1"));
+        }
+
         [Test]
         public void LaRengaOwnsItsPanoramicMuralCrestAndTwelvePairedDirectionalIdentities()
         {

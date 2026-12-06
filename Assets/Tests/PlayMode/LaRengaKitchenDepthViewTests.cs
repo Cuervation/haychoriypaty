@@ -1076,7 +1076,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Get(config, "ActiveKitchen"), "Racing's active kitchen (2026-11-24).");
             Assert.IsFalse((bool)Get(mode, "IsPassiveKitchenLevel"), "Parrilleros cook and Mozos deliver.");
             Assert.AreEqual(40, (int)Get(mode, "Coins"));
-            Assert.AreEqual(440, (int)Get(mode, "TotalFanCount"));
+            Assert.AreEqual(560, (int)Get(mode, "TotalFanCount"));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6 }, (int[])Get(config, "AvailableProducts"), "Racing's seven products.");
             CollectionAssert.AreEqual(new[] { 1, 0, 1, 0, 1 }, (int[])Get(mode, "WorkerCountsByRole"), "Racing's crew: a Parrillero, a Premium and a Mozo.");
             Assert.AreEqual(7, ((ICollection)Get(mode, "PlacedStations")).Count, "Racing's seven stations.");
@@ -1643,6 +1643,45 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "MAX stays free of price.");
             // Ferro's own prices are 20, 35, 50, 65, 100, 150, 215, 295, 410; the first stays, the rest rise by +10 % twice.
             CollectionAssert.AreEqual(new[] { 20, 45, 65, 85, 125, 185, 265, 360, 505 }, costs);
+        }
+
+        // 2026-12-06 (a pedido): Los Redondos' worker prices from the second worker of each role on, and its speed upgrade, cost 30 % more (rounded up to a multiple of 5).
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LosRedondosWorkerPricesFromTheSecondWorkerAndSpeedCostThirtyPercentMore()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(10);
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 1000000);
+            mode.GetType().GetField("stopSpawning", I).SetValue(mode, true);
+            var seen = new System.Collections.Generic.List<string>();
+            // The starting crew (1 Parrillero, 1 Premium, 1 Mozo) counts as each role's first worker.
+            foreach (int role in new[] { 0, 1, 2, 3, 4 })
+            {
+                var prices = new System.Collections.Generic.List<int>();
+                for (int n = 0; n < 4; n++)
+                {
+                    prices.Add((int)Call(mode, "HireCost", Role(role)));
+                    Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)));
+                    for (int tick = 0; tick < 20; tick++) Call(mode, "Step", .25f);
+                }
+                seen.Add("role " + role + ": " + string.Join(",", prices));
+            }
+            var speed = new System.Collections.Generic.List<int>();
+            for (int level = 0; level < 9; level++)
+            {
+                speed.Add((int)Get(mode, "SpeedUpgradeCost"));
+                Assert.IsTrue((bool)Call(mode, "TryUpgradeSpeed"));
+            }
+            // Racing's own prices with +30 % (rounded up to 5) from each role's second worker: Parrillero 40 -> 55 (the starting one is the first),
+            // Cocacolero 40 as first; Premium and Mozo 50 -> 65; Fernetero 120 first, then 300, 600, 1080 -> 390, 780, 1405.
+            CollectionAssert.AreEqual(new[]
+            {
+                "role 0: 55,130,260,470", "role 1: 40,130,260,470", "role 2: 65,65,165,325", "role 3: 120,390,780,1405", "role 4: 65,65,165,325"
+            }, seen);
+            // Racing's speed prices 30, 60, 90, 120, 180, 270, 390, 540, 750, every one +30 %.
+            CollectionAssert.AreEqual(new[] { 40, 80, 120, 160, 235, 355, 510, 705, 975 }, speed);
+            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"));
         }
 
         // 2026-12-06: a mural taller than its slot keeps its top (the faces) and loses its bottom, which the street covers; nothing below the slot moves.

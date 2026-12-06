@@ -562,6 +562,21 @@ namespace HayChoriYPaty
             return (int)raised;
         }
 
+        /// <summary>Los Redondos (2026-12-06, a pedido: "a partir del segundo trabajador un 30 % cada actualización" y "la velocidad también un 30 %"):
+        /// a price goes up 30 %, rounded up to the next multiple of 5.</summary>
+        internal static int WithThirtyPercentSurcharge(int cost)
+        {
+            if (cost <= 0) return Math.Max(0, cost);
+            const long maxCost = int.MaxValue - int.MaxValue % 5;
+            return (int)Math.Min(maxCost, ((long)cost * 130 + 499) / 500 * 5);
+        }
+
+        private bool IsLosRedondosPricing => config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId;
+
+        // Los Redondos: every worker from the second one of its role on (the starting crew counts) costs 30 % more.
+        private int LosRedondosHireRaise(StreetWorkerRole role, int cost) =>
+            IsLosRedondosPricing && workerCounts[(int)role] >= 1 ? WithThirtyPercentSurcharge(cost) : cost;
+
         public int HireCost(StreetWorkerRole role)
         {
             if (config.FreeConstruction)
@@ -580,10 +595,10 @@ namespace HayChoriYPaty
                     int bought = Math.Max(0, workerCounts[(int)role] - startingCrewCounts[(int)role]);
                     // A role with its own first price (Los Redondos' Fernetero: 120, 2026-11-26) keeps the same growth from that price.
                     int ownBase = config.HireBaseCostOverride(role);
-                    if (ownBase > 0) return StreetSimulation.ComputeHireCost(ownBase, bought + 1);
+                    if (ownBase > 0) return LosRedondosHireRaise(role, StreetSimulation.ComputeHireCost(ownBase, bought + 1));
                     int ferroStartingCrew = role == StreetWorkerRole.Parrillero ? 1 : 0;
                     int ferroCost = StreetSimulation.CalculateHireCost(sourceBalance, config.HirePricingCampaignLevelId, role, bought + ferroStartingCrew, 0L);
-                    return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId ? WithLaRengaHireSurcharge(ferroCost, bought + 1) : ferroCost;
+                    return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId ? WithLaRengaHireSurcharge(ferroCost, bought + 1) : LosRedondosHireRaise(role, ferroCost);
                 }
                 return config.HireCostForRole(role);
             }
@@ -639,6 +654,7 @@ namespace HayChoriYPaty
                 if (speedLevel >= MaximumSpeedLevel) return 0;
                 if (!config.FreeConstruction || config.SpeedPricingCampaignLevelId < 0) return TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
                 int ferroCost = StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel);
+                if (IsLosRedondosPricing) return WithThirtyPercentSurcharge(ferroCost);
                 return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId
                     ? WithLaRengaHireSurcharge(ferroCost, speedLevel + 1) : ferroCost;
             }

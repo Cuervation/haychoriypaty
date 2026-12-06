@@ -16,7 +16,7 @@ MonoBehaviour:
   levelId: tower-defense.los-redondos.tandil.level-1
   displayName: Los Redondos / Tandil
   sourceCampaignLevelId: 10
-  backgroundResource: street-background-losredondos-v1
+  backgroundResource: street-background-losredondos-mural-v1
   routeKind: 2
   freeConstruction: 1
   equipmentPlacementAllowed: 0
