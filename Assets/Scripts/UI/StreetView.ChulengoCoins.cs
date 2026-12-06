@@ -17,7 +17,7 @@ namespace HayChoriYPaty
         private long chulengoCoinBurstBaseCents, chulengoCoinBurstFinalCents;
         private AudioClip chulengoCoinClink;
 
-        /// <summary>More coins for a bigger multiplier: ×1.5 → 7, ×2.5 → 9, ×3 → 10, ×4 → 12.</summary>
+        /// <summary>More coins for a bigger multiplier: ×1 → 6, ×1.5 → 7, ×2 → 8.</summary>
         public static int ChulengoCoinBurstCount(int numerator) => Mathf.Clamp(numerator + 4, 4, 12);
 
         public static float ChulengoCoinLandingTime(int index) => index * ChulengoCoinLaunchGap + ChulengoCoinFlightSeconds;

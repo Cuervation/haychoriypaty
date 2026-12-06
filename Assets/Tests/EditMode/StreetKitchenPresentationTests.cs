@@ -95,7 +95,16 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        [TestCase(5)] [TestCase(6)] [TestCase(8)]
+        [Test]
+        public void OneWaitingNormalCookStandsAtTheCenterOfItsTable()
+        {
+            object layout = Layout(Simulation(5));
+            Rect table = (Rect)Call(layout, "BoundsForProduct", 0);
+            Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", 0, 0, 1);
+            Assert.AreEqual(table.center.x, waiting.x, .01f);
+        }
+
+        [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)]
         public void CookWaitersHaveTheirOwnVisibleQueueAndSafeRoutes(int teamSize)
         {
             object sim = Simulation(5), layout = Layout(sim);
@@ -110,17 +119,21 @@ namespace HayChoriYPaty.Tests
                     Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", product, index, queued);
                     Assert.IsTrue(points.Add(waiting), "Every queued worker needs its own staging position.");
                     Assert.IsFalse(grill.Contains(waiting), "The wait zone must not occupy the working grill.");
-                    Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
-                        "The entire queued cook must remain inside its own grill's horizontal span.");
-                    Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
-                        "A waiting cook must not spill into the other specialty's grill.");
-                    if (product < 2 && queued == 2)
+                    if (product < 2)
                     {
+                        // 2026-12-05: normal cooks wait at their own table; the leftmost may be partly cut by the screen edge.
                         Rect table = (Rect)Call(layout, "BoundsForProduct", product);
-                        Assert.GreaterOrEqual(waiting.x - 30f, table.xMin - .01f,
-                            "Both waiting normal cooks must stay below their own table.");
+                        Assert.GreaterOrEqual(waiting.x, Mathf.Max(0f, table.xMin), "The waiting cook's feet stay on screen.");
                         Assert.LessOrEqual(waiting.x + 30f, table.xMax + .01f,
-                            "The second waiting normal cook must not appear under the Premium table.");
+                            "A waiting normal cook must not appear under the Premium table.");
+                        if (index == 0 && queued >= 2) Assert.Less(waiting.x, 30f, "Two or more waiters start at the screen's left edge.");
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
+                            "The entire queued Premium cook must remain inside its own grill's horizontal span.");
+                        Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
+                            "A waiting cook must not spill into the other specialty's grill.");
                     }
                     Rect otherGrill = (Rect)Call(layout, "GrillBoundsForProduct", product < 2 ? 2 : 0);
                     Assert.IsFalse(waiting.x >= otherGrill.xMin && waiting.x <= otherGrill.xMax,

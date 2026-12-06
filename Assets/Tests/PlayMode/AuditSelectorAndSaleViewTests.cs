@@ -229,6 +229,26 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(before + 1, Attempts);
         }
 
+        [UnityTest]
+        public IEnumerator AllBoysGameplayShowsASingleSidewalkUnderTheMural()
+        {
+            // 2026-12-05: the fixed All Boys mural no longer brings its own painted sidewalk on top of the shared one.
+            yield return Size(610, 1356);
+            Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
+            Set(view, "marketActive", true);
+            Set(MarketData, "balanceCents", 10000000L);
+            MarketPermitFixture.Provide(game);
+            if (!(bool)Get(game, "CanStartRound")) Assert.IsTrue((bool)Call(game, "TryBuyMissingIngredients"));
+            Call(view, "StartAfterRoundPriceBoard", (Action)(() => Call(view, "StartTraditionalMarketRound")));
+            Call(view, "AdvanceRoundPriceBoard", 3f);
+            Call(view, "AdvanceRoundPriceBoard", .12f);
+            Call(view, "AdvanceRoundPriceBoard", .12f);
+            Assert.AreEqual("Playing", Get(Sim, "Phase").ToString());
+            Assert.AreEqual(0, Get(Sim, "LevelIndex"));
+            yield return null;
+            yield return Capture("610x1356-allboys-una-vereda");
+        }
+
         static IEnumerator Capture(string name)
         {
             yield return new WaitForEndOfFrame();

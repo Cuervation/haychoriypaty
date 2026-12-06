@@ -219,7 +219,8 @@ namespace HayChoriYPaty
                 {
                     Rect card = MarketPermitCardBounds(item);
                     if (MarketFullyVisibleInViewport(card, body) && MarketPermitBuyButtonBounds(card).Contains(p) &&
-                        !game.IsPreparationPermitPurchased(item) && game.Market.BalanceCents >= StreetMarketPreparationCatalog.ItemPriceCents)
+                        !game.PreparationPermitsExempt && !game.IsPreparationPermitPurchased(item) &&
+                        game.Market.BalanceCents >= game.PreparationPermitPriceCents(item))
                         return item == (int)StreetMarketPermitItem.MunicipalLicense ? MarketMunicipalPermitAction : MarketPoliceContributionAction;
                 }
                 return 0;
@@ -405,7 +406,7 @@ namespace HayChoriYPaty
                 for (int id = 0; id < required.Length; id++)
                     count += System.Math.Max(0, required[id] - game.Market.Units(id));
             }
-            else if (tab == 2 && !game.IsReplayingCompletedLevel)
+            else if (tab == 2 && !game.IsReplayingCompletedLevel && !game.PreparationPermitsExempt)
             {
                 for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
                     if (!game.IsPreparationPermitPurchased(item)) count++;
@@ -446,23 +447,26 @@ namespace HayChoriYPaty
                 if (icon != null) GUI.DrawTexture(new Rect(card.x + 10f, card.y + 19f, 72f, 72f), icon, ScaleMode.ScaleToFit, true);
                 MarketText(new Rect(card.x + 88f, card.y + 24f, card.width - 260f, 30f),
                     StreetMarketPreparationCatalog.Name(item).ToUpperInvariant(), 19, MarketBlueInk, TextAnchor.MiddleLeft);
+                bool exempt = game.PreparationPermitsExempt;
+                long price = game.PreparationPermitPriceCents(item);
                 MarketText(new Rect(card.x + 88f, card.y + 57f, card.width - 260f, 28f),
-                    "$" + (StreetMarketPreparationCatalog.ItemPriceCents / 100L).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    23, MarketRoyalBlue, TextAnchor.MiddleLeft);
+                    exempt ? "SIN COSTO" : "$" + (price / 100L).ToString(System.Globalization.CultureInfo.InvariantCulture), 23, MarketRoyalBlue, TextAnchor.MiddleLeft);
                 bool purchased = game.IsPreparationPermitPurchased(item);
-                bool enough = game.Market.BalanceCents >= StreetMarketPreparationCatalog.ItemPriceCents;
-                string caption = game.IsReplayingCompletedLevel ? "YA CUBIERTO" : purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
+                bool enough = game.Market.BalanceCents >= price;
+                string caption = exempt ? "NO HACE FALTA" : game.IsReplayingCompletedLevel ? "YA CUBIERTO" : purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
                 int action = item == (int)StreetMarketPermitItem.MunicipalLicense ? MarketMunicipalPermitAction : MarketPoliceContributionAction;
-                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !game.IsReplayingCompletedLevel && !purchased && enough);
+                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !exempt && !game.IsReplayingCompletedLevel && !purchased && enough);
             }
         }
         private void DrawMarketPermitsFooter()
         {
             Rect footer = MarketEconomyFooterBounds(MarketContentCanvasHeight);
             DrawMarketBluePanel(footer, new Color(.012f, .075f, .25f));
-            MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), game.IsReplayingCompletedLevel ? "No necesitás volver a comprar permisos." : "Los dos permisos son obligatorios hasta superar el nivel.", 14, Color.white);
+            bool covered = game.IsReplayingCompletedLevel || game.PreparationPermitsExempt;
+            MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), game.PreparationPermitsExempt ? "Este nivel no pide permisos." :
+                game.IsReplayingCompletedLevel ? "No necesitás volver a comprar permisos." : "Los dos permisos son obligatorios hasta superar el nivel.", 14, Color.white);
             MarketText(new Rect(footer.x + 12f, footer.y + 31f, footer.width - 24f, 24f),
-                game.IsReplayingCompletedLevel ? "" : "Si cambiás de cancha, perdés los permisos sin reembolso.", 17, MarketGold);
+                covered ? "" : "Si cambiás de cancha o perdés, los permisos no se devuelven.", 17, MarketGold);
         }
         private void DrawMarketExtrasBody(Rect body)
         {

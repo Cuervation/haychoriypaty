@@ -28,7 +28,11 @@
 - Revisión visual de todas las pantallas en 10 proporciones (16:9 a plegables) con arreglos; sin probar: recortes de cámara y barra de 3 botones. [visual-reference](visual-reference.md).
 - Limpieza de assets y código sin uso (2026-11-27). [informe](../docs/reports/AUDITORIA_ASSETS_Y_LIMPIEZA.md).
 
+- **Economía Plan C (2026-12-05), elegida por el usuario:** cobro 35 % / 25 % en repeticiones / 30 % en TD + 1 × sobrante, Chulengo hasta ×2, permisos proporcionales (All Boys y TD gratis), derrota y abandono sin devolver stock, sin reposición al desbloquear, ticket solo en la primera victoria normal, perfil nuevo con $1.000. [market-fridge](features/market-fridge.md#economía-plan-c-ascenso-exigente--2026-12-05-vigente), [análisis](../docs/design/ECONOMIA_TRES_PLANES_2026-12-05.md).
+- **Sin especialista / partido trabado (2026-12-05):** el cliente plantado al frente sin ninguna línea atendible se va a los 5 s; si no puede entrar plata ni alcanza para el rol que falta, la ronda termina como derrota normal a los 3 s con el motivo en pantalla. [street-automation](features/street-automation.md#2026-12-05--clientes-sin-especialista-y-partido-trabado-vigente).
+
 ## Pendiente / no verificado
+- Plan C: cifras de un modelo, sin partidas con personas ni prueba en el celular; medir con los KPI del análisis.
 
 - Huracán como nivel normal (2026-11-27): verificado con EditMode completo y PlayMode `HuracanPlaysAsANormalQuotaLevel`; falta una partida entera (victoria con Chulengo y derrota) y probarlo en el celular.
 - Balance de Camioneros, Los Redondos y Huracán sin medir; nada se jugó entero en el celular.

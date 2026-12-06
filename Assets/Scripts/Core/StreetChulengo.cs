@@ -9,7 +9,8 @@ namespace HayChoriYPaty
         public const int BaseMultiplierNumerator = 2;
         private const int MaxMultiplierNumerator = 8;
         private const double NeedleHalfSweepSeconds = .7d;
-        private static readonly int[] Numerators = { 3, 5, 6, 8, 6, 5, 3 };
+        // Plan C (2026-12-05): ×1 / ×1 / ×1,5 / ×2 / ×1,5 / ×1 / ×1. Never below the ×1 of not spinning.
+        private static readonly int[] Numerators = { 2, 2, 3, 4, 3, 2, 2 };
         private static readonly string[] LabelsByNumerator = { "×0", "×0.5", "×1", "×1.5", "×2", "×2.5", "×3", "×3.5", "×4" };
         public static int MultiplierNumerator(int sector)
         {

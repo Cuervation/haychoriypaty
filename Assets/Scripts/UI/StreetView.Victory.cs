@@ -753,7 +753,7 @@ namespace HayChoriYPaty
                     DrawChulengoHero(frame, pending, lockedRetry, sector);
                     DrawChulengoMeter(VictorySlot(frame, ChulengoMeterSlot),
                         !pending, sector, Mathf.RoundToInt(29f * fontScale));
-                    DrawChulengoTicketBadge(frame, fontScale);
+                    if (game.CurrentVictoryEarnsTicket) DrawChulengoTicketBadge(frame, fontScale);
                     DrawChulengoFooter(frame, pending, lockedRetry, sector);
                     DrawChulengoCoinBurst(frame);
                     if (pending)
@@ -787,8 +787,10 @@ namespace HayChoriYPaty
         {
             StreetMarketResult r=game.Market!=null?game.Market.LastResult:null;
             if(r==null)return;
-            string line1="VENTAS "+FormatMarketMoney(r.grossSalesCents)+" → 50% "+FormatMarketMoney(r.halfSalesCents);
-            string line2=r.won?"BONO SOBRANTE: 2 × "+FormatMarketMoney(r.leftoverCents)+" = "+FormatMarketMoney(r.bonusCents):"DERROTA: sin bono por sobrante";
+            int salesPercent=StreetMarket.SalesPayoutPercent(r.level,r.won,r.replay);
+            string line1=salesPercent>0?"VENTAS "+FormatMarketMoney(r.grossSalesCents)+" → "+salesPercent+"% "+FormatMarketMoney(r.grossSalesCents/100L*salesPercent+r.grossSalesCents%100L*salesPercent/100L)
+                :"VENTAS "+FormatMarketMoney(r.grossSalesCents)+" → DERROTA: no se cobra";
+            string line2=r.won?"BONO SOBRANTE: "+FormatMarketMoney(r.leftoverCents)+" → "+FormatMarketMoney(r.bonusCents):"DERROTA: sin bono por sobrante";
             string line3="VENTAS RECONOCIDAS: "+FormatMarketMoney(r.recognizedSalesCents);
             string line4="REPOSICIÓN: "+FormatMarketMoney(r.progressionBonusCents);
             string line5="INGRESO NUEVO: "+FormatMarketMoney(r.earnedCents);

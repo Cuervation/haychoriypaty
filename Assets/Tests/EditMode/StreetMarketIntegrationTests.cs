@@ -41,8 +41,6 @@ namespace HayChoriYPaty.Tests
 
         [TestCase(5, 0)]
         [TestCase(5, 1)]
-        [TestCase(9, 0)]
-        [TestCase(9, 1)]
         public void OnlyBothPermitsForSelectedLevelAllowNormalOrDefenseStart(int level, int firstPermit)
         {
             Type type = Runtime("StreetGame");
@@ -56,10 +54,11 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level));
                 object sim = Get(game, "Sim"), market = Get(game, "Market"), data = Get(market, "Data");
                 string start = level == 9 ? "TryStartTowerDefenseRound" : "TryStartRound";
-                Assert.AreEqual(100000L, Get(market, "BalanceCents"));
+                // Plan C (2026-12-05): Racing's permits cost $1.030 + $1.030 (35 % of its quota sales).
+                Assert.AreEqual(206000L, Get(market, "BalanceCents"));
                 Assert.IsFalse((bool)Call(game, start));
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", firstPermit));
-                Assert.AreEqual(50000L, Get(market, "BalanceCents"));
+                Assert.AreEqual(103000L, Get(market, "BalanceCents"));
                 Assert.IsFalse((bool)Call(game, start));
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1 - firstPermit));
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
@@ -78,6 +77,34 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, start));
                 Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
                 Assert.IsFalse((bool)Get(game, "HasRequiredPreparationPermits"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                if (had) PlayerPrefs.SetString(key, prior); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void TowerDefenseStartsWithoutPermitsOrWalletCredit()
+        {
+            Type type = Runtime("StreetGame");
+            string key = (string)type.GetField("ProgressKey").GetValue(null);
+            bool had = PlayerPrefs.HasKey(key); string prior = PlayerPrefs.GetString(key);
+            var root = new GameObject("Free Tower Defense start test");
+            try
+            {
+                PlayerPrefs.SetString(key, "{\"version\":6,\"unlockedLevel\":10,\"price\":5,\"market\":{\"kitGranted\":true,\"initializedUnlockedLevel\":10}}");
+                var game = root.AddComponent(type); type.GetMethod("OnEnable", Private).Invoke(game, null);
+                Assert.IsTrue((bool)Call(game, "SelectLevel", 9));
+                object market = Get(game, "Market");
+                Assert.AreEqual(0L, Get(market, "BalanceCents"), "A free level bridges no permit money.");
+                Assert.IsTrue((bool)Get(game, "PreparationPermitsExempt"));
+                Assert.IsTrue((bool)Get(game, "HasRequiredPreparationPermits"));
+                Assert.IsFalse((bool)Call(game, "TryBuyPreparationPermit", 0), "There is nothing to buy.");
+                Assert.IsTrue((bool)Call(game, "TryStartTowerDefenseRound"));
+                Assert.AreEqual(0L, Get(market, "BalanceCents"));
             }
             finally
             {
@@ -114,7 +141,7 @@ namespace HayChoriYPaty.Tests
                 Array.Clear(stock, 0, stock.Length);
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Get(game, "IsReplayingCompletedLevel"));
-                Assert.IsFalse((bool)Get(game, "HasRequiredPreparationPermits"));
+                Assert.AreEqual(level != 5, (bool)Get(game, "HasRequiredPreparationPermits"), "All Boys and TD are permit-free.");
                 Assert.IsFalse((bool)Call(game, "TryBuyMissingIngredients"));
                 Assert.IsFalse((bool)Call(game, "TryBuyPreparationPermit", 0));
                 Assert.IsTrue((bool)Call(game, level == 9 ? "TryStartTowerDefenseRound" : "TryStartRound"));
@@ -135,25 +162,68 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        [TestCase(0L, false, 100000L)]
-        [TestCase(10000L, true, 50000L)]
+        // Plan C (2026-12-05): Chicago's permits cost $100 + $100.
+        [TestCase(0L, false, 20000L)]
+        [TestCase(1000L, true, 10000L)]
         [TestCase(200000L, false, 200000L)]
         public void RequiredPermitCreditCoversOnlyUnpaidCostOnce(long balance, bool boughtMunicipal, long expected)
         {
             object market = NewMarket(Activator.CreateInstance(Runtime("StreetBalance")));
             object data = Get(market, "Data");
             Type type = data.GetType();
-            Call(market, "SelectPreparationLevel", 0);
+            Call(market, "SelectPreparationLevel", 1);
             type.GetField("balanceCents").SetValue(data, balance);
             type.GetField("municipalPermitPurchased").SetValue(data, boughtMunicipal);
             MethodInfo credit = market.GetType().GetMethod("EnsureInitialRequiredPermitsCredit", Private);
-            credit.Invoke(market, new object[] { 0 });
+            credit.Invoke(market, new object[] { 1, false });
             Assert.AreEqual(expected, Get(market, "BalanceCents"));
             type.GetField("balanceCents").SetValue(data, 0L);
             object reloaded = NewMarket(Activator.CreateInstance(Runtime("StreetBalance")),
                 JsonUtility.FromJson(JsonUtility.ToJson(data), type));
-            credit.Invoke(reloaded, new object[] { 0 });
+            credit.Invoke(reloaded, new object[] { 1, false });
             Assert.AreEqual(0L, Get(reloaded, "BalanceCents"), "Loading again must not reissue the credit.");
+            credit.Invoke(reloaded, new object[] { 1, true });
+            Assert.AreEqual(boughtMunicipal ? 10000L : 20000L, Get(reloaded, "BalanceCents"),
+                "Before the first victory the bridge repeats, still only for the unpaid permits.");
+        }
+
+        [Test]
+        public void LosingTheFirstAllBoysAttemptNeverLocksTheProfile()
+        {
+            Type type = Runtime("StreetGame");
+            string key = (string)type.GetField("ProgressKey").GetValue(null);
+            bool had = PlayerPrefs.HasKey(key); string prior = PlayerPrefs.GetString(key);
+            var root = new GameObject("First loss permit bridge test");
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                var game = root.AddComponent(type); type.GetMethod("OnEnable", Private).Invoke(game, null);
+                object market = Get(game, "Market");
+                // Plan C (2026-12-05): a new profile opens with $1.000 and All Boys needs no permits.
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"), "A new profile opens the Mercado with $1.000.");
+                Assert.IsTrue((bool)Get(game, "HasRequiredPreparationPermits"), "All Boys needs no permits.");
+                Assert.IsTrue((bool)Call(game, "TryStartRound"));
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"), "Starting All Boys costs nothing.");
+
+                object sim = Get(game, "Sim");
+                Set(sim, "CoinsEarned", 40);
+                Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Lost"));
+                Assert.IsTrue((bool)Call(game, "ReturnToLevels"));
+                Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
+                market = Get(game, "Market");
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"), "A defeat pays nothing.");
+                Assert.IsTrue((bool)Get(game, "CanStartRound"), "The profile can retry All Boys after a loss.");
+
+                // Reloading the same profile grants nothing extra.
+                type.GetMethod("OnEnable", Private).Invoke(game, null);
+                Assert.AreEqual(100000L, Get(Get(game, "Market"), "BalanceCents"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                if (had) PlayerPrefs.SetString(key, prior); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
         }
 
         [Test]
@@ -226,8 +296,8 @@ namespace HayChoriYPaty.Tests
             GameObject root = null;
             try
             {
-                // Migrated paid flags must no longer suppress a real victory. The first-unlock
-                // grant still covers only the shortage after its full sales reward.
+                // Migrated paid flags must no longer suppress a real victory. Plan C (2026-12-05) removed the
+                // first-unlock grant: the victory pays 35 % of $1.000 and the player shops with that.
                 string migrated = "{\"version\":4,\"unlockedLevel\":0,\"price\":5,\"market\":{" +
                     "\"requiredPermitsCreditApplied\":true,\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
                     "\"stockUnits\":[200,200,0,0,0,0,85,0,0,0]," +
@@ -251,23 +321,19 @@ namespace HayChoriYPaty.Tests
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
                 Assert.AreEqual(1, Get(game, "UnlockedLevel"));
-                Assert.AreEqual(78750L, Get(market, "BalanceCents"), "Exact remaining Level 2 stock cost must be available before Mercado is shown.");
+                Assert.AreEqual(35000L, Get(market, "BalanceCents"), "Only the victory's own 35 % payout, no unlock allowance.");
                 data = Get(market, "Data");
-                Assert.IsFalse((bool)data.GetType().GetField("legacyTransitionRepairApplied").GetValue(data), "A paid victory uses the normal first-unlock shortfall grant, not legacy zero-payout repair.");
+                Assert.IsFalse((bool)data.GetType().GetField("legacyTransitionRepairApplied").GetValue(data), "A paid victory never triggers the legacy zero-payout repair.");
 
                 // Reload and navigate as the game does; the transition amount must persist once.
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null);
-                market = Get(game, "Market"); Assert.AreEqual(78750L, Get(market, "BalanceCents"));
+                market = Get(game, "Market"); Assert.AreEqual(35000L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 1));
                 Assert.AreEqual(78750L, Call(market, "MinimumPurchaseCostCents", Get(game, "Sim")));
-                Assert.IsTrue((bool)Call(game, "TryBuyIngredient", 0, 200, 1L));
-                Assert.IsTrue((bool)Call(game, "TryBuyIngredient", 1, 200, 2L));
-                Assert.IsTrue((bool)Call(game, "TryBuyIngredient", 6, 115, 3L));
-                market = Get(game, "Market");
-                Assert.AreEqual(0L, Get(market, "BalanceCents"));
-                Assert.IsTrue((bool)Call(market, "HasRequiredStock", Get(game, "Sim")));
+                Assert.IsFalse((bool)Call(market, "HasRequiredStock", Get(game, "Sim")),
+                    "Without the unlock allowance, Chicago's stock must be earned, e.g. by replaying All Boys.");
                 MarketPermitFixture.Provide(game);
-                Assert.IsTrue((bool)Get(game, "CanStartRound"));
+                Assert.IsFalse((bool)Get(game, "CanStartRound"), "Permits alone cannot start Chicago without its stock.");
             }
             finally
             {
@@ -323,7 +389,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void FirstUnlockRestockRewardDoesNotPayAgainOnReplay()
+        public void FirstWinPaysThirtyFivePercentReplayTwentyFiveAndNoUnlockAllowance()
         {
             Type gameType = Runtime("StreetGame"); string key = (string)gameType.GetField("ProgressKey").GetValue(null);
             bool had = PlayerPrefs.HasKey(key); string prior = had ? PlayerPrefs.GetString(key) : null;
@@ -343,11 +409,11 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
-                object next = NewSim(balance, 1);
-                long nextCost = (long)Call(market, "MinimumPurchaseCostCents", next);
-                Assert.GreaterOrEqual((long)Get(market, "BalanceCents"), nextCost);
+                // Plan C (2026-12-05): $1.000 opening wallet + 35 % of $1.000; no unlock allowance.
                 long firstUnlockBalance = (long)Get(market, "BalanceCents");
-                Assert.Greater((long)Get(market, "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(market, "LastResult")), 0L);
+                Assert.AreEqual(100000L + 35000L, firstUnlockBalance);
+                Assert.AreEqual(0L, (long)Get(market, "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(market, "LastResult")));
+                Assert.AreEqual(1L, Get(game, "TicketBalance"), "The first win of a normal level earns a ticket.");
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
                 MarketPermitFixture.Provide(game);
@@ -359,7 +425,8 @@ namespace HayChoriYPaty.Tests
                 Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
-                Assert.AreEqual(firstUnlockBalance + 50000L, Get(Get(game, "Market"), "BalanceCents"), "Replay earns its full victory sales reward, but cannot claim the progression reward again.");
+                Assert.AreEqual(firstUnlockBalance + 25000L, Get(Get(game, "Market"), "BalanceCents"), "A replay pays 25 % of its sales.");
+                Assert.AreEqual(1L, Get(game, "TicketBalance"), "A replay earns no ticket.");
                 Assert.AreEqual(0L, Get(Get(game, "Market"), "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(Get(game, "Market"), "LastResult")));
             }
             finally
@@ -478,9 +545,8 @@ namespace HayChoriYPaty.Tests
                 Component sound = root.GetComponent(Runtime("OrderDeliverySound"));
                 if (sound != null) sound.GetType().GetMethod("OnDisable", Private).Invoke(sound, null); // No audible/AudioSource lifecycle in this EditMode fixture.
                 object market = Get(game, "Market"); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(200, Call(market, "Units", 1));
-                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 0));
-                Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1));
-                Assert.IsTrue((bool)Call(game, "TryStartRound"));
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"), "Plan C (2026-12-05): a new profile opens with $1.000.");
+                Assert.IsTrue((bool)Call(game, "TryStartRound"), "All Boys needs no permits.");
                 object sim = Get(game, "Sim"); for (int i = 0; i < 60; i++) Call(sim, "Step", .25f);
                 Assert.Greater((int)Get(sim, "Delivered"), 0);
                 Assert.AreEqual(200 - (int)Get(sim, "Delivered"), Call(market, "Units", 0));
@@ -488,15 +554,18 @@ namespace HayChoriYPaty.Tests
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null); // Simulated process recovery of an active snapshot.
                 if (sound != null) sound.GetType().GetMethod("OnDisable", Private).Invoke(sound, null);
                 market = Get(game, "Market"); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(200, Call(market, "Units", 1));
-                Assert.AreEqual(0L, Get(market, "BalanceCents"));
-                MarketPermitFixture.Provide(game);
+                // An interrupted attempt (process recovery) still returns its stock and charges nothing.
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(game, "TryStartRound")); sim = Get(game, "Sim");
                 for (int i = 0; i < 60; i++) Call(sim, "Step", .25f);
                 int gross = (int)Get(sim, "CoinsEarned"); Assert.Greater(gross, 0);
                 Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Lost"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
-                Assert.AreEqual((long)gross * 50L, Get(market, "BalanceCents")); Assert.AreEqual(200, Call(market, "Units", 0)); Assert.AreEqual(200, Call(market, "Units", 1));
+                int delivered = (int)Get(sim, "Delivered");
+                Assert.AreEqual(100000L, Get(market, "BalanceCents"), "Plan C: a defeat pays nothing.");
+                Assert.AreEqual(200 - delivered, Call(market, "Units", 0), "Plan C: a defeat keeps the cooked stock spent.");
+                Assert.AreEqual(200 - delivered, Call(market, "Units", 1));
                 Assert.IsFalse((bool)Call(game, "ProcessRoundResult")); Assert.IsFalse((bool)Call(game, "Retry"));
                 Assert.AreEqual(0, Get(game, "UnlockedLevel")); Assert.IsTrue((bool)Call(game, "ReturnToLevels"));
                 Assert.AreEqual("Ready", Get(Get(game, "Sim"), "Phase").ToString());

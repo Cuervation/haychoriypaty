@@ -107,8 +107,9 @@ namespace HayChoriYPaty.Tests
                 numerators[i] = (int)multiplier.Invoke(null, new object[] { i });
                 labels[i] = (string)label.Invoke(null, new object[] { numerators[i] });
             }
-            CollectionAssert.AreEqual(new[] { 3, 5, 6, 8, 6, 5, 3 }, numerators);
-            CollectionAssert.AreEqual(new[] { "×1.5", "×2.5", "×3", "×4", "×3", "×2.5", "×1.5" }, labels);
+            // Plan C (2026-12-05): never below the ×1 of not spinning, at most ×2.
+            CollectionAssert.AreEqual(new[] { 2, 2, 3, 4, 3, 2, 2 }, numerators);
+            CollectionAssert.AreEqual(new[] { "×1", "×1", "×1.5", "×2", "×1.5", "×1", "×1" }, labels);
             MethodInfo at = chulengo.GetMethod("SectorAtPosition", StaticPublic);
             Assert.AreEqual(0, at.Invoke(null, new object[] { 0f }));
             Assert.AreEqual(0, at.Invoke(null, new object[] { 1f / 7f - .0001f }));
@@ -214,12 +215,12 @@ namespace HayChoriYPaty.Tests
 
             long originalBalance = (long)Read(market, "BalanceCents");
             long baseReward = (long)Read(game, "ChulengoBaseRewardCents");
-            const float x4Position = .5f;
+            const float x4Position = .5f; // center sector: ×2 under Plan C (2026-12-05)
             Assert.IsTrue((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", x4Position));
             Assert.IsTrue((bool)Read(game, "HasPendingChulengo"), "Stopping the needle must not pay before the player presses COBRAR.");
             Assert.IsTrue((bool)Read(game, "ChulengoChoiceLocked"));
             Assert.AreEqual(3, Read(game, "ChulengoSelectedSector"));
-            Assert.AreEqual(baseReward * 4L, Read(game, "ChulengoFinalRewardCents"));
+            Assert.AreEqual(baseReward * 2L, Read(game, "ChulengoFinalRewardCents"));
             Assert.AreEqual(originalBalance, Read(market, "BalanceCents"), "The multiplied amount stays in escrow until collection.");
             Assert.IsNull(capturedMatch, "No finalized match/outbox record is emitted before COBRAR.");
 
@@ -229,15 +230,15 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(x4Position, Field(persistedResult, "chulengoNeedlePosition"));
             Assert.IsTrue((bool)Invoke(game, "TryCollectSelectedVictoryReward"));
             Assert.IsFalse((bool)Read(game, "HasPendingChulengo"));
-            Assert.AreEqual(originalBalance + baseReward * 4L, Read(market, "BalanceCents"));
+            Assert.AreEqual(originalBalance + baseReward * 2L, Read(market, "BalanceCents"));
             Assert.IsNotNull(capturedMatch);
-            Assert.AreEqual(baseReward * 4L, Field(capturedMatch, "rewardCents"));
+            Assert.AreEqual(baseReward * 2L, Field(capturedMatch, "rewardCents"));
         }
 
         [Test]
         public void EachSectorPaysItsNewMultiplierOnce()
         {
-            int[] numerators = { 3, 5, 6, 8, 6, 5, 3 };
+            int[] numerators = { 2, 2, 3, 4, 3, 2, 2 };
             foreach (int sector in new[] { 0, 1, 2, 3, 4, 5, 6 })
             {
                 GameObject isolated = new GameObject("Chulengo sector " + sector);

@@ -188,6 +188,10 @@ namespace HayChoriYPaty
         internal int Slot;
         internal bool OrderCompletionRecorded;
         internal bool WasServed;
+        /// <summary>Seconds this front customer has waited with no pending line any hired worker can serve.</summary>
+        internal float UnstaffedWait;
+        /// <summary>True while every pending line lacks a specialist; the order bubble flags those lines.</summary>
+        public bool WaitingForMissingWorker => UnstaffedWait > 0f;
 
         public StreetOrderLine GetOrderLine(int index) => index >= 0 && index < orderLines.Count ? orderLines[index] : null;
         public StreetOrderLine GetPendingOrderLine(int pendingIndex)
@@ -319,6 +323,15 @@ namespace HayChoriYPaty
         private readonly int[] ticketWorkersByRole = new int[5];
         private readonly List<StreetSale> sales = new List<StreetSale>();
         private float arrival;
+        private float stalledSeconds;
+        /// <summary>A front customer leaves after waiting this long with no line any hired worker can serve.</summary>
+        public const float UnstaffedOrderLeaveSeconds = 5f;
+        /// <summary>A round with no possible income and no affordable missing hire ends after this long.</summary>
+        public const float StalledRoundConfirmSeconds = 3f;
+        /// <summary>The round ended early because no income was possible and the missing role was unaffordable.</summary>
+        public bool EndedStalled { get; private set; }
+        /// <summary>The missing role that blocked a pending quota when <see cref="EndedStalled"/> is true.</summary>
+        public StreetWorkerRole StalledRole { get; private set; }
         private int nextCustomer = 1, nextWorker = 1, nextSale = 1;
         private readonly int[] deliveredByProduct = new int[7];
         private int customersAttended, ordersCompleted;
@@ -695,7 +708,7 @@ namespace HayChoriYPaty
                     ticketWorkersByRole[role]++;
                 }
             foreach (StreetWorker worker in workers) ResetWorker(worker);
-            arrival = 0f; externalCampaignRuntime = false; Phase = RoundPhase.Playing;
+            arrival = 0f; stalledSeconds = 0f; EndedStalled = false; externalCampaignRuntime = false; Phase = RoundPhase.Playing;
             return true;
         }
 
@@ -845,6 +858,7 @@ namespace HayChoriYPaty
             Coins = GetStartingCoinsForLevel(balance, LevelIndex); CoinsEarned = 0;
             customersAttended = ordersCompleted = 0;
             Array.Clear(deliveredByProduct, 0, deliveredByProduct.Length); Delivered = 0;
+            stalledSeconds = 0f; EndedStalled = false;
             Phase = RoundPhase.Ready; return true;
         }
 
@@ -1051,7 +1065,67 @@ namespace HayChoriYPaty
             AdvanceCustomers(dt);
             AdvanceWorkers(dt);
             for (int i = sales.Count - 1; i >= 0; i--) { sales[i].Age += dt; if (sales[i].Age > 3f) sales.RemoveAt(i); }
-            if (!IsBonusTrack && GoalReached) Phase = RoundPhase.Won;
+            if (!IsBonusTrack && GoalReached) { Phase = RoundPhase.Won; return; }
+            if (!IsBonusTrack) UpdateStalledRound(dt);
+        }
+
+        private void UpdateStalledRound(float dt)
+        {
+            if (!TryFindStalledRole(out StreetWorkerRole missingRole)) { stalledSeconds = 0f; return; }
+            stalledSeconds += dt;
+            if (stalledSeconds + .0001f < StalledRoundConfirmSeconds) return;
+            StalledRole = missingRole;
+            EndedStalled = true;
+            Phase = RoundPhase.Lost; // Settles exactly like a timed-out loss; only the wait is skipped.
+        }
+
+        /// <summary>
+        /// A round is stalled when no hired worker can ever earn another coin, no missing role is affordable,
+        /// and an unmet quota still needs one of those missing roles: coins can never grow, so it cannot be won.
+        /// </summary>
+        internal bool TryFindStalledRole(out StreetWorkerRole missingRole)
+        {
+            missingRole = StreetWorkerRole.Parrillero;
+            if (GoalReached || !HasSpecialtyWorkers || Kitchen == null) return false;
+            for (int i = 0; i < workers.Count; i++)
+            {
+                StreetWorker worker = workers[i];
+                if (worker.Customer != null && (worker.CarriedItemId > 0 || Kitchen.CanStillProvide(worker.Product))) return false;
+            }
+            for (int product = 0; product < OfficialProductPrices.Length; product++)
+            {
+                if (!IsProductAvailable(product)) continue;
+                if (CanStaffServe(product) && Kitchen.CanStillProvide(product)) return false; // Income is still possible.
+                for (int r = 0; r < 2; r++)
+                {
+                    StreetWorkerRole role = r == 0 ? StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks)
+                        : StreetSpecialties.GetProductionRole(product);
+                    if (WorkerCount(role) == 0 && CanHireRole(role)) return false; // The player can still fix it.
+                }
+            }
+            for (int product = 0; product < OfficialProductPrices.Length; product++)
+            {
+                if (!IsProductAvailable(product) || GetProductRemaining(product) <= 0) continue;
+                StreetWorkerRole delivery = StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks);
+                if (WorkerCount(delivery) == 0) { missingRole = delivery; return true; }
+                if (!CanStaffServe(product)) { missingRole = StreetSpecialties.GetProductionRole(product); return true; }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether hired staff can hand this product to a customer: its delivery role is hired and, when another
+        /// role produces it, that cook is hired, the starter cook stocks it, or a cooked unit already waits on the table.
+        /// </summary>
+        public bool CanStaffServe(int product)
+        {
+            if (product < 0 || product >= OfficialProductPrices.Length || !IsProductAvailable(product)) return false;
+            if (!HasSpecialtyWorkers) return workers.Count > 0;
+            if (WorkerCount(StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks)) == 0) return false;
+            StreetWorkerRole production = StreetSpecialties.GetProductionRole(product);
+            if (WorkerCount(production) > 0) return true;
+            if ((product == 2 || product == 3) && StarterCookStocksPremiumTable && ParrilleroCount > 0) return true;
+            return Kitchen != null && Kitchen.TableCount(product) > 0;
         }
 
         private int DemandCapacity()
@@ -1147,9 +1221,28 @@ namespace HayChoriYPaty
                 // A sold-out extra ticket must not block FIFO lanes behind it. Preserve its pending
                 // quantities and normal departure/cancellation; never count it as a completed order.
                 if (c.State == StreetCustomerState.Waiting && IsAtCounter(c) && OnlySoldOutExtrasRemain(c)) SetLeaving(c);
+                // Nobody hired can serve anything this front customer still wants: after a short wait they
+                // leave like a sold-out ticket (no sale, no completion), so the column keeps moving.
+                else if (c.State == StreetCustomerState.Waiting && IsAtCounter(c) && OnlyUnstaffedLinesRemain(c))
+                {
+                    c.UnstaffedWait += dt;
+                    if (c.UnstaffedWait + .0001f >= UnstaffedOrderLeaveSeconds) { c.UnstaffedWait = 0f; SetLeaving(c); }
+                }
+                else c.UnstaffedWait = 0f;
                 if (c.State == StreetCustomerState.Leaving) { c.Position = Move(c.Position, c.Target, 180f, dt); if (c.Position == c.Target) RemoveCustomer(c); }
                 if(c.State==StreetCustomerState.Receiving) { c.ReceiveRemaining-=dt; if(c.ReceiveRemaining<=0f) { if(!HasOutstandingItems(c))SetLeaving(c);else c.State=c.Position==c.Target?StreetCustomerState.Waiting:StreetCustomerState.Advancing; } }
             }
+        }
+
+        private bool OnlyUnstaffedLinesRemain(StreetCustomer customer)
+        {
+            if (!HasSpecialtyWorkers || customer.Reserved > 0 || customer.PendingOrderLineCount == 0) return false;
+            for (int i = 0; i < customer.OrderLineCount; i++)
+            {
+                StreetOrderLine line = customer.GetOrderLine(i);
+                if (line.Remaining > 0 && CanStaffServe(line.Product)) return false;
+            }
+            return true;
         }
 
         private bool OnlySoldOutExtrasRemain(StreetCustomer customer)

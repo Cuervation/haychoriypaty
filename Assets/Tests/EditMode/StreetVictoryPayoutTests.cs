@@ -265,6 +265,8 @@ namespace HayChoriYPaty.Tests
                 long secondAttempt = RunLevelOneVictory(game, playerPolicy, applyPolicy);
                 Assert.Greater(secondAttempt, firstAttempt);
                 object secondResult = Get(Get(game, "Market"), "LastResult");
+                Assert.IsFalse((bool)Get(firstResult, "replay"));
+                Assert.IsTrue((bool)Get(secondResult, "replay"), "Replaying a won level is settled as a replay.");
                 AssertFullPayout(secondResult);
                 Assert.GreaterOrEqual((long)Get(Get(game, "Market"), "BalanceCents"), cashAfterFirst,
                     "A previously paid level's replay must still post its own per-attempt reward.");
@@ -310,13 +312,16 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        // Plan C (2026-12-05): first victory 35 % of sales, replay 25 %, plus 1 × the leftover cash.
         private static void AssertFullPayout(object result)
         {
-            long half = (long)Get(result, "grossSalesCents") / 2L;
-            long doubleLeftover = (long)Get(result, "leftoverCents") * 2L;
-            Assert.AreEqual(half, Get(result, "recognizedSalesCents"));
-            Assert.AreEqual(doubleLeftover, Get(result, "bonusCents"));
-            Assert.AreEqual(half + doubleLeftover + (long)Get(result, "progressionBonusCents"), Get(result, "earnedCents"));
+            long gross = (long)Get(result, "grossSalesCents");
+            int percent = (bool)Get(result, "replay") ? 25 : 35;
+            long share = gross / 100L * percent + gross % 100L * percent / 100L;
+            long leftover = (long)Get(result, "leftoverCents");
+            Assert.AreEqual(share, Get(result, "recognizedSalesCents"));
+            Assert.AreEqual(leftover, Get(result, "bonusCents"));
+            Assert.AreEqual(share + leftover + (long)Get(result, "progressionBonusCents"), Get(result, "earnedCents"));
         }
     }
 }

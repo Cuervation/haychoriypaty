@@ -729,13 +729,18 @@ namespace HayChoriYPaty
                         marketMessage = "Este nivel ya está superado: no hace falta comprar permisos.";
                         return;
                     }
+                    if (game.PreparationPermitsExempt)
+                    {
+                        marketMessage = "Este nivel no pide permisos.";
+                        return;
+                    }
                     if (Time.unscaledTime - marketLastPermitPurchaseTime < .25f) return;
                     marketLastPermitPurchaseTime = Time.unscaledTime;
                     int item = a == MarketMunicipalPermitAction ? (int)StreetMarketPermitItem.MunicipalLicense : (int)StreetMarketPermitItem.PoliceContribution;
                     bool success = game.TryBuyPreparationPermit(item);
                     marketMessage = success ? StreetMarketPreparationCatalog.Name(item) + " adquirida para esta preparación."
                         : game.IsPreparationPermitPurchased(item) ? "Este permiso ya está comprado."
-                        : game.Market.BalanceCents < StreetMarketPreparationCatalog.ItemPriceCents ? MarketInsufficientFundsMessage(StreetMarketPreparationCatalog.ItemPriceCents)
+                        : game.Market.BalanceCents < game.PreparationPermitPriceCents(item) ? MarketInsufficientFundsMessage(game.PreparationPermitPriceCents(item))
                         : "No se pudo guardar la compra; el saldo no cambió.";
                     return;
                 }

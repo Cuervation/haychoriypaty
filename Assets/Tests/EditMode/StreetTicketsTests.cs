@@ -180,7 +180,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void ThreeSameLevelWinsAwardThreeTicketsRegardlessOfChulengoChoiceAndResultRetry()
+        public void OnlyTheFirstWinOfALevelAwardsATicketRegardlessOfChulengoChoiceAndResultRetry()
         {
             object game = NewGame();
             for (int i = 0; i < 3; i++)
@@ -192,11 +192,12 @@ namespace HayChoriYPaty.Tests
                 bool claimed = i == 0 ? (bool)Invoke(game, "TryCollectVictoryReward")
                     : (bool)Invoke(game, "TryMultiplyVictoryReward", i == 1 ? 3 : 6);
                 Assert.IsTrue(claimed);
-                Assert.AreEqual(i + 1L, Read(game, "TicketBalance"));
+                // Plan C (2026-12-05): replays of a won level earn money, not tickets.
+                Assert.AreEqual(1L, Read(game, "TicketBalance"));
                 Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "A finalized result does not settle twice.");
-                Assert.AreEqual(i + 1L, Read(game, "TicketBalance"));
+                Assert.AreEqual(1L, Read(game, "TicketBalance"));
             }
-            Assert.AreEqual(3L, Read(game, "TicketTotalEarned"));
+            Assert.AreEqual(1L, Read(game, "TicketTotalEarned"));
             Assert.AreEqual(0L, Read(game, "TicketTotalSpent"));
         }
 
@@ -379,10 +380,10 @@ namespace HayChoriYPaty.Tests
             long ticketsBeforeChoice = (long)Read(game, "TicketBalance");
 
             Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
-            Assert.AreEqual(ticketsBeforeChoice + 1, (long)Read(game, "TicketBalance"));
+            Assert.AreEqual(ticketsBeforeChoice, (long)Read(game, "TicketBalance"), "Plan C (2026-12-05): Tower Defense awards no ticket.");
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[9]);
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "Retrying the terminal result cannot create a second match or ticket.");
-            Assert.AreEqual(ticketsBeforeChoice + 1, (long)Read(game, "TicketBalance"));
+            Assert.AreEqual(ticketsBeforeChoice, (long)Read(game, "TicketBalance"));
             Assert.IsTrue((bool)Invoke(game, "NextLevel"));
             Assert.AreEqual(2, Read(Read(game, "Sim"), "LevelIndex"), "The successor follows the reordered campaign rather than numeric stable-ID order.");
         }

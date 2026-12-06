@@ -476,6 +476,23 @@ namespace HayChoriYPaty
             Rect grill = GrillBoundsForProduct(product);
             if (grill.width <= 0f) return Vector2.zero;
             int count = Mathf.Max(1, queueCount);
+            float queueY = Mathf.Max(18f, grill.yMin - 55f);
+            if (product < 2 && !NarrowGrills && !BarrelsBeforeTables)
+            {
+                // 2026-12-05 (user request): normal cooks wait at their own table, never under the Premium one.
+                // One stands at its center; two or more spread from the screen's left edge (partly cut off,
+                // which is fine) to the table's right end, all within the table.
+                Rect table = BoundsForProduct(product);
+                if (table.width > 0f)
+                {
+                    const float edgeInset = 20f, rightInset = 30f; // 20: the safe-route boundary keeps the feet (18) on screen.
+                    float left = Mathf.Max(0f, table.xMin) + edgeInset;
+                    float right = Mathf.Max(left, table.xMax - rightInset);
+                    float x = count == 1 ? table.center.x
+                        : Mathf.Lerp(left, right, Mathf.Clamp(queueIndex, 0, count - 1) / (float)(count - 1));
+                    return new Vector2(x, queueY);
+                }
+            }
             // Tables and grills have different columns. Even a two-cook queue must use
             // its specialty's grill span, never the table edges or the neighboring grill.
             int columns = Mathf.Min(MaxCookStationsPerGrill, count);
@@ -495,7 +512,7 @@ namespace HayChoriYPaty
             }
             // Queue in the clear apron between the table bases and grill. The old lower lane
             // was separated from the grill by a continuous row of route obstacles.
-            return new Vector2(station.x, Mathf.Max(18f, grill.yMin - 55f));
+            return new Vector2(station.x, queueY);
         }
 
         /// <summary>Reserved-item deposit side of the specialty table.</summary>

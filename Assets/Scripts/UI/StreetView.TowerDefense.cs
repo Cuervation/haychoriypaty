@@ -503,6 +503,7 @@ namespace HayChoriYPaty
                 DrawTowerDefensePlacementOverlay(viewport);
                 if (towerDefenseActive && towerDefenseMode != null)
                 {
+                    DrawTowerDefenseCookingProgress(viewport);
                     DrawTowerDefenseOrderBubbles(viewport);
                     DrawTowerDefenseCrewChants(viewport);
                 }
@@ -816,6 +817,36 @@ namespace HayChoriYPaty
 
         private static bool CrewIsSettled(TowerDefenseGameMode mode, TowerDefenseWorkerState worker) =>
             worker.IsIdle && Vector2.Distance(worker.Position, mode.WaitSpot(worker)) <= 2f * mode.WorldUnitsPerLogicalPixel;
+
+        /// <summary>The kitchen levels' cooking clock over every Defense cook that is cooking (Los Redondos and Luján).</summary>
+        private void DrawTowerDefenseCookingProgress(Rect viewport)
+        {
+            cookingRingCenters.Clear();
+            if (towerDefenseMode == null || viewport.width <= 0f) return;
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            float canvasScale = viewport.width / W;
+            float height = towerDefenseMode.WorldUnitsPerLogicalPixel * TowerDefenseGameMode.WorkerVisualHeightLogical;
+            Color previousColor = GUI.color;
+            IReadOnlyList<TowerDefenseWorkerState> crew = towerDefenseMode.Workers;
+            for (int i = 0; i < crew.Count; i++)
+            {
+                TowerDefenseWorkerState worker = crew[i];
+                if (!towerDefenseMode.TryGetCookingProgress(worker, out float progress)) continue;
+                // Same pose frame and render-only grill depth as the world sprite, so the clock follows the hair.
+                int frame = Mathf.FloorToInt(worker.AnimationTime * 4f) % StreetWorkerProjection.CookingPoseBounds.Length;
+                float hairTop = worker.Position.y - towerDefenseMode.CookGrillContactDepth(worker) + height *
+                    (StreetWorkerProjection.CookingPoseVisibleHeightFraction(frame) - TowerDefenseGameMode.WorkerVisualPivotY);
+                Vector3 head = camera.WorldToScreenPoint(new Vector3(worker.Position.x, hairTop, 0f));
+                if (head.z <= 0f) continue;
+                if (TowerDefenseMirrored) head.x = 2f * (viewport.x + viewport.width * .5f) - head.x;
+                float headX = (head.x - viewport.x) / canvasScale;
+                float headY = (Screen.height - head.y - viewport.y) / canvasScale - TowerDefenseResponsiveLayout.VisualStageLift;
+                DrawCookingRing(Mathf.Clamp(headX, 14f, W - 14f),
+                    CookingProgressRingCenterY(headY, 1f, 0f, 0f), progress, worker.Role);
+            }
+            GUI.color = previousColor;
+        }
 
         private void DrawTowerDefenseCrewChants(Rect viewport)
         {

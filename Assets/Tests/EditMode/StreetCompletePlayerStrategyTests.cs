@@ -103,12 +103,19 @@ namespace HayChoriYPaty.Tests
 
             object finalSim = primary;
             int replayCount = 0;
+            int[] attemptStart = beforeRound;
             if (firstPhase == "Lost")
             {
-                CollectionAssert.AreEqual(beforeRound, (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data")),
-                    "A loss must restore the exact purchased inventory before replay.");
+                // Plan C (2026-12-05): a defeat keeps the cooked stock spent and pays nothing.
+                AssertLossKeepsCookedStockSpent(market, attemptStart);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"), "A defeat pays no sales.");
                 object retry = NewSimulation(balance, level);
-                Assert.IsTrue((bool)Call(market, "BeginAttempt", retry), "A loss may replay using restored stock, without a free kit.");
+                object retryData = Get(market, "Data");
+                retryData.GetType().GetField("balanceCents").SetValue(retryData, (long)Call(market, "MinimumPurchaseCostCents", retry));
+                ExecutePurchases(market, retry, balance, level, purchasePlan);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"), "The retry re-buys exactly the cooked stock.");
+                attemptStart = (int[])((int[])retryData.GetType().GetField("stockUnits").GetValue(retryData)).Clone();
+                Assert.IsTrue((bool)Call(market, "BeginAttempt", retry), "A loss may replay after re-buying the cooked stock, without a free kit.");
                 Call(retry, "BindIngredientStock", market);
                 Call(retry, "StartRound");
                 RunLiveRound(retry, fixture, playerActions, "D", 1);
@@ -135,8 +142,7 @@ namespace HayChoriYPaty.Tests
             }
             else
             {
-                CollectionAssert.AreEqual(beforeRound, (int[])settledData.GetType().GetField("stockUnits").GetValue(settledData),
-                    "Losses restore the purchased stock exactly; no kit is granted during replay.");
+                AssertLossKeepsCookedStockSpent(market, attemptStart);
                 Assert.IsFalse(((bool[])settledData.GetType().GetField("bonusPaidByLevel").GetValue(settledData))[level],
                     "A loss cannot mark the one-time victory bonus as paid.");
             }
@@ -150,6 +156,17 @@ namespace HayChoriYPaty.Tests
                 "/seed" + Seeds[seedIndex] + " carry=" + carryPercent + "% phase=" + firstPhase + " retry=" + replayCount + " final=" + finalPhase +
                 " goals=" + GoalSummary(finalSim) + " delivered=" + TotalDelivered(finalSim) + " sales=$" + Get(finalSim, "CoinsEarned") +
                 " upgradesStaff=" + Get(finalSim, "StaffCount") + " marketBalance=$" + ((long)Get(market, "BalanceCents") / 100f).ToString("F2"));
+        }
+
+        private static void AssertLossKeepsCookedStockSpent(object market, int[] attemptStart)
+        {
+            object data = Get(market, "Data");
+            object result = data.GetType().GetField("lastResult").GetValue(data);
+            int[] consumed = (int[])result.GetType().GetField("consumedUnits").GetValue(result);
+            int[] stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+            for (int id = 0; id < stock.Length; id++)
+                Assert.AreEqual(attemptStart[id] - consumed[id], stock[id], "A loss keeps exactly the cooked units spent; no kit is granted.");
+            CollectionAssert.AreEqual(stock, (int[])result.GetType().GetField("remainingUnits").GetValue(result));
         }
 
         [Test]

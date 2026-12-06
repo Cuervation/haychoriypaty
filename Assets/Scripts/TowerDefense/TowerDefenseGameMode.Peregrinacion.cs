@@ -1040,6 +1040,16 @@ namespace HayChoriYPaty
             }
         }
 
+        /// <summary>Progress of the food this cook is cooking now; false while it walks, hands over or waits.</summary>
+        internal bool TryGetCookingProgress(TowerDefenseWorkerState worker, out float progress)
+        {
+            progress = 0f;
+            if (worker == null || !worker.IsCooking) return false;
+            foreach (StreetFoodUnit unit in Kitchen.Units)
+                if (unit.Id == worker.CookUnitId) { progress = unit.Progress; return true; }
+            return false;
+        }
+
         private const float CookHandoffBlockedLimitSeconds = .8f;
         private Vector2 CookTableHandoffPosition(TowerDefenseWorkerState worker, TowerDefensePlacedStation table)
         {

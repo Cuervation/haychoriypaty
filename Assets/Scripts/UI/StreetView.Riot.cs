@@ -284,7 +284,21 @@ namespace HayChoriYPaty
             if (sim != null && StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex))
                 return "Un hincha llegó a la salida\nPedidos completos: " + sim.OrdersCompleted + "/" +
                     TowerDefenseLevelConfig.TotalFanCountForCampaignLevel(sim.LevelIndex) + "\nIntentalo nuevamente";
+            if (sim != null && sim.EndedStalled)
+                return "Te faltó un " + MissingWorkerName(sim.StalledRole) + "\ny no alcanzó la plata,\nintentalo nuevamente";
             return "Los hinchas se cansaron\nde esperar,\nintentalo nuevamente";
+        }
+
+        private static string MissingWorkerName(StreetWorkerRole role)
+        {
+            switch (role)
+            {
+                case StreetWorkerRole.ParrilleroPremium: return "parrillero premium";
+                case StreetWorkerRole.Cocacolero: return "cocacolero";
+                case StreetWorkerRole.Fernetero: return "fernetero";
+                case StreetWorkerRole.Mozo: return "mozo";
+                default: return "parrillero";
+            }
         }
 
         private void DrawRiotWaitMessage(Rect bounds)

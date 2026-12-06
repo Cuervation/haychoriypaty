@@ -123,6 +123,20 @@ namespace HayChoriYPaty
             return ingredientStock.CanPrepareFood(product);
         }
 
+        /// <summary>
+        /// Whether a unit of this product can still reach a customer this round. Unlike <see cref="HasSupply"/>,
+        /// active-cook sandwiches are not assumed available: they need a live unit or preparable stock.
+        /// </summary>
+        public bool CanStillProvide(int product)
+        {
+            if (IsUnlimitedServingProduct(product))
+                return product >= 0 && product < tableCapacity.Length && tableCapacity[product] > 0;
+            if (ingredientStock == null) return true;
+            for (int i = 0; i < units.Count; i++)
+                if (units[i].Product == product && units[i].State != StreetFoodState.Burned) return true;
+            return ingredientStock.CanPrepareFood(product);
+        }
+
         public int TableCount(int product)
         {
             int count = 0;

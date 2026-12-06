@@ -281,7 +281,13 @@ namespace HayChoriYPaty
             float authoredMural = MuralBounds.height * verticalScale;
             Rect muralBand = Rect.zero;
             if (mural == MuralKind.Fixed)
-                muralBand = MuralBand(canvasHeight, hudBottom, authoredMural, reserve);
+            {
+                // 2026-12-05: under the shared sidewalk the fixed mural shows its wall only; never taller than that
+                // wall's natural height, so it is not cropped at the sides (All Boys' crest) nor stretched.
+                float preferred = sidewalk == FarSidewalkKind.SharedFarSidewalk && muralNaturalHeight > 0f
+                    ? Mathf.Min(authoredMural, muralNaturalHeight) : authoredMural;
+                muralBand = MuralBand(canvasHeight, hudBottom, preferred, reserve);
+            }
             else if (mural == MuralKind.Themed)
             {
                 muralBand = MuralBand(canvasHeight, hudBottom,

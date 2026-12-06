@@ -136,6 +136,21 @@ namespace HayChoriYPaty
                 save.statistics.winsByLevel == null || levelIndex >= save.statistics.winsByLevel.Length) return false;
             return save.statistics.winsByLevel[levelIndex] > 0;
         }
+        /// <summary>
+        /// A profile that already started an attempt (whose permits were consumed) but has no victory and
+        /// only the first campaign level open: it has no won level to replay for money, so the permit
+        /// bridge must repeat. Interrupted attempts count too, since they also consume the permits.
+        /// </summary>
+        internal bool IsBeforeFirstVictory
+        {
+            get
+            {
+                long[] wins = save?.statistics?.winsByLevel;
+                if (save == null || wins == null || market == null || market.Data.nextAttemptId <= 1) return false;
+                foreach (long count in wins) if (count > 0) return false;
+                return !IsLevelUnlocked(StreetSimulation.CampaignLevelAt(1));
+            }
+        }
         /// <summary>Consolidated real deliveries, already persisted in the UID's v4 cloud snapshot.
         /// Pending Chulengo/live-attempt metrics are not added a second time.</summary>
         public long GetCumulativeProductSales(int product)
@@ -302,7 +317,7 @@ namespace HayChoriYPaty
                 save.legacyProgressionRepairLevel = -1;
             }
             if (!market.Data.attemptActive && !resumedChulengoResult) market.SelectPreparationLevel(selectedLevel);
-            if (!HasWonLevel(selectedLevel)) market.EnsureInitialRequiredPermitsCredit(selectedLevel);
+            if (!HasWonLevel(selectedLevel)) market.EnsureInitialRequiredPermitsCredit(selectedLevel, IsBeforeFirstVictory);
             if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             InitializeDeliverySound();
             bool startupTicketGrantApplied = ShouldGrantTemporaryStartupTickets() &&
@@ -455,14 +470,9 @@ namespace HayChoriYPaty
             if (sim.Phase == RoundPhase.Won)
             {
                 int nextLevel = StreetSimulation.NextCampaignLevelId(sim.LevelIndex);
-                bool firstTimeUnlock = nextLevel >= 0 && !IsLevelUnlocked(nextLevel);
                 if (nextLevel >= 0) SetCampaignLevelUnlocked(nextLevel);
                 save.unlockedLevel = Mathf.Max(save.unlockedLevel, Mathf.Min(10, sim.LevelIndex + 1));
-                if (market != null && nextLevel >= 0)
-                {
-                    var nextLevelSimulation = new StreetSimulation(balance, nextLevel, sim.Price);
-                    market.GrantFirstUnlockStockBonus(nextLevelSimulation, firstTimeUnlock);
-                }
+                // Plan C (2026-12-05): no unlock allowance; replaying a won level refills the wallet.
             }
             if (receipt.won && !receipt.chulengoManaged)
             {
@@ -483,25 +493,10 @@ namespace HayChoriYPaty
                 }
                 return resultSaved;
             }
-            if (save.pendingMatch == null)
-            {
-                if (!receipt.won && receipt.level == sim.LevelIndex && sim.IsExternalCampaignRuntime)
-                {
-                    int next = StreetSimulation.NextCampaignLevelId(sim.LevelIndex);
-                    if (next >= 0 && !IsLevelUnlocked(next))
-                    {
-                        var nextSimulation = new StreetSimulation(balance, next, sim.Price);
-                        long stockBonus = market.GrantFirstUnlockStockBonus(nextSimulation, true);
-                        // The market automatically records the allowance on wins only. Keep the wallet,
-                        // receipt and statistics in step for a first unlock earned by a finished bonus.
-                        receipt.progressionBonusCents += stockBonus;
-                        receipt.earnedCents += stockBonus;
-                        receipt.totalBalanceCents = market.BalanceCents;
-                    }
-                }
-                save.pendingMatch = BuildMatchRecord(receipt);
-            }
-            if (save.pendingMatch.won && !EnsureVictoryTicketAwarded(save.pendingMatch))
+            // Plan C (2026-12-05): a finished Tower Defense loss still opens the next level but grants no
+            // unlock allowance; it is paid only its share of sales by the market settlement.
+            if (save.pendingMatch == null) save.pendingMatch = BuildMatchRecord(receipt);
+            if (save.pendingMatch.won && VictoryEarnsTicket(save.pendingMatch) && !EnsureVictoryTicketAwarded(save.pendingMatch))
             {
                 RestoreCampaignProgress(previousUnlocked, previousCampaignUnlocks, previousHuracanUnlocked,
                     previousArgentinosUnlocked, previousLegacyRacingUnlocked);
@@ -683,7 +678,7 @@ namespace HayChoriYPaty
             record.progressionBonusCents = receipt.progressionBonusCents;
             record.rewardCents = receipt.earnedCents;
             save.pendingMatch = record;
-            if (!EnsureVictoryTicketAwarded(record)) return false;
+            if (VictoryEarnsTicket(record) && !EnsureVictoryTicketAwarded(record)) return false;
             ApplyCampaignMatchStatistics(record);
             save.pendingVictoryMatch = null;
             resultSaved = SaveWithMatch(record);
@@ -708,6 +703,8 @@ namespace HayChoriYPaty
             resumedChulengoResult = false;
             selectedLevel = level;
             if (!market.Data.attemptActive) market.SelectPreparationLevel(level);
+            // The one-time permit credit lands on the first paid level selected (All Boys and TD are free).
+            if (!HasWonLevel(level)) market.EnsureInitialRequiredPermitsCredit(level, IsBeforeFirstVictory);
             ResetAttemptMetrics();
             sim = NewReadySimulation(level); resultSaved = false;
             InitializeDeliverySound();
@@ -1075,6 +1072,11 @@ namespace HayChoriYPaty
         }
         public bool IsPreparationPermitPurchased(int itemId) => playerActive && market != null && sim != null &&
             market.IsPreparationPermitPurchased(itemId, sim.LevelIndex);
+        /// <summary>Price of one permit for the level being prepared (Plan C, 2026-12-05).</summary>
+        public long PreparationPermitPriceCents(int itemId) => market != null && sim != null ?
+            market.PreparationPermitPriceCents(itemId, sim.LevelIndex) : 0L;
+        /// <summary>All Boys and the Tower Defense levels need no permits.</summary>
+        public bool PreparationPermitsExempt => market != null && sim != null && market.PreparationPermitsExempt(sim.LevelIndex);
 
         public bool TryBuyPreparationPermit(int itemId)
         {
@@ -1170,7 +1172,7 @@ namespace HayChoriYPaty
             if (sim.Phase == RoundPhase.Playing && market.Data.attemptActive)
             {
                 StreetMatchRecord abandoned = BuildAbandonedMatchRecord();
-                market.AbortAttempt(); // Keep the existing policy: restore the round's stock snapshot.
+                market.AbandonAttempt(); // Plan C (2026-12-05): quitting is a defeat; cooked stock is not returned.
                 for (int i = 0; i < 10; i++) abandoned.stockRemaining[i] = market.Units(i);
                 save.pendingMatch = abandoned;
                 save.statistics.ApplyMatch(abandoned);
@@ -1398,6 +1400,25 @@ namespace HayChoriYPaty
                 total = additional > 0 && total > long.MaxValue - additional ? long.MaxValue : total + additional;
             }
             return total;
+        }
+
+        /// <summary>Plan C (2026-12-05): only the first victory of a traditional level earns a ticket.</summary>
+        private bool VictoryEarnsTicket(StreetMatchRecord record)
+        {
+            if (record == null || !record.won || StreetSimulation.IsTowerDefenseLevel(record.level)) return false;
+            StreetMarketResult result = market?.LastResult;
+            return result == null || !result.won || result.level != record.level || !result.replay;
+        }
+
+        /// <summary>The settled victory on screen earns the first-victory ticket.</summary>
+        public bool CurrentVictoryEarnsTicket
+        {
+            get
+            {
+                StreetMarketResult result = market?.LastResult;
+                return playerActive && result != null && result.won && !result.replay &&
+                    !StreetSimulation.IsTowerDefenseLevel(result.level);
+            }
         }
 
         private bool EnsureVictoryTicketAwarded(StreetMatchRecord record)

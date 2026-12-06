@@ -186,8 +186,8 @@ namespace HayChoriYPaty.Tests
                             Set(worker, "WaitPosition", point + Vector2.right * 20f);
                             waiting.Add(worker);
                         }
-                        Assert.AreEqual(queued ? "Up" : "Down", PresentedFacing(sim, worker),
-                            queued ? "Face the counter from the current queue point." : "Keep facing the grill while cooking.");
+                        Assert.AreEqual("Down", PresentedFacing(sim, worker),
+                            queued ? "2026-12-05: watch the grill from the current queue point." : "Keep facing the grill while cooking.");
                         index++;
                     }
                 }
@@ -216,15 +216,19 @@ namespace HayChoriYPaty.Tests
                     Transform workerRoot = (Transform)Field(views[(int)Get(worker, "Id")], "Root");
                     float renderedX = workerRoot.localPosition.x / .01f + 270f;
                     Assert.AreEqual(((Vector2)Get(worker, "Position")).x, renderedX, .001f);
-                    Assert.GreaterOrEqual(renderedX - 30f, grill.xMin - .01f);
-                    Assert.LessOrEqual(renderedX + 30f, grill.xMax + .01f,
-                        "Each waiting cook must render at its own grill, not its specialty table or the other grill.");
                     if (product == 0)
                     {
+                        // 2026-12-05: normal waiters stand at their own table; the leftmost may be partly cut by the screen edge.
                         Rect table = (Rect)Call(layout, "BoundsForProduct", product);
-                        Assert.GreaterOrEqual(renderedX - 30f, table.xMin - .01f);
+                        Assert.GreaterOrEqual(renderedX, Mathf.Max(0f, table.xMin));
                         Assert.LessOrEqual(renderedX + 30f, table.xMax + .01f,
                             "Both normal waiters must be under the normal table, not the Premium table.");
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(renderedX - 30f, grill.xMin - .01f);
+                        Assert.LessOrEqual(renderedX + 30f, grill.xMax + .01f,
+                            "Each Premium waiting cook must render at its own grill, not the other grill.");
                     }
                 }
                 yield return null;

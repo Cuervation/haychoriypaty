@@ -78,6 +78,9 @@ namespace HayChoriYPaty
         private const string MuralResource = "street-mural-real-v5";
         // Draw one complete mural/wall/coping crop; cover the old v4 mural band so it cannot peek through below.
         private static readonly Rect MuralSource = new Rect(0, 0, 940, 280);
+        /// <summary>All Boys' fixed mural without the sidewalk painted below its wall (rows 231–261); used whenever the
+        /// shared far sidewalk is drawn under it, so Floresta shows one sidewalk, not two (2026-12-05).</summary>
+        internal static readonly Rect MuralWallSource = new Rect(0, 0, 940, 231);
         private static readonly Rect MuralBounds = StreetSceneLayout.MuralBounds;
         private static readonly Rect AllBoysSelectorMuralSource = new Rect(45, 0, 610, 280);
         private static readonly Rect ChicagoSelectorMuralSource = new Rect(180, 37, 524, 240);
@@ -1512,7 +1515,6 @@ namespace HayChoriYPaty
         {
             cookingRingCenters.Clear();
             Color old = GUI.color;
-            const int segments = 24;
             foreach (StreetWorker worker in sim.Workers)
             {
                 if (worker.State != StreetWorkerState.Cooking && !worker.VisualCooking) continue;
@@ -1529,30 +1531,37 @@ namespace HayChoriYPaty
                     : 0f;
                 float cy = CookingProgressRingCenterY(visualPosition.y, layoutVerticalScale,
                     hairHeight, spriteRootOffset);
-                // Several real slots may share the same approach column. Stack only
-                // their progress rings, rather than overlapping independent clocks.
-                for (int attempt = 0; attempt <= sim.Workers.Count; attempt++)
-                {
-                    bool overlaps = false;
-                    for (int j = 0; j < cookingRingCenters.Count; j++)
-                        if ((cookingRingCenters[j] - new Vector2(cx, cy)).sqrMagnitude < 28f * 28f)
-                        { overlaps = true; break; }
-                    if (!overlaps) break;
-                    cy -= 28f;
-                }
-                cookingRingCenters.Add(new Vector2(cx, cy));
-                int lit = Mathf.CeilToInt(Mathf.Clamp01(worker.CookingProgress) * segments);
-                for (int i = 0; i < segments; i++)
-                {
-                    float a = i / (float)segments * Mathf.PI * 2f - Mathf.PI * .5f;
-                    GUI.color = i < lit ? CookingRingProgressColor(worker.Role) : new Color(.12f, .07f, .035f, .85f);
-                    float radius = CookingRingRadius;
-                    GUI.DrawTexture(new Rect(cx + Mathf.Cos(a) * radius - 1.5f,
-                        cy + Mathf.Sin(a) * radius - CookingRingDotSize * .5f,
-                        CookingRingDotSize, CookingRingDotSize), Texture2D.whiteTexture);
-                }
+                DrawCookingRing(cx, cy, worker.CookingProgress, worker.Role);
             }
             GUI.color = old;
+        }
+
+        /// <summary>One cooking clock, shared by the campaign kitchen and Tower Defense; callers clear the centres per frame.</summary>
+        private void DrawCookingRing(float cx, float cy, float progress, StreetWorkerRole role)
+        {
+            const int segments = 24;
+            // Several real slots may share the same approach column. Stack only
+            // their progress rings, rather than overlapping independent clocks.
+            for (int attempt = 0; attempt <= cookingRingCenters.Count; attempt++)
+            {
+                bool overlaps = false;
+                for (int j = 0; j < cookingRingCenters.Count; j++)
+                    if ((cookingRingCenters[j] - new Vector2(cx, cy)).sqrMagnitude < 28f * 28f)
+                    { overlaps = true; break; }
+                if (!overlaps) break;
+                cy -= 28f;
+            }
+            cookingRingCenters.Add(new Vector2(cx, cy));
+            int lit = Mathf.CeilToInt(Mathf.Clamp01(progress) * segments);
+            for (int i = 0; i < segments; i++)
+            {
+                float a = i / (float)segments * Mathf.PI * 2f - Mathf.PI * .5f;
+                GUI.color = i < lit ? CookingRingProgressColor(role) : new Color(.12f, .07f, .035f, .85f);
+                float radius = CookingRingRadius;
+                GUI.DrawTexture(new Rect(cx + Mathf.Cos(a) * radius - 1.5f,
+                    cy + Mathf.Sin(a) * radius - CookingRingDotSize * .5f,
+                    CookingRingDotSize, CookingRingDotSize), Texture2D.whiteTexture);
+            }
         }
 
         private const float LevelBadgeCrestSize = 32f;

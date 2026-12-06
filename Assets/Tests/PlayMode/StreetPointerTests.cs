@@ -1556,7 +1556,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(multiplyAction, hit.Invoke(view, new object[] { new Vector2(multiply.center.x, multiply.center.y / verticalScale) }),
                 "MULTIPLICAR is the second pending choice and must have a distinct hit target.");
             int expectedSector = (int)sectorAtPosition.Invoke(null, new[] { positionAtTime.Invoke(null, new object[] { Time.unscaledTime }) });
-            int[] expectedNumerators = { 3, 5, 6, 8, 6, 5, 3 };
+            int[] expectedNumerators = { 2, 2, 3, 4, 3, 2, 2 };
             long expectedReward = (long)Get("ChulengoBaseRewardCents") * expectedNumerators[expectedSector] / 2L;
             // Exercise the production screen-to-layout pointer path directly. InputSystem mouse
             // events can be swallowed by the Editor Game View when the fixture has timeScale=0.

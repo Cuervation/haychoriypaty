@@ -76,6 +76,23 @@ La cocina activa de Parrillero/Premium aplica CookWorkRate +6% por nivel de spee
 
 El saldo/stock de Mercado persiste; compras requieren efectivo, sin crédito. Inicio de partida, balance de apertura, hires/speed y progreso de partida son por intento; resultados y liquidación se enlazan al mismo intento persistente. La política exacta de stock, reservas, pagos de victoria, tickets e idempotencia pertenece a [market-fridge.md](../specs/features/market-fridge.md), no duplicada aquí. Huracán usa scoring/tickets propios; TD comparte el settlement de campaña pero su cocina de Chori/Coca no activa el gate de cuotas/ingredientes tradicional.
 
+**Economía Plan C (2026-12-05), resumen; la regla completa está en [market-fridge.md](../specs/features/market-fridge.md#economía-plan-c-ascenso-exigente--2026-12-05-vigente):** primera victoria 35 % de ventas + 1 × sobrante; repetición 25 % + 1 × sobrante; TD 30 % de ventas (gane o pierda) + 1 × sobrante si gana, sin permisos ni ticket; derrota sin cobro y sin devolver stock; Chulengo ×1/×1/×1,5/×2/×1,5/×1/×1; ticket solo en la primera victoria de un nivel normal; perfil nuevo con $1.000. Permisos (habilitación + contribución) = 35 % de las ventas de la cuota redondeado a $5 (Chicago 10 %):
+
+| Pos. | Nivel | Permisos |
+|---:|---|---:|
+| 1 | All Boys | $0 |
+| 2 | Nueva Chicago | $200 |
+| 3 / 7 / 11 / 14 | TD | $0 |
+| 4 | Vélez | $790 |
+| 5 | Argentinos | $1.765 |
+| 6 | Ferro | $1.210 |
+| 8 | Huracán | $1.505 |
+| 9 | Independiente | $1.830 |
+| 10 | Racing | $2.060 |
+| 12 | San Lorenzo | $2.515 |
+| 13 | River | $2.565 |
+| 15 | Boca | $2.825 |
+
 **La tabla describe configuración efectiva, no demuestra ganabilidad.** Objetivo/min = suma de cuotas tradicionales ÷ duración ×60; no es throughput observado ni garantía de victoria. River/Boca usan apertura U adoptada sin prueba humana actualizada; Chicago/Redondos mantienen metas altas no certificadas como imposibles o ganables.
 
 ## Estado de validación por modo (al corte)

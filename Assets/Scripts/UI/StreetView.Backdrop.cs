@@ -69,7 +69,7 @@ namespace HayChoriYPaty
                 DrawBackdropRows(backdrop, StreetSceneLayout.CleanCounterSideSource,
                     StreetSceneLayout.BakedSideTableSource.x, blocks, true);
             }
-            DrawGameplayMural(muralKind, blocks.Mural, muralSource);
+            DrawGameplayMural(muralKind, blocks.Mural, muralSource, sidewalk != StreetSceneLayout.FarSidewalkKind.None);
             if (sidewalk == StreetSceneLayout.FarSidewalkKind.MuralFootStrip)
                 DrawMuralFootSidewalk(blocks.FarSidewalk);
             else if (sidewalk != StreetSceneLayout.FarSidewalkKind.None)
@@ -184,7 +184,11 @@ namespace HayChoriYPaty
             source = Rect.zero;
             naturalHeight = 0f;
             if (string.IsNullOrEmpty(theme.MuralResource))
+            {
+                // Natural full-width height of the wall alone, so the band never crops the mural's sides.
+                naturalHeight = W * MuralWallSource.height / MuralWallSource.width;
                 return muralArt != null ? StreetSceneLayout.MuralKind.Fixed : StreetSceneLayout.MuralKind.None;
+            }
             if (clubMuralResource != theme.MuralResource)
             {
                 clubMuralResource = theme.MuralResource;
@@ -198,10 +202,11 @@ namespace HayChoriYPaty
             return StreetSceneLayout.MuralKind.Themed;
         }
 
-        private void DrawGameplayMural(StreetSceneLayout.MuralKind kind, Rect band, Rect source)
+        private void DrawGameplayMural(StreetSceneLayout.MuralKind kind, Rect band, Rect source, bool sidewalkBelow = false)
         {
             if (kind == StreetSceneLayout.MuralKind.Themed) DrawThemedMural(source, band);
-            else if (kind == StreetSceneLayout.MuralKind.Fixed) DrawRawCover(band, muralArt, MuralSource);
+            // With a sidewalk strip below, drop the fixed mural's own painted sidewalk.
+            else if (kind == StreetSceneLayout.MuralKind.Fixed) DrawRawCover(band, muralArt, sidewalkBelow ? MuralWallSource : MuralSource);
         }
 
         private void DrawGameplayMuralInScreenSpace()

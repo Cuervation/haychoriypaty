@@ -232,12 +232,15 @@ namespace HayChoriYPaty.Tests
                 if (bonusId == 9)
                 {
                     Assert.AreEqual(rejectedAttemptId, Get(persistedMatch, "attemptId"));
-                    long stockBonus = (long)Get(persistedMatch, "progressionBonusCents");
+                    // Plan C (2026-12-05): a finished TD loss pays 30 % of its sales and no unlock allowance.
+                    long gross = (long)Get(persistedMatch, "grossSalesCents");
                     long sales = (long)Get(persistedMatch, "halfSalesRewardCents");
-                    Assert.Greater(stockBonus, 0, "An empty wallet must get the established affordability allowance.");
+                    Assert.Greater(gross, 0L);
+                    Assert.AreEqual(gross / 100L * 30L + gross % 100L * 30L / 100L, sales);
+                    Assert.AreEqual(0L, Get(persistedMatch, "progressionBonusCents"), "No unlock allowance under Plan C.");
                     Assert.AreEqual(0L, Get(persistedMatch, "leftoverBonusCents"));
-                    Assert.AreEqual(sales + stockBonus, Get(persistedMatch, "rewardCents"));
-                    Assert.AreEqual(sales + stockBonus, ReadProperty(ReadProperty(game, "Market"), "BalanceCents"));
+                    Assert.AreEqual(sales, Get(persistedMatch, "rewardCents"));
+                    Assert.AreEqual(sales, ReadProperty(ReadProperty(game, "Market"), "BalanceCents"));
                 }
                 Assert.IsFalse((bool)ReadProperty(game, "HasPendingChulengo"));
                 Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
@@ -325,7 +328,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "IsLevelUnlocked", 6), "A settled ID10 victory must unlock San Lorenzo ID6.");
             Assert.IsFalse((bool)Invoke(game, "TryCollectVictoryReward"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
-            Assert.AreEqual(1L, ReadProperty(game, "TicketBalance"));
+            Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"), "Plan C (2026-12-05): Tower Defense never awards tickets.");
             Assert.AreEqual(1, persistedMatchCount);
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[10]);
 
@@ -334,7 +337,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "IsLevelUnlocked", 11), "A settled ID13 victory must unlock Huracán ID11.");
             Assert.IsFalse((bool)Invoke(game, "TryCollectVictoryReward"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
-            Assert.AreEqual(2L, ReadProperty(game, "TicketBalance"));
+            Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
             Assert.AreEqual(2, persistedMatchCount);
             var wins = (long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel");
             Assert.AreEqual(1L, wins[10]); Assert.AreEqual(1L, wins[13]);

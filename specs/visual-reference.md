@@ -632,6 +632,13 @@ A pedido del usuario («que en esta resolución tengan todos 54 px y después se
 
 La vereda reserva lugar como en Chicago: primero cede la calle hasta su mínimo y después el mural (orden de reducción de la fase 3); el mostrador, la cocina y los botones no se mueven. Huracán conserva su variante, que sube el mural. Los Tower Defense dibujan su propia vereda de 24 unidades y no cambian. Medición en el Motorola Edge 60 Fusion antes del cambio (2026-12-03): las veredas compartidas coincidían al píxel con Unity a 1220×2712 (54 px).
 
+### All Boys — una sola vereda — 2026-12-05
+
+Pedido del usuario: en All Boys se veían dos veredas. El mural fijo (`street-mural-real-v5`, recorte 940×280) trae una vereda pintada debajo de la pared (filas 231–261) y, desde el 2026-12-03, debajo va además la vereda común. Cuando hay vereda común, el mural fijo se dibuja solo hasta el pie de la pared (`StreetView.MuralWallSource`, 940×231) y su franja no supera la altura natural de ese recorte a lo ancho (≈132,7 unidades), para no recortar el escudo de los costados ni estirar el arte. En pantallas altas la franja del mural baja unas 15 unidades y la calle gana ese espacio; la vereda común sigue pegada al pie de la pared. No cambian el mostrador, la cocina, los botones, los demás niveles ni la pantalla de derrota (sin vereda común, conserva el recorte completo).
+
+- [x] PASS EditMode `StreetScreenBlocksTests` + `StreetArtTests` **342/342**, incluido el nuevo `AllBoysShowsOnlyTheSharedSidewalkUnderAnUncroppedWall` (1220×2712, 1080×1920, 768×1024).
+- [x] PASS PlayMode `AuditSelectorAndSaleViewTests.AllBoysGameplayShowsASingleSidewalkUnderTheMural` 1/1; captura Game View 610×1356 revisada: `Logs/Acceptance/QA-Selector-And-Sale/frames/610x1356-allboys-una-vereda.png` (una vereda, escudo entero). **NOT_RUN:** teléfono.
+
 ### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
 
 En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).

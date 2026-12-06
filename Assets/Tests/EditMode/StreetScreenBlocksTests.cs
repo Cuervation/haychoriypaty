@@ -15,6 +15,8 @@ namespace HayChoriYPaty.Tests
         private const float Tolerance = .02f;
         // A compact mural whose natural height (117.76) is just under the 118-unit minimum, as Chicago's.
         private const float CompactMuralHeight = 117.76f;
+        /// <summary>All Boys' fixed mural wall (940×231 source rows) at the 540-unit canvas width.</summary>
+        private const float AllBoysWallHeight = 540f * 231f / 940f;
 
         private static Type Layout => Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
         private static Type MuralKind => Type.GetType("HayChoriYPaty.StreetSceneLayout+MuralKind, Assembly-CSharp", true);
@@ -268,6 +270,7 @@ namespace HayChoriYPaty.Tests
                 (cooks: true, mural: "Themed", natural: CompactMuralHeight, sidewalk: "SharedFarSidewalk"),
                 (cooks: true, mural: "Themed", natural: CompactMuralHeight, sidewalk: "None"),
                 (cooks: true, mural: "Fixed", natural: 0f, sidewalk: "None"),
+                (cooks: false, mural: "Fixed", natural: AllBoysWallHeight, sidewalk: "SharedFarSidewalk"),
             };
             foreach (var c in cases)
             {
@@ -275,7 +278,9 @@ namespace HayChoriYPaty.Tests
                 object blocks = Blocks(canvasHeight, screenWidth, c.cooks, c.mural, c.natural, c.sidewalk);
                 Rect mural = Block(blocks, "Mural"), street = Block(blocks, "Street");
                 float reserve = c.sidewalk == "SharedFarSidewalk" ? 24f : 0f;
-                float preferred = c.cooks || c.mural == "Fixed" ? 118f * vs : Mathf.Max(118f * vs, c.natural);
+                float preferred = c.mural == "Fixed"
+                    ? (c.sidewalk == "SharedFarSidewalk" && c.natural > 0f ? Mathf.Min(118f * vs, c.natural) : 118f * vs)
+                    : c.cooks ? 118f * vs : Mathf.Max(118f * vs, c.natural);
                 float available = Mathf.Max(0f, counter.y - hud - reserve);
                 float muralFloor = Mathf.Min(88f, preferred, available);
 
@@ -290,6 +295,25 @@ namespace HayChoriYPaty.Tests
                 Assert.GreaterOrEqual(street.height, 0f, label);
                 Assert.AreEqual(counter.y, street.yMax, .001f, label);
             }
+        }
+
+        [TestCase(1220f, 2712f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(768f, 1024f)]
+        public void AllBoysShowsOnlyTheSharedSidewalkUnderAnUncroppedWall(float screenWidth, float screenHeight)
+        {
+            // 2026-12-05: the fixed mural paints its own sidewalk at source rows 231–261; the wall crop stops above it.
+            Rect wall = (Rect)Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true)
+                .GetField("MuralWallSource", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Assert.LessOrEqual(wall.yMax, 231f, "The painted sidewalk must not be part of the drawn mural.");
+            float canvasHeight = screenHeight * 540f / screenWidth;
+            object blocks = Blocks(canvasHeight, screenWidth, false, "Fixed", AllBoysWallHeight, "SharedFarSidewalk");
+            Rect mural = Block(blocks, "Mural"), sidewalk = Block(blocks, "FarSidewalk");
+            Assert.LessOrEqual(mural.height, AllBoysWallHeight + .001f, "A taller band would crop the crest at the sides.");
+            Assert.GreaterOrEqual(mural.width / mural.height, wall.width / wall.height - .001f,
+                "The band is at least as wide as the wall, so cover-cropping only trims top/bottom rows.");
+            Assert.AreEqual(mural.yMax, sidewalk.y, .5f, "Exactly one sidewalk strip sits right below the wall.");
+            Assert.Greater(sidewalk.height, 0f);
         }
 
         [TestCase(1200f, 40f)]

@@ -137,11 +137,16 @@ namespace HayChoriYPaty
         {
             if (simulation == null || StreetSimulation.IsTowerDefenseLevel(simulation.LevelIndex) || !IsUnoccupiedIdle(worker))
                 return false;
-            if (simulation.UsesActiveCooks && IsCook(worker.Role))
-                return worker.CookStationIndex < 0 && worker.Position == worker.Target &&
-                    (worker.Position - simulation.CookQueueWaitPosition(worker)).sqrMagnitude <= 1f;
+            // Since 2026-12-05 queued cooks watch the grill for a free post instead (IsQueuedCookAtRest).
+            if (simulation.UsesActiveCooks && IsCook(worker.Role)) return false;
             return IsWaitingAtPost(worker) && !IsIdleAtGrill(simulation, worker);
         }
+
+        /// <summary>A cook without a grill post standing still at its current queue point (2026-12-05: it faces the grill).</summary>
+        internal static bool IsQueuedCookAtRest(StreetSimulation simulation, StreetWorker worker) =>
+            simulation != null && !StreetSimulation.IsTowerDefenseLevel(simulation.LevelIndex) && IsUnoccupiedIdle(worker) &&
+            simulation.UsesActiveCooks && IsCook(worker.Role) && worker.CookStationIndex < 0 &&
+            worker.Position == worker.Target && (worker.Position - simulation.CookQueueWaitPosition(worker)).sqrMagnitude <= 1f;
 
         internal static StreetWorkerPose SamplePresentationPose(StreetSimulation simulation, StreetWorker worker, out bool showAngryCue)
         {
@@ -150,6 +155,8 @@ namespace HayChoriYPaty
             if (showAngryCue) pose.Facing = StreetWorkerAnimation.ResolveFacing(missingTable - worker.Position, pose.Facing);
             // The customer counter spans the scene: look straight across it from the existing post.
             else if (ShouldFaceCounterAtRest(simulation, worker)) pose.Facing = StreetFacing.Up;
+            // Waiting for a free grill post: look at the grill, which lies below the queue.
+            else if (IsQueuedCookAtRest(simulation, worker)) pose.Facing = StreetFacing.Down;
             if (IsFinalBarrelDrinkApproach(simulation, worker)) pose.Facing = StreetFacing.Down;
             // Setting the sandwich down: turn to the table in the rear diagonal, on the side the cook walked in from.
             if (IsTableFacingDeposit(simulation, worker)) pose.Facing = TableDepositFacing(worker.FacingVector.x > .0001f);
@@ -533,6 +540,12 @@ namespace HayChoriYPaty
             int index = Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1);
             Rect bounds = CookingPoseBounds[index];
             return CookingPoseFootInsetPixels[index] * Mathf.Min(Width / bounds.width, Height / bounds.height);
+        }
+        /// <summary>Share of the cooking crop's height that reaches the top of the hair (the rest is transparent).</summary>
+        internal static float CookingPoseVisibleHeightFraction(int frame)
+        {
+            int index = Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1);
+            return 1f - CookingPoseHairTopInsetPixels[index] / CookingPoseBounds[index].height;
         }
         internal static float CookingPoseVisibleHairHeight(int frame)
         {

@@ -512,6 +512,38 @@ namespace HayChoriYPaty.Tests
             return null;
         }
 
+        // 2026-12-05 (a pedido): the kitchen levels' cooking clock over the Defense cooks that really cook.
+        [UnityTest]
+        public IEnumerator LosRedondosCookingClockShowsOverBothCooks() => AssertCookingClocks(2, "los-redondos-reloj-cocineros");
+
+        [UnityTest]
+        public IEnumerator PeregrinacionCookingClockShowsOverBothCooks() => AssertCookingClocks(2, "peregrinacion-reloj-cocineros");
+
+        [UnityTest]
+        public IEnumerator LaRengaPassiveKitchenShowsNoCookingClock() => AssertCookingClocks(0, "larenga-sin-reloj");
+
+        [UnityTest]
+        public IEnumerator CamionerosPassiveKitchenShowsNoCookingClock() => AssertCookingClocks(0, "camioneros-sin-reloj");
+
+        IEnumerator AssertCookingClocks(int expected, string name)
+        {
+            Set(mode, "stopSpawning", true);
+            if (requestedLevelId == 14)
+            {
+                Set(mode, "coins", 1000);
+                Assert.IsTrue((bool)Call(mode, "TryHireAtPost", Role("ParrilleroPremium")));
+            }
+            int Cooking() => ((IList)Get(mode, "Workers")).Cast<object>().Count(worker => (bool)Get(worker, "IsCooking"));
+            for (int n = 0; n < 300 && (expected == 0 ? n < 60 : Cooking() < expected); n++) Call(mode, "Step", .05f);
+            for (int n = 0; n < 20; n++) Call(mode, "Step", .05f);
+            Assert.AreEqual(expected, Cooking());
+            Call(Get(view, "towerDefensePresentation"), "Sync", mode);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.AreEqual(expected, ((ICollection)Get(view, "cookingRingCenters")).Count);
+            yield return Capture(name);
+        }
+
         IEnumerator RealSingleRoleService(int card, int product, int zone, string name)
         {
             AssertPreparedStations();
