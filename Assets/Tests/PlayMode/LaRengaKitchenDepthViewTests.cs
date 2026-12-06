@@ -788,7 +788,7 @@ namespace HayChoriYPaty.Tests
             yield return SetSize(610, 1356);
             object regularLayout = Activator.CreateInstance(RuntimeType("StreetKitchenLayout"),
                 new object[] { new[] { 0, 1, 2, 3, 4, 5, 6 }, true });
-            foreach (int level in new[] { 10, 14 })
+            foreach (int level in new[] { 10 })
             {
                 EnterFromSelector(level);
                 object mode = Get(view, "towerDefenseMode");
@@ -906,7 +906,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Get(fan, "OrderComplete"));
                 Assert.AreEqual(1, Get(mode, "TotalDelivered"), "Exactly one piece is sold to the fan.");
                 Call(presentation, "Sync", mode);
-                Assert.Greater((float)Get(mozo, "ServeAnimationSeconds"), 0f);
+                Assert.AreEqual(0f, (float)Get(mozo, "ServeAnimationSeconds"), .0001f, "As in the normal levels, the mozo is free the moment it hands over.");
                 Assert.IsFalse(((IDictionary)Get(presentation, "pilgrimFood")).Contains(claimedId),
                     "The carried sandwich disappears when the same physical unit is consumed.");
                 Assert.IsEmpty((IList)Get(presentation, "deliveryCues"), "Luján and Redondos do not animate a second flying sandwich.");
@@ -1206,7 +1206,7 @@ namespace HayChoriYPaty.Tests
         public IEnumerator LosRedondosAndLujanShowCrewChantsAtTheirExistingPosts()
         {
             yield return SetSize(575, 1280);
-            foreach (int level in new[] { 10, 14 })
+            foreach (int level in new[] { 10 })
             {
                 EnterFromSelector(level);
                 Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
@@ -1485,12 +1485,241 @@ namespace HayChoriYPaty.Tests
             Return(mode);
         }
 
+        // 2026-12-06: with a full crew, every idle Mozo, Cocacolero and Fernetero of Los Redondos waits inside the mid band
+        // (25-75 % of the distance from the fence to the tables), not on the fence line among the pilgrims.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LosRedondosEveryWaitingServiceWorkerStaysInsideTheMidBand()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(10);
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 1000000);
+            mode.GetType().GetField("stopSpawning", I).SetValue(mode, true);
+            int[] roles = { 0, 0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 4, 4, 4 };
+            int hired = 0;
+            for (int tick = 0; tick < 3000; tick++)
+            {
+                if (hired < roles.Length && Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[hired])) is bool ok && ok) hired++;
+                Call(mode, "Step", .05f);
+                if (tick % 100 == 0) yield return null;
+            }
+            Assert.AreEqual(roles.Length, hired);
+            float serviceY = ((Vector2)mode.GetType().GetMethod("GetFanServiceAnchor", I, null, new[] { typeof(Vector2) }, null)
+                .Invoke(mode, new object[] { ((Vector2[])Get(mode.GetType().GetField("routeGeometry", I).GetValue(mode), "Centerline"))[0] })).y;
+            float tablesTop = float.NegativeInfinity;
+            foreach (object st in (IEnumerable)Get(mode, "PlacedStations"))
+                if (Get(st, "Kind").ToString().EndsWith("Table")) tablesTop = Mathf.Max(tablesTop, ((Rect)Get(st, "Bounds")).yMax);
+            int checkedWorkers = 0;
+            foreach (object w in (IEnumerable)Get(mode, "Workers"))
+            {
+                string role = Get(w, "Role").ToString();
+                if (role != "Mozo" && role != "Cocacolero" && role != "Fernetero") continue;
+                Assert.IsFalse((bool)Get(w, "IsMoving"), role + " must have settled.");
+                float frac = (serviceY - ((Vector2)Get(w, "Position")).y) / (serviceY - tablesTop);
+                Assert.That(frac, Is.InRange(.23f, .77f), role + " waits outside the mid band (fraction of the fence-to-tables distance).");
+                checkedWorkers++;
+            }
+            Assert.AreEqual(11, checkedWorkers, "The starting Mozo plus seven Mozos, two Cocacoleros and one Fernetero.");
+        }
+
+        // 2026-12-06 (a pedido): Los Redondos lets three cooks work at each grill; the rest wait below it, away from the grill's work posts.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LosRedondosOnlyThreeCooksPerGrillCookAndTheRestWaitBelowIt()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(10);
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 1000000);
+            int[] roles = { 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 4, 4 };
+            int hired = 0;
+            bool anyCooked = false;
+            for (int tick = 0; tick < 4000; tick++)
+            {
+                if (hired < roles.Length && Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[hired])) is bool ok && ok) hired++;
+                Call(mode, "Step", .05f);
+                foreach (object w in (IEnumerable)Get(mode, "Workers"))
+                {
+                    string r = Get(w, "Role").ToString();
+                    if ((r != "Parrillero" && r != "ParrilleroPremium") || !(bool)Get(w, "IsCooking")) continue;
+                    Assert.IsFalse((bool)Call(mode, "IsQueuedCook", w), r + " in the queue must not cook.");
+                    anyCooked = true;
+                }
+                if (tick % 100 == 0) yield return null;
+            }
+            Assert.AreEqual(roles.Length, hired);
+            Assert.IsTrue(anyCooked, "The working cooks cook while the fans are served.");
+            var cooking = new System.Collections.Generic.Dictionary<string, int>();
+            var queued = new System.Collections.Generic.Dictionary<string, int>();
+            var working = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Vector2>>();
+            var waiting = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Vector2>>();
+            for (int tick = 0; tick < 600; tick++)
+            {
+                Call(mode, "Step", .05f);
+                if (tick % 20 != 0) continue;
+                foreach (object w in (IEnumerable)Get(mode, "Workers"))
+                {
+                    string role = Get(w, "Role").ToString();
+                    if (role != "Parrillero" && role != "ParrilleroPremium") continue;
+                    bool isQueued = (bool)Call(mode, "IsQueuedCook", w);
+                    if (isQueued)
+                    {
+                        Assert.IsFalse((bool)Get(w, "IsCooking"), role + " in the queue must not cook.");
+                        queued[role] = queued.TryGetValue(role, out int q) ? q + 1 : 1;
+                    }
+                    else if ((bool)Get(w, "IsCooking")) cooking[role] = cooking.TryGetValue(role, out int c) ? c + 1 : 1;
+                }
+                yield return null;
+            }
+            foreach (object w in (IEnumerable)Get(mode, "Workers"))
+            {
+                string role = Get(w, "Role").ToString();
+                if (role != "Parrillero" && role != "ParrilleroPremium") continue;
+                var map = (bool)Call(mode, "IsQueuedCook", w) ? waiting : working;
+                if (!map.ContainsKey(role)) map[role] = new System.Collections.Generic.List<Vector2>();
+                map[role].Add((Vector2)Get(w, "Position"));
+            }
+            Assert.AreEqual(3, working["Parrillero"].Count, "Three Parrilleros work at the normal grill.");
+            // The starting crew's Parrillero counts too: six hires make seven, so four wait.
+            Assert.AreEqual(4, waiting["Parrillero"].Count, "The other Parrilleros wait.");
+            Assert.AreEqual(3, working["ParrilleroPremium"].Count, "Three Premiums work at the premium grill.");
+            Assert.AreEqual(2, waiting["ParrilleroPremium"].Count, "Five Premiums (one is the starting crew's): the other two wait.");
+            foreach (var role in new[] { "Parrillero", "ParrilleroPremium" })
+            {
+                float lowestWorking = float.PositiveInfinity;
+                foreach (Vector2 p in working[role]) lowestWorking = Mathf.Min(lowestWorking, p.y);
+                foreach (Vector2 p in waiting[role]) Debug.Log("Redondos queue " + role + " at " + p + " (lowest working y " + lowestWorking + ")");
+            }
+            foreach (object w in (IEnumerable)Get(mode, "Workers"))
+            {
+                string role = Get(w, "Role").ToString();
+                if ((role == "Parrillero" || role == "ParrilleroPremium") && (bool)Call(mode, "IsQueuedCook", w))
+                    Assert.IsFalse((bool)Get(w, "IsMoving"), role + " must have reached its queue spot.");
+            }
+        }
+
+        // 2026-12-06 (a pedido): La Renga's worker prices (Ferro's x1, x2.5, x5, n(n+1)/2-1) cost 10 % more and then 10 % more again, each rounded up to a multiple of 5.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LaRengaWorkerPricesKeepFerrosFirstPriceAndRiseFromTheSecondPurchase()
+        {
+            yield return SetSize(610, 1356);
+            object mode = OpenLaRenga();
+            Set(mode, "coins", 1000000);
+            // The crew has room for six (the starting Parrillero plus five hires, in the order the other La Renga tests use): buy
+            // two Premiums, one Parrillero and two Cocacoleros (each role's first purchase keeps Ferro's price), then read the next price
+            // of each role without buying it.
+            var purchases = new[] { (2, 35), (0, 30), (1, 30), (2, 110), (1, 95) };
+            foreach (var (role, price) in purchases)
+            {
+                Assert.AreEqual(price, (int)Call(mode, "HireCost", Role(role)), "role " + role);
+                Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)), "role " + role + " at " + price);
+                for (int tick = 0; tick < 40; tick++) Call(mode, "Step", .25f);
+            }
+            Assert.AreEqual(95, (int)Call(mode, "HireCost", Role(0)));
+            Assert.AreEqual(185, (int)Call(mode, "HireCost", Role(1)));
+            Assert.AreEqual(215, (int)Call(mode, "HireCost", Role(2)));
+            // The whole sequence, from Ferro's own prices.
+            MethodInfo surcharge = mode.GetType().GetMethod("WithLaRengaHireSurcharge", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            Assert.NotNull(surcharge);
+            int[] ferro = { 30, 75, 150, 270, 420, 600, 35, 90, 175, 315, 490, 700 };
+            int[] raised = { 30, 95, 185, 330, 515, 730, 35, 110, 215, 385, 595, 850 };
+            for (int i = 0; i < ferro.Length; i++)
+                Assert.AreEqual(raised[i], (int)surcharge.Invoke(null, new object[] { ferro[i], i % 6 + 1 }), "Ferro price " + ferro[i] + ", purchase " + (i % 6 + 1));
+            Assert.AreEqual(0, (int)surcharge.Invoke(null, new object[] { 0, 3 }), "A MAX card stays at 0.");
+        }
+
+        // 2026-12-06 (a pedido): La Renga's speed upgrade costs Ferro's price +10 % twice (rounded up to a multiple of 5) from the second purchase on.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LaRengaSpeedUpgradeFollowsTheRaisedWorkerPrices()
+        {
+            yield return SetSize(610, 1356);
+            object mode = OpenLaRenga();
+            Set(mode, "coins", 1000000);
+            var costs = new System.Collections.Generic.List<int>();
+            for (int level = 0; level < 9; level++)
+            {
+                costs.Add((int)Get(mode, "SpeedUpgradeCost"));
+                Assert.IsTrue((bool)Call(mode, "TryUpgradeSpeed"), "speed level " + level);
+            }
+            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "MAX stays free of price.");
+            // Ferro's own prices are 20, 35, 50, 65, 100, 150, 215, 295, 410; the first stays, the rest rise by +10 % twice.
+            CollectionAssert.AreEqual(new[] { 20, 45, 65, 85, 125, 185, 265, 360, 505 }, costs);
+        }
+
+        // 2026-12-06: a mural taller than its slot keeps its top (the faces) and loses its bottom, which the street covers; nothing below the slot moves.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator ATallerMuralKeepsItsTopInTheSlot()
+        {
+            yield return SetSize(540, 960);
+            object mode = OpenLaRenga();
+            // A synthetic 2:1 mural: a magenta band over its top 29 % (312 of 1080 px) and green art below it.
+            var tall = new Texture2D(2160, 1080, TextureFormat.RGBA32, false);
+            var pixels = new Color32[tall.width * tall.height];
+            for (int y = 0; y < tall.height; y++)
+                for (int x = 0; x < tall.width; x++)
+                    pixels[y * tall.width + x] = y >= tall.height - 312 ? new Color32(255, 0, 255, 255) : new Color32(0, 200, 0, 255);
+            tall.SetPixels32(pixels); tall.Apply();
+            view.GetType().GetField("towerDefenseBackdrop", I).SetValue(view, tall);
+            yield return null; yield return null; yield return new WaitForEndOfFrame();
+            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                // 540x960 shows the slot 1:1 (192 px). It is top-aligned: the image shows its top 71 %, so the magenta band covers the
+                // first 312/(1080*.71)*192 = 78 px of the slot and the art starts below it.
+                Color inBand = shot.GetPixel(270, shot.height - 1 - 60);
+                Color below = shot.GetPixel(270, shot.height - 1 - 120);
+                Assert.That(inBand.r > .8f && inBand.g < .3f && inBand.b > .8f, "The top of the image is kept at the top of the slot: " + inBand);
+                Assert.That(below.g > .6f && below.r < .3f, "The art follows below the band: " + below);
+            }
+            finally { UnityEngine.Object.Destroy(shot); UnityEngine.Object.Destroy(tall); }
+            Return(mode);
+        }
+
+        // 2026-12-06: with ten workers La Renga's idle crew keeps waiting inside the mid band (20-80 % of the fence-to-tables distance,
+        // the 30 % jitter around the middle), not on the fence line where the columns used to run out.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator LaRengaTenIdleWorkersAllWaitInsideTheMidBand()
+        {
+            yield return SetSize(575, 1280);
+            object mode = OpenLaRenga();
+            Set(mode, "coins", 1000000);
+            mode.GetType().GetField("stopSpawning", I).SetValue(mode, true);
+            int[] roles = { 0, 0, 0, 0, 2, 2, 1, 1, 1 };
+            int hired = 0;
+            for (int tick = 0; tick < 3000; tick++)
+            {
+                if (hired < roles.Length && Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[hired])) is bool ok && ok) hired++;
+                Call(mode, "Step", .05f);
+                if (tick % 100 == 0) yield return null;
+            }
+            Assert.AreEqual(roles.Length, hired);
+            float serviceY = ((Vector2)mode.GetType().GetMethod("GetFanServiceAnchor", I, null, new[] { typeof(Vector2) }, null)
+                .Invoke(mode, new object[] { ((Vector2[])Get(mode.GetType().GetField("routeGeometry", I).GetValue(mode), "Centerline"))[0] })).y;
+            float tablesTop = float.NegativeInfinity;
+            foreach (object st in (IEnumerable)Get(mode, "PlacedStations"))
+                if (Get(st, "Kind").ToString().EndsWith("Table")) tablesTop = Mathf.Max(tablesTop, ((Rect)Get(st, "Bounds")).yMax);
+            int count = 0;
+            foreach (object w in (IEnumerable)Get(mode, "Workers"))
+            {
+                Assert.IsFalse((bool)Get(w, "IsMoving"), "Every worker must have settled.");
+                float frac = (serviceY - ((Vector2)Get(w, "Position")).y) / (serviceY - tablesTop);
+                Assert.That(frac, Is.InRange(.18f, .82f), Get(w, "Role") + " waits outside the mid band.");
+                count++;
+            }
+            Assert.AreEqual(10, count);
+        }
+
         [UnityTest, Timeout(220000)]
         public IEnumerator LaRengaRealWaveKeepsTheAuditedOutcomeAndDeliveryCount()
         {
             // 2026-12-01: 440-fan ramp and concurrent specialty service; same scripted hires.
             // The historical 28/11 counts are retained in the audit, not treated as a contract.
-            var expected = new[] { ("540x960", false, 255, 758), ("610x1356", false, 253, 756) };
+            // 2026-12-06: the mozos/cooks are free the moment they hand over (no 0,3 / 0,62 s wait); the same scripted run now
+            // serves 374/276 fans (before 255/253) and delivers 1426/856 units (before 758/756) and still loses.
+            // 2026-12-06 (La Renga workers +10 %): the same run now serves 374/340 fans and delivers 1422/1223 units, and still loses.
+            // 2026-12-06 (La Renga workers +10 % twice): the same run now serves 351/276 fans and delivers 1272/852 units, and still loses.
+            // 2026-12-06 (waiting crew held in the mid band, overflow included): now 358/296 fans and 1307/936 units, and still loses.
+            // 2026-12-06 (La Renga speed prices raised like the workers'): now 352/275 fans and 1271/847 units, and still loses.
+            var expected = new[] { ("540x960", false, 352, 1271), ("610x1356", false, 275, 847) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {

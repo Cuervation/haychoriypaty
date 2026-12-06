@@ -551,6 +551,17 @@ namespace HayChoriYPaty
             return StreetSpecialties.CatalogHasRole(availableProducts, role);
         }
 
+        /// <summary>La Renga's worker prices (Ferro's) cost 10 % more and then 10 % more again (2026-12-06, a pedido), each step rounded up
+        /// to the next multiple of 5 (30 -> 35 -> 40), from the second purchase of a role on; the first purchase keeps Ferro's price.</summary>
+        internal static int WithLaRengaHireSurcharge(int ferroCost, int purchaseNumber)
+        {
+            if (ferroCost <= 0 || purchaseNumber <= 1) return Math.Max(0, ferroCost);
+            const long maxCost = int.MaxValue - int.MaxValue % 5;
+            long raised = ferroCost;
+            for (int pass = 0; pass < 2; pass++) raised = Math.Min(maxCost, (raised * 11 + 49) / 50 * 5);
+            return (int)raised;
+        }
+
         public int HireCost(StreetWorkerRole role)
         {
             if (config.FreeConstruction)
@@ -571,7 +582,8 @@ namespace HayChoriYPaty
                     int ownBase = config.HireBaseCostOverride(role);
                     if (ownBase > 0) return StreetSimulation.ComputeHireCost(ownBase, bought + 1);
                     int ferroStartingCrew = role == StreetWorkerRole.Parrillero ? 1 : 0;
-                    return StreetSimulation.CalculateHireCost(sourceBalance, config.HirePricingCampaignLevelId, role, bought + ferroStartingCrew, 0L);
+                    int ferroCost = StreetSimulation.CalculateHireCost(sourceBalance, config.HirePricingCampaignLevelId, role, bought + ferroStartingCrew, 0L);
+                    return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId ? WithLaRengaHireSurcharge(ferroCost, bought + 1) : ferroCost;
                 }
                 return config.HireCostForRole(role);
             }
@@ -618,10 +630,19 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public int SpeedUpgradeCost => speedLevel >= MaximumSpeedLevel ? 0
-            : config.FreeConstruction && config.SpeedPricingCampaignLevelId >= 0
-                ? StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel)
-                : TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+        // 2026-12-06 (a pedido, "la velocidad tiene que tener valores acordes a los últimos cambios"): La Renga's speed upgrade follows its worker
+        // prices: Ferro's cost +10 % twice (each rounded up to a multiple of 5), from the second purchase on; the first keeps Ferro's price.
+        public int SpeedUpgradeCost
+        {
+            get
+            {
+                if (speedLevel >= MaximumSpeedLevel) return 0;
+                if (!config.FreeConstruction || config.SpeedPricingCampaignLevelId < 0) return TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+                int ferroCost = StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel);
+                return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId
+                    ? WithLaRengaHireSurcharge(ferroCost, speedLevel + 1) : ferroCost;
+            }
+        }
 
         public bool TryUpgradeSpeed()
         {

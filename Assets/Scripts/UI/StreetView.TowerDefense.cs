@@ -55,6 +55,9 @@ namespace HayChoriYPaty
         private GUIStyle towerDefenseLabel, towerDefenseSmallLabel, towerDefenseTitle;
         private Vector2 towerDefenseScreenSize;
         private Rect towerDefenseSafeArea;
+        // Physical top inset (status bar / notch) the mural continues into, in canvas units, so the HUD sits over the mural instead of over a blue strip.
+        private float towerDefenseMuralTopExtension;
+        internal float? TowerDefenseMuralTopExtensionForTesting;
         private Rect? towerDefenseCompactViewport;
 
         private bool IsTowerDefenseNavigationActive => towerDefenseActive;
@@ -483,7 +486,10 @@ namespace HayChoriYPaty
                 GUI.matrix = Matrix4x4.TRS(new Vector3(viewport.x, viewport.y), Quaternion.identity,
                     new Vector3(viewport.width / W, viewport.width / W, 1f));
                 GUI.color = Color.white;
+                towerDefenseMuralTopExtension = TowerDefenseMuralTopExtensionForTesting ??
+                    (towerDefenseCompactViewport.HasValue || viewport.width <= 0f ? 0f : Mathf.Max(0f, viewport.y) * W / viewport.width);
                 DrawTowerDefenseSceneLayers(logicalHeight);
+                towerDefenseMuralTopExtension = 0f;
                 GUI.matrix = previous;
                 if (towerDefenseActive && towerDefensePresentation != null && towerDefensePresentation.OverlayTexture != null)
                 {
@@ -826,17 +832,15 @@ namespace HayChoriYPaty
             Camera camera = Camera.main;
             if (camera == null) return;
             float canvasScale = viewport.width / W;
-            float height = towerDefenseMode.WorldUnitsPerLogicalPixel * TowerDefenseGameMode.WorkerVisualHeightLogical;
             Color previousColor = GUI.color;
             IReadOnlyList<TowerDefenseWorkerState> crew = towerDefenseMode.Workers;
             for (int i = 0; i < crew.Count; i++)
             {
                 TowerDefenseWorkerState worker = crew[i];
                 if (!towerDefenseMode.TryGetCookingProgress(worker, out float progress)) continue;
-                // Same pose frame and render-only grill depth as the world sprite, so the clock follows the hair.
-                int frame = Mathf.FloorToInt(worker.AnimationTime * 4f) % StreetWorkerProjection.CookingPoseBounds.Length;
-                float hairTop = worker.Position.y - towerDefenseMode.CookGrillContactDepth(worker) + height *
-                    (StreetWorkerProjection.CookingPoseVisibleHeightFraction(frame) - TowerDefenseGameMode.WorkerVisualPivotY);
+                // Measured on the sprite really drawn: its scale and pose change the head height between frames.
+                if (towerDefensePresentation == null ||
+                    !towerDefensePresentation.TryGetCookHairTop(worker.Id, out float hairTop)) continue;
                 Vector3 head = camera.WorldToScreenPoint(new Vector3(worker.Position.x, hairTop, 0f));
                 if (head.z <= 0f) continue;
                 if (TowerDefenseMirrored) head.x = 2f * (viewport.x + viewport.width * .5f) - head.x;
@@ -991,7 +995,14 @@ namespace HayChoriYPaty
                 themeSource.width * levelBackdrop.width, themeSource.height * levelBackdrop.height);
             Rect mural = new Rect(0f, 0f, W, TowerDefenseResponsiveLayout.RouteTopReserve - 24f
                 - TowerDefenseResponsiveLayout.VisualStageLift);
-            DrawRawCover(mural, levelBackdrop, muralSource);
+            // The mural fills from the top of the physical screen (the strip above the canvas, status bar / notch, which the HUD covers) down to
+            // the slot's bottom edge, which does not move, so nothing below it changes. It covers that area: a wider image loses its
+            // sides (centred, as before); a taller one keeps its top (the faces) and loses its bottom, which the street hides anyway.
+            // Only a mural made taller than its slot (La Renga's 2:1) grows into that strip; the other murals keep their exact framing.
+            bool tallerThanSlot = muralSource.width / Mathf.Max(1f, muralSource.height) < mural.width / mural.height - .05f;
+            Rect muralArea = towerDefenseMuralTopExtension > 0f && tallerThanSlot
+                ? new Rect(0f, -towerDefenseMuralTopExtension, mural.width, mural.height + towerDefenseMuralTopExtension) : mural;
+            DrawRaw(muralArea, levelBackdrop, CropSourceTopAligned(muralSource, muralArea.width / muralArea.height), true, false);
 
             float sx = backdrop.width / StreetSceneLayout.ReferenceBackdropSize.x;
             float sy = backdrop.height / StreetSceneLayout.ReferenceBackdropSize.y;
@@ -1007,6 +1018,14 @@ namespace HayChoriYPaty
             Rect sourcePavement = StreetSceneLayout.PavementContinuationSource(
                 new Vector2(backdrop.width, backdrop.height));
             DrawRawCover(new Rect(0f, roadBottom + nearSidewalkHeight, W, stallSpaceHeight), backdrop, sourcePavement);
+        }
+
+        // Like CropSourceToAspect, but when the source is taller than the aspect it keeps the top edge instead of centring.
+        private static Rect CropSourceTopAligned(Rect src, float aspect)
+        {
+            if (aspect <= 0f || src.width <= 0f || src.height <= 0f) return src;
+            if (src.width / src.height >= aspect) return CropSourceToAspect(src, aspect);
+            return new Rect(src.x, src.y, src.width, src.width / aspect);
         }
 
         private void EnsureTowerDefenseStyles()

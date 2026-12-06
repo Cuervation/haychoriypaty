@@ -71,6 +71,45 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        // 2026-12-05: the upper-row crops used to cut the hair and an arm, and the cook grew and rose while cooking.
+        [Test]
+        public void CookingPoseCropsHoldTheWholeFigureWithOneSizeAndFootLine()
+        {
+            Type projectionType = Type.GetType("HayChoriYPaty.StreetWorkerProjection, Assembly-CSharp", true);
+            const BindingFlags S = BindingFlags.Static | BindingFlags.NonPublic;
+            var crops = (Rect[])projectionType.GetField("CookingPoseBounds", S).GetValue(null);
+            var feet = (float[])projectionType.GetField("CookingPoseFootInsetPixels", S).GetValue(null);
+            var hair = (float[])projectionType.GetField("CookingPoseHairTopInsetPixels", S).GetValue(null);
+            var atlas = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(ImageConversion.LoadImage(atlas, System.IO.File.ReadAllBytes(System.IO.Path.Combine(
+                    Application.dataPath, "Art/Street/Resources/street-parrillero-cooking-arms-v1.png"))));
+                Color32[] pixels = atlas.GetPixels32();
+                int total = 0, inside = 0;
+                foreach (Color32 pixel in pixels) if (pixel.a > 8) total++;
+                for (int frame = 0; frame < 4; frame++)
+                {
+                    Rect crop = crops[frame];
+                    Assert.AreEqual(crops[0].size, crop.size, "Same window for every frame: no size jumps.");
+                    int top = int.MaxValue, bottom = -1;
+                    for (int y = (int)crop.y; y < (int)crop.yMax; y++)
+                        for (int x = (int)crop.x; x < (int)crop.xMax; x++)
+                        {
+                            if (pixels[(atlas.height - 1 - y) * atlas.width + x].a <= 8) continue;
+                            inside++;
+                            Assert.IsTrue(x > crop.x && x < crop.xMax - 1 && y > crop.y && y < crop.yMax - 1,
+                                "Frame " + frame + " draws up to the crop edge: the figure is cut.");
+                            top = Mathf.Min(top, y - (int)crop.y); bottom = Mathf.Max(bottom, y - (int)crop.y);
+                        }
+                    Assert.That(hair[frame], Is.EqualTo(top).Within(2f), "Hair inset, frame " + frame);
+                    Assert.That(feet[frame], Is.EqualTo(crop.height - 1 - bottom).Within(2f), "Foot inset, frame " + frame);
+                }
+                Assert.That(inside, Is.GreaterThanOrEqualTo(total * .999f), "No part of any pose may be left out of its crop.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(atlas); }
+        }
+
         // StartRound is only legal from Ready; a "new attempt" returns the simulation to Ready first.
         private static void RestartRound(object sim)
         {

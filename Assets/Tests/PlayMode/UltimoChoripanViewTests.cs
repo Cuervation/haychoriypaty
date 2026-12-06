@@ -32,7 +32,6 @@ namespace HayChoriYPaty.Tests
             pointer.Invoke(view, new object[] { topLeftPixel, true, false });
             pointer.Invoke(view, new object[] { topLeftPixel, false, true });
         }
-        Rect SkipRect => (Rect)vt.GetMethod("UltimoChoripanSkipScreenRectForTesting", P).Invoke(view, null);
 
         [UnitySetUp] public IEnumerator SetUp()
         {
@@ -77,27 +76,28 @@ namespace HayChoriYPaty.Tests
 #endif
         }
 
-        [UnityTest] public IEnumerator SkipLeadsToFinQuestionAndOnlyTheFinalTapReturnsToTheBarrio()
+        [UnityTest] public IEnumerator NothingSkipsTheStoryAndOnlyTheFinalTapReturnsToTheBarrio()
         {
             Assert.IsTrue(Active);
             Assert.IsTrue((bool)Field("hubActive"), "The barrio is the screen under the ending.");
             Assert.IsFalse((bool)Field("levelSelectActive"), "The selector no longer opens after the first Boca claim.");
+            Assert.IsNull(vt.GetMethod("SkipUltimoChoripan", P), "The ending has no skip.");
 
-            // A tap anywhere before FIN? never ends it.
-            Freeze(5f);
-            Tap(new Vector2(Screen.width * .5f, Screen.height * .6f));
-            yield return null;
-            Assert.IsTrue(Active, "A stray tap during the story must not end the ending.");
+            // No tap, anywhere (the old SALTAR corner included), moves or ends the story.
+            foreach (float at in new[] { 3f, 30f, 50f })
+                foreach (Vector2 spot in new[] { new Vector2(.5f, .6f), new Vector2(.88f, .05f) })
+                {
+                    Freeze(at);
+                    Tap(new Vector2(Screen.width * spot.x, Screen.height * spot.y));
+                    yield return null;
+                    Assert.IsTrue(Active, "A tap at " + at + " s must not end the ending.");
+                }
 
-            // SALTAR jumps to the closing shutter; the story keeps playing from there.
-            Freeze(3f);
-            Rect skip = SkipRect;
-            Assert.Greater(skip.width, 0f);
-            Tap(skip.center);
+            // Coming back after a long pause does not jump ahead either: one step counts at most 0.15 s.
             Freeze(-1f);
-            yield return null;
-            Assert.IsTrue(Active, "SALTAR goes to the closing, it does not leave.");
-            Assert.That(Elapsed, Is.InRange(52.4f, 53.5f), "SALTAR lands on the shutter, before FIN? appears.");
+            vt.GetMethod("SetUltimoChoripanElapsedForTesting", P).Invoke(view, new object[] { 10f });
+            vt.GetMethod("AdvanceUltimoChoripanForTesting", P).Invoke(view, new object[] { 600f });
+            Assert.That(Elapsed, Is.InRange(10.1f, 10.2f), "A long frame must not skip part of the story.");
 
             // Before the prompt, still no exit; after it, one tap opens the barrio.
             Freeze(56f);

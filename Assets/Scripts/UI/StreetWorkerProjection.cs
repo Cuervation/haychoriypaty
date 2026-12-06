@@ -14,9 +14,8 @@ namespace HayChoriYPaty
         internal static int SceneDepth(float canvasY) =>
             Mathf.Clamp(Mathf.RoundToInt(canvasY * 32f) - 24000, -32000, 32000);
 
-        // The lower cooking-atlas row has 24 transparent pixels below the feet; upper-row
-        // frames reach the crop edge. Compensate per frame to keep one stable foot baseline.
-        private static readonly float[] CookingPoseFootInsetPixels = { 0f, 0f, 24f, 24f };
+        // Transparent atlas pixels below the shoes in each cooking crop; compensated to keep one stable foot baseline.
+        private static readonly float[] CookingPoseFootInsetPixels = { 21f, 20f, 22f, 22f };
         private const float GrillContactTransitionDistance = 60f;
         private struct Art
         {
@@ -54,15 +53,15 @@ namespace HayChoriYPaty
         private Texture2D normal, diagonal, premium, premiumDiagonal, drink, fernet, mozo, mozoDiagonal, mozoExtension;
         private Texture2D mozoSource, mozoDiagonalSource;
         private bool matched;
-        // Tight full-body frame bounds in the source PNG. Each cooking pose keeps the shoulders,
-        // arms, hands, tongs, torso and feet together in one anchored cutout.
+        // One same-sized window per cooking pose, centred on the shoes: the whole figure (hair, both arms, tongs, feet) fits
+        // and neither the size nor the feet move between frames. Tighter, uneven crops used to cut the hair and an arm.
         internal static readonly Rect[] CookingPoseBounds = {
-            new Rect(112,29,454,632), new Rect(587,29,518,633),
-            new Rect(73,669,493,662), new Rect(587,669,518,662)
+            new Rect(61,0,506,662), new Rect(602,0,506,662),
+            new Rect(61,669,506,662), new Rect(602,669,506,662)
         };
         // Alpha-tight top inset of the hair inside each reviewed source crop, in source pixels.
         // Measured from street-parrillero-cooking-arms-v1.png (alpha > 0); palette variants keep alpha.
-        private static readonly float[] CookingPoseHairTopInsetPixels = { 0f, 0f, 6f, 5f };
+        private static readonly float[] CookingPoseHairTopInsetPixels = { 7f, 7f, 8f, 7f };
         internal static readonly Vector2 CookingPoseAtlasSize = new Vector2(1175f,1338f);
         private static readonly Rect[] ExtensionBounds = { new Rect(28,11,206,279),new Rect(298,11,195,278),new Rect(562,11,213,277),new Rect(848,11,209,277),new Rect(34,299,226,280),new Rect(296,299,208,280),new Rect(557,299,217,280),new Rect(831,299,223,280),new Rect(41,588,218,281),new Rect(290,588,222,281),new Rect(564,588,217,281),new Rect(835,588,212,281),new Rect(38,876,173,272),new Rect(306,881,195,265),new Rect(598,883,176,268),new Rect(887,878,173,272),new Rect(37,1158,180,272),new Rect(326,1158,187,269),new Rect(567,1158,191,269),new Rect(866,1158,186,267) };
         public bool Ready => normal != null && diagonal != null && drink != null && extension != null;
@@ -445,14 +444,14 @@ namespace HayChoriYPaty
         /// </summary>
         internal bool TrySampleBody(StreetWorkerRole role, StreetFacing facing, bool moving, int frame, bool carrying,
             bool pickingUp, bool pickupFlip, bool barrelPickup, float frontBarrelHeight, float pickupProgress, float bob, bool tableDeposit,
-            out BodyPart torso, out BodyPart leftLeg, out BodyPart rightLeg, out Vector2 palm, out bool rear)
+            out BodyPart torso, out BodyPart leftLeg, out BodyPart rightLeg, out Vector2 palm, out bool rear, bool toTable = false)
         {
             torso = leftLeg = rightLeg = default(BodyPart);
             palm = Vector2.zero;
             rear = facing == StreetFacing.Up || facing == StreetFacing.UpLeft || facing == StreetFacing.UpRight;
             if (!Ready) return false;
             int contact = frame >= 2 ? 1 : 0;
-            Art upper = carrying || tableDeposit ? Carry(role, facing, false) : Walk(role, facing, contact, moving);
+            Art upper = carrying || tableDeposit ? Carry(role, facing, toTable) : Walk(role, facing, contact, moving);
             // Putting the sandwich down facing the table: one complete diagonal figure (no legs, no waist seam), as in Sync.
             if (tableDeposit) upper.Palm = TableDepositPalm(facing);
             else if (pickingUp)
@@ -541,12 +540,9 @@ namespace HayChoriYPaty
             Rect bounds = CookingPoseBounds[index];
             return CookingPoseFootInsetPixels[index] * Mathf.Min(Width / bounds.width, Height / bounds.height);
         }
-        /// <summary>Share of the cooking crop's height that reaches the top of the hair (the rest is transparent).</summary>
-        internal static float CookingPoseVisibleHeightFraction(int frame)
-        {
-            int index = Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1);
-            return 1f - CookingPoseHairTopInsetPixels[index] / CookingPoseBounds[index].height;
-        }
+        /// <summary>Transparent atlas pixels above the hair in the cooking crop of this frame.</summary>
+        internal static float CookingPoseHairTopInset(int frame) =>
+            CookingPoseHairTopInsetPixels[Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1)];
         internal static float CookingPoseVisibleHairHeight(int frame)
         {
             int index = Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1);

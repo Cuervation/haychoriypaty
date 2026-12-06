@@ -74,6 +74,8 @@ namespace HayChoriYPaty
             float pixel = gameMode.WorldUnitsPerLogicalPixel;
             bool serving = worker.ServeAnimationSeconds > 0f;
             bool carrying = worker.ServiceStage == 2 && worker.ServiceUnitId > 0;
+            // A cook with its cooked sandwich holds it, as in the campaign kitchen; without this the unit floated beside a walking body.
+            bool carryingCooked = !worker.IsCooking && gameMode.IsCarryingCookedFood(worker);
             bool dwelling = worker.ServiceDwelling && !worker.IsMoving;
             bool pickingUp = dwelling && (worker.ServiceStage == 1 || worker.ServiceStage == 3);
             TowerDefensePlacedStation source = worker.PendingProduct >= 0
@@ -110,6 +112,8 @@ namespace HayChoriYPaty
             if (look.sqrMagnitude > 1e-10f)
                 workerView.Facing = StreetWorkerAnimation.ResolveFacing(new Vector2(look.x, -look.y), workerView.Facing);
             if (waitingFacing.HasValue) workerView.Facing = waitingFacing.Value;
+            // Los Redondos: a cook waiting in the queue above its grill (2026-12-06) looks down at it, as the normal levels' queued cooks do.
+            if (!worker.IsMoving && gameMode.IsQueuedCook(worker)) workerView.Facing = StreetFacing.Down;
             // Barrel drinks: the campaign reaches into the barrel from the front; La Renga's barrels are taken from their
             // side, so there the Cocacolero faces the barrel in profile while grabbing.
             if (pickingUp && source != null && worker.Role == StreetWorkerRole.Cocacolero &&
@@ -138,7 +142,7 @@ namespace HayChoriYPaty
             int frame = worker.IsMoving ? StreetWorkerAnimation.WalkFrame(worker.TravelDistance / Mathf.Max(1e-6f, pixel)) : 0;
             float bob = worker.IsMoving && (frame & 1) == 1 ? -.8f : 0f;
             // An idle cook breathes, as in the campaign kitchen (StreetWorkerAnimation.Sample).
-            if (!worker.IsMoving && !serving && !carrying && !pickingUp &&
+            if (!worker.IsMoving && !serving && !carrying && !carryingCooked && !pickingUp &&
                 (worker.Role == StreetWorkerRole.Parrillero || worker.Role == StreetWorkerRole.ParrilleroPremium))
                 bob = Mathf.Sin(worker.AnimationTime * 1.6f + worker.Id * .83f) * .55f;
             bool barrelPickup = pickingUp && worker.Role == StreetWorkerRole.Cocacolero &&
@@ -147,7 +151,8 @@ namespace HayChoriYPaty
             float dwellTotal = gameMode.ChicagoDwellSeconds(worker.Role);
             float pickupProgress = pickingUp && dwellTotal > 0f ? 1f - worker.ServiceDwellSeconds / dwellTotal : 0f;
             // A sale keeps the arm out with the product until the hand-over cue leaves it.
-            bool carryPose = carrying || serving;
+            bool carryPose = carrying || serving || carryingCooked;
+            workerView.CarryPose = carryPose;
 
             // Same visual height as the rest of the Tower Defense crew.
             float unit = pixel * TowerDefenseGameMode.WorkerVisualHeightLogical / StreetWorkerProjection.Height;
@@ -168,7 +173,7 @@ namespace HayChoriYPaty
             bool rear;
             if (cooking || projection == null || !projection.TrySampleBody(worker.Role, workerView.Facing, worker.IsMoving, frame,
                     carryPose, pickingUp && !carryPose, pickupFlip, barrelPickup, frontBarrelHeight, pickupProgress, bob, tableDeposit,
-                    out torso, out leftLeg, out rightLeg, out palm, out rear))
+                    out torso, out leftLeg, out rightLeg, out palm, out rear, carryingCooked))
             {
                 // The campaign's integrated grill pose (same cooking atlas as the kitchen levels).
                 Sprite cook = cooking ? workerView.HandoffFrames[Mathf.FloorToInt(worker.AnimationTime * 4f) % workerView.HandoffFrames.Length] : null;
@@ -188,6 +193,21 @@ namespace HayChoriYPaty
             ApplyCampaignCrewPart(workerView.RightLeg, rightLeg, unit);
             workerView.PalmWorld = (Vector2)root + palm * unit;
             workerView.Rear = rear;
+        }
+
+        /// <summary>World height of the top of the hair of a cook drawn in the grill pose (the cooking clock sits above it).</summary>
+        internal bool TryGetCookHairTop(int workerId, out float top)
+        {
+            top = 0f;
+            if (!workerViews.TryGetValue(workerId, out WorkerView view) || view.HandoffFrames == null) return false;
+            SpriteRenderer body = view.Group != null ? view.Torso : view.Renderer;
+            Sprite sprite = body != null ? body.sprite : null;
+            int frame = sprite != null ? System.Array.IndexOf(view.HandoffFrames, sprite) : -1;
+            if (frame < 0) return false;
+            // From the sprite's own crop and scale: the tight mesh is scaled to the worker height, taller than the crop suggests.
+            float fromPivot = sprite.rect.height - sprite.pivot.y - StreetWorkerProjection.CookingPoseHairTopInset(frame);
+            top = body.transform.position.y + fromPivot / sprite.pixelsPerUnit * body.transform.lossyScale.y;
+            return true;
         }
 
         /// <summary>A cook standing at its table handoff with the cooked sandwich, waiting to put it down (Los Redondos / La Renga dwell;

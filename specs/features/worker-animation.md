@@ -10,6 +10,8 @@
 
 La pose es solo presentación. Caminar con el sándwich y volver sin él conservan sus poses.
 
+**El cocinero de Tower Defense lleva el sándwich en la mano mientras camina a la mesa — 2026-12-06 (a pedido: «en los Redondos los sándwiches quedan sueltos cuando lo llevan a la mesa»).** En Los Redondos y Luján el cocinero que va a la mesa con su sándwich cocinado se dibujaba con la pose de caminar común y el sándwich flotaba junto al cuerpo (en las diagonales, a la altura de la cabeza). La pose de «llevar» solo se activaba para el Mozo y los cocineros pasivos, que llevan una unidad de servicio. Ahora `TowerDefenseGameMode.IsCarryingCookedFood` (unidad cocinada del cocinero en estado «llevada») activa la misma pose de llevar de los niveles normales, con la palma de «ir a la mesa» (`TrySampleBody(..., toTable)`), también durante la pausa en que apoya el sándwich. Sin cambios de lógica, tiempos ni balance. Diferencia que se mantiene: en los TD no se dibuja el pulgar sobre el sándwich (en los niveles normales sí, salvo de espaldas, donde queda oculto).
+
 **Todos a la misma distancia de la mesa (2026-12-03, a pedido: «que se acerque lo mismo que en Racing… revisa que todos queden a la misma distancia»).** Antes, con tres o cuatro cocineros por mesa, los puestos de entrega eran 2 columnas × 2 filas. El tercero y el cuarto quedaban 30 px más atrás: 44 px de la mesa en los niveles normales y 69 px en Los Redondos. Ahora `StreetKitchenLayout.DepositPosition(producto, índice, 4)` es una sola fila a 14 px del borde de la mesa:
 - Los puestos están separados 30 px (`DepositSlotSpacing`, por encima de los 28 px de separación de pies).
 - Los dos primeros cocineros van al centro (±15 px) y el tercero y el cuarto a los extremos (±45 px).

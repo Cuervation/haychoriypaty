@@ -11,11 +11,12 @@ namespace HayChoriYPaty
     public sealed partial class StreetView
     {
         private const string FinaleResourceRoot = "Finale/";
-        private const int UltimoChoripanSkipAction = 8800;
         // Shot boundaries (seconds from the start). The table in the contract mirrors these values.
         internal const float FinaleStreetAt = 6f, FinaleCajaAt = 14f, FinaleGrillAt = 22f, FinaleBreadAt = 26.5f, FinalePhotosAt = 30f,
             FinaleCurbAt = 40f, FinaleFaceAt = 48f, FinaleSmileAt = 49.6f, FinaleBlowAt = 50.4f, FinaleShutterAt = 52f, FinaleFinAt = 55f,
-            FinaleQuestionAt = 55.6f, FinalePromptAt = 57f, FinaleSkipVisibleAt = 1.5f, FinaleSkipTarget = 52.5f;
+            FinaleQuestionAt = 55.6f, FinalePromptAt = 57f;
+        // A long frame (or coming back from background) never jumps the story: the ending has no skip of any kind.
+        private const float FinaleMaxStepSeconds = .15f;
         // The four floodlight towers switch off one by one (shot 1).
         private static readonly float[] FinaleLightsOffAt = { 4f, 4.4f, 4.8f, 5.2f };
         // Notebook lines of shot 3 (courts, the seven products, customers, wins), written at these seconds after FinaleCajaAt;
@@ -35,7 +36,7 @@ namespace HayChoriYPaty
         private static readonly Color FinaleNightTint = new Color(.24f, .29f, .50f);
         private static readonly Color FinalePenInk = new Color(.10f, .15f, .42f);
 
-        // Sound cues: time, clip, volume and how late (s) a cue may still start (a skip or a long frame never plays a backlog).
+        // Sound cues: time, clip, volume and how late (s) a cue may still start (a long frame never plays a backlog).
         private static readonly (float at, string clip, float volume, float window)[] FinaleSoundCues =
         {
             (0f, "Audio/finale-crowd-fade", .75f, .25f),
@@ -47,15 +48,12 @@ namespace HayChoriYPaty
             (FinalePhotosAt, "Audio/finale-bandoneon", .7f, .25f),
             (FinaleCurbAt, "Audio/finale-night-ambience", .45f, .25f),
             (FinaleBlowAt, "Audio/finale-ember-blow", .8f, .25f),
-            // The shutter cue tolerates a late start so SALTAR (landing at 52.5 s) still hears it come down.
-            (FinaleShutterAt, "Audio/reward-shutter-close", .5f, .8f),
+            (FinaleShutterAt, "Audio/reward-shutter-close", .5f, .25f),
             (FinaleQuestionAt, "Audio/finale-spark", .85f, .25f),
         };
 
-        // Separate flag: skipping moves the start back 52.5 s, which may be before the app's own start (negative time).
         private bool ultimoChoripanRunning;
-        private float ultimoChoripanStarted;
-        private bool ultimoChoripanSkipHeld;
+        private float ultimoChoripanClock; // Seconds of story actually shown.
         private int ultimoChoripanCuesSounded;
         private readonly AudioClip[] finaleCueClips = new AudioClip[FinaleSoundCues.Length];
         private AudioSource finaleAudio;
@@ -69,9 +67,9 @@ namespace HayChoriYPaty
 #if UNITY_EDITOR
         private float ultimoChoripanFrozenElapsed = -1f; // Editor captures only: holds one exact frame of the timeline.
         private float UltimoChoripanElapsed => !UltimoChoripanActive ? 0f
-            : ultimoChoripanFrozenElapsed >= 0f ? ultimoChoripanFrozenElapsed : Time.unscaledTime - ultimoChoripanStarted;
+            : ultimoChoripanFrozenElapsed >= 0f ? ultimoChoripanFrozenElapsed : ultimoChoripanClock;
 #else
-        private float UltimoChoripanElapsed => UltimoChoripanActive ? Time.unscaledTime - ultimoChoripanStarted : 0f;
+        private float UltimoChoripanElapsed => UltimoChoripanActive ? ultimoChoripanClock : 0f;
 #endif
         // No barrio music during the whole ending: it is a quiet night. It comes back by itself in the barrio afterwards.
         private bool UltimoChoripanMutesHubMusic => UltimoChoripanActive;
@@ -118,12 +116,11 @@ namespace HayChoriYPaty
             CloseProfile();
             hubActive = true;
             pressedAction = 0;
-            ultimoChoripanSkipHeld = false;
             ultimoChoripanCuesSounded = 0;
             Font.textureRebuilt -= HandleFinaleFontRebuilt;
             Font.textureRebuilt += HandleFinaleFontRebuilt;
             PrewarmFinaleGlyphs();
-            ultimoChoripanStarted = Time.unscaledTime;
+            ultimoChoripanClock = 0f;
             ultimoChoripanRunning = true;
         }
 
@@ -136,7 +133,6 @@ namespace HayChoriYPaty
 #if UNITY_EDITOR
             ultimoChoripanFrozenElapsed = -1f;
 #endif
-            ultimoChoripanSkipHeld = false;
             pressedAction = 0;
             hubActive = true;
             // The ending plays once: give its own full-screen plates back instead of keeping them for the session.
@@ -148,14 +144,6 @@ namespace HayChoriYPaty
                 finaleFaceTired = finaleFaceSmile = null;
             for (int i = 0; i < finaleCueClips.Length; i++) finaleCueClips[i] = null;
             finaleArtLoaded = false;
-        }
-
-        private void SkipUltimoChoripan()
-        {
-            if (UltimoChoripanElapsed >= FinaleSkipTarget) return;
-            // Long ambiences of the skipped shots stop; the shutter cue still plays (its window covers the landing).
-            StopFinaleAudio();
-            ultimoChoripanStarted = Time.unscaledTime - FinaleSkipTarget;
         }
 
         private void EnsureFinaleArt()
@@ -183,8 +171,11 @@ namespace HayChoriYPaty
 
         // ---------------------------------------------------------------- Update / input
 
+        private void AdvanceUltimoChoripan(float seconds) => ultimoChoripanClock += Mathf.Clamp(seconds, 0f, FinaleMaxStepSeconds);
+
         private void UpdateUltimoChoripan()
         {
+            AdvanceUltimoChoripan(Time.unscaledDeltaTime);
             float t = UltimoChoripanElapsed;
             while (ultimoChoripanCuesSounded < FinaleSoundCues.Length && t >= FinaleSoundCues[ultimoChoripanCuesSounded].at)
             {
@@ -217,7 +208,7 @@ namespace HayChoriYPaty
             if (finaleCueClips[index] == null) return;
             if (finaleAudio == null)
             {
-                // Own source, so skipping or finishing can cut the long ambiences without touching other game sounds.
+                // Own source, so finishing can cut the long ambiences without touching other game sounds.
                 Transform child = transform.Find("UltimoChoripanAudio");
                 GameObject audioObject = child != null ? child.gameObject : new GameObject("UltimoChoripanAudio");
                 if (child == null) audioObject.transform.SetParent(transform, false);
@@ -235,33 +226,10 @@ namespace HayChoriYPaty
             if (finaleAudio != null) finaleAudio.Stop();
         }
 
-        /// <summary>Pointer in top-left physical pixels. SALTAR jumps to the shutter; only a tap after FIN? leaves.</summary>
+        /// <summary>Pointer in top-left physical pixels. Nothing skips the story; only a tap after FIN? leaves.</summary>
         private void HandleUltimoChoripanPointer(Vector2 point, bool down, bool up)
         {
-            float t = UltimoChoripanElapsed;
-            bool skipVisible = t >= FinaleSkipVisibleAt && t < FinaleSkipTarget;
-            bool onSkip = skipVisible && UltimoChoripanSkipScreenRect().Contains(point);
-            if (down)
-            {
-                ultimoChoripanSkipHeld = onSkip;
-                pressedAction = onSkip ? UltimoChoripanSkipAction : 0;
-            }
-            if (!up) return;
-            bool wasSkip = ultimoChoripanSkipHeld;
-            ultimoChoripanSkipHeld = false;
-            pressedAction = 0;
-            if (wasSkip && onSkip) SkipUltimoChoripan();
-            else if (!wasSkip && t >= FinalePromptAt) FinishUltimoChoripan();
-        }
-
-        private Rect UltimoChoripanSkipLogicalBounds() => new Rect(W - 150f, 16f, 134f, 52f);
-
-        private Rect UltimoChoripanSkipScreenRect()
-        {
-            Rect v = CanvasViewport(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            float scale = v.width / W, vertical = CanvasLogicalHeight(v) / H;
-            Rect b = UltimoChoripanSkipLogicalBounds();
-            return new Rect(v.x + b.x * scale, v.y + b.y * vertical * scale, b.width * scale, b.height * scale);
+            if (up && UltimoChoripanElapsed >= FinalePromptAt) FinishUltimoChoripan();
         }
 
         // ---------------------------------------------------------------- Drawing
@@ -297,26 +265,8 @@ namespace HayChoriYPaty
                 }
                 GUI.color = Color.white;
                 if (t >= FinaleShutterAt) DrawFinaleShutter(t, sw, sh);
-                if (t >= FinaleSkipVisibleAt && t < FinaleSkipTarget) DrawFinaleSkipButton();
             }
             finally { GUI.matrix = previousMatrix; GUI.color = previousColor; }
-        }
-
-        private void DrawFinaleSkipButton()
-        {
-            Rect v = CanvasViewport(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            if (v.width <= 0f) return;
-            float previousVertical = layoutVerticalScale;
-            logicalCanvasHeight = CanvasLogicalHeight(v);
-            layoutVerticalScale = logicalCanvasHeight / H;
-            GUI.matrix = Matrix4x4.TRS(new Vector3(v.x, v.y), Quaternion.identity, new Vector3(v.width / W, v.width / W, 1f));
-            float alpha = Mathf.Clamp01((UltimoChoripanElapsed - FinaleSkipVisibleAt) / .4f);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            // Input is read in Update (HandleUltimoChoripanPointer); the native button must do nothing on its own.
-            DrawStandardButton(UltimoChoripanSkipLogicalBounds(), UltimoChoripanSkipAction, "SALTAR", true, () => { });
-            GUI.color = Color.white;
-            GUI.matrix = Matrix4x4.identity;
-            layoutVerticalScale = previousVertical;
         }
 
         // Shot 1: the stadium at night; the floodlights switch off one by one.
@@ -975,12 +925,12 @@ namespace HayChoriYPaty
         internal void StartUltimoChoripanForTesting() => StartUltimoChoripan();
         internal void SetUltimoChoripanElapsedForTesting(float elapsed)
         {
-            if (UltimoChoripanActive) ultimoChoripanStarted = Time.unscaledTime - Mathf.Max(0f, elapsed);
+            if (UltimoChoripanActive) ultimoChoripanClock = Mathf.Max(0f, elapsed);
         }
         internal void FreezeUltimoChoripanForTesting(float elapsed) => ultimoChoripanFrozenElapsed = elapsed;
         internal void HandleUltimoChoripanPointerForTesting(Vector2 topLeftPixel, bool down, bool up) =>
             HandleUltimoChoripanPointer(topLeftPixel, down, up);
-        internal Rect UltimoChoripanSkipScreenRectForTesting() => UltimoChoripanSkipScreenRect();
+        internal void AdvanceUltimoChoripanForTesting(float seconds) => AdvanceUltimoChoripan(seconds);
         internal bool UltimoChoripanActiveForTesting => UltimoChoripanActive;
         internal bool HubActiveForTesting => hubActive;
         internal bool LevelSelectActiveForTesting => levelSelectActive;

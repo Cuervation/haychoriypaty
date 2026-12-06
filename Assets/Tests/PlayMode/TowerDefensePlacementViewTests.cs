@@ -542,6 +542,39 @@ namespace HayChoriYPaty.Tests
             yield return new WaitForEndOfFrame();
             Assert.AreEqual(expected, ((ICollection)Get(view, "cookingRingCenters")).Count);
             yield return Capture(name);
+            if (expected > 0) yield return AssertCookingClocksClearTheHair(name);
+        }
+
+        // 2026-12-05 (a pedido): in no frame of the grill pose may the clock cover the cook's head.
+        IEnumerator AssertCookingClocksClearTheHair(string name)
+        {
+            const float ringOuterRadius = 11.5f;
+            object presentation = Get(view, "towerDefensePresentation");
+            for (int frame = 0; frame < 4; frame++)
+            {
+                var cooks = ((IList)Get(mode, "Workers")).Cast<object>().Where(worker => (bool)Get(worker, "IsCooking")).ToList();
+                foreach (object cook in cooks) cook.GetType().GetProperty("AnimationTime", I).SetValue(cook, frame * .25f + .1f);
+                Call(presentation, "Sync", mode);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                var rings = (IList)Get(view, "cookingRingCenters");
+                var workerViews = (IDictionary)Get(presentation, "workerViews");
+                Camera camera = Camera.main;
+                Rect viewport = (Rect?)Get(view, "towerDefenseCompactViewport") ?? (Rect)CallStatic(view.GetType(),
+                    "CanvasViewport", new Vector2(Screen.width, Screen.height), Screen.safeArea);
+                Assert.AreEqual(cooks.Count, rings.Count);
+                for (int i = 0; i < cooks.Count; i++)
+                {
+                    object workerView = workerViews[Get(cooks[i], "Id")];
+                    var body = (SpriteRenderer)(Get(workerView, "Torso") ?? Get(workerView, "Renderer"));
+                    Vector3 head = camera.WorldToScreenPoint(new Vector3(body.bounds.center.x, body.bounds.max.y, 0f));
+                    float headTop = (Screen.height - head.y - viewport.y) / (viewport.width / 540f) - 24f;
+                    float gap = headTop - (((Vector2)rings[i]).y + ringOuterRadius);
+                    Debug.Log($"{name} frame {frame} cook {i}: clock-to-hair gap {gap:0.0}");
+                    Assert.That(gap, Is.InRange(1.5f, 12f), "Frame " + frame + ", cook " + i);
+                }
+                yield return Capture(name + "-cuadro-" + frame);
+            }
         }
 
         IEnumerator RealSingleRoleService(int card, int product, int zone, string name)
@@ -2147,6 +2180,41 @@ namespace HayChoriYPaty.Tests
                 Assert.GreaterOrEqual(pair.Value, 40f, "Cook " + pair.Key + " never walked up to the table (farthest from its post: " + pair.Value + " px).");
                 Assert.GreaterOrEqual(longestStop[pair.Key], .2f, "Cook " + pair.Key + " never stopped at the table before leaving the sandwich.");
             }
+        }
+
+        // 2026-12-06 (a pedido): the cooked sandwich travels in the cook's hands, never floating beside a walking body.
+        [UnityTest]
+        public IEnumerator LosRedondosCooksHoldTheSandwichOnTheWayToTheTable() => CooksHoldTheSandwich("los-redondos-cocinero-con-sandwich");
+
+        [UnityTest]
+        public IEnumerator PeregrinacionCooksHoldTheSandwichOnTheWayToTheTable() => CooksHoldTheSandwich("peregrinacion-cocinero-con-sandwich");
+
+        IEnumerator CooksHoldTheSandwich(string name)
+        {
+            Set(mode, "stopSpawning", true);
+            object presentation = Get(view, "towerDefensePresentation");
+            float pixel = (float)Get(mode, "WorldUnitsPerLogicalPixel");
+            var food = (IDictionary)Get(presentation, "pilgrimFood");
+            var workerViews = (IDictionary)Get(presentation, "workerViews");
+            int checkedTicks = 0, captures = 0;
+            for (int tick = 0; tick < 400 && checkedTicks < 30; tick++)
+            {
+                Call(mode, "Step", .05f);
+                Call(presentation, "Sync", mode);
+                foreach (object cook in (IList)Get(mode, "Workers"))
+                {
+                    if (!(bool)Call(mode, "IsCarryingCookedFood", cook) || (bool)Get(cook, "IsCooking")) continue;
+                    object workerView = workerViews[Get(cook, "Id")];
+                    Assert.IsTrue((bool)Get(workerView, "CarryPose"), "A cook with a sandwich uses the carry pose.");
+                    var sandwich = (GameObject)food[Get(cook, "CurrentFoodId")];
+                    var root = ((GameObject)Get(workerView, "GameObject")).transform.position;
+                    float height = (sandwich.transform.position.y - root.y) / (94f * pixel);
+                    Assert.That(height, Is.InRange(.2f, .6f), "The sandwich is at the hands, not at the head or the floor.");
+                    checkedTicks++;
+                    if (captures < 3 && checkedTicks % 4 == 1) { yield return null; yield return Capture(name + "-" + captures++); }
+                }
+            }
+            Assert.GreaterOrEqual(checkedTicks, 10, "Cooks must have carried sandwiches to the table.");
         }
 
         [UnityTest]

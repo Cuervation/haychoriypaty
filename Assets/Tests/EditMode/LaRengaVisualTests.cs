@@ -25,7 +25,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("La Renga – Autódromo Bs. As.", Get(theme, "ClubName"));
             Assert.AreEqual("street-background-larenga-autodromo-v1", Get(theme, "MuralResource"));
             Texture2D mural = Resources.Load<Texture2D>((string)Get(theme, "MuralResource"));
-            Assert.NotNull(mural); Assert.That(mural.width / (float)mural.height, Is.EqualTo(3f).Within(.02f));
+            Assert.NotNull(mural);
+            // 2026-12-06: the mural is taller than its 540:192 slot (2:1, 2048x1024) so it can grow upward under the HUD.
+            Assert.That(mural.width / (float)mural.height, Is.EqualTo(2f).Within(.02f));
             string[] crests = (string[])T("StreetView").GetField("LevelCrestResourceNames", S).GetValue(null);
             Assert.AreEqual(15, crests.Length); Assert.AreEqual("street-larenga-crest-v1", crests[13]);
             Assert.NotNull(Resources.Load<Texture2D>(crests[13]));

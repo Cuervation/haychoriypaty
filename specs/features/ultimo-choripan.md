@@ -11,7 +11,7 @@
 
 ## Guion «La última brasa» (≈ 58 s; los tiempos son constantes `Finale…At` en código)
 
-**Cambio de tono — 2026-12-04, a pedido del usuario.** La fiesta sorpresa le pareció «muy de final feliz, muy película para chicos». Eligió la propuesta «La última brasa», melancólica y nocturna: el puestero cierra solo después del último partido. Se conservan el disparador, SALTAR, la persiana con «FIN?» y el atajo temporal de prueba. La fiesta (guion del 2026-12-03) queda solo como historia en `decisions.md`/git.
+**Cambio de tono — 2026-12-04, a pedido del usuario.** La fiesta sorpresa le pareció «muy de final feliz, muy película para chicos». Eligió la propuesta «La última brasa», melancólica y nocturna: el puestero cierra solo después del último partido. Se conservan el disparador, SALTAR (sacado el 2026-12-05), la persiana con «FIN?» y el atajo temporal de prueba. La fiesta (guion del 2026-12-03) queda solo como historia en `decisions.md`/git.
 
 | # | Tiempo | Plano | Contenido |
 |---|---|---|---|
@@ -25,10 +25,10 @@
 | 8 | 52–55 s | **Persiana** | Baja la persiana de siempre (`street-reward-shutter-v1`) con «FIN» pintado. Sonido: la persiana que ya existe. |
 | 9 | 55 s → | **FIN?** | Chispas de la brasa saltan sobre la persiana y aparece el **«?»** al lado de «FIN», con un chisporroteo (en lugar de la burbuja). A los 57 s se lee «TOCÁ PARA VOLVER AL BARRIO»; un toque termina la cinemática. |
 
-- **SALTAR** (con `StreetView.DrawStandardButton`, arriba a la derecha) aparece a partir de 1,5 s. Saltar lleva a los 52,5 s, con la persiana ya bajando, y sigue sola hasta «FIN» y el «?», así que el «?» nunca se pierde. Saltar corta los sonidos largos que estaban sonando. El toque final es la única forma de salir.
+- **Sin salteo — 2026-12-05, a pedido del usuario** («lo tienen que ver completo sin saltear»): se sacó el botón «SALTAR». La historia avanza solo con los cuadros que se muestran (como máximo 0,15 s por cuadro), así que salir de la app y volver la retoma donde estaba. El toque después de los 57 s es la única forma de salir. Límite conocido: si se cierra la app a la mitad, la cinemática no vuelve a mostrarse (no hay campo nuevo en el guardado).
 - La cinemática se dibuja a pantalla completa en píxeles físicos, como la persiana. Todos los textos (carteles, subtítulos, números del cuaderno, «FIN?» y «TOCÁ PARA VOLVER AL BARRIO») usan la letra del juego, Luckiest Guy (`menuFont`), por pedido del usuario del 2026-12-04; siempre son texto en vivo y nunca van dibujados dentro del arte. Las frases largas se achican hasta entrar. Mientras está activa no se procesa ningún otro control.
 - **Música:** la del Barrio queda callada durante **toda** la cinemática y vuelve sola al terminar, en el Barrio, respetando el ajuste del jugador.
-- **Sonido:** efectos sintetizados por código, originales y deterministas, con `tools/audio/generate_finale_sounds.py` (solo biblioteca estándar de Python, sin servicios pagos), en `Assets/Resources/Audio/finale-*.wav`, salvo `finale-bandoneon.wav`, que es audio aportado por el usuario y el script no escribe. Suenan por una fuente propia que se corta al saltar o terminar, respetando el ajuste de efectos. Además se reusa `reward-shutter-close` en el plano 8.
+- **Sonido:** efectos sintetizados por código, originales y deterministas, con `tools/audio/generate_finale_sounds.py` (solo biblioteca estándar de Python, sin servicios pagos), en `Assets/Resources/Audio/finale-*.wav`, salvo `finale-bandoneon.wav`, que es audio aportado por el usuario y el script no escribe. Suenan por una fuente propia que se corta al terminar, respetando el ajuste de efectos. Además se reusa `reward-shutter-close` en el plano 8.
 
 | Archivo (`Audio/…`) | Momento | Contenido |
 |---|---|---|
@@ -84,10 +84,10 @@ Obligatorios:
 - **C1** `ShouldPlayUltimoChoripan` es verdadera solo con ID8 (Boca, última posición) y `winsByLevel[8] == 1`. Es falsa con 0 o 2 o más victorias, con otros IDs y con estadísticas nulas o cortas.
 - **C2** Al cobrar la primera victoria de Boca, la persiana se abre sobre la cinemática y no sobre el selector. El cobro, el saldo, los desbloqueos y las estadísticas quedan idénticos a los de un cobro sin cinemática.
 - **C3** Al tocar después de «FIN?», la cinemática termina y el Barrio queda activo (`hubActive`, sin selector, Mercado ni otra pantalla).
-- **C4** «SALTAR» lleva al cierre (persiana a los 52,5 s) y el «?» igual aparece. Antes del plano 9 un toque fuera de «SALTAR» no termina la cinemática.
+- **C4** No hay forma de saltear: no existe «SALTAR», ningún toque antes de los 57 s adelanta ni termina la cinemática, y un cuadro largo (o volver de segundo plano) no la hace avanzar más de 0,15 s.
 - **C5** Si falta cualquiera de las imágenes nuevas, la cinemática se dibuja completa con la alternativa provisoria, sin excepciones en la consola.
 - **C6** Compila en Editor y en Android, y no hay errores nuevos en la Console.
-- **C9** La música del Barrio no suena en ningún momento de la cinemática y vuelve al terminar. Saltar o terminar corta los sonidos propios de la cinemática.
+- **C9** La música del Barrio no suena en ningún momento de la cinemática y vuelve al terminar. Terminar corta los sonidos propios de la cinemática.
 - **C10** El cuaderno del plano 3 muestra los diez números reales del jugador con formato `es-AR`: canchas, los siete productos del catálogo en su orden, clientes y victorias.
 
 Opcionales:
@@ -123,6 +123,7 @@ Opcionales:
 - Bandoneón con «Muchachos» (2026-12-04, después del APK de `f73b80f`): `finale-bandoneon.wav` pasa a ser la primera frase del WAV de bandoneón del usuario (ver tabla de audio) y el bandoneón sintetizado sale del script, que ahora genera 8 clips. Importación PASS en la copia batch (mismo GUID, sin errores) y EditMode `UltimoChoripanTests` 11/11 PASS. Video de revisión rearmado con los mismos cuadros: `Logs/Acceptance/UltimoChoripan/ultima-brasa-cinematica-muchachos.mp4`. **NOT_RUN:** PlayMode (no cambió código), escucha humana y dispositivo.
 - Cuaderno con los siete productos (2026-12-04): `finaleStats` pasa de 4 a 10 valores (canchas, `deliveredByProduct[0..6]`, clientes, victorias), renglones de 0,5 s cada 0,58 s y letra a `lineHeight * .72`; `finale-caja.wav` regenerado con 10 trazos (los otros 7 clips del script salen idénticos byte a byte). Compila; EditMode `UltimoChoripanTests` 11/11 PASS; PlayMode `UltimoChoripanViewTests` 4/4 PASS con captura `03b-caja-numeros` revisada (los 10 renglones entran y se leen a 720×1280). Video: `Logs/Acceptance/UltimoChoripan/ultima-brasa-cinematica-cuaderno.mp4`. **NOT_RUN:** otras relaciones de aspecto y dispositivo.
 - Validación: compila sin errores (Editor, copia del proyecto en modo batch) y EditMode `UltimoChoripanTests` da 11/11 PASS (C1). PlayMode con editor gráfico sobre una copia del proyecto: `SkipLeadsToFinQuestionAndOnlyTheFinalTapReturnsToTheBarrio` PASS (C3, C4) y `EveryShotDrawsWithProvisionalArtWithoutErrors` PASS con el arte nuevo (C5 con arte; sin arte, solo revisado en código). `CaptureEveryShot` revisada a 720×1280 (C7 parcial: no se probó otra proporción). C9: la música del Barrio se calla con `UltimoChoripanMutesHubMusic`; revisado en código, sin escucha en el editor. C10: PASS en la captura del cuaderno con los números de ejemplo. C2, compilación Android y C8: NOT_RUN. El editor principal no se usó porque estaba trabado en «Hold on...» con la pantalla bloqueada.
+- Validación del 2026-12-05 (sin salteo): en el Editor abierto, EditMode `UltimoChoripanTests` y PlayMode `NothingSkipsTheStoryAndOnlyTheFinalTapReturnsToTheBarrio` (reemplaza a la prueba de SALTAR) y `EveryShotDrawsWithProvisionalArtWithoutErrors` PASS. Salir de la app a la mitad en un celular: NOT_RUN.
 
 ## ⚠️ Atajo temporal de prueba — 2026-12-04 (SACAR ANTES DE PRODUCCIÓN)
 

@@ -452,6 +452,16 @@ namespace HayChoriYPaty
         private Vector2 RolePost(StreetWorkerRole role, int index, int count)
         {
             if (RoleStation(role) == null) return new Vector2(float.NaN, float.NaN);
+            if (IsActiveLosRedondos && IsCookRole(role))
+            {
+                // 2026-12-06 (a pedido): only three cooks work at each grill; the rest wait below it, facing it, like the normal levels' queue.
+                if (index >= RedondosCooksPerGrill)
+                {
+                    Vector2 queued = BocaKitchenLayout.CookQueuePosition(role == StreetWorkerRole.Parrillero ? 0 : 2, index - RedondosCooksPerGrill, Mathf.Max(1, count - RedondosCooksPerGrill));
+                    return ClampPostInsideWork(BocaPointToWorld(queued), role);
+                }
+                count = Mathf.Min(count, RedondosCooksPerGrill);
+            }
             count = Mathf.Clamp(count, 1, BocaPostSlots);
             index = Mathf.Clamp(index, 0, count - 1);
             StreetKitchenLayout layout = BocaKitchenLayout;
@@ -474,6 +484,17 @@ namespace HayChoriYPaty
         // The grill's access point (and the path lattice aligned to it) does not move. La Renga's passive kitchen keeps its 4 px strip.
         private bool CooksAtVisibleGrillBack => IsCShapedLevel && config.ActiveKitchen;
 
+        private const int RedondosCooksPerGrill = 3;
+
+        /// <summary>Los Redondos: a cook beyond the third of its grill does not cook; it waits in the queue below the grill.</summary>
+        internal bool IsQueuedCook(TowerDefenseWorkerState worker)
+        {
+            if (worker == null || !IsActiveLosRedondos || !IsCookRole(worker.Role)) return false;
+            int index = 0;
+            for (int i = 0; i < workers.Count && workers[i] != worker; i++) if (workers[i].Role == worker.Role) index++;
+            return index >= RedondosCooksPerGrill;
+        }
+
         /// <summary>
         /// Render-only depth (world units) that sinks a cook standing at its grill into the grill art, as the campaign kitchen draws it
         /// (StreetWorkerProjection: visible-top inset + GrillVisualContactOffset, the inset already being in the post). 2026-11-26, a pedido:
@@ -482,7 +503,7 @@ namespace HayChoriYPaty
         /// </summary>
         internal float CookGrillContactDepth(TowerDefenseWorkerState worker)
         {
-            if (!CooksAtVisibleGrillBack || worker == null || !IsCookRole(worker.Role)) return 0f;
+            if (!CooksAtVisibleGrillBack || worker == null || !IsCookRole(worker.Role) || IsQueuedCook(worker)) return 0f;
             if (!IsFinite(worker.PostPosition.x) || !IsFinite(worker.PostPosition.y)) return 0f;
             float blend = Mathf.Clamp01(1f - Vector2.Distance(worker.Position, worker.PostPosition) / (24f * worldUnitsPerLogicalPixel));
             if (blend <= 0f) return 0f;
@@ -913,6 +934,29 @@ namespace HayChoriYPaty
                     (stackZones.Exists(zone => zone.Contains(spot)) ? stackedColumns : openColumns).Add(spot);
                 }
                 openColumns.AddRange(stackedColumns);
+                // Los Redondos, La Renga and Camioneros (2026-12-06, a pedido): when every column of the band is taken, the rest of the crew keeps waiting inside the
+                // band, on columns shifted half a step, instead of going back to the rows along the fence (among the pilgrims).
+                if ((IsActiveLosRedondos || IsPassiveKitchenLevel) && pickup == null && openColumns.Count > 0 && order >= openColumns.Count)
+                {
+                    var shiftedColumns = new List<Vector2>();
+                    var shiftedStacked = new List<Vector2>();
+                    for (int slot = 0; ; slot++)
+                    {
+                        float x = WorkBounds.xMin + column * .5f + step * (slot + .5f);
+                        if (x > WorkBounds.xMax - column * .5f) break;
+                        var spot = new Vector2(x, middle);
+                        if (!FreePositionClear(spot, clearanceRole, worker, Rect.zero, false)) continue;
+                        (stackZones.Exists(zone => zone.Contains(spot)) ? shiftedStacked : shiftedColumns).Add(spot);
+                    }
+                    shiftedColumns.AddRange(shiftedStacked);
+                    if (shiftedColumns.Count > 0)
+                    {
+                        Vector2 chosen = shiftedColumns[(order - openColumns.Count) % shiftedColumns.Count];
+                        var jittered = new Vector2(chosen.x, middle + worker.WaitJitter *
+                            (IsActiveLosRedondos ? ActiveServiceWaitingBandMarginFraction : WaitingBandMarginFraction) * span);
+                        return FreePositionClear(jittered, clearanceRole, worker, Rect.zero, false) ? jittered : chosen;
+                    }
+                }
                 if (openColumns.Count > 0 && (lujanMozo || pickup != null || order < openColumns.Count))
                 {
                     // Try another lane if furniture cuts the selected one off from the actual pickup point.
@@ -983,6 +1027,12 @@ namespace HayChoriYPaty
                 var tableKind = worker.Role == StreetWorkerRole.Parrillero ? TowerDefenseStationKind.NormalTable : TowerDefenseStationKind.PremiumTable;
                 TowerDefensePlacedStation grill = FindPlacedStation(grillKind), table = FindPlacedStation(tableKind);
                 if (grill == null || table == null) continue;
+                if (IsQueuedCook(worker))
+                {
+                    Vector2 queue = worker.PostPosition;
+                    if (IsFinite(queue.x) && IsFinite(queue.y) && !WorkerAt(worker, queue)) QueueFreeWorkerPath(worker, queue);
+                    continue;
+                }
                 StreetFoodUnit carried = null;
                 foreach (var unit in Kitchen.Units) if (unit.Id == worker.CookUnitId) { carried = unit; break; }
                 if (carried != null && carried.Location == StreetFoodLocation.Carried)
@@ -1047,6 +1097,15 @@ namespace HayChoriYPaty
             if (worker == null || !worker.IsCooking) return false;
             foreach (StreetFoodUnit unit in Kitchen.Units)
                 if (unit.Id == worker.CookUnitId) { progress = unit.Progress; return true; }
+            return false;
+        }
+
+        /// <summary>True while a cook holds its cooked sandwich on the way to the table (or stopped to put it down).</summary>
+        internal bool IsCarryingCookedFood(TowerDefenseWorkerState worker)
+        {
+            if (worker == null || worker.CookUnitId <= 0 || Kitchen == null) return false;
+            foreach (StreetFoodUnit unit in Kitchen.Units)
+                if (unit.Id == worker.CookUnitId) return unit.Location == StreetFoodLocation.Carried;
             return false;
         }
 
@@ -1565,7 +1624,7 @@ namespace HayChoriYPaty
                 bool completesOrder = fan.OrderComplete && !fan.CompletionCounted;
                 if (completesOrder)
                 { fan.CompletionCounted = true; if (ordersCompleted < int.MaxValue) ordersCompleted++; fan.IsDeparting = true; fan.DepartureProgress = 0f; }
-                worker.DeliveryCooldownSeconds = IsPassiveKitchenLevel ? 0f : DeliveryIntervalSeconds; worker.ServeAnimationSeconds = DeliveryCueSeconds;
+                worker.DeliveryCooldownSeconds = 0f; worker.ServeAnimationSeconds = 0f; // As in the normal levels: the worker is free the moment it hands over.
                 worker.LastServiceTarget = fan.RouteFollower.Position;
                 DeliveryCompleted?.Invoke(new TowerDefenseDelivery(unitId, product, worker.Id, fan.Id, 0, worker.Position, fan.RouteFollower.Position, elapsed, completesOrder));
             }
