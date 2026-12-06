@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HayChoriYPaty
 {
     /// <summary>
-    /// La Renga (2026-11-23, a pedido; and Los Redondos on the same C-shaped fence, 2026-11-24): four "TECH SEGURIDAD" guards patrol the top sidewalk, above the lane the fans walk, and stop
+    /// La Renga (2026-11-23, a pedido; and Los Redondos on the same C-shaped fence, 2026-11-24): "TECH SEGURIDAD" guards (12 to 15 per match since 2026-12-06) patrol the top sidewalk, above the lane the fans walk, and stop
     /// from time to time to look at the street. Purely decorative: no collision, order or economy; positions are derived from the
     /// run clock, so they stand still while the match is paused. Art: street-security-guard-v1, the bald bearded supporter of the
     /// supporters' sheets dressed in the uniform (1x4 atlas of 256 px cells: walk A, walk B facing right, front A, front B).
@@ -25,14 +25,40 @@ namespace HayChoriYPaty
             { From = from; To = to; LaneLiftLogical = lift; SpeedLogical = speed; PauseSeconds = pause; StartCycleFraction = start; }
         }
 
-        // The first one is the original guard (whole sidewalk). The others share it with different depths, paces and rounds so they rarely line up.
-        private static readonly SecurityGuardPatrol[] SecurityGuardPatrols =
+        // The first four are the original patrols (La Renga, 2026-11-23). Since 2026-12-06 (a pedido: "que los de seguridad sean entre 12 y 15
+        // personas") each match has MinSecurityGuards..MaxSecurityGuards guards: the extra ones get their own patrol, derived from their number
+        // (stretch, depth on the strip, pace, pause and round), so they rarely line up.
+        private const int MinSecurityGuards = 12, MaxSecurityGuards = 15;
+
+        private static readonly SecurityGuardPatrol[] BaseSecurityGuardPatrols =
         {
             new SecurityGuardPatrol(0.00f, 1.00f, 40f, 30f, 3.2f, 0.11f),
             new SecurityGuardPatrol(0.04f, 0.46f, 37f, 26f, 2.6f, 0.95f),
             new SecurityGuardPatrol(0.54f, 0.96f, 43f, 28f, 3.8f, 0.95f),
             new SecurityGuardPatrol(0.22f, 0.78f, 35f, 33f, 2.2f, 0.90f),
         };
+
+        // Test hook: a fixed number of guards instead of the random 12-15.
+        internal int? SecurityGuardCountForTesting;
+
+        private SecurityGuardPatrol[] SecurityGuardPatrols;
+
+        internal int SecurityGuardCount => securityGuardObjects != null ? securityGuardObjects.Length : 0;
+
+        private static SecurityGuardPatrol[] BuildSecurityGuardPatrols(int count)
+        {
+            var patrols = new SecurityGuardPatrol[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < BaseSecurityGuardPatrols.Length) { patrols[i] = BaseSecurityGuardPatrols[i]; continue; }
+                var random = new System.Random(7919 + i * 104729);
+                float from = (float)random.NextDouble() * .55f;
+                float to = Mathf.Min(1f, from + .3f + (float)random.NextDouble() * .45f);
+                patrols[i] = new SecurityGuardPatrol(from, to, 34f + (float)random.NextDouble() * 10f, 24f + (float)random.NextDouble() * 10f,
+                    2f + (float)random.NextDouble() * 2f, (float)random.NextDouble());
+            }
+            return patrols;
+        }
 
         private Sprite[] securityGuardSprites;
         private GameObject[] securityGuardObjects;
@@ -109,6 +135,8 @@ namespace HayChoriYPaty
                 securityGuardSprites[i].name = "TD security guard " + i;
                 securityGuardSprites[i].hideFlags = HideFlags.DontSave;
             }
+            int guards = Mathf.Clamp(SecurityGuardCountForTesting ?? new System.Random().Next(MinSecurityGuards, MaxSecurityGuards + 1), 1, 64);
+            SecurityGuardPatrols = BuildSecurityGuardPatrols(guards);
             securityGuardObjects = new GameObject[SecurityGuardPatrols.Length];
             securityGuardRenderers = new SpriteRenderer[SecurityGuardPatrols.Length];
             for (int i = 0; i < securityGuardObjects.Length; i++)

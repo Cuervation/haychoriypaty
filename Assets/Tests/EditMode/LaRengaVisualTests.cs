@@ -72,7 +72,7 @@ namespace HayChoriYPaty.Tests
                 }
                 finally { UnityEngine.Object.DestroyImmediate(decoded); }
             }
-            Assert.AreEqual("street-ferro-fans-walk-v2", Get(Fans(9), "WalkingFans"));
+            Assert.AreEqual("street-cgt-fans-walk-v1", Get(Fans(9), "WalkingFans"));
             Assert.AreEqual("street-losredondos-fans-walk-v1", Get(Fans(10), "WalkingFans"));
         }
 

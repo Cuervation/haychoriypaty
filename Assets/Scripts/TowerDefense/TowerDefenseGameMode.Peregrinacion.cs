@@ -486,13 +486,75 @@ namespace HayChoriYPaty
 
         private const int RedondosCooksPerGrill = 3;
 
-        /// <summary>Los Redondos: a cook beyond the third of its grill does not cook; it waits in the queue below the grill.</summary>
-        internal bool IsQueuedCook(TowerDefenseWorkerState worker)
+        /// <summary>Los Redondos: a cook without a grill post (three per grill) waits in the queue below it, until one of the three leaves with a
+        /// cooked sandwich; the one waiting longest then takes the free post, as in the normal levels.</summary>
+        internal bool IsQueuedCook(TowerDefenseWorkerState worker) =>
+            worker != null && IsActiveLosRedondos && IsCookRole(worker.Role) && worker.CookStation < 0 && worker.CookUnitId <= 0;
+
+        private long redondosCookQueueTicket;
+
+        // Hands out the free grill posts (0..2) to the cooks that wait longest and puts every cook's post where it belongs: the grill post it holds,
+        // or its place in the queue. Normal levels do the same (StreetSimulation.AssignAvailableCookStations / CookQueueWaitPosition).
+        private void RefreshRedondosCookStations(StreetWorkerRole role, bool snap)
         {
-            if (worker == null || !IsActiveLosRedondos || !IsCookRole(worker.Role)) return false;
-            int index = 0;
-            for (int i = 0; i < workers.Count && workers[i] != worker; i++) if (workers[i].Role == worker.Role) index++;
-            return index >= RedondosCooksPerGrill;
+            int count = 0, occupied = 0;
+            for (int i = 0; i < workers.Count; i++)
+            {
+                TowerDefenseWorkerState w = workers[i];
+                if (w.Role != role) continue;
+                count++;
+                if (w.CookStation >= RedondosCooksPerGrill) w.CookStation = -1;
+                if (w.CookStation >= 0) occupied |= 1 << w.CookStation;
+            }
+            for (int station = 0; station < RedondosCooksPerGrill; station++)
+            {
+                if ((occupied & (1 << station)) != 0) continue;
+                TowerDefenseWorkerState next = null;
+                for (int i = 0; i < workers.Count; i++)
+                {
+                    TowerDefenseWorkerState w = workers[i];
+                    if (w.Role == role && w.CookStation < 0 && w.CookUnitId <= 0 && (next == null || w.CookQueueTicket < next.CookQueueTicket)) next = w;
+                }
+                if (next == null) break;
+                next.CookStation = station; next.CookDepositSlot = station;
+                occupied |= 1 << station;
+            }
+            int queueCount = 0;
+            for (int i = 0; i < workers.Count; i++) if (workers[i].Role == role && workers[i].CookStation < 0) queueCount++;
+            for (int i = 0; i < workers.Count; i++)
+            {
+                TowerDefenseWorkerState w = workers[i];
+                if (w.Role != role) continue;
+                int index = w.CookStation;
+                if (index < 0)
+                {
+                    int ahead = 0;
+                    for (int j = 0; j < workers.Count; j++)
+                    {
+                        TowerDefenseWorkerState other = workers[j];
+                        if (other == w || other.Role != role || other.CookStation >= 0) continue;
+                        if (other.CookQueueTicket < w.CookQueueTicket || (other.CookQueueTicket == w.CookQueueTicket && j < i)) ahead++;
+                    }
+                    index = RedondosCooksPerGrill + ahead;
+                }
+                Vector2 post = RolePost(role, index, index < RedondosCooksPerGrill ? count : RedondosCooksPerGrill + queueCount);
+                if (!IsFinite(post.x) || !IsFinite(post.y)) continue;
+                w.PostPosition = post;
+                if (snap) w.Position = post;
+            }
+        }
+
+        // The cook leaves its grill post with the cooked sandwich: the post is free for whoever has waited longest and it goes to the back of the queue.
+        private void ReleaseRedondosCookStation(TowerDefenseWorkerState worker)
+        {
+            // Nobody waiting: it keeps its post (and its place on the grill) while it delivers.
+            bool someoneWaits = false;
+            for (int i = 0; i < workers.Count && !someoneWaits; i++)
+                someoneWaits = workers[i] != worker && workers[i].Role == worker.Role && workers[i].CookStation < 0 && workers[i].CookUnitId <= 0;
+            if (!someoneWaits) return;
+            worker.CookStation = -1;
+            worker.CookQueueTicket = ++redondosCookQueueTicket;
+            RefreshRedondosCookStations(worker.Role, false);
         }
 
         /// <summary>
@@ -513,6 +575,7 @@ namespace HayChoriYPaty
 
         private void AssignRolePosts(StreetWorkerRole role, bool snap)
         {
+            if (IsActiveLosRedondos && IsCookRole(role)) { RefreshRedondosCookStations(role, snap); return; }
             int count = 0;
             for (int i = 0; i < workers.Count; i++) if (workers[i].Role == role) count++;
             int index = 0;
@@ -1018,6 +1081,7 @@ namespace HayChoriYPaty
         {
             // Nueva Chicago's passive kitchen: the table is always full, so nobody walks to the grill to cook.
             if (!Kitchen.ActiveCooks) { foreach (TowerDefenseWorkerState idle in workers) idle.IsCooking = false; return; }
+            if (IsActiveLosRedondos) { RefreshRedondosCookStations(StreetWorkerRole.Parrillero, false); RefreshRedondosCookStations(StreetWorkerRole.ParrilleroPremium, false); }
             foreach (TowerDefenseWorkerState worker in workers)
             {
                 worker.IsCooking = false;
@@ -1084,6 +1148,7 @@ namespace HayChoriYPaty
                 if (Kitchen.AdvanceCook(carried.Id, worker.Id, deltaTime, cookRate) && Kitchen.TakeCooked(carried.Id, worker.Id))
                 {
                     worker.IsCooking = false;
+                    if (IsActiveLosRedondos) ReleaseRedondosCookStation(worker);
                     Vector2 handoff = CookTableHandoffPosition(worker, table);
                     if (IsFinite(handoff.x) && IsFinite(handoff.y)) QueueFreeWorkerPath(worker, handoff);
                 }
@@ -1123,6 +1188,7 @@ namespace HayChoriYPaty
                     if (workers[i] == worker) index = count;
                     count++;
                 }
+                if (IsActiveLosRedondos && worker.CookDepositSlot >= 0) index = worker.CookDepositSlot;
                 // A slot beside a table at the screen edge could leave the work area (the cook then never delivered and
                 // stood idle holding the sandwich), so keep the whole body inside.
                 Vector2 preferred = ClampPostInsideWork(TableDepositPosition(table, index), worker.Role);

@@ -28,7 +28,7 @@ namespace HayChoriYPaty
         private static readonly string[] FinaleCardNames =
         {
             "ALL BOYS", "NUEVA CHICAGO", "VÉLEZ", "FERRO", "INDEPENDIENTE", "RACING", "SAN LORENZO", "RIVER", "BOCA",
-            "CAMIONEROS", "LOS REDONDOS", "HURACÁN", "ARGENTINOS", "LA RENGA", "LUJÁN"
+            "CGT", "LOS REDONDOS", "HURACÁN", "ARGENTINOS", "LA RENGA", "LUJÁN"
         };
         private static readonly Color FinaleInk = new Color(.06f, .05f, .09f);
         private static readonly Color FinaleCream = new Color(1f, .96f, .84f);

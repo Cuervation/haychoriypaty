@@ -24,7 +24,7 @@ namespace HayChoriYPaty
         private const string SanLorenzoCrestResource = "street-san-lorenzo-crest-v1";
         private const string RiverCrestResource = "street-river-crest-v1";
         private const string BocaCrestResource = "street-boca-crest-v1";
-        private const string CamionerosCrestResource = "street-camioneros-crest-v1";
+        private const string CamionerosCrestResource = "street-cgt-crest-v1";
         private const string LosRedondosCrestResource = "street-los-redondos-crest-v1";
         private const string HuracanCrestResource = "street-huracan-crest-v1";
         private const string ArgentinosCrestResource = "street-argentinos-crest-v1";
@@ -45,7 +45,7 @@ namespace HayChoriYPaty
         private const int RiverVisualLevelIndex = 7;
         private const string RiverMuralResource = "street-mural-river-master-v1";
         private const string RiverHeaderExtensionResource = "street-river-header-extension-v1";
-        private const string CamionerosBackgroundResource = "street-background-camioneros-v1";
+        private const string CamionerosBackgroundResource = "street-background-cgt-mural-v1";
         private const string LosRedondosBackgroundResource = "street-background-losredondos-v1";
         private const string FourZoneGrillResource = "street-grill-four-zones-v1";
         private const string BeerBarrelResource = "street-beer-barrel-v1";

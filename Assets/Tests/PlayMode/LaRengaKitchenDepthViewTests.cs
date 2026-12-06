@@ -1522,9 +1522,10 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(11, checkedWorkers, "The starting Mozo plus seven Mozos, two Cocacoleros and one Fernetero.");
         }
 
-        // 2026-12-06 (a pedido): Los Redondos lets three cooks work at each grill; the rest wait below it, away from the grill's work posts.
+        // 2026-12-06 (a pedido): Los Redondos lets three cooks work at each grill; the rest wait in a queue below it and, as in the normal levels,
+        // the one that has waited longest takes a post when a cook leaves it with a cooked sandwich.
         [UnityTest, Timeout(220000)]
-        public IEnumerator LosRedondosOnlyThreeCooksPerGrillCookAndTheRestWaitBelowIt()
+        public IEnumerator LosRedondosOnlyThreeCooksPerGrillCookAndTheQueueTakesTurns()
         {
             yield return SetSize(610, 1356);
             EnterFromSelector(10);
@@ -1532,69 +1533,40 @@ namespace HayChoriYPaty.Tests
             Set(mode, "coins", 1000000);
             int[] roles = { 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 4, 4 };
             int hired = 0;
-            bool anyCooked = false;
-            for (int tick = 0; tick < 4000; tick++)
+            var cooks = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.HashSet<int>>
+                { { "Parrillero", new System.Collections.Generic.HashSet<int>() }, { "ParrilleroPremium", new System.Collections.Generic.HashSet<int>() } };
+            int maxStations = 0, maxCookingTogether = 0, queuedSamples = 0;
+            for (int tick = 0; tick < 6000; tick++)
             {
                 if (hired < roles.Length && Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[hired])) is bool ok && ok) hired++;
                 Call(mode, "Step", .05f);
+                var stations = new System.Collections.Generic.Dictionary<string, int>();
+                var cooking = new System.Collections.Generic.Dictionary<string, int>();
                 foreach (object w in (IEnumerable)Get(mode, "Workers"))
                 {
                     string r = Get(w, "Role").ToString();
-                    if ((r != "Parrillero" && r != "ParrilleroPremium") || !(bool)Get(w, "IsCooking")) continue;
+                    if (r != "Parrillero" && r != "ParrilleroPremium") continue;
+                    if ((int)w.GetType().GetField("CookStation", I).GetValue(w) >= 0) stations[r] = stations.TryGetValue(r, out int a) ? a + 1 : 1;
+                    if (!(bool)Get(w, "IsCooking")) continue;
+                    cooking[r] = cooking.TryGetValue(r, out int b) ? b + 1 : 1;
+                    cooks[r].Add((int)Get(w, "Id"));
                     Assert.IsFalse((bool)Call(mode, "IsQueuedCook", w), r + " in the queue must not cook.");
-                    anyCooked = true;
                 }
-                if (tick % 100 == 0) yield return null;
+                foreach (int n in stations.Values) maxStations = Mathf.Max(maxStations, n);
+                foreach (int n in cooking.Values) maxCookingTogether = Mathf.Max(maxCookingTogether, n);
+                if (tick % 100 == 0)
+                {
+                    foreach (object w in (IEnumerable)Get(mode, "Workers"))
+                        if (Get(w, "Role").ToString().StartsWith("Parrillero") && (bool)Call(mode, "IsQueuedCook", w)) queuedSamples++;
+                    yield return null;
+                }
             }
             Assert.AreEqual(roles.Length, hired);
-            Assert.IsTrue(anyCooked, "The working cooks cook while the fans are served.");
-            var cooking = new System.Collections.Generic.Dictionary<string, int>();
-            var queued = new System.Collections.Generic.Dictionary<string, int>();
-            var working = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Vector2>>();
-            var waiting = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Vector2>>();
-            for (int tick = 0; tick < 600; tick++)
-            {
-                Call(mode, "Step", .05f);
-                if (tick % 20 != 0) continue;
-                foreach (object w in (IEnumerable)Get(mode, "Workers"))
-                {
-                    string role = Get(w, "Role").ToString();
-                    if (role != "Parrillero" && role != "ParrilleroPremium") continue;
-                    bool isQueued = (bool)Call(mode, "IsQueuedCook", w);
-                    if (isQueued)
-                    {
-                        Assert.IsFalse((bool)Get(w, "IsCooking"), role + " in the queue must not cook.");
-                        queued[role] = queued.TryGetValue(role, out int q) ? q + 1 : 1;
-                    }
-                    else if ((bool)Get(w, "IsCooking")) cooking[role] = cooking.TryGetValue(role, out int c) ? c + 1 : 1;
-                }
-                yield return null;
-            }
-            foreach (object w in (IEnumerable)Get(mode, "Workers"))
-            {
-                string role = Get(w, "Role").ToString();
-                if (role != "Parrillero" && role != "ParrilleroPremium") continue;
-                var map = (bool)Call(mode, "IsQueuedCook", w) ? waiting : working;
-                if (!map.ContainsKey(role)) map[role] = new System.Collections.Generic.List<Vector2>();
-                map[role].Add((Vector2)Get(w, "Position"));
-            }
-            Assert.AreEqual(3, working["Parrillero"].Count, "Three Parrilleros work at the normal grill.");
-            // The starting crew's Parrillero counts too: six hires make seven, so four wait.
-            Assert.AreEqual(4, waiting["Parrillero"].Count, "The other Parrilleros wait.");
-            Assert.AreEqual(3, working["ParrilleroPremium"].Count, "Three Premiums work at the premium grill.");
-            Assert.AreEqual(2, waiting["ParrilleroPremium"].Count, "Five Premiums (one is the starting crew's): the other two wait.");
-            foreach (var role in new[] { "Parrillero", "ParrilleroPremium" })
-            {
-                float lowestWorking = float.PositiveInfinity;
-                foreach (Vector2 p in working[role]) lowestWorking = Mathf.Min(lowestWorking, p.y);
-                foreach (Vector2 p in waiting[role]) Debug.Log("Redondos queue " + role + " at " + p + " (lowest working y " + lowestWorking + ")");
-            }
-            foreach (object w in (IEnumerable)Get(mode, "Workers"))
-            {
-                string role = Get(w, "Role").ToString();
-                if ((role == "Parrillero" || role == "ParrilleroPremium") && (bool)Call(mode, "IsQueuedCook", w))
-                    Assert.IsFalse((bool)Get(w, "IsMoving"), role + " must have reached its queue spot.");
-            }
+            Assert.LessOrEqual(maxStations, 3, "No more than three posts per grill.");
+            Assert.LessOrEqual(maxCookingTogether, 3, "No more than three cooks at once per grill.");
+            Assert.Greater(queuedSamples, 0, "Some cooks wait in the queue.");
+            Assert.Greater(cooks["Parrillero"].Count, 3, "The queue takes turns: more than three different Parrilleros cook over time.");
+            Assert.Greater(cooks["ParrilleroPremium"].Count, 3, "The queue takes turns at the premium grill too.");
         }
 
         // 2026-12-06 (a pedido): La Renga's worker prices (Ferro's x1, x2.5, x5, n(n+1)/2-1) cost 10 % more and then 10 % more again, each rounded up to a multiple of 5.
@@ -1682,6 +1654,24 @@ namespace HayChoriYPaty.Tests
             // Racing's speed prices 30, 60, 90, 120, 180, 270, 390, 540, 750, every one +30 %.
             CollectionAssert.AreEqual(new[] { 40, 80, 120, 160, 235, 355, 510, 705, 975 }, speed);
             Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"));
+        }
+
+        // 2026-12-06 (a pedido): "que los de seguridad sean entre 12 y 15 personas" in every TD level that has them (La Renga and Los Redondos).
+        [UnityTest, Timeout(220000)]
+        public IEnumerator SecurityGuardsAreBetweenTwelveAndFifteenInLaRengaAndLosRedondos()
+        {
+            yield return SetSize(610, 1356);
+            foreach (int level in new[] { 13, 10 })
+            {
+                if (level == 13) OpenLaRenga(); else EnterFromSelector(10);
+                for (int frame = 0; frame < 6; frame++) yield return null;
+                object presentation = Get(view, "towerDefensePresentation");
+                Assert.NotNull(presentation, "level " + level);
+                int guards = (int)presentation.GetType().GetProperty("SecurityGuardCount", I).GetValue(presentation);
+                Assert.That(guards, Is.InRange(12, 15), "guards in level " + level);
+                Return(Get(view, "towerDefenseMode"));
+                yield return null;
+            }
         }
 
         // 2026-12-06: a mural taller than its slot keeps its top (the faces) and loses its bottom, which the street covers; nothing below the slot moves.

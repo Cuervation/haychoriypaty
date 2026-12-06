@@ -132,6 +132,10 @@ namespace HayChoriYPaty
         internal bool IsIdle => !IsMoving && !IsCooking && CurrentFoodId <= 0 && PendingProduct < 0 &&
             ServiceStage == 0 && !ServiceDwelling && ServeAnimationSeconds <= 0f;
         internal int CookUnitId;
+        // Los Redondos (2026-12-06): the grill post this cook holds (-1 = waiting in the queue), its place in that queue, and the table slot it hands over at.
+        internal int CookStation = -1;
+        internal long CookQueueTicket;
+        internal int CookDepositSlot = -1;
         /// <summary>Seconds left standing at the table before putting the cooked sandwich down; negative while it has not started.</summary>
         internal float CookHandoffSeconds = -1f;
         /// <summary>Seconds a cook holding a cooked sandwich has found no walkable way to any handoff point (2026-11-26 stuck-cook fix).</summary>

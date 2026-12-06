@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HayChoriYPaty.TowerDefenseLevelConfig
   modeId: tower-defense
   levelId: tower-defense.camioneros.plaza-de-mayo.level-1
-  displayName: Camioneros / Plaza de Mayo
+  displayName: CGT - Plaza de Mayo
   sourceCampaignLevelId: 9
-  backgroundResource: street-background-camioneros-v1
+  backgroundResource: street-background-cgt-mural-v1
   routeKind: 2
   freeConstruction: 1
   equipmentPlacementAllowed: 0

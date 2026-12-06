@@ -1223,7 +1223,7 @@ namespace HayChoriYPaty.Tests
         [TestCase("street-san-lorenzo-crest-v1", 1500, 1500, true)]
         [TestCase("street-river-crest-v1", 1200, 1487, true)]
         [TestCase("street-boca-crest-v1", 400, 400, true)]
-        [TestCase("street-camioneros-crest-v1", 713, 485, false)]
+        [TestCase("street-cgt-crest-v1", 284, 284, true)]
         [TestCase("street-los-redondos-crest-v1", 300, 300, false)]
         [TestCase("street-mural-argentinos-master-v1", 1897, 829, false)]
         [TestCase("street-argentinos-fans-paired-v2", 1536, 1024, true)]
@@ -1257,7 +1257,7 @@ namespace HayChoriYPaty.Tests
                 "street-allboys-crest", "street-new-chicago-crest-v1", "street-velez-crest-v1",
                 "street-ferro-crest-v1", "street-independiente-crest-v1", "street-racing-crest-v1",
                 "street-san-lorenzo-crest-v1", "street-river-crest-v1", "street-boca-crest-v1",
-                "street-camioneros-crest-v1", "street-los-redondos-crest-v1",
+                "street-cgt-crest-v1", "street-los-redondos-crest-v1",
                 "street-huracan-crest-v1", "street-argentinos-crest-v1",
                 "street-larenga-crest-v1", "street-peregrinacion-crest-v1"
             };
@@ -1303,7 +1303,6 @@ namespace HayChoriYPaty.Tests
             finally { UnityEngine.Object.DestroyImmediate(cutout); }
         }
 
-        [TestCase("street-camioneros-crest-v1")]
         [TestCase("street-los-redondos-crest-v1")]
         [TestCase("street-huracan-crest-v1")]
         [TestCase("street-argentinos-crest-v1")]
@@ -1812,9 +1811,9 @@ namespace HayChoriYPaty.Tests
         {
             string[] names = { "street-mural-velez-master-v1", "street-mural-ferro-master-v1",
                 "street-mural-independiente-master-v1", "street-background-sanlorenzo-v1", "street-background-boca-v1",
-                "street-background-camioneros-v1", "street-background-losredondos-v1" };
+                "street-background-cgt-mural-v1", "street-background-losredondos-v1" };
             Vector2Int[] dimensions = { new Vector2Int(2116, 743), new Vector2Int(1898, 829), new Vector2Int(2054, 766),
-                new Vector2Int(887, 1774), new Vector2Int(887, 1774), new Vector2Int(941, 1672), new Vector2Int(941, 1672) };
+                new Vector2Int(887, 1774), new Vector2Int(887, 1774), new Vector2Int(2048, 1024), new Vector2Int(941, 1672) };
             for (int i = 0; i < names.Length; i++)
             {
                 string path = "Assets/Art/Street/Resources/" + names[i] + ".png";
@@ -2431,7 +2430,7 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
                 "All Boys / Floresta", "Nueva Chicago / Mataderos", "Vélez Sarsfield / Liniers",
                 "Ferro / Caballito", "Independiente / Avellaneda", "Racing Club / Avellaneda",
                 "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca",
-                "Sindicato de Camioneros / Plaza de Mayo", "Los Redondos / Tandil",
+                "CGT - Plaza de Mayo", "Los Redondos / Tandil",
                 "Huracán / Parque Patricios", "Argentinos Juniors / La Paternal",
                 "La Renga – Autódromo Bs. As.", "Peregrinación - Luján"
             }, names);

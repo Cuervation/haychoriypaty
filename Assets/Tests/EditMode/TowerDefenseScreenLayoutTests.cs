@@ -75,9 +75,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(10, Read(redondos, "SourceCampaignLevelId"));
             Assert.AreEqual("tower-defense.camioneros.plaza-de-mayo.level-1", Read(camioneros, "LevelId"));
             Assert.AreEqual("tower-defense.los-redondos.tandil.level-1", Read(redondos, "LevelId"));
-            Assert.AreEqual("Camioneros / Plaza de Mayo", Read(camioneros, "DisplayName"));
+            Assert.AreEqual("CGT - Plaza de Mayo", Read(camioneros, "DisplayName"));
             Assert.AreEqual("Los Redondos / Tandil", Read(redondos, "DisplayName"));
-            Assert.AreEqual("street-background-camioneros-v1", Read(camioneros, "BackgroundResource"));
+            Assert.AreEqual("street-background-cgt-mural-v1", Read(camioneros, "BackgroundResource"));
             Assert.AreEqual("street-background-losredondos-mural-v1", Read(redondos, "BackgroundResource"));
             Assert.AreEqual(9, Read(redondos, "EconomicBalanceCampaignLevelId"));
 
@@ -116,11 +116,11 @@ namespace HayChoriYPaty.Tests
             Type themeType = RuntimeType("ClubVisualTheme");
             object camionerosTheme = themeType.GetMethod("ForLevel", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] {9});
             object redondosTheme = themeType.GetMethod("ForLevel", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] {10});
-            Assert.AreEqual("street-background-camioneros-v1", Read(camionerosTheme, "MuralResource"));
+            Assert.AreEqual("street-background-cgt-mural-v1", Read(camionerosTheme, "MuralResource"));
             Assert.AreEqual("street-background-losredondos-mural-v1", Read(redondosTheme, "MuralResource"));
             object camionerosFans = Read(camionerosTheme, "Fans");
             object redondosFans = Read(redondosTheme, "Fans");
-            Assert.AreEqual("street-ferro-fans-front-v2", Read(camionerosFans, "FrontFans"));
+            Assert.AreEqual("street-cgt-fans-front-v1", Read(camionerosFans, "FrontFans"));
             Assert.AreEqual("street-losredondos-fans-front-v1", Read(redondosFans, "FrontFans"));
             Assert.IsNotNull(Resources.Load<Texture2D>((string)Read(camionerosFans, "FrontFans")));
             Assert.IsNotNull(Resources.Load<Texture2D>((string)Read(redondosFans, "FrontFans")));
@@ -227,12 +227,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(1, pose(10, 0, logicalPixel * 18f, logicalPixel), "Los Redondos alternates its stride and passing poses (2026-11-26).");
             Assert.AreEqual(0, pose(10, 0, logicalPixel * 36f, logicalPixel));
 
-            Texture2D baseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-v2");
-            Texture2D reverseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-reverse-v1");
-            Texture2D passingAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-passing-v1");
-            Texture2D downAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-v1");
-            Texture2D downReverseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-reverse-v1");
-            Texture2D downPassingAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-passing-v1");
+            Texture2D baseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-v1");
+            Texture2D reverseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-reverse-v1");
+            Texture2D passingAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-passing-v1");
+            Texture2D downAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-v1");
+            Texture2D downReverseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-reverse-v1");
+            Texture2D downPassingAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-passing-v1");
             Assert.IsNotNull(baseAtlas);
             Assert.IsNotNull(reverseAtlas);
             Assert.IsNotNull(passingAtlas);

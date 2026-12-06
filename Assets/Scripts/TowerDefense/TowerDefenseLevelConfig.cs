@@ -98,7 +98,7 @@ namespace HayChoriYPaty
 
         [SerializeField] private string modeId = "tower-defense";
         [SerializeField] private string levelId = CamionerosLevelId;
-        [SerializeField] private string displayName = "Camioneros / Plaza de Mayo";
+        [SerializeField] private string displayName = "CGT - Plaza de Mayo";
         [SerializeField, Min(0)] private int sourceCampaignLevelId = 9;
         [Tooltip("Optional campaign balance row used only for Tower Defense prices. Campaign identity/progression still uses SourceCampaignLevelId.")]
         [SerializeField, Min(0)] private int economicBalanceCampaignLevelId = CommonEconomicBalanceLevelId;
@@ -109,7 +109,7 @@ namespace HayChoriYPaty
         [SerializeField] private int speedPricingCampaignLevelId = -1;
         [Tooltip("Per-role first price that replaces the campaign one (0 = keep it); it grows with each purchase like the campaign prices.")]
         [SerializeField] private int[] hireBaseCostOverridesByRole = new int[0];
-        [SerializeField] private string backgroundResource = "street-background-camioneros-v1";
+        [SerializeField] private string backgroundResource = "street-background-cgt-mural-v1";
         [SerializeField] private TowerDefenseRouteKind routeKind = TowerDefenseRouteKind.Serpentine;
         [SerializeField] private bool freeConstruction;
         [SerializeField] private bool equipmentPlacementAllowed = true;
@@ -162,7 +162,7 @@ namespace HayChoriYPaty
 
         public string ModeId => string.IsNullOrWhiteSpace(modeId) ? "tower-defense" : modeId;
         public string LevelId => string.IsNullOrWhiteSpace(levelId) ? CamionerosLevelId : levelId;
-        public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "Camioneros / Plaza de Mayo" : displayName;
+        public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "CGT - Plaza de Mayo" : displayName;
         /// <summary>Visual/campaign identity whose stable ID owns progression and persistence.</summary>
         public int SourceCampaignLevelId => sourceCampaignLevelId;
         public int EconomicBalanceCampaignLevelId => Mathf.Clamp(economicBalanceCampaignLevelId, 0, StreetSimulation.LevelNames.Length - 1);

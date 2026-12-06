@@ -894,9 +894,9 @@ namespace HayChoriYPaty.Tests
             SpriteRenderer renderer = (SpriteRenderer)Get(fanViews[fanId], "Renderer");
             string[] frameTextures =
             {
-                "street-ferro-fans-walk-v2",
-                "street-ferro-fans-walk-reverse-v1",
-                "street-ferro-fans-walk-passing-v1"
+                "street-cgt-fans-walk-v1",
+                "street-cgt-fans-walk-reverse-v1",
+                "street-cgt-fans-walk-passing-v1"
             };
             int initialPose = fanId % frameTextures.Length;
             Assert.AreEqual(frameTextures[initialPose], renderer.sprite.texture.name,
@@ -945,9 +945,9 @@ namespace HayChoriYPaty.Tests
 
             string[] downTextures =
             {
-                "street-ferro-fans-walk-down-v1",
-                "street-ferro-fans-walk-down-reverse-v1",
-                "street-ferro-fans-walk-down-passing-v1"
+                "street-cgt-fans-walk-down-v1",
+                "street-cgt-fans-walk-down-reverse-v1",
+                "street-cgt-fans-walk-down-passing-v1"
             };
             IDictionary fanViews = (IDictionary)Get(presentation, "activeFans");
             SpriteRenderer renderer = (SpriteRenderer)Get(fanViews[fanId], "Renderer");
@@ -3217,7 +3217,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(campaignLevelId, Get(config, "SourceCampaignLevelId"));
             Assert.AreEqual(9, Get(config, "EconomicBalanceCampaignLevelId"));
             string expectedWalkArt = campaignLevelId == 13 ? "street-larenga-fans-walk-v1"
-                : campaignLevelId == 10 ? "street-losredondos-fans-walk-v1" : "street-ferro-fans-walk-v2";
+                : campaignLevelId == 10 ? "street-losredondos-fans-walk-v1" : "street-cgt-fans-walk-v1";
             Assert.AreEqual(expectedWalkArt, ((Sprite)Call(Get(view, "towerDefensePresentation"), "FanSprite", 1, false, 0)).texture.name);
             AssertPreparedStations();
             // ID10 now has distinct service windows: staff both Coca bays instead of

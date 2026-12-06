@@ -13,11 +13,11 @@ namespace HayChoriYPaty
     {
         private const float HandoffPickupEnd = .28f;
         private const float HandoffThrowStart = .44f;
-        private const string CamionerosReverseWalkingFansResource = "street-ferro-fans-walk-reverse-v1";
-        private const string CamionerosPassingWalkingFansResource = "street-ferro-fans-walk-passing-v1";
-        private const string CamionerosDownWalkingFansResource = "street-ferro-fans-walk-down-v1";
-        private const string CamionerosDownReverseWalkingFansResource = "street-ferro-fans-walk-down-reverse-v1";
-        private const string CamionerosDownPassingWalkingFansResource = "street-ferro-fans-walk-down-passing-v1";
+        private const string CamionerosReverseWalkingFansResource = "street-cgt-fans-walk-reverse-v1";
+        private const string CamionerosPassingWalkingFansResource = "street-cgt-fans-walk-passing-v1";
+        private const string CamionerosDownWalkingFansResource = "street-cgt-fans-walk-down-v1";
+        private const string CamionerosDownReverseWalkingFansResource = "street-cgt-fans-walk-down-reverse-v1";
+        private const string CamionerosDownPassingWalkingFansResource = "street-cgt-fans-walk-down-passing-v1";
         private const int CamionerosWalkingPoseCount = 3;
         // Los Redondos ID10 (2026-11-26): pose 0 = authored stride atlas, pose 1 = passing pose derived from it
         // (tools/art/make_walk_poses_from_stride.swift), so the legs visibly alternate while the fans advance.
