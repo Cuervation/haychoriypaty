@@ -3,36 +3,37 @@ using UnityEngine;
 namespace HayChoriYPaty
 {
     /// <summary>
-    /// Plan D (2026-12-06): one closing screen for every finished Tower Defense, won or not. It never says
-    /// "perdiste": it counts the active play time into tickets, opens a sobre de figuritas whose multiplier was
-    /// already drawn and credited when the result was saved, and offers the next step.
+    /// Plan D (2026-12-06), one screen since 2026-12-07: every finished Tower Defense, won or not, closes on the
+    /// victory parchment with the fans served, the tickets and the time played. Three figuritas in the club's
+    /// colours (the Hay Chori y Paty logo faint on their back) wait face down; the one the player picks flips in
+    /// place and shows the multiplier already drawn and credited when the result was saved (×1, ×2 or ×3). It never
+    /// says "perdiste" and never shows the fan total.
     /// </summary>
     public sealed partial class StreetView
     {
-        private const int TowerDefenseClosingSkipAction = 7850;
-        private const int TowerDefenseClosingSobreAction = 7851;
         private const int TowerDefenseClosingCardFirstAction = 7852;
         private const int TowerDefenseClosingPrimaryAction = 7855;
         private const int TowerDefenseClosingLevelsAction = 7856;
         private const int TowerDefenseClosingReplayAction = 7857;
-        private const float TowerDefenseClosingIntroSeconds = .9f, TowerDefenseClosingCountSeconds = 2.4f;
-        private const float TowerDefenseClosingRevealSeconds = .55f, TowerDefenseClosingSummaryDelay = 1.25f;
-        private const int TowerDefenseClosingMaxTicketIcons = 9;
+        private const float TowerDefenseClosingCountDelay = .35f, TowerDefenseClosingCountSeconds = 1.4f;
+        private const float TowerDefenseClosingRevealSeconds = .55f;
+        /// <summary>The screen is laid out in a 540 × 1150 reference space and shrinks uniformly on shorter canvases.</summary>
+        private const float TowerDefenseClosingReferenceHeight = 1150f;
+        private const string ClosingStreetResource = "Finale/finale-boca-street-night-v1";
 
-        private enum TowerDefenseClosingStage { Counting, Sobre, Cards, Reveal, Summary }
+        private enum TowerDefenseClosingStage { Choosing, Reveal, Done }
 
         private string towerDefenseClosingAttemptId;
         private float towerDefenseClosingStartedAt, towerDefenseClosingStageAt;
         private TowerDefenseClosingStage towerDefenseClosingStage;
         private int towerDefenseClosingPickedCard = -1;
+        private Texture2D towerDefenseClosingStreet;
 
-        private static readonly Color ClosingNightTop = new Color(.13f, .20f, .37f);
         private static readonly Color ClosingNightBottom = new Color(.043f, .063f, .125f);
-        private static readonly Color ClosingCeleste = new Color(.46f, .67f, .86f);
-        private static readonly Color ClosingCelesteDeep = new Color(.24f, .44f, .66f);
-        private static readonly Color ClosingGold = new Color(.95f, .76f, .31f);
-        private static readonly Color ClosingCream = new Color(.96f, .945f, .92f);
-        private static readonly Color ClosingInk = new Color(.035f, .06f, .14f);
+        private static readonly Color ClosingGold = new Color(1f, .89f, .48f);
+        private static readonly Color ClosingCream = new Color(1f, .965f, .88f);
+        private static readonly Color ClosingInk = new Color(.08f, .035f, .018f);
+        private static readonly Color ClosingHint = new Color(.78f, .72f, 1f);
 
         private bool TowerDefenseClosingScreenActive => game != null && game.IsPlayerActive && !game.ShowChulengoResult &&
             !marketActive && !levelSelectActive && !hubActive && !profileActive && !badgesActive && !rankingActive &&
@@ -47,22 +48,14 @@ namespace HayChoriYPaty
                 towerDefenseClosingAttemptId = award.AttemptId;
                 towerDefenseClosingStartedAt = Time.unscaledTime;
                 towerDefenseClosingStageAt = Time.unscaledTime;
-                towerDefenseClosingStage = TowerDefenseClosingStage.Counting;
+                // Without a whole ticket there is nothing to multiply: the screen goes straight to the exit button.
+                towerDefenseClosingStage = award.BaseTickets > 0 ? TowerDefenseClosingStage.Choosing : TowerDefenseClosingStage.Done;
                 towerDefenseClosingPickedCard = -1;
             }
-            AdvanceTowerDefenseClosingStage(award);
+            if (towerDefenseClosingStage == TowerDefenseClosingStage.Reveal &&
+                Time.unscaledTime - towerDefenseClosingStageAt >= TowerDefenseClosingRevealSeconds)
+                SetTowerDefenseClosingStage(TowerDefenseClosingStage.Done);
             return true;
-        }
-
-        private void AdvanceTowerDefenseClosingStage(StreetTowerDefenseTicketAward award)
-        {
-            float now = Time.unscaledTime;
-            if (towerDefenseClosingStage == TowerDefenseClosingStage.Counting &&
-                now - towerDefenseClosingStartedAt >= TowerDefenseClosingIntroSeconds + TowerDefenseClosingCountSeconds + .35f)
-                SetTowerDefenseClosingStage(award.BaseTickets > 0 ? TowerDefenseClosingStage.Sobre : TowerDefenseClosingStage.Summary);
-            else if (towerDefenseClosingStage == TowerDefenseClosingStage.Reveal &&
-                now - towerDefenseClosingStageAt >= TowerDefenseClosingSummaryDelay)
-                SetTowerDefenseClosingStage(TowerDefenseClosingStage.Summary);
         }
 
         private void SetTowerDefenseClosingStage(TowerDefenseClosingStage stage)
@@ -71,23 +64,38 @@ namespace HayChoriYPaty
             towerDefenseClosingStageAt = Time.unscaledTime;
         }
 
-        /// <summary>Seconds of the count animation already shown, 0..1.</summary>
+        /// <summary>Progress of the count-up of the three result rows, 0..1.</summary>
         private float TowerDefenseClosingCountProgress()
         {
-            if (towerDefenseClosingStage != TowerDefenseClosingStage.Counting) return 1f;
-            float t = (Time.unscaledTime - towerDefenseClosingStartedAt - TowerDefenseClosingIntroSeconds) / TowerDefenseClosingCountSeconds;
-            t = Mathf.Clamp01(t);
+            float t = Mathf.Clamp01((Time.unscaledTime - towerDefenseClosingStartedAt - TowerDefenseClosingCountDelay) /
+                TowerDefenseClosingCountSeconds);
             return 1f - (1f - t) * (1f - t) * (1f - t);
         }
 
-        // ------------------------------------------------------------------ layout (uniform canvas units)
-        private Rect TowerDefenseClosingSobreBounds() => new Rect(W * .5f - 100f, 300f, 200f, 260f);
-        private Rect TowerDefenseClosingCardBounds(int index) => new Rect(42f + index * 160f, 352f, 136f, 188f);
-        private Rect TowerDefenseClosingPrimaryBounds() => new Rect(44f, logicalCanvasHeight - 220f, W - 88f, 92f);
+        // ------------------------------------------------------------------ layout (reference space → canvas)
+        private float TowerDefenseClosingScale => Mathf.Min(1f, logicalCanvasHeight / TowerDefenseClosingReferenceHeight);
+
+        private Rect ClosingRect(float x, float y, float width, float height)
+        {
+            float s = TowerDefenseClosingScale;
+            float top = Mathf.Max(0f, (logicalCanvasHeight - TowerDefenseClosingReferenceHeight * s) * .5f);
+            return new Rect(W * .5f + (x - W * .5f) * s, top + y * s, width * s, height * s);
+        }
+
+        private int ClosingFont(int preferred) => Mathf.Max(10, Mathf.RoundToInt(preferred * TowerDefenseClosingScale));
+
+        private Rect TowerDefenseClosingFrame() => ClosingRect(34f, 28f, 472f, 590f);
+        private Rect TowerDefenseClosingPrimaryBounds() => VictorySlot(TowerDefenseClosingFrame(), VictoryExit);
+
+        private Rect TowerDefenseClosingCardBounds(int index) =>
+            index == 1 ? ClosingRect(202f, 708f, 136f, 200f) : ClosingRect(index == 0 ? 56f : 348f, 724f, 136f, 200f);
+
+        private Rect TowerDefenseClosingReplayBounds() => ClosingRect(34f, 1074f, 230f, 60f);
         private Rect TowerDefenseClosingLevelsBounds() => TowerDefenseClosingNextUnlocked()
-            ? new Rect(W * .5f + 6f, logicalCanvasHeight - 116f, W * .5f - 50f, 74f)
-            : new Rect(W * .5f - 150f, logicalCanvasHeight - 116f, 300f, 74f);
-        private Rect TowerDefenseClosingReplayBounds() => new Rect(44f, logicalCanvasHeight - 116f, W * .5f - 50f, 74f);
+            ? ClosingRect(276f, 1074f, 230f, 60f)
+            : ClosingRect(155f, 1074f, 230f, 60f);
+
+        private bool TowerDefenseClosingPrimaryEnabled() => towerDefenseClosingStage == TowerDefenseClosingStage.Done;
 
         /// <summary>A finished Tower Defense (won or not) opens its campaign successor once the result is saved.</summary>
         private int TowerDefenseClosingNextLevel()
@@ -96,51 +104,39 @@ namespace HayChoriYPaty
             return next >= 0 && game.IsLevelUnlocked(next) ? next : -1;
         }
         private bool TowerDefenseClosingNextUnlocked() => TowerDefenseClosingNextLevel() >= 0;
-        private Rect TowerDefenseClosingSkipBounds() => new Rect(W * .5f - 110f, logicalCanvasHeight - 112f, 220f, 70f);
 
         private int HitTowerDefenseClosingAction(Vector2 point)
         {
             if (!TryTowerDefenseClosingAward(out StreetTowerDefenseTicketAward award)) return 0;
-            switch (towerDefenseClosingStage)
+            if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing)
             {
-                case TowerDefenseClosingStage.Counting:
-                    return TowerDefenseClosingSkipBounds().Contains(point) ? TowerDefenseClosingSkipAction : 0;
-                case TowerDefenseClosingStage.Sobre:
-                    return TowerDefenseClosingSobreBounds().Contains(point) ? TowerDefenseClosingSobreAction : 0;
-                case TowerDefenseClosingStage.Cards:
-                    for (int i = 0; i < 3; i++)
-                        if (TowerDefenseClosingCardBounds(i).Contains(point)) return TowerDefenseClosingCardFirstAction + i;
-                    return 0;
-                case TowerDefenseClosingStage.Summary:
-                    if (TowerDefenseClosingPrimaryBounds().Contains(point)) return TowerDefenseClosingPrimaryAction;
-                    if (TowerDefenseClosingNextUnlocked() && TowerDefenseClosingReplayBounds().Contains(point)) return TowerDefenseClosingReplayAction;
-                    return TowerDefenseClosingLevelsBounds().Contains(point) ? TowerDefenseClosingLevelsAction : 0;
-                default:
-                    return 0;
+                for (int i = 0; i < 3; i++)
+                    if (TowerDefenseClosingCardBounds(i).Contains(point)) return TowerDefenseClosingCardFirstAction + i;
+                return 0;
             }
+            if (towerDefenseClosingStage != TowerDefenseClosingStage.Done) return 0;
+            if (TowerDefenseClosingPrimaryBounds().Contains(point)) return TowerDefenseClosingPrimaryAction;
+            if (TowerDefenseClosingNextUnlocked() && TowerDefenseClosingReplayBounds().Contains(point)) return TowerDefenseClosingReplayAction;
+            return TowerDefenseClosingLevelsBounds().Contains(point) ? TowerDefenseClosingLevelsAction : 0;
         }
 
         private bool HandleTowerDefenseClosingAction(int action)
         {
-            if (action < TowerDefenseClosingSkipAction || action > TowerDefenseClosingReplayAction) return false;
+            if (action < TowerDefenseClosingCardFirstAction || action > TowerDefenseClosingReplayAction) return false;
             if (!TryTowerDefenseClosingAward(out StreetTowerDefenseTicketAward award)) return true;
             bool ok = true;
-            if (action == TowerDefenseClosingSkipAction && towerDefenseClosingStage == TowerDefenseClosingStage.Counting)
-                SetTowerDefenseClosingStage(award.BaseTickets > 0 ? TowerDefenseClosingStage.Sobre : TowerDefenseClosingStage.Summary);
-            else if (action == TowerDefenseClosingSobreAction && towerDefenseClosingStage == TowerDefenseClosingStage.Sobre)
-                SetTowerDefenseClosingStage(TowerDefenseClosingStage.Cards);
-            else if (action >= TowerDefenseClosingCardFirstAction && action < TowerDefenseClosingCardFirstAction + 3 &&
-                     towerDefenseClosingStage == TowerDefenseClosingStage.Cards)
+            if (action >= TowerDefenseClosingCardFirstAction && action < TowerDefenseClosingCardFirstAction + 3 &&
+                towerDefenseClosingStage == TowerDefenseClosingStage.Choosing)
             {
                 // The multiplier was drawn and credited with the result; the card only reveals it.
                 towerDefenseClosingPickedCard = action - TowerDefenseClosingCardFirstAction;
                 SetTowerDefenseClosingStage(TowerDefenseClosingStage.Reveal);
             }
-            else if (action == TowerDefenseClosingPrimaryAction && towerDefenseClosingStage == TowerDefenseClosingStage.Summary)
+            else if (action == TowerDefenseClosingPrimaryAction && towerDefenseClosingStage == TowerDefenseClosingStage.Done)
                 ok = TowerDefenseClosingContinue();
-            else if (action == TowerDefenseClosingReplayAction && towerDefenseClosingStage == TowerDefenseClosingStage.Summary)
+            else if (action == TowerDefenseClosingReplayAction && towerDefenseClosingStage == TowerDefenseClosingStage.Done)
                 ok = TowerDefenseClosingEnter(game.Sim.LevelIndex);
-            else if (action == TowerDefenseClosingLevelsAction && towerDefenseClosingStage == TowerDefenseClosingStage.Summary)
+            else if (action == TowerDefenseClosingLevelsAction && towerDefenseClosingStage == TowerDefenseClosingStage.Done)
             {
                 int finishedLevel = game.Sim.LevelIndex;
                 ok = game.ReturnToLevels();
@@ -179,39 +175,46 @@ namespace HayChoriYPaty
         private void DrawTowerDefenseClosing()
         {
             if (!TryTowerDefenseClosingAward(out StreetTowerDefenseTicketAward award)) return;
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(award.Level);
             DrawIntroScreen(Texture2D.whiteTexture, ClosingNightBottom, ScaleMode.StretchToFill);
+            Texture2D street = TowerDefenseClosingStreetTexture();
+            if (street != null) DrawIntroScreen(street, new Color(.55f, .55f, .55f, 1f), ScaleMode.ScaleAndCrop);
             float previousVertical = layoutVerticalScale;
             Color previousColor = GUI.color;
             Matrix4x4 previousMatrix = GUI.matrix;
             try
             {
                 layoutVerticalScale = 1f;
-                float h = logicalCanvasHeight;
-                for (int band = 0; band < 24; band++)
-                    FillRect(new Rect(0f, h * band / 24f, W, h / 24f + 1f),
-                        Color.Lerp(ClosingNightTop, ClosingNightBottom, Mathf.SmoothStep(0f, 1f, band / 23f)));
-                if (award.Won) DrawTowerDefenseClosingPapelitos(h);
+                bool revealing = towerDefenseClosingStage != TowerDefenseClosingStage.Choosing && towerDefenseClosingPickedCard >= 0;
+                if (revealing) DrawTowerDefenseClosingRays(TowerDefenseClosingCardBounds(towerDefenseClosingPickedCard).center);
+                if (award.Won) DrawTowerDefenseClosingPapelitos(logicalCanvasHeight, theme);
 
-                float intro = Mathf.Clamp01((Time.unscaledTime - towerDefenseClosingStartedAt) / .55f);
-                DrawTowerDefenseClosingHeader(award, intro);
-                switch (towerDefenseClosingStage)
+                Rect frame = TowerDefenseClosingFrame();
+                Texture2D popup = ClubColoredVictoryPopup(award.Level);
+                if (popup != null) GUI.DrawTexture(LayoutRect(frame), popup, ScaleMode.StretchToFill, true);
+                else FillRect(frame, new Color(.19f, .07f, .025f));
+                DrawTowerDefenseClosingRows(frame, award);
+
+                if (award.BaseTickets > 0)
                 {
-                    case TowerDefenseClosingStage.Counting: DrawTowerDefenseClosingClock(award); break;
-                    case TowerDefenseClosingStage.Sobre: DrawTowerDefenseClosingSobre(); break;
-                    case TowerDefenseClosingStage.Cards:
-                    case TowerDefenseClosingStage.Reveal: DrawTowerDefenseClosingCards(award); break;
-                    case TowerDefenseClosingStage.Summary: DrawTowerDefenseClosingSummary(award); break;
+                    if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing) DrawTowerDefenseClosingChoosing(theme);
+                    else DrawTowerDefenseClosingRevealed(award, theme);
                 }
-                DrawTowerDefenseClosingTickets(award);
-
-                if (towerDefenseClosingStage == TowerDefenseClosingStage.Counting)
-                    DrawStandardButton(TowerDefenseClosingSkipBounds(), TowerDefenseClosingSkipAction, "SALTAR", true, null, null, null, null, null, .8f);
-                else if (towerDefenseClosingStage == TowerDefenseClosingStage.Summary)
+                else
                 {
-                    bool next = TowerDefenseClosingNextUnlocked();
-                    DrawStandardButton(TowerDefenseClosingPrimaryBounds(), TowerDefenseClosingPrimaryAction,
-                        next ? "SIGUIENTE PARTIDO" : "JUGAR DE NUEVO");
-                    if (next)
+                    VictoryText(ClosingRect(30f, 700f, 480f, 150f), "TODAVÍA NO LLEGASTE\nA 2:30 DE JUEGO", ClosingFont(36),
+                        ClosingGold, TextAnchor.MiddleCenter, ClosingInk);
+                    DrawTowerDefenseClosingBalance(theme);
+                }
+
+                string primary = TowerDefenseClosingNextUnlocked() ? "SIGUIENTE" : "JUGAR DE NUEVO";
+                bool done = TowerDefenseClosingPrimaryEnabled();
+                // Grey until a figurita is chosen, like the Chulengo before it spins.
+                DrawStandardButton(TowerDefenseClosingPrimaryBounds(), TowerDefenseClosingPrimaryAction,
+                    done ? primary : "ELEGÍ UNA FIGURITA", done, null, null, null, done ? null : TowerDefenseClosingGreyButton());
+                if (done)
+                {
+                    if (TowerDefenseClosingNextUnlocked())
                         DrawStandardButton(TowerDefenseClosingReplayBounds(), TowerDefenseClosingReplayAction, "JUGAR DE NUEVO", true, null, null, null, null, null, .8f);
                     DrawStandardButton(TowerDefenseClosingLevelsBounds(), TowerDefenseClosingLevelsAction, "NIVELES", true, null, null, null, null, null, .85f);
                 }
@@ -224,210 +227,234 @@ namespace HayChoriYPaty
             }
         }
 
-        private void DrawTowerDefenseClosingHeader(StreetTowerDefenseTicketAward award, float intro)
-        {
-            Color previous = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, intro);
-            float rise = (1f - intro) * 18f;
-            int level = award.Level;
-            int total = TowerDefenseLevelConfig.TotalFanCountForCampaignLevel(level);
-            string club = level >= 0 && level < StreetSimulation.LevelDisplayNames.Length ? StreetSimulation.LevelDisplayNames[level] : string.Empty;
-            VictoryText(new Rect(30f, 66f + rise, W - 60f, 30f), club.ToUpperInvariant(), 20, ClosingCeleste, TextAnchor.MiddleCenter, ClosingInk);
-            VictoryText(new Rect(20f, 98f + rise, W - 40f, 70f), "FIN DE LA JORNADA", 50, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-            string served = award.Won ? "¡Atendiste a los " + total + " hinchas!"
-                : "Atendiste a " + Mathf.Clamp(game.Sim.OrdersCompleted, 0, total) + " de " + total + " hinchas";
-            VictoryText(new Rect(30f, 170f + rise, W - 60f, 34f), served, 23, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
+        private Texture2D towerDefenseClosingGreyButton;
 
-            // A finished Defense opens its successor whether every fan was served or not: no defeat wording.
-            int next = TowerDefenseClosingNextLevel();
-            if (next >= 0 && next < StreetSimulation.LevelDisplayNames.Length)
-            {
-                string chip = "SIGUIENTE: " + StreetSimulation.LevelDisplayNames[next].ToUpperInvariant();
-                Rect chipBounds = new Rect(56f, 214f + rise, W - 112f, 44f);
-                FillRect(chipBounds, ClosingGold);
-                VictoryText(new Rect(chipBounds.x + 10f, chipBounds.y + 4f, chipBounds.width - 20f, chipBounds.height - 8f), chip, 19,
-                    ClosingInk, TextAnchor.MiddleCenter, ClosingGold);
-            }
-            GUI.color = previous;
-        }
-
-        private void DrawTowerDefenseClosingClock(StreetTowerDefenseTicketAward award)
+        /// <summary>The standard button with its colour drained, for the exit that waits for a figurita.</summary>
+        private Texture2D TowerDefenseClosingGreyButton()
         {
-            float progress = TowerDefenseClosingCountProgress();
-            long shown = (long)(award.ActiveMilliseconds * (double)progress);
-            long cycle = (award.CarryBeforeMilliseconds + shown) % StreetTowerDefenseTickets.MillisecondsPerTicket;
-            float fraction = cycle / (float)StreetTowerDefenseTickets.MillisecondsPerTicket;
-            Vector2 center = new Vector2(W * .5f, 430f);
-            const int dots = 44;
-            int lit = Mathf.FloorToInt(fraction * dots);
-            for (int i = 0; i < dots; i++)
-            {
-                float angle = (i / (float)dots) * Mathf.PI * 2f - Mathf.PI * .5f;
-                Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 118f;
-                float size = i < lit ? 11f : 8f;
-                FillRect(new Rect(p.x - size * .5f, p.y - size * .5f, size, size),
-                    i < lit ? ClosingGold : new Color(1f, 1f, 1f, .14f));
-            }
-            VictoryText(new Rect(center.x - 100f, center.y - 44f, 200f, 64f), StreetTowerDefenseTickets.FormatClock(shown), 54,
-                ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-            VictoryText(new Rect(center.x - 100f, center.y + 18f, 200f, 26f), "JUGADOS", 17, ClosingCeleste, TextAnchor.MiddleCenter, ClosingInk);
-            VictoryText(new Rect(30f, 572f, W - 60f, 28f), "Cada 2:30 de juego = 1 ticket", 19, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-        }
-
-        private void DrawTowerDefenseClosingSobre()
-        {
-            Rect sobre = TowerDefenseClosingSobreBounds();
-            float t = Time.unscaledTime - towerDefenseClosingStageAt;
-            float wobble = Mathf.Sin(t * 3.6f) * 3f;
-            float pulse = .5f + .5f * Mathf.Sin(t * 3.9f);
-            Matrix4x4 previous = GUI.matrix;
+            if (towerDefenseClosingGreyButton != null || menuButton == null) return towerDefenseClosingGreyButton;
+            RenderTexture previousActive = RenderTexture.active;
+            RenderTexture copy = RenderTexture.GetTemporary(menuButton.width, menuButton.height, 0, RenderTextureFormat.ARGB32);
             try
             {
-                Vector2 pivot = LayoutRect(sobre).center;
-                GUI.matrix = previous * Matrix4x4.Translate(new Vector3(pivot.x, pivot.y, 0f)) *
-                    Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, wobble)) * Matrix4x4.Translate(new Vector3(-pivot.x, -pivot.y, 0f));
-                FillRect(new Rect(sobre.x - 10f, sobre.y - 10f, sobre.width + 20f, sobre.height + 20f),
-                    new Color(ClosingGold.r, ClosingGold.g, ClosingGold.b, .12f + .22f * pulse));
-                FillRect(sobre, ClosingCelesteDeep);
-                FillRect(new Rect(sobre.x, sobre.y, sobre.width, sobre.height * .55f), ClosingCeleste);
-                FillRect(new Rect(sobre.x, sobre.y + 18f, sobre.width, 6f), ClosingCream);
-                VictoryText(new Rect(sobre.x + 8f, sobre.y + 62f, sobre.width - 16f, 26f), "SOBRE DE", 18, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-                VictoryText(new Rect(sobre.x + 8f, sobre.y + 88f, sobre.width - 16f, 44f), "FIGURITAS", 32, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-                VictoryText(new Rect(sobre.x + 8f, sobre.y + sobre.height - 64f, sobre.width - 16f, 28f), "TOCÁ PARA ABRIR", 17, ClosingGold, TextAnchor.MiddleCenter, ClosingInk);
+                Graphics.Blit(menuButton, copy);
+                RenderTexture.active = copy;
+                var grey = new Texture2D(menuButton.width, menuButton.height, TextureFormat.RGBA32, false)
+                    { name = "Closing grey button", filterMode = menuButton.filterMode, wrapMode = TextureWrapMode.Clamp };
+                grey.ReadPixels(new Rect(0f, 0f, menuButton.width, menuButton.height), 0, 0);
+                Color32[] pixels = grey.GetPixels32();
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    int luma = Mathf.RoundToInt(pixels[i].r * .3f + pixels[i].g * .55f + pixels[i].b * .15f) * 9 / 10 + 8;
+                    byte v = (byte)Mathf.Clamp(luma, 0, 255);
+                    pixels[i] = new Color32((byte)Mathf.Min(255, v + 4), (byte)Mathf.Min(255, v + 6), (byte)Mathf.Min(255, v + 14), pixels[i].a);
+                }
+                grey.SetPixels32(pixels);
+                grey.Apply(false, true);
+                towerDefenseClosingGreyButton = grey;
             }
-            finally { GUI.matrix = previous; }
-            TowerDefenseClosingTapTarget(sobre, TowerDefenseClosingSobreAction);
-            VictoryText(new Rect(30f, 574f, W - 60f, 28f), "Una figurita multiplica los tickets de hoy", 19, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
+            catch (UnityException) { towerDefenseClosingGreyButton = null; }
+            finally { RenderTexture.active = previousActive; RenderTexture.ReleaseTemporary(copy); }
+            return towerDefenseClosingGreyButton;
         }
 
-        /// <summary>Same native tap route as DrawStandardButton for the custom-drawn sobre and figuritas.</summary>
+        private Texture2D TowerDefenseClosingStreetTexture()
+        {
+            if (finaleStreet != null) return finaleStreet;
+            if (towerDefenseClosingStreet == null) towerDefenseClosingStreet = Resources.Load<Texture2D>(ClosingStreetResource);
+            if (towerDefenseClosingStreet == null) towerDefenseClosingStreet = Resources.Load<Texture2D>("street-background-boca-v1");
+            return towerDefenseClosingStreet;
+        }
+
+        /// <summary>Fans served (never the total), tickets and time played, each on its own row of the parchment.</summary>
+        private void DrawTowerDefenseClosingRows(Rect frame, StreetTowerDefenseTicketAward award)
+        {
+            VictoryText(VictorySlot(frame, new Rect(.095f, .149f, .81f, .189f)), "FIN DE LA\nJORNADA", ClosingFont(50),
+                ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
+
+            float progress = TowerDefenseClosingCountProgress();
+            int total = TowerDefenseLevelConfig.TotalFanCountForCampaignLevel(award.Level);
+            int served = award.Won ? total : Mathf.Clamp(game.Sim.OrdersCompleted, 0, total);
+            int shownServed = Mathf.RoundToInt(served * progress);
+            long shownMilliseconds = (long)(award.ActiveMilliseconds * (double)progress);
+
+            DrawTowerDefenseClosingRow(frame, .365f, shownServed.ToString(), "HINCHAS ATENDIDOS");
+            DrawTowerDefenseClosingRow(frame, .655f, StreetTowerDefenseTickets.FormatClock(shownMilliseconds), "JUGADOS");
+
+            // The coins baked into the parchment give way to a ticket: tickets are what a Defense pays.
+            if (chulengoTicketTexture != null)
+            {
+                Rect ticket = VictorySlot(frame, new Rect(.085f, .515f, .265f, .13f));
+                Matrix4x4 previous = GUI.matrix;
+                try
+                {
+                    Vector2 pivot = LayoutRect(ticket).center;
+                    GUI.matrix = previous * Matrix4x4.Translate(new Vector3(pivot.x, pivot.y, 0f)) *
+                        Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, 6f)) * Matrix4x4.Translate(new Vector3(-pivot.x, -pivot.y, 0f));
+                    GUI.DrawTexture(LayoutRect(ticket), chulengoTicketTexture, ScaleMode.ScaleToFit, true);
+                }
+                finally { GUI.matrix = previous; }
+            }
+
+            Rect left = new Rect(.37f, .52f, .58f, .05f), main = new Rect(.37f, .565f, .58f, .08f);
+            long baseShown = progress >= 1f ? award.BaseTickets
+                : System.Math.Min(award.BaseTickets, (award.CarryBeforeMilliseconds + shownMilliseconds) / StreetTowerDefenseTickets.MillisecondsPerTicket);
+            bool multiplied = towerDefenseClosingStage == TowerDefenseClosingStage.Done ||
+                (towerDefenseClosingStage == TowerDefenseClosingStage.Reveal &&
+                 Time.unscaledTime - towerDefenseClosingStageAt >= TowerDefenseClosingRevealSeconds * .5f);
+            if (multiplied && award.BaseTickets > 0)
+            {
+                VictoryText(VictorySlot(frame, left), award.BaseTickets + " × " +
+                    StreetTowerDefenseTickets.FormatMultiplierValue(award.MultiplierNumerator) + " =", ClosingFont(22),
+                    ClosingGold, TextAnchor.MiddleLeft, ClosingInk);
+                VictoryText(VictorySlot(frame, main), TicketsText(award.AwardedTickets, false), ClosingFont(38),
+                    ClosingCream, TextAnchor.MiddleLeft, ClosingInk);
+            }
+            else
+                VictoryText(VictorySlot(frame, new Rect(.37f, .53f, .58f, .11f)), TicketsText(baseShown, true),
+                    ClosingFont(42), ClosingGold, TextAnchor.MiddleLeft, ClosingInk);
+        }
+
+        private static string TicketsText(long count, bool plus) =>
+            (plus ? "+" : "") + count + (count == 1 ? " TICKET" : " TICKETS");
+
+        private void DrawTowerDefenseClosingRow(Rect frame, float y, string value, string caption)
+        {
+            VictoryText(VictorySlot(frame, new Rect(.37f, y, .58f, .085f)), value, ClosingFont(48), ClosingCream,
+                TextAnchor.MiddleLeft, ClosingInk);
+            VictoryText(VictorySlot(frame, new Rect(.37f, y + .085f, .58f, .05f)), caption, ClosingFont(22),
+                ClosingGold, TextAnchor.MiddleLeft, ClosingInk);
+        }
+
+        private void DrawTowerDefenseClosingChoosing(ClubVisualTheme theme)
+        {
+            VictoryText(ClosingRect(20f, 648f, 500f, 44f), "MULTIPLICÁ TUS TICKETS", ClosingFont(32), ClosingGold,
+                TextAnchor.MiddleCenter, ClosingInk);
+            for (int i = 0; i < 3; i++)
+            {
+                Rect card = TowerDefenseClosingCardBounds(i);
+                card.y += Mathf.Sin(Time.unscaledTime * 3f + i * 1.3f) * 3f * TowerDefenseClosingScale;
+                DrawTowerDefenseClosingCard(card, i == 0 ? -6f : i == 2 ? 6f : 0f, theme, 0, i, 1f);
+                TowerDefenseClosingTapTarget(TowerDefenseClosingCardBounds(i), TowerDefenseClosingCardFirstAction + i);
+            }
+            VictoryText(ClosingRect(20f, 944f, 500f, 36f), "x1 · x2 · x3", ClosingFont(26), ClosingHint,
+                TextAnchor.MiddleCenter, ClosingInk);
+        }
+
+        private void DrawTowerDefenseClosingRevealed(StreetTowerDefenseTicketAward award, ClubVisualTheme theme)
+        {
+            float t = towerDefenseClosingStage == TowerDefenseClosingStage.Reveal
+                ? Mathf.Clamp01((Time.unscaledTime - towerDefenseClosingStageAt) / TowerDefenseClosingRevealSeconds) : 1f;
+            VictoryText(ClosingRect(20f, 640f, 500f, 58f),
+                t >= .5f ? "¡SALIÓ " + StreetTowerDefenseTickets.FormatMultiplier(award.MultiplierNumerator).Replace('×', 'x') + "!" : "MULTIPLICÁ TUS TICKETS",
+                ClosingFont(t >= .5f ? 44 : 32), ClosingGold, TextAnchor.MiddleCenter, ClosingInk);
+
+            int picked = Mathf.Clamp(towerDefenseClosingPickedCard, 0, 2);
+            int[] others = StreetTowerDefenseTickets.OtherFiguritaNumerators(award.MultiplierNumerator);
+            int otherIndex = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                Rect card = TowerDefenseClosingCardBounds(i);
+                if (i != picked)
+                {
+                    DrawTowerDefenseClosingCard(card, i == 0 ? -6f : i == 2 ? 6f : 0f, theme, others[otherIndex++], i, Mathf.Lerp(1f, .35f, t));
+                    continue;
+                }
+                float widthScale = t < 1f ? Mathf.Abs(Mathf.Cos(t * Mathf.PI)) : 1f;
+                Rect big = ClosingRect(184f, 700f, 172f, 256f);
+                Rect drawn = t < 1f ? card : big;
+                drawn = new Rect(drawn.center.x - drawn.width * widthScale * .5f, drawn.y, drawn.width * widthScale, drawn.height);
+                DrawTowerDefenseClosingCard(drawn, 0f, theme, t >= .5f ? award.MultiplierNumerator : 0, i, 1f);
+            }
+            DrawTowerDefenseClosingBalance(theme);
+        }
+
+        private void DrawTowerDefenseClosingBalance(ClubVisualTheme theme)
+        {
+            Rect chip = ClosingRect(48f, 992f, 444f, 56f);
+            FillRect(chip, new Color(1f, .82f, .22f));
+            FillRect(new Rect(chip.x + 3f, chip.y + 3f, chip.width - 6f, chip.height - 6f), new Color(.08f, .1f, .24f, .96f));
+            long balance = game.TicketBalance;
+            VictoryText(chip, "TENÉS " + balance + (balance == 1 ? " TICKET" : " TICKETS"), ClosingFont(28), ClosingCream,
+                TextAnchor.MiddleCenter, ClosingInk);
+        }
+
+        /// <summary>One figurita. numerator 0 = face down (club colours with the faint game logo).</summary>
+        private void DrawTowerDefenseClosingCard(Rect bounds, float degrees, ClubVisualTheme theme, int numerator, int fanIndex,
+            float alpha)
+        {
+            Matrix4x4 previousMatrix = GUI.matrix;
+            Color previousColor = GUI.color;
+            try
+            {
+                if (Mathf.Abs(degrees) > .01f)
+                {
+                    Vector2 pivot = LayoutRect(bounds).center;
+                    GUI.matrix = previousMatrix * Matrix4x4.Translate(new Vector3(pivot.x, pivot.y, 0f)) *
+                        Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, degrees)) * Matrix4x4.Translate(new Vector3(-pivot.x, -pivot.y, 0f));
+                }
+                Color primary = theme.PrimaryColor, secondary = theme.SecondaryColor;
+                bool faceUp = numerator > 0;
+                Color border = secondary;
+                Color body = primary;
+                if (faceUp && numerator >= 6) { border = new Color(.97f, .79f, .28f); body = Color.Lerp(primary, new Color(.94f, .71f, .16f), .55f); }
+                else if (faceUp && numerator >= 4) { border = new Color(.91f, .96f, 1f); body = Color.Lerp(primary, Color.white, .22f); }
+                body.a = border.a = alpha;
+                float edge = Mathf.Max(3f, bounds.width * .05f);
+                FillRect(bounds, border);
+                Rect inner = new Rect(bounds.x + edge, bounds.y + edge, bounds.width - edge * 2f, bounds.height - edge * 2f);
+                Color dark = Color.Lerp(body, Color.black, .45f); dark.a = alpha;
+                FillRect(inner, body);
+                FillRect(new Rect(inner.x, inner.y + inner.height * .55f, inner.width, inner.height * .45f), dark);
+                if (!faceUp)
+                {
+                    if (titleLogo != null)
+                    {
+                        GUI.color = new Color(1f, 1f, 1f, .3f * alpha);
+                        GUI.DrawTexture(LayoutRect(new Rect(inner.x + 2f, inner.y + inner.height * .12f, inner.width - 4f, inner.height * .76f)),
+                            titleLogo, ScaleMode.ScaleToFit, true);
+                    }
+                    return;
+                }
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                Rect fan = new Rect(inner.x - inner.width * .05f, inner.y, inner.width * 1.1f, inner.height * .84f);
+                DrawFan(fan, 1 + fanIndex * 3, false, false, theme.Fans);
+                Rect band = new Rect(inner.x, inner.yMax - inner.height * .24f, inner.width, inner.height * .24f);
+                Color bandColor = Color.Lerp(primary, Color.black, .6f); bandColor.a = .92f * alpha;
+                FillRect(band, bandColor);
+                VictoryText(band, StreetTowerDefenseTickets.FormatMultiplier(numerator).Replace('×', 'x'), Mathf.RoundToInt(band.height * .8f),
+                    new Color(secondary.r, secondary.g, secondary.b, alpha), TextAnchor.MiddleCenter, ClosingInk, 10);
+            }
+            finally { GUI.matrix = previousMatrix; GUI.color = previousColor; }
+        }
+
+        /// <summary>Same native tap route as DrawStandardButton for the custom-drawn figuritas.</summary>
         private void TowerDefenseClosingTapTarget(Rect bounds, int action)
         {
             if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
         }
 
-        private void DrawTowerDefenseClosingCards(StreetTowerDefenseTicketAward award)
+        private void DrawTowerDefenseClosingRays(Vector2 center)
         {
-            bool reveal = towerDefenseClosingStage == TowerDefenseClosingStage.Reveal;
-            float t = reveal ? Mathf.Clamp01((Time.unscaledTime - towerDefenseClosingStageAt) / TowerDefenseClosingRevealSeconds) : 0f;
-            string title = reveal && t >= .5f
-                ? "¡FIGURITA " + StreetTowerDefenseTickets.FiguritaName(award.MultiplierNumerator) + "!"
-                : "ELEGÍ UNA FIGURITA";
-            VictoryText(new Rect(30f, 296f, W - 60f, 40f), title, 28, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-            Color previous = GUI.color;
-            for (int i = 0; i < 3; i++)
-            {
-                Rect card = TowerDefenseClosingCardBounds(i);
-                bool picked = towerDefenseClosingPickedCard == i;
-                if (!reveal)
-                {
-                    float hover = Mathf.Sin(Time.unscaledTime * 3f + i * 1.3f) * 4f;
-                    card.y += hover;
-                }
-                else if (!picked) GUI.color = new Color(1f, 1f, 1f, Mathf.Lerp(1f, .25f, t));
-                bool faceUp = picked && t >= .5f;
-                float widthScale = picked ? Mathf.Abs(Mathf.Cos(t * Mathf.PI)) : 1f;
-                Rect drawn = new Rect(card.center.x - card.width * widthScale * .5f, card.y, card.width * widthScale, card.height);
-                if (picked && t >= 1f) drawn = new Rect(card.x - 8f, card.y - 10f, card.width + 16f, card.height + 20f);
-                if (faceUp)
-                {
-                    bool gold = award.MultiplierNumerator == 4;
-                    FillRect(drawn, gold ? ClosingGold : ClosingCream);
-                    if (drawn.width > 40f)
-                    {
-                        VictoryText(new Rect(drawn.x, drawn.y + drawn.height * .26f, drawn.width, 60f),
-                            StreetTowerDefenseTickets.FormatMultiplier(award.MultiplierNumerator), 46, ClosingInk, TextAnchor.MiddleCenter, gold ? ClosingCream : ClosingGold);
-                        VictoryText(new Rect(drawn.x, drawn.y + drawn.height * .66f, drawn.width, 28f),
-                            StreetTowerDefenseTickets.FiguritaName(award.MultiplierNumerator), 17, ClosingInk, TextAnchor.MiddleCenter, gold ? ClosingCream : ClosingGold);
-                    }
-                }
-                else
-                {
-                    FillRect(drawn, ClosingCelesteDeep);
-                    FillRect(new Rect(drawn.x + 8f, drawn.y + 8f, Mathf.Max(0f, drawn.width - 16f), drawn.height - 16f), ClosingCeleste);
-                    if (drawn.width > 40f)
-                        VictoryText(new Rect(drawn.x, drawn.y + drawn.height * .3f, drawn.width, 64f), "?", 56, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-                }
-                GUI.color = previous;
-                if (!reveal) TowerDefenseClosingTapTarget(TowerDefenseClosingCardBounds(i), TowerDefenseClosingCardFirstAction + i);
-            }
-        }
-
-        private void DrawTowerDefenseClosingSummary(StreetTowerDefenseTicketAward award)
-        {
-            float t = Mathf.Clamp01((Time.unscaledTime - towerDefenseClosingStageAt) / .45f);
-            float pop = 1f + .18f * Mathf.Sin(t * Mathf.PI);
-            Rect big = new Rect(20f, 300f, W - 40f, 84f);
             Matrix4x4 previous = GUI.matrix;
             try
             {
-                Vector2 pivot = LayoutRect(big).center;
-                GUI.matrix = previous * Matrix4x4.Translate(new Vector3(pivot.x, pivot.y, 0f)) *
-                    Matrix4x4.Scale(new Vector3(pop, pop, 1f)) * Matrix4x4.Translate(new Vector3(-pivot.x, -pivot.y, 0f));
-                string headline = award.AwardedTickets == 1 ? "+1 TICKET" : "+" + award.AwardedTickets + " TICKETS";
-                VictoryText(big, headline, 66, ClosingGold, TextAnchor.MiddleCenter, ClosingInk);
+                float spin = Time.unscaledTime * 12f;
+                Vector2 pivot = LayoutRect(new Rect(center.x, center.y, 0f, 0f)).position;
+                for (int i = 0; i < 12; i++)
+                {
+                    GUI.matrix = previous * Matrix4x4.Translate(new Vector3(pivot.x, pivot.y, 0f)) *
+                        Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, spin + i * 30f)) * Matrix4x4.Translate(new Vector3(-pivot.x, -pivot.y, 0f));
+                    FillRect(new Rect(center.x - 16f, center.y - 900f, 32f, 900f), new Color(1f, .89f, .48f, .1f));
+                }
             }
             finally { GUI.matrix = previous; }
-
-            string math = award.BaseTickets > 0
-                ? award.BaseTickets + (award.BaseTickets == 1 ? " ticket " : " tickets ") +
-                  StreetTowerDefenseTickets.FormatMultiplier(award.MultiplierNumerator) + " de la figurita"
-                : "Todavía no llegaste a 2:30 de juego";
-            VictoryText(new Rect(30f, 390f, W - 60f, 30f), math, 21, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
-
-            Rect bar = new Rect(70f, 440f, W - 140f, 12f);
-            FillRect(bar, new Color(1f, 1f, 1f, .14f));
-            float carry = award.CarryAfterMilliseconds / (float)StreetTowerDefenseTickets.MillisecondsPerTicket;
-            FillRect(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(carry), bar.height), ClosingCeleste);
-            VictoryText(new Rect(30f, 458f, W - 60f, 26f),
-                "Te quedan " + StreetTowerDefenseTickets.FormatClock(award.CarryAfterMilliseconds) + " guardados para el próximo ticket",
-                17, ClosingCeleste, TextAnchor.MiddleCenter, ClosingInk);
-            long balance = game.TicketBalance;
-            VictoryText(new Rect(30f, 500f, W - 60f, 30f),
-                "TENÉS " + balance + (balance == 1 ? " TICKET" : " TICKETS") + "  ·  3 = 1 TRABAJADOR EXTRA",
-                19, ClosingCream, TextAnchor.MiddleCenter, ClosingInk);
         }
 
-        private void DrawTowerDefenseClosingTickets(StreetTowerDefenseTicketAward award)
-        {
-            long count;
-            bool multiplied = towerDefenseClosingStage == TowerDefenseClosingStage.Summary;
-            if (towerDefenseClosingStage == TowerDefenseClosingStage.Counting)
-            {
-                long shown = (long)(award.ActiveMilliseconds * (double)TowerDefenseClosingCountProgress());
-                count = (award.CarryBeforeMilliseconds + shown) / StreetTowerDefenseTickets.MillisecondsPerTicket;
-            }
-            else count = multiplied ? award.AwardedTickets : award.BaseTickets;
-            if (count <= 0) return;
-            int icons = (int)Mathf.Min(count, TowerDefenseClosingMaxTicketIcons);
-            const float iconW = 50f, iconH = 38f, gap = 8f;
-            float rowWidth = icons * iconW + (icons - 1) * gap;
-            float x0 = W * .5f - rowWidth * .5f, y = 628f;
-            float since = Time.unscaledTime - towerDefenseClosingStageAt;
-            Color previous = GUI.color;
-            for (int i = 0; i < icons; i++)
-            {
-                bool fresh = multiplied && i >= award.BaseTickets;
-                float grow = fresh ? Mathf.Clamp01((since - (i - award.BaseTickets) * .12f) / .3f) : 1f;
-                float scale = grow <= 0f ? 0f : 1f + .25f * Mathf.Sin(grow * Mathf.PI);
-                if (scale <= 0f) continue;
-                Rect icon = new Rect(x0 + i * (iconW + gap) + iconW * (1f - scale) * .5f, y + iconH * (1f - scale) * .5f, iconW * scale, iconH * scale);
-                if (chulengoTicketTexture != null)
-                {
-                    GUI.color = fresh ? new Color(1f, .97f, .78f) : Color.white;
-                    GUI.DrawTexture(LayoutRect(icon), chulengoTicketTexture, ScaleMode.ScaleToFit, true);
-                }
-                else FillRect(icon, ClosingGold);
-            }
-            GUI.color = previous;
-            if (count > icons)
-                VictoryText(new Rect(x0 + rowWidth + 6f, y, 70f, iconH), "+" + (count - icons), 20, ClosingGold, TextAnchor.MiddleLeft, ClosingInk);
-        }
-
-        private void DrawTowerDefenseClosingPapelitos(float height)
+        private void DrawTowerDefenseClosingPapelitos(float height, ClubVisualTheme theme)
         {
             float time = Time.unscaledTime - towerDefenseClosingStartedAt;
-            Color[] colors = { ClosingCeleste, ClosingCream, ClosingGold };
+            Color[] colors = { theme.PrimaryColor, theme.SecondaryColor, ClosingGold };
             for (int i = 0; i < 26; i++)
             {
                 float speed = 150f + (i * 37 % 90);

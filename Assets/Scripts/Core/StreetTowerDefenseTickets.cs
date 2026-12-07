@@ -5,8 +5,10 @@ namespace HayChoriYPaty
     /// <summary>
     /// Plan D (2026-12-06): a finished Tower Defense (won or not) pays one ticket per 2:30 of active play.
     /// The remainder below one ticket is carried to the next finished Tower Defense. A figurita drawn when the
-    /// result is settled multiplies the whole tickets of that run (×1, ×1,5 or ×2, rounded up); the carry is
-    /// never multiplied. The closing screen only reveals the figurita already drawn and persisted.
+    /// result is settled multiplies the whole tickets of that run by a whole number (×1, ×2 or ×3; 2026-12-07);
+    /// the carry is never multiplied. The closing screen only reveals the figurita already drawn and persisted.
+    /// The multiplier is stored as a numerator over <see cref="MultiplierDenominator"/> (2, 4, 6) so a result
+    /// saved by the previous ×1 / ×1,5 / ×2 build (2, 3, 4) still loads and shows its own multiplier.
     /// </summary>
     public static class StreetTowerDefenseTickets
     {
@@ -14,9 +16,11 @@ namespace HayChoriYPaty
         /// <summary>Upper bound for one run's credited play time; a corrupt clock cannot mint tickets.</summary>
         public const long MaximumActiveMillisecondsPerRun = 4L * 60L * 60L * 1000L;
         public const int MultiplierDenominator = 2;
-        // Común ×1 (40 %), brillante ×1,5 (40 %), dorada ×2 (20 %): average ×1,4.
-        private static readonly int[] FiguritaNumerators = { 2, 3, 4 };
-        private static readonly int[] FiguritaWeightsPercent = { 40, 40, 20 };
+        // Común ×1 (70 %), brillante ×2 (20 %), dorada ×3 (10 %): average ×1,4, as before.
+        private static readonly int[] FiguritaNumerators = { 2, 4, 6 };
+        private static readonly int[] FiguritaWeightsPercent = { 70, 20, 10 };
+        /// <summary>Numerator 3 (×1,5) was drawn by the 2026-12-06 build; it is never drawn now but still valid in a saved result.</summary>
+        private const int LegacyHalfStepNumerator = 3;
         private static readonly Random SharedRandom = new Random();
 
         /// <summary>Tests replace the draw to make the figurita deterministic.</summary>
@@ -26,7 +30,7 @@ namespace HayChoriYPaty
         public static int FiguritaNumerator(int index) => FiguritaNumerators[index];
         public static int FiguritaWeightPercent(int index) => FiguritaWeightsPercent[index];
 
-        public static bool IsValidNumerator(int numerator) => Array.IndexOf(FiguritaNumerators, numerator) >= 0;
+        public static bool IsValidNumerator(int numerator) => numerator == LegacyHalfStepNumerator || Array.IndexOf(FiguritaNumerators, numerator) >= 0;
 
         public static int DrawFiguritaNumerator()
         {
@@ -66,9 +70,23 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public static string FormatMultiplier(int numerator) => numerator == 3 ? "×1,5" : numerator == 4 ? "×2" : "×1";
+        /// <summary>The multiplier without the sign: "1", "2", "3" (or "1,5" for a result saved by the previous build).</summary>
+        public static string FormatMultiplierValue(int numerator) =>
+            numerator == LegacyHalfStepNumerator ? "1,5" : (Math.Max(MultiplierDenominator, numerator) / MultiplierDenominator).ToString();
 
-        public static string FiguritaName(int numerator) => numerator == 3 ? "BRILLANTE" : numerator == 4 ? "DORADA" : "COMÚN";
+        public static string FormatMultiplier(int numerator) => "×" + FormatMultiplierValue(numerator);
+
+        public static string FiguritaName(int numerator) => numerator >= 6 ? "DORADA" : numerator >= 3 ? "BRILLANTE" : "COMÚN";
+
+        /// <summary>The two figuritas the unpicked cards would have shown, in ascending order.</summary>
+        public static int[] OtherFiguritaNumerators(int picked)
+        {
+            int[] others = new int[2];
+            int count = 0;
+            for (int i = 0; i < FiguritaNumerators.Length && count < others.Length; i++)
+                if (FiguritaNumerators[i] != picked) others[count++] = FiguritaNumerators[i];
+            return others;
+        }
 
         public static string FormatClock(long milliseconds)
         {

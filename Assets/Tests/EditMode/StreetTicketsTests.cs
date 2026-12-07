@@ -502,13 +502,13 @@ namespace HayChoriYPaty.Tests
             Put(mode, "elapsed", 200f); // 3:20 of active play before the escape
             Invoke(mode, "Step", .01f);
             Assert.IsTrue((bool)Read(mode, "HasLost"));
-            ForceFigurita(3); // brillante ×1,5
+            ForceFigurita(4); // brillante ×2
             if (entry == "OnApplicationPause") InvokeAny(game, entry, true);
             else Assert.IsTrue((bool)Invoke(game, entry, mode));
             // Plan D (2026-12-06): a finished Defense pays tickets even when not every fan was served.
             object tickets = Field(Field(game, "save"), "tickets");
             Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
-            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "1 ticket ×1,5 rounds up to 2.");
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "1 ticket ×2 = 2.");
             Assert.That((long)Field(tickets, "towerDefenseCarryMilliseconds"), Is.InRange(50000L, 51000L));
             Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseWon"));
             object stats = Field(Field(game, "save"), "statistics");
@@ -559,7 +559,10 @@ namespace HayChoriYPaty.Tests
         [TestCase(0L, 310000L, 3, 2L, 3L, 10000L)]
         [TestCase(0L, 468000L, 4, 3L, 6L, 18000L)]
         [TestCase(149999L, 1L, 4, 1L, 2L, 0L)]
-        public void TowerDefenseTicketsCountActiveTimeCarryTheRemainderAndRoundTheFiguritaUp(long carry, long active, int numerator,
+        [TestCase(0L, 468000L, 6, 3L, 9L, 18000L)]
+        [TestCase(0L, 468000L, 2, 3L, 3L, 18000L)]
+        [TestCase(0L, 150000L, 3, 1L, 2L, 0L)] // a result saved by the previous ×1,5 build still rounds up
+        public void TowerDefenseTicketsCountActiveTimeCarryTheRemainderAndMultiplyByAWholeFigurita(long carry, long active, int numerator,
             long expectedBase, long expectedAwarded, long expectedCarry)
         {
             object[] args = { carry, active, numerator, 0L, 0L, 0L };
@@ -580,7 +583,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void FiguritaOddsAreFortyFortyTwentyAndNeverBelowOne()
+        public void FiguritaOddsAreSeventyTwentyTenWholeMultipliersNeverBelowOne()
         {
             Type tickets = Runtime("StreetTowerDefenseTickets");
             Assert.AreEqual(3, tickets.GetProperty("FiguritaCount", PublicStatic).GetValue(null));
@@ -590,10 +593,19 @@ namespace HayChoriYPaty.Tests
                 numerators[i] = (int)tickets.GetMethod("FiguritaNumerator", PublicStatic).Invoke(null, new object[] { i });
                 weights[i] = (int)tickets.GetMethod("FiguritaWeightPercent", PublicStatic).Invoke(null, new object[] { i });
             }
-            CollectionAssert.AreEqual(new[] { 2, 3, 4 }, numerators);
-            CollectionAssert.AreEqual(new[] { 40, 40, 20 }, weights);
+            CollectionAssert.AreEqual(new[] { 2, 4, 6 }, numerators, "Numerators over 2: ×1, ×2, ×3.");
+            CollectionAssert.AreEqual(new[] { 70, 20, 10 }, weights);
+            Assert.AreEqual(280, numerators[0] * weights[0] + numerators[1] * weights[1] + numerators[2] * weights[2], "Average numerator 2,8 over 2 = ×1,4.");
             for (int i = 0; i < 200; i++)
                 Assert.Contains((int)tickets.GetMethod("DrawFiguritaNumerator", PublicStatic).Invoke(null, null), numerators);
+            MethodInfo format = tickets.GetMethod("FormatMultiplier", PublicStatic);
+            Assert.AreEqual("×1", format.Invoke(null, new object[] { 2 }));
+            Assert.AreEqual("×2", format.Invoke(null, new object[] { 4 }));
+            Assert.AreEqual("×3", format.Invoke(null, new object[] { 6 }));
+            Assert.AreEqual("×1,5", format.Invoke(null, new object[] { 3 }), "A result saved by the previous build keeps its multiplier.");
+            CollectionAssert.AreEqual(new[] { 2, 6 }, (int[])tickets.GetMethod("OtherFiguritaNumerators", PublicStatic).Invoke(null, new object[] { 4 }));
+            Assert.IsTrue((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 3 }));
+            Assert.IsFalse((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 5 }));
         }
 
         [Test]
