@@ -54,11 +54,11 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "SelectLevel", level));
                 object sim = Get(game, "Sim"), market = Get(game, "Market"), data = Get(market, "Data");
                 string start = level == 9 ? "TryStartTowerDefenseRound" : "TryStartRound";
-                // Plan C (2026-12-05): Racing's permits cost $1.030 + $1.030 (35 % of its quota sales).
-                Assert.AreEqual(206000L, Get(market, "BalanceCents"));
+                // Plan D (2026-12-06): Racing's permits cost $735 + $735 (25 % of its quota sales).
+                Assert.AreEqual(147000L, Get(market, "BalanceCents"));
                 Assert.IsFalse((bool)Call(game, start));
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", firstPermit));
-                Assert.AreEqual(103000L, Get(market, "BalanceCents"));
+                Assert.AreEqual(73500L, Get(market, "BalanceCents"));
                 Assert.IsFalse((bool)Call(game, start));
                 Assert.IsTrue((bool)Call(game, "TryBuyPreparationPermit", 1 - firstPermit));
                 Assert.AreEqual(0L, Get(market, "BalanceCents"));
@@ -297,7 +297,7 @@ namespace HayChoriYPaty.Tests
             try
             {
                 // Migrated paid flags must no longer suppress a real victory. Plan C (2026-12-05) removed the
-                // first-unlock grant: the victory pays 35 % of $1.000 and the player shops with that.
+                // first-unlock grant; Plan D (2026-12-06): the victory pays 50 % of $1.000 and the player shops with that.
                 string migrated = "{\"version\":4,\"unlockedLevel\":0,\"price\":5,\"market\":{" +
                     "\"requiredPermitsCreditApplied\":true,\"balanceCents\":0,\"cumulativePurchaseSpendCents\":0," +
                     "\"stockUnits\":[200,200,0,0,0,0,85,0,0,0]," +
@@ -321,13 +321,13 @@ namespace HayChoriYPaty.Tests
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
                 Assert.AreEqual(1, Get(game, "UnlockedLevel"));
-                Assert.AreEqual(35000L, Get(market, "BalanceCents"), "Only the victory's own 35 % payout, no unlock allowance.");
+                Assert.AreEqual(50000L, Get(market, "BalanceCents"), "Only the victory's own 50 % payout, no unlock allowance.");
                 data = Get(market, "Data");
                 Assert.IsFalse((bool)data.GetType().GetField("legacyTransitionRepairApplied").GetValue(data), "A paid victory never triggers the legacy zero-payout repair.");
 
                 // Reload and navigate as the game does; the transition amount must persist once.
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null);
-                market = Get(game, "Market"); Assert.AreEqual(35000L, Get(market, "BalanceCents"));
+                market = Get(game, "Market"); Assert.AreEqual(50000L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 1));
                 Assert.AreEqual(78750L, Call(market, "MinimumPurchaseCostCents", Get(game, "Sim")));
                 Assert.IsFalse((bool)Call(market, "HasRequiredStock", Get(game, "Sim")),
@@ -389,7 +389,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void FirstWinPaysThirtyFivePercentReplayTwentyFiveAndNoUnlockAllowance()
+        public void FirstWinPaysFiftyPercentReplayThirtyFiveNoTicketAndNoUnlockAllowance()
         {
             Type gameType = Runtime("StreetGame"); string key = (string)gameType.GetField("ProgressKey").GetValue(null);
             bool had = PlayerPrefs.HasKey(key); string prior = had ? PlayerPrefs.GetString(key) : null;
@@ -409,11 +409,11 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
-                // Plan C (2026-12-05): $1.000 opening wallet + 35 % of $1.000; no unlock allowance.
+                // Plan D (2026-12-06): $1.000 opening wallet + 50 % of $1.000; no unlock allowance.
                 long firstUnlockBalance = (long)Get(market, "BalanceCents");
-                Assert.AreEqual(100000L + 35000L, firstUnlockBalance);
+                Assert.AreEqual(100000L + 50000L, firstUnlockBalance);
                 Assert.AreEqual(0L, (long)Get(market, "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(market, "LastResult")));
-                Assert.AreEqual(1L, Get(game, "TicketBalance"), "The first win of a normal level earns a ticket.");
+                Assert.AreEqual(0L, Get(game, "TicketBalance"), "Plan D: a normal level pays only coins, never a ticket.");
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
                 MarketPermitFixture.Provide(game);
@@ -425,8 +425,8 @@ namespace HayChoriYPaty.Tests
                 Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
-                Assert.AreEqual(firstUnlockBalance + 25000L, Get(Get(game, "Market"), "BalanceCents"), "A replay pays 25 % of its sales.");
-                Assert.AreEqual(1L, Get(game, "TicketBalance"), "A replay earns no ticket.");
+                Assert.AreEqual(firstUnlockBalance + 35000L, Get(Get(game, "Market"), "BalanceCents"), "A replay pays 35 % of its sales.");
+                Assert.AreEqual(0L, Get(game, "TicketBalance"), "A replay earns no ticket.");
                 Assert.AreEqual(0L, Get(Get(game, "Market"), "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(Get(game, "Market"), "LastResult")));
             }
             finally

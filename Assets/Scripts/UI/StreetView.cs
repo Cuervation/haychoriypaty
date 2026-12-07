@@ -1417,6 +1417,13 @@ namespace HayChoriYPaty
                 GUI.color=old; GUI.matrix=m;
                 return;
             }
+            if (TowerDefenseClosingScreenActive)
+            {
+                riotScreenActive = false;
+                DrawTowerDefenseClosing();
+                GUI.color=old; GUI.matrix=m;
+                return;
+            }
             if (sim.Phase == RoundPhase.Lost)
             {
                 DrawRiotScene();

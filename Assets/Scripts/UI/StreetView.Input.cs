@@ -206,6 +206,7 @@ namespace HayChoriYPaty
             // Huracán has its own result panel and actions. A previous club's Chulengo receipt
             // may still be present in Mercado.LastResult; it must never capture Bonus Track taps.
             if (BonusTrackInputActive) return HitBonusTrackAction(p);
+            if (TowerDefenseClosingScreenActive) return HitTowerDefenseClosingAction(new Vector2(p.x, p.y * layoutVerticalScale));
             if (game.ShowChulengoResult)
             {
                 Vector2 resultPoint = new Vector2(p.x, p.y * layoutVerticalScale);
@@ -478,6 +479,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (HandleTowerDefenseAction(a)) return;
+            if (HandleTowerDefenseClosingAction(a)) return;
             // Route by the currently rendered mode before inspecting any stale normal-level receipt.
             if (BonusTrackInputActive)
             {
@@ -750,7 +752,7 @@ namespace HayChoriYPaty
                     StreetWorkerRole role = (StreetWorkerRole)(a - MarketTicketRedeemAction);
                     bool success = game.TryRedeemTicketWorker(role, game.TicketRedemptionOperationId(role));
                     marketMessage = success ? "¡CANJE REALIZADO! Tu trabajador está reservado para el próximo partido."
-                        : game.TicketBalance < 3 ? "Te faltan " + System.Math.Max(0L, 3L - game.TicketBalance) + " tickets para canjear."
+                        : game.TicketBalance < 3 ? "Te faltan " + System.Math.Max(0L, 3L - game.TicketBalance) + " tickets: se ganan jugando los Bonus Track."
                         : "No se pudo guardar el canje; el saldo no cambió.";
                     return;
                 }

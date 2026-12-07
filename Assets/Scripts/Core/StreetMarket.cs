@@ -12,9 +12,9 @@ namespace HayChoriYPaty
 
     public static class StreetMarketPreparationCatalog
     {
-        // Plan C (2026-12-05): both permits together cost a share of the level's expected quota sales,
+        // Plan D (2026-12-06): both permits together cost a share of the level's expected quota sales,
         // rounded up to $5. All Boys (tutorial) and every Tower Defense are free and exempt.
-        public const int PermitSharePercent = 35, NuevaChicagoPermitSharePercent = 10;
+        public const int PermitSharePercent = 25, NuevaChicagoPermitSharePercent = 10;
         public static int ItemCount => 2;
         public static string Name(int id) => id == (int)StreetMarketPermitItem.MunicipalLicense ? "Habilitación Municipal"
             : id == (int)StreetMarketPermitItem.PoliceContribution ? "Contribución Policial" : string.Empty;
@@ -187,7 +187,7 @@ namespace HayChoriYPaty
         public bool HasRequiredPreparationPermits(int levelId) => PreparationPermitsExempt(levelId) ||
             (Data.preparationLevelId == levelId && Data.municipalPermitPurchased && Data.policeContributionPurchased);
 
-        /// <summary>All Boys and the Tower Defense levels require no permits (Plan C, 2026-12-05).</summary>
+        /// <summary>All Boys and the Tower Defense levels require no permits (Plan C 2026-12-05, kept by Plan D).</summary>
         public bool PreparationPermitsExempt(int levelId) => PreparationPermitsTotalCents(levelId) <= 0;
 
         /// <summary>Habilitación + contribución for a level: ceil5(expected quota sales × share).</summary>
@@ -563,13 +563,14 @@ namespace HayChoriYPaty
             long gross = (long)Math.Max(0, sim.CoinsEarned) * 100L;
             long half = gross / 2L;
             long watermark = Data.highestRecognizedSalesByLevel[level];
-            // Plan C (2026-12-05). Only the persisted attempt ID deduplicates a payout.
-            // Traditional: first victory 35 % of sales, replayed victory 25 %; defeat pays nothing and the
-            // cooked stock and permits stay spent. Tower Defense has no costs: 30 % of sales, won or lost.
-            // A victory adds 1 × the level's leftover coins.
+            // Plan D (2026-12-06). Only the persisted attempt ID deduplicates a payout.
+            // Traditional: first victory 50 % of sales, replayed victory 35 %; defeat pays nothing and the
+            // cooked stock and permits stay spent; a victory adds 1 × the level's leftover coins.
+            // Tower Defense pays no coins at all (its reward is tickets, credited by StreetGame).
+            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(level);
             int salesPercent = SalesPayoutPercent(level, won, Data.attemptReplay);
             long recognized = gross / 100L * salesPercent + gross % 100L * salesPercent / 100L;
-            long bonus = won ? (long)Math.Max(0, sim.Coins) * 100L : 0L;
+            long bonus = won && !towerDefense ? (long)Math.Max(0, sim.Coins) * 100L : 0L;
             long earned = recognized + bonus;
             if (Data.balanceCents > long.MaxValue - earned) return null;
             if (won) Data.bonusPaidByLevel[level] = true;
@@ -640,9 +641,9 @@ namespace HayChoriYPaty
             catch (OverflowException) { return false; }
         }
 
-        /// <summary>Plan C (2026-12-05) share of gross sales credited by a settled attempt.</summary>
+        /// <summary>Plan D (2026-12-06) share of gross sales credited by a settled attempt; Tower Defense pays none.</summary>
         public static int SalesPayoutPercent(int levelId, bool won, bool replay) =>
-            StreetSimulation.IsTowerDefenseLevel(levelId) ? 30 : !won ? 0 : replay ? 25 : 35;
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? 0 : !won ? 0 : replay ? 35 : 50;
 
         public void AbortAttempt() { if (Data.attemptActive) RestoreSnapshot(); Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; }
         /// <summary>A voluntary exit counts as a defeat (Plan C, 2026-12-05): cooked stock is not returned.</summary>

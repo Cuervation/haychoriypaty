@@ -312,11 +312,11 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        // Plan C (2026-12-05): first victory 35 % of sales, replay 25 %, plus 1 × the leftover cash.
+        // Plan D (2026-12-06): first victory 50 % of sales, replay 35 %, plus 1 × the leftover cash.
         private static void AssertFullPayout(object result)
         {
             long gross = (long)Get(result, "grossSalesCents");
-            int percent = (bool)Get(result, "replay") ? 25 : 35;
+            int percent = (bool)Get(result, "replay") ? 35 : 50;
             long share = gross / 100L * percent + gross % 100L * percent / 100L;
             long leftover = (long)Get(result, "leftoverCents");
             Assert.AreEqual(share, Get(result, "recognizedSalesCents"));

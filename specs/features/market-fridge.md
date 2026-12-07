@@ -292,6 +292,8 @@ Logos: `Assets/Resources/ModularKitchen/Art/market-municipal-permit-v1.png` y `A
 
 ## Economía Plan C «Ascenso exigente» — 2026-12-05 (vigente)
 
+**Supersedida en parte el 2026-12-06 por la [Economía Plan D](#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente):** cambian el cobro de victoria, el cobro TD, los permisos y los tickets. Siguen vigentes de esta tabla el Chulengo (solo niveles normales), la derrota, el abandono, la reposición eliminada y el saldo inicial de $1.000.
+
 Elegida por el usuario el 2026-12-05 entre tres planes medidos en [ECONOMIA_TRES_PLANES_2026-12-05](../../docs/design/ECONOMIA_TRES_PLANES_2026-12-05.md). **Supersede** el cobro de victoria (50 % + 2 × sobrante, 2026-10-15), la derrota que devolvía el stock y cobraba ventas, los multiplicadores del Chulengo del 2026-11-29, el precio fijo de $500 por permiso, la reposición automática al desbloquear y el ticket por toda victoria (2026-10-29). No agrega ni quita funciones; las cifras son de un modelo, no de partidas con personas.
 
 | Pieza | Regla |
@@ -309,3 +311,23 @@ Elegida por el usuario el 2026-12-05 entre tres planes medidos en [ECONOMIA_TRES
 Permisos por posición (habilitación + contribución): All Boys $0 · Chicago $100+$100 · Camioneros $0 · Vélez $395+$395 · Argentinos $885+$880 · Ferro $605+$605 · La Renga $0 · Huracán $755+$750 · Independiente $915+$915 · Racing $1.030+$1.030 · Los Redondos $0 · San Lorenzo $1.260+$1.255 · River $1.285+$1.280 · Peregrinación $0 · Boca $1.415+$1.410.
 
 El puente de permisos antes de la primera victoria (más arriba) sigue vigente pero queda sin efecto práctico, porque All Boys ya no pide permisos. El recibo de resultado muestra el porcentaje aplicado («VENTAS $x → 35 % $y» o «DERROTA: no se cobra»). El pie de PERMISOS avisa que se pierden al cambiar de cancha o perder; en niveles exentos dice «Este nivel no pide permisos».
+
+## Economía Plan D «TD dan tickets y niveles normales dan monedas» — 2026-12-06 (vigente)
+
+Pedido y aprobado por el usuario el 2026-12-06 («Sí, implementalo») sobre la propuesta [ECONOMIA_PLAN_D_2026-12-06](../../docs/design/ECONOMIA_PLAN_D_2026-12-06.md). Supersede de Plan C el cobro de victoria, el cobro TD, los permisos y los tickets; el resto de Plan C sigue igual. Las cifras son de un modelo, no de partidas con personas.
+
+| Pieza | Regla |
+|---|---|
+| Cobro de victoria, nivel normal | Primera victoria: **50 %** de las ventas brutas + 1 × sobrante. Repetición ganada: **35 %** + 1 × sobrante (`StreetMarket.SalesPayoutPercent`). Derrota: 0. |
+| Chulengo | Sin cambios (×1 / ×1 / ×1,5 / ×2 / ×1,5 / ×1 / ×1), **solo en niveles normales**. Un TD nunca abre el Chulengo. |
+| Tower Defense | **Ninguna moneda al Mercado**, gane o pierda: 0 % de ventas y sin sobrante. La caja interna del TD sigue sirviendo solo para contratar durante la partida. Sin permisos ni mercadería, como en Plan C. |
+| Permisos | Total = **25 %** de las ventas de la cuota redondeado hacia arriba a $5; Nueva Chicago 10 %; All Boys y TD $0 (`PermitSharePercent`, `NuevaChicagoPermitSharePercent`). Habilitación = mitad redondeada hacia arriba a $5; contribución = el resto. |
+| Tickets de niveles normales | **Ninguno**, ni en la primera victoria. El cartel «+1 TICKET» del Chulengo no aparece. |
+| Tickets de TD | Al guardar el resultado de un TD terminado (ganado o no): **1 ticket cada 2:30 (150 s) de juego activo** (`TowerDefenseGameMode.Elapsed`, que solo avanza en `Playing`; no cuentan pausa, tutorial, pizarra ni cierre). El sobrante por debajo de un ticket se guarda en el perfil (`StreetTicketData.towerDefenseCarryMilliseconds`) y se suma al próximo TD terminado. Tope de 4 h acreditables por partida. **Abandonar no acredita nada** ni consume el sobrante. |
+| Sobre de figuritas | Al acreditar se sortea una figurita: común ×1 (40 %), brillante ×1,5 (40 %), dorada ×2 (20 %). Multiplica los tickets enteros de esa partida y redondea hacia arriba; el tiempo guardado nunca se multiplica. El sorteo se persiste en el mismo guardado que el resultado (`lastTowerDefense*`), deduplicado por `attemptId`: reintentar el guardado o cerrar la app no vuelve a sortear ni a acreditar. La figurita que el jugador elige en pantalla solo revela ese resultado. |
+| Canje | 3 tickets = 1 extra, sin cambios. EXTRAS sigue habilitándose desde Racing. El aviso de tickets insuficientes dice «se ganan jugando los Bonus Track». |
+| Saldos existentes | Los tickets ya ganados se conservan. La concesión de +30 en builds Development no cambia. Un guardado anterior carga con sobrante 0 y sin último TD. |
+
+Permisos por posición (habilitación + contribución): All Boys $0 · Chicago $100+$100 · Camioneros $0 · Vélez $285+$280 · Argentinos $635+$630 · Ferro $435+$430 · La Renga $0 · Huracán $540+$535 · Independiente $655+$650 · Racing $735+$735 · Los Redondos $0 · San Lorenzo $900+$895 · River $920+$915 · Peregrinación $0 · Boca $1.010+$1.010.
+
+Cierre de TD: ver [tower-defense.md](tower-defense.md#economía-de-los-td--plan-d-2026-12-06-vigente). Pruebas: EditMode `StreetTicketsTests`, `StreetMarketTests`, `StreetMarketIntegrationTests`, `StreetChulengoTests`, `StreetVictoryPayoutTests`, `LaRengaCampaignTests`; PlayMode `DefenseLossClosesWithTicketsSobreAndFiguritaWithoutDefeatScreen`.

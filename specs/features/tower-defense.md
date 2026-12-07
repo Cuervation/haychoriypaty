@@ -1,8 +1,14 @@
 # Tower Defense — Camioneros, Los Redondos, La Renga y Peregrinación
 
-## Economía de los TD — Plan C, 2026-12-05 (vigente)
+## Economía de los TD — Plan D, 2026-12-06 (vigente)
 
-Los TD **solo entregan monedas**: sin habilitación ni contribución, sin mercadería, sin ticket y sin extras. Cobran el 30 % de sus ventas, ganen o pierdan; si ganan suman 1 × la caja sobrante y pasan por el Chulengo. Se elimina la ayuda de progresión al abrir la cancha siguiente que se menciona abajo. Regla completa: [market-fridge.md](market-fridge.md#economía-plan-c-ascenso-exigente--2026-12-05-vigente).
+Los TD **solo entregan tickets**: ninguna moneda al Mercado (ni ventas ni sobrante), sin Chulengo, sin permisos ni mercadería. Al terminar (gane o no llegue) acreditan 1 ticket cada 2:30 de juego activo; el sobrante se guarda para el próximo TD y un sobre de figuritas multiplica los tickets enteros (×1 / ×1,5 / ×2). Abandonar no acredita nada. Como antes, terminar un TD abre la cancha siguiente aunque no se atienda a todos. Regla completa: [market-fridge.md](market-fridge.md#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente).
+
+**Cierre (`StreetView.TowerDefenseClosing`):** reemplaza, solo en los TD, la pantalla de victoria/derrota y la de disturbios. Fondo nocturno, nombre del club, «FIN DE LA JORNADA» y «¡Atendiste a los N hinchas!» o «Atendiste a X de N hinchas»; papelitos solo si ganó; nunca «perdiste», «derrota» ni rojo. Franja dorada «SIGUIENTE: <cancha>» cuando la siguiente está abierta. Luego: reloj de puntos con el tiempo jugado (botón SALTAR) → sobre «TOCÁ PARA ABRIR» (solo si hay al menos un ticket entero) → tres figuritas boca abajo; la elegida se da vuelta con el multiplicador ya sorteado y las otras se apagan sin revelarse → resumen «+N TICKETS», la cuenta, barra del tiempo guardado, saldo y «3 = 1 TRABAJADOR EXTRA». Botones: SIGUIENTE PARTIDO (o JUGAR DE NUEVO si no hay siguiente), JUGAR DE NUEVO y NIVELES. SIGUIENTE PARTIDO entra a la cancha siguiente por el mismo camino del selector (o del cierre de victoria si ganó).
+
+## Economía de los TD — Plan C, 2026-12-05 (supersedida el 2026-12-06 por Plan D)
+
+Los TD **solo entregaban monedas**: sin habilitación ni contribución, sin mercadería, sin ticket y sin extras. Cobran el 30 % de sus ventas, ganen o pierdan; si ganan suman 1 × la caja sobrante y pasan por el Chulengo. Se elimina la ayuda de progresión al abrir la cancha siguiente que se menciona abajo. Regla completa: [market-fridge.md](market-fridge.md#economía-plan-c-ascenso-exigente--2026-12-05-vigente).
 
 ## Avance de campaña después de un Bonus Track — 2026-12-02
 

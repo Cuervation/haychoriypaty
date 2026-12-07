@@ -13,12 +13,25 @@ namespace HayChoriYPaty
         public bool migrationApplied;
         public string lastAwardedAttemptId, lastRedeemOperationId;
         public int lastRedeemRole = -1;
+        // Plan D (2026-12-06): Tower Defense pays tickets for active play time. The remainder below one
+        // ticket is kept here for the next finished TD; the last award is kept for its closing screen.
+        public long towerDefenseCarryMilliseconds;
+        public string lastTowerDefenseAttemptId;
+        public int lastTowerDefenseLevel = -1;
+        public bool lastTowerDefenseWon;
+        public long lastTowerDefenseActiveMilliseconds, lastTowerDefenseCarryBeforeMilliseconds;
+        public long lastTowerDefenseBaseTickets, lastTowerDefenseAwardedTickets;
+        public int lastTowerDefenseMultiplierNumerator;
 
         public bool IsValid()
         {
             if (schemaVersion != 1 || balance < 0 || totalEarned < 0 || totalSpent < 0 ||
                 totalSpent > totalEarned || balance != totalEarned - totalSpent || totalSpent % 3 != 0 ||
-                pendingWorkersByRole == null || pendingWorkersByRole.Length != 5) return false;
+                pendingWorkersByRole == null || pendingWorkersByRole.Length != 5 ||
+                towerDefenseCarryMilliseconds < 0 || towerDefenseCarryMilliseconds >= StreetTowerDefenseTickets.MillisecondsPerTicket ||
+                lastTowerDefenseActiveMilliseconds < 0 || lastTowerDefenseCarryBeforeMilliseconds < 0 ||
+                lastTowerDefenseBaseTickets < 0 || lastTowerDefenseAwardedTickets < 0 ||
+                (lastTowerDefenseMultiplierNumerator != 0 && !StreetTowerDefenseTickets.IsValidNumerator(lastTowerDefenseMultiplierNumerator))) return false;
             for (int i = 0; i < pendingWorkersByRole.Length; i++) if (pendingWorkersByRole[i] < 0) return false;
             return true;
         }
@@ -474,7 +487,8 @@ namespace HayChoriYPaty
                 save.unlockedLevel = Mathf.Max(save.unlockedLevel, Mathf.Min(10, sim.LevelIndex + 1));
                 // Plan C (2026-12-05): no unlock allowance; replaying a won level refills the wallet.
             }
-            if (receipt.won && !receipt.chulengoManaged)
+            // Plan D (2026-12-06): Tower Defense pays no coins, so it never opens the Chulengo.
+            if (receipt.won && !receipt.chulengoManaged && !StreetSimulation.IsTowerDefenseLevel(receipt.level))
             {
                 StreetMatchRecord victoryMatch = BuildMatchRecord(receipt);
                 if (!market.PrepareChulengo())
@@ -493,10 +507,13 @@ namespace HayChoriYPaty
                 }
                 return resultSaved;
             }
-            // Plan C (2026-12-05): a finished Tower Defense loss still opens the next level but grants no
-            // unlock allowance; it is paid only its share of sales by the market settlement.
+            // Plan D (2026-12-06): a finished Tower Defense, won or not, pays tickets for its active play
+            // time in the same snapshot as its match; a victory also opens the next level.
             if (save.pendingMatch == null) save.pendingMatch = BuildMatchRecord(receipt);
-            if (save.pendingMatch.won && VictoryEarnsTicket(save.pendingMatch) && !EnsureVictoryTicketAwarded(save.pendingMatch))
+            bool ticketsReady = StreetSimulation.IsTowerDefenseLevel(save.pendingMatch.level)
+                ? EnsureTowerDefenseTicketsAwarded(save.pendingMatch)
+                : !save.pendingMatch.won || !VictoryEarnsTicket(save.pendingMatch) || EnsureVictoryTicketAwarded(save.pendingMatch);
+            if (!ticketsReady)
             {
                 RestoreCampaignProgress(previousUnlocked, previousCampaignUnlocks, previousHuracanUnlocked,
                     previousArgentinosUnlocked, previousLegacyRacingUnlocked);
@@ -1402,23 +1419,52 @@ namespace HayChoriYPaty
             return total;
         }
 
-        /// <summary>Plan C (2026-12-05): only the first victory of a traditional level earns a ticket.</summary>
-        private bool VictoryEarnsTicket(StreetMatchRecord record)
+        /// <summary>Plan D (2026-12-06): traditional levels pay only coins; tickets come from Tower Defense.</summary>
+        private static bool VictoryEarnsTicket(StreetMatchRecord record) => false;
+
+        /// <summary>Plan D (2026-12-06): no traditional victory shows a ticket on the Chulengo.</summary>
+        public bool CurrentVictoryEarnsTicket => false;
+
+        /// <summary>Plan D: credits a finished Tower Defense once per attempt, together with its match snapshot.</summary>
+        private bool EnsureTowerDefenseTicketsAwarded(StreetMatchRecord record)
         {
-            if (record == null || !record.won || StreetSimulation.IsTowerDefenseLevel(record.level)) return false;
-            StreetMarketResult result = market?.LastResult;
-            return result == null || !result.won || result.level != record.level || !result.replay;
+            if (record == null || record.abandoned || string.IsNullOrEmpty(record.attemptId) || save?.tickets == null) return false;
+            StreetTicketData tickets = save.tickets;
+            if (tickets.lastTowerDefenseAttemptId == record.attemptId) return true;
+            long carryBefore = tickets.towerDefenseCarryMilliseconds;
+            long active = StreetTowerDefenseTickets.ActiveMillisecondsFromSeconds(record.elapsedSeconds);
+            int numerator = StreetTowerDefenseTickets.DrawFiguritaNumerator();
+            if (!StreetTowerDefenseTickets.TryCompute(carryBefore, active, numerator,
+                    out long baseTickets, out long awarded, out long carryAfter) ||
+                tickets.balance > long.MaxValue - awarded || tickets.totalEarned > long.MaxValue - awarded) return false;
+            tickets.balance += awarded;
+            tickets.totalEarned += awarded;
+            tickets.towerDefenseCarryMilliseconds = carryAfter;
+            tickets.lastTowerDefenseAttemptId = record.attemptId;
+            tickets.lastTowerDefenseLevel = record.level;
+            tickets.lastTowerDefenseWon = record.won;
+            tickets.lastTowerDefenseActiveMilliseconds = active;
+            tickets.lastTowerDefenseCarryBeforeMilliseconds = carryBefore;
+            tickets.lastTowerDefenseBaseTickets = baseTickets;
+            tickets.lastTowerDefenseAwardedTickets = awarded;
+            tickets.lastTowerDefenseMultiplierNumerator = numerator;
+            return true;
         }
 
-        /// <summary>The settled victory on screen earns the first-victory ticket.</summary>
-        public bool CurrentVictoryEarnsTicket
+        /// <summary>The Tower Defense result on screen and the tickets it already credited.</summary>
+        public bool TryGetCurrentTowerDefenseTicketAward(out StreetTowerDefenseTicketAward award)
         {
-            get
-            {
-                StreetMarketResult result = market?.LastResult;
-                return playerActive && result != null && result.won && !result.replay &&
-                    !StreetSimulation.IsTowerDefenseLevel(result.level);
-            }
+            award = default;
+            StreetTicketData tickets = save?.tickets;
+            if (!playerActive || sim == null || tickets == null || !resultSaved ||
+                (sim.Phase != RoundPhase.Won && sim.Phase != RoundPhase.Lost) ||
+                !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex) || tickets.lastTowerDefenseLevel != sim.LevelIndex ||
+                string.IsNullOrEmpty(tickets.lastTowerDefenseAttemptId)) return false;
+            award = new StreetTowerDefenseTicketAward(tickets.lastTowerDefenseAttemptId, tickets.lastTowerDefenseLevel,
+                tickets.lastTowerDefenseWon, tickets.lastTowerDefenseActiveMilliseconds, tickets.lastTowerDefenseCarryBeforeMilliseconds,
+                tickets.towerDefenseCarryMilliseconds, tickets.lastTowerDefenseBaseTickets, tickets.lastTowerDefenseAwardedTickets,
+                tickets.lastTowerDefenseMultiplierNumerator);
+            return true;
         }
 
         private bool EnsureVictoryTicketAwarded(StreetMatchRecord record)

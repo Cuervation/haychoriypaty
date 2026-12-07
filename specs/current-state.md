@@ -29,10 +29,11 @@
 - Limpieza de assets y código sin uso (2026-11-27). [informe](../docs/reports/AUDITORIA_ASSETS_Y_LIMPIEZA.md).
 
 - **Economía Plan C (2026-12-05), elegida por el usuario:** cobro 35 % / 25 % en repeticiones / 30 % en TD + 1 × sobrante, Chulengo hasta ×2, permisos proporcionales (All Boys y TD gratis), derrota y abandono sin devolver stock, sin reposición al desbloquear, ticket solo en la primera victoria normal, perfil nuevo con $1.000. [market-fridge](features/market-fridge.md#economía-plan-c-ascenso-exigente--2026-12-05-vigente), [análisis](../docs/design/ECONOMIA_TRES_PLANES_2026-12-05.md).
+- **Economía Plan D (2026-12-06), pedida por el usuario; supersede de Plan C el cobro, los permisos y los tickets:** niveles normales 50 % / 35 % en repeticiones + 1 × sobrante, sin ticket; TD sin monedas y con 1 ticket cada 2:30 de juego activo (sobrante guardado, sobre de figuritas ×1/×1,5/×2) y cierre propio sin pantalla de derrota; permisos 25 % (Chicago 10 %, All Boys y TD gratis). [market-fridge](features/market-fridge.md#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente), [propuesta](../docs/design/ECONOMIA_PLAN_D_2026-12-06.md).
 - **Sin especialista / partido trabado (2026-12-05):** el cliente plantado al frente sin ninguna línea atendible se va a los 5 s; si no puede entrar plata ni alcanza para el rol que falta, la ronda termina como derrota normal a los 3 s con el motivo en pantalla. [street-automation](features/street-automation.md#2026-12-05--clientes-sin-especialista-y-partido-trabado-vigente).
 
 ## Pendiente / no verificado
-- Plan C: cifras de un modelo, sin partidas con personas ni prueba en el celular; medir con los KPI del análisis.
+- Planes C y D: cifras de un modelo, sin partidas con personas ni prueba en el celular; falta medir cuánto dura de verdad cada TD (de eso dependen los tickets) y cuántos extras se juntan.
 
 - Huracán como nivel normal (2026-11-27): verificado con EditMode completo y PlayMode `HuracanPlaysAsANormalQuotaLevel`; falta una partida entera (victoria con Chulengo y derrota) y probarlo en el celular.
 - Balance de Camioneros, Los Redondos y Huracán sin medir; nada se jugó entero en el celular.

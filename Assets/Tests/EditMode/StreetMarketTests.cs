@@ -49,13 +49,13 @@ namespace HayChoriYPaty.Tests
         [Test] public void MunicipalPermitPurchaseChargesExactlyOnceAndIsNotAnIngredient()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,79000L);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
             dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
             Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
             Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,2),"A repeated tap must not charge twice.");
-            Assert.AreEqual(39500L,Get(market,"BalanceCents"));
+            Assert.AreEqual(28000L,Get(market,"BalanceCents"));
             object saved=Get(market,"Data");
             Assert.IsTrue((bool)dataType.GetField("municipalPermitPurchased").GetValue(saved));
             Assert.IsFalse((bool)dataType.GetField("policeContributionPurchased").GetValue(saved));
@@ -64,7 +64,7 @@ namespace HayChoriYPaty.Tests
         [Test] public void PolicePermitAndBothPurchasesUseCentralPrice()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,79000L);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
             dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
@@ -76,11 +76,11 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)dataType.GetField("municipalPermitPurchased").GetValue(saved));
             Assert.IsTrue((bool)dataType.GetField("policeContributionPurchased").GetValue(saved));
         }
-        // Plan C (2026-12-05): habilitación + contribución = ceil5(quota sales × 35 %), Chicago 10 %, All Boys and TD free.
-        [TestCase(0,0L,0L)] [TestCase(1,10000L,10000L)] [TestCase(9,0L,0L)] [TestCase(2,39500L,39500L)]
-        [TestCase(12,88500L,88000L)] [TestCase(3,60500L,60500L)] [TestCase(13,0L,0L)] [TestCase(11,75500L,75000L)]
-        [TestCase(4,91500L,91500L)] [TestCase(5,103000L,103000L)] [TestCase(10,0L,0L)] [TestCase(6,126000L,125500L)]
-        [TestCase(7,128500L,128000L)] [TestCase(14,0L,0L)] [TestCase(8,141500L,141000L)]
+        // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago 10 %, All Boys and TD free.
+        [TestCase(0,0L,0L)] [TestCase(1,10000L,10000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
+        [TestCase(12,63500L,63000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
+        [TestCase(4,65500L,65000L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,90000L,89500L)]
+        [TestCase(7,92000L,91500L)] [TestCase(14,0L,0L)] [TestCase(8,101000L,101000L)]
         public void PermitPricesFollowEachLevelsExpectedSales(int level,long municipal,long police)
         {
             object market=Market(Activator.CreateInstance(dataType));
@@ -101,18 +101,18 @@ namespace HayChoriYPaty.Tests
         [Test] public void InsufficientBalanceRejectsPermitWithoutMutation()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,39499L);
+            dataType.GetField("balanceCents").SetValue(data,28499L);
             dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
             Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,2));
-            Assert.AreEqual(39499L,Get(market,"BalanceCents"));
+            Assert.AreEqual(28499L,Get(market,"BalanceCents"));
             Assert.IsFalse((bool)dataType.GetField("municipalPermitPurchased").GetValue(Get(market,"Data")));
         }
         [Test] public void PermitPurchasesSurviveSerializationAndClearOnlyForANewPreparation()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,79000L);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
             dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
             Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
@@ -123,12 +123,12 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(restored,"IsPreparationPermitPurchased",0,2));
             Assert.IsTrue((bool)Call(restored,"SelectPreparationLevel",3));
             Assert.IsFalse((bool)Call(restored,"IsPreparationPermitPurchased",0,3));
-            Assert.AreEqual(39500L,Get(restored,"BalanceCents"),"Changing the preparation clears flags without refunding the purchase.");
+            Assert.AreEqual(28000L,Get(restored,"BalanceCents"),"Changing the preparation clears flags without refunding the purchase.");
         }
         [Test] public void ConsumingSuccessfulPreparationClearsFlagsWithoutChangingEconomy()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,79000L);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
             dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
             Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
@@ -308,9 +308,9 @@ namespace HayChoriYPaty.Tests
             FieldInfo backing=target.GetType().GetField("<"+field+">k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic);
             Assert.IsNotNull(backing,field+" backing field"); backing.SetValue(target,value);
         }
-        // Plan C (2026-12-05): defeat pays nothing; first victory 35 % + 1 × leftover; replay 25 % + 1 × leftover;
-        // Tower Defense 30 % of sales won or lost, plus 1 × leftover only when won.
-        [Test] public void SettlementPaysPlanCSharesForLossFirstWinReplayAndTowerDefense()
+        // Plan D (2026-12-06): defeat pays nothing; first victory 50 % + 1 × leftover; replay 35 % + 1 × leftover;
+        // Tower Defense pays no coins, won or lost (its reward is tickets).
+        [Test] public void SettlementPaysPlanDSharesForLossFirstWinReplayAndTowerDefense()
         {
             Type phase=Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true);
             object market=Market(), sim=Sim(); Call(market,"Initialize",0);
@@ -331,7 +331,7 @@ namespace HayChoriYPaty.Tests
             object first=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",first));
             Set(first,"CoinsEarned",60); Set(first,"Coins",4); Set(first,"Phase",Enum.Parse(phase,"Won"));
             object win=Call(market,"SettleAttempt",first);
-            Assert.AreEqual(2100L,win.GetType().GetField("recognizedSalesCents",Public).GetValue(win));
+            Assert.AreEqual(3000L,win.GetType().GetField("recognizedSalesCents",Public).GetValue(win));
             Assert.AreEqual(400L,win.GetType().GetField("bonusCents",Public).GetValue(win));
             Assert.IsFalse((bool)win.GetType().GetField("replay",Public).GetValue(win));
             Assert.AreSame(win,Call(market,"SettleAttempt",first));
@@ -339,7 +339,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)marketType.GetMethod("BeginReplayAttempt",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(market,new[]{replay}));
             Set(replay,"CoinsEarned",80); Set(replay,"Coins",9); Set(replay,"Phase",Enum.Parse(phase,"Won"));
             object replayWin=Call(market,"SettleAttempt",replay);
-            Assert.AreEqual(2000L,replayWin.GetType().GetField("recognizedSalesCents",Public).GetValue(replayWin));
+            Assert.AreEqual(2800L,replayWin.GetType().GetField("recognizedSalesCents",Public).GetValue(replayWin));
             Assert.AreEqual(900L,replayWin.GetType().GetField("bonusCents",Public).GetValue(replayWin));
             Assert.IsTrue((bool)replayWin.GetType().GetField("replay",Public).GetValue(replayWin));
             foreach (bool won in new[]{false,true})
@@ -347,8 +347,9 @@ namespace HayChoriYPaty.Tests
                 object defense=Sim(9); Assert.IsTrue((bool)Call(market,"BeginAttempt",defense));
                 Set(defense,"CoinsEarned",101); Set(defense,"Coins",7); Set(defense,"Phase",Enum.Parse(phase,won?"Won":"Lost"));
                 object td=Call(market,"SettleAttempt",defense);
-                Assert.AreEqual(3030L,td.GetType().GetField("recognizedSalesCents",Public).GetValue(td),"Tower Defense pays 30 % of $101.");
-                Assert.AreEqual(won?700L:0L,td.GetType().GetField("bonusCents",Public).GetValue(td));
+                Assert.AreEqual(0L,td.GetType().GetField("recognizedSalesCents",Public).GetValue(td),"Tower Defense pays no share of sales.");
+                Assert.AreEqual(0L,td.GetType().GetField("bonusCents",Public).GetValue(td),"Tower Defense pays no leftover bonus.");
+                Assert.AreEqual(0L,td.GetType().GetField("earnedCents",Public).GetValue(td));
             }
         }
         [Test] public void AttemptsRequireReadyAndAllElevenCostsStayFinite()

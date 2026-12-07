@@ -47,6 +47,14 @@ namespace HayChoriYPaty.Tests
             gameType.GetField("AllowEditorTestInitialization", PublicStatic).SetValue(null, oldEditorInitialization);
             gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", PrivateStatic)
                 .SetValue(null, oldTemporaryStartupTicketGrantApplied);
+            ForceFigurita(0);
+        }
+
+        /// <summary>Makes the Tower Defense figurita deterministic (numerator over 2); 0 restores the random draw.</summary>
+        private static void ForceFigurita(int numerator)
+        {
+            FieldInfo draw = Runtime("StreetTowerDefenseTickets").GetField("DrawOverrideForTesting", PrivateStatic);
+            draw.SetValue(null, numerator == 0 ? null : (Func<int>)(() => numerator));
         }
 
         private static Type Runtime(string name) => Type.GetType("HayChoriYPaty." + name + ", Assembly-CSharp", true);
@@ -180,7 +188,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void OnlyTheFirstWinOfALevelAwardsATicketRegardlessOfChulengoChoiceAndResultRetry()
+        public void NormalWinsNeverAwardTicketsRegardlessOfChulengoChoiceAndResultRetry()
         {
             object game = NewGame();
             for (int i = 0; i < 3; i++)
@@ -192,12 +200,12 @@ namespace HayChoriYPaty.Tests
                 bool claimed = i == 0 ? (bool)Invoke(game, "TryCollectVictoryReward")
                     : (bool)Invoke(game, "TryMultiplyVictoryReward", i == 1 ? 3 : 6);
                 Assert.IsTrue(claimed);
-                // Plan C (2026-12-05): replays of a won level earn money, not tickets.
-                Assert.AreEqual(1L, Read(game, "TicketBalance"));
+                // Plan D (2026-12-06): normal levels earn money, never tickets (first win or replay).
+                Assert.AreEqual(0L, Read(game, "TicketBalance"));
                 Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "A finalized result does not settle twice.");
-                Assert.AreEqual(1L, Read(game, "TicketBalance"));
+                Assert.AreEqual(0L, Read(game, "TicketBalance"));
             }
-            Assert.AreEqual(1L, Read(game, "TicketTotalEarned"));
+            Assert.AreEqual(0L, Read(game, "TicketTotalEarned"));
             Assert.AreEqual(0L, Read(game, "TicketTotalSpent"));
         }
 
@@ -374,16 +382,20 @@ namespace HayChoriYPaty.Tests
             int[] workers = (int[])Read(sim, "WorkerCountsByRole");
             Assert.IsTrue((bool)InvokeAny(sim, "ImportTowerDefenseState", 240f, 600, 250, 1, workers,
                 deliveries, 8, 7, true, true));
-            Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"), "TD must settle through the existing Market/Chulengo path.");
-            Assert.IsTrue((bool)Read(game, "HasPendingChulengo"));
+            ForceFigurita(4); // dorada ×2
+            Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"), "TD must settle through the existing Market path.");
+            Assert.IsFalse((bool)Read(game, "HasPendingChulengo"), "Plan D: Tower Defense pays no coins, so there is no Chulengo.");
             Assert.AreEqual(10, Read(game, "UnlockedLevel"));
-            long ticketsBeforeChoice = (long)Read(game, "TicketBalance");
-
-            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
-            Assert.AreEqual(ticketsBeforeChoice, (long)Read(game, "TicketBalance"), "Plan C (2026-12-05): Tower Defense awards no ticket.");
+            // Plan D (2026-12-06): 4:00 of active play = 1 whole ticket (+1:30 carried), ×2 from the figurita.
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(90000L, Field(tickets, "towerDefenseCarryMilliseconds"));
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
+            Assert.AreEqual(2L, Field(tickets, "lastTowerDefenseAwardedTickets"));
+            Assert.AreEqual(0L, Read(Read(game, "Market"), "LastResult").GetType().GetField("earnedCents").GetValue(Read(Read(game, "Market"), "LastResult")));
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[9]);
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "Retrying the terminal result cannot create a second match or ticket.");
-            Assert.AreEqual(ticketsBeforeChoice, (long)Read(game, "TicketBalance"));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
             Assert.IsTrue((bool)Invoke(game, "NextLevel"));
             Assert.AreEqual(2, Read(Read(game, "Sim"), "LevelIndex"), "The successor follows the reordered campaign rather than numeric stable-ID order.");
         }
@@ -447,11 +459,13 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(10, Read(mode, "ServedFans"));
             Assert.AreEqual("Finished", Read(mode, "Phase").ToString());
 
+            ForceFigurita(2);
             Assert.IsTrue((bool)Invoke(game, "ExitTowerDefenseRound", mode));
             Assert.Greater((float)Read(campaign, "Elapsed"), 380f);
             Assert.AreEqual(0f, Read(campaign, "TimeRemaining"));
-            Assert.IsTrue((bool)Read(game, "HasPendingChulengo"), "A terminal victory must use the common victory settlement, not the abandoned-attempt path.");
-            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
+            Assert.IsFalse((bool)Read(game, "HasPendingChulengo"), "Plan D: a Tower Defense victory pays tickets, not a Chulengo.");
+            // A terminal victory uses the common settlement: ~8:20 of play = 3 tickets ×1 (común), not the abandon path.
+            Assert.AreEqual(4L + 3L, (long)Read(game, "TicketBalance"));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual(1L, ((long[])Field(stats, "winsByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
@@ -485,10 +499,18 @@ namespace HayChoriYPaty.Tests
             object fan = ((System.Collections.IList)Read(mode, "Fans"))[0];
             object follower = Read(fan, "RouteFollower");
             Invoke(follower, "Advance", (float)Read(follower, "TotalDistance") / (float)Read(follower, "Speed") + .1f);
+            Put(mode, "elapsed", 200f); // 3:20 of active play before the escape
             Invoke(mode, "Step", .01f);
             Assert.IsTrue((bool)Read(mode, "HasLost"));
+            ForceFigurita(3); // brillante ×1,5
             if (entry == "OnApplicationPause") InvokeAny(game, entry, true);
             else Assert.IsTrue((bool)Invoke(game, entry, mode));
+            // Plan D (2026-12-06): a finished Defense pays tickets even when not every fan was served.
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "1 ticket ×1,5 rounds up to 2.");
+            Assert.That((long)Field(tickets, "towerDefenseCarryMilliseconds"), Is.InRange(50000L, 51000L));
+            Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseWon"));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual("Lost", Read(Read(game, "Sim"), "Phase").ToString());
             Assert.AreEqual(0, ((int[])Field(stats, "towerDefenseBestOrdersByLevel"))[9]);
@@ -499,7 +521,88 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(9, Read(game, "UnlockedLevel"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "A retried close cannot pay twice.");
             Invoke(mode, "Stop");
+        }
+
+        [Test]
+        public void AbandonedDefenseEarnsNoTicketsAndKeepsTheCarriedTime()
+        {
+            object ledger = Tickets(4);
+            Put(ledger, "towerDefenseCarryMilliseconds", 100000L);
+            object game = NewGame(Json(NewLegacySave(9, null, ledger)));
+            Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
+            object config = SerpentineCamionerosConfig();
+            object route = Read(config, "Route");
+            object geometry = Runtime("TowerDefenseRouteGeometry").GetMethod("Generate", PublicStatic).Invoke(null, new[] {route});
+            Vector2 first = (Vector2)Invoke(config, "WorkZonePosition", geometry, 0);
+            Vector2 second = (Vector2)Invoke(config, "WorkZonePosition", geometry, 1);
+            object mode = Activator.CreateInstance(Runtime("TowerDefenseGameMode"), new object[]
+                {config, Read(game, "Balance"), route, .02f, first, second});
+            Invoke(mode, "Begin");
+            Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
+            Put(mode, "elapsed", 400f);
+            Invoke(mode, "Step", .01f);
+            Assert.AreEqual("Playing", Read(mode, "Phase").ToString());
+            Assert.IsTrue((bool)Invoke(game, "ExitTowerDefenseRound", mode));
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(4L, (long)Read(game, "TicketBalance"), "Leaving a Defense mid-run pays nothing.");
+            Assert.AreEqual(100000L, Field(tickets, "towerDefenseCarryMilliseconds"), "The carried time stays for a finished run.");
+            Invoke(mode, "Stop");
+        }
+
+        [TestCase(0L, 149999L, 2, 0L, 0L, 149999L)]
+        [TestCase(100000L, 60000L, 2, 1L, 1L, 10000L)]
+        [TestCase(0L, 468000L, 3, 3L, 5L, 18000L)]
+        [TestCase(0L, 310000L, 3, 2L, 3L, 10000L)]
+        [TestCase(0L, 468000L, 4, 3L, 6L, 18000L)]
+        [TestCase(149999L, 1L, 4, 1L, 2L, 0L)]
+        public void TowerDefenseTicketsCountActiveTimeCarryTheRemainderAndRoundTheFiguritaUp(long carry, long active, int numerator,
+            long expectedBase, long expectedAwarded, long expectedCarry)
+        {
+            object[] args = { carry, active, numerator, 0L, 0L, 0L };
+            Assert.IsTrue((bool)Runtime("StreetTowerDefenseTickets").GetMethod("TryCompute", PublicStatic).Invoke(null, args));
+            Assert.AreEqual(expectedBase, args[3]);
+            Assert.AreEqual(expectedAwarded, args[4]);
+            Assert.AreEqual(expectedCarry, args[5]);
+        }
+
+        [TestCase(-1L, 0L, 2)]
+        [TestCase(150000L, 0L, 2)]
+        [TestCase(0L, -5L, 2)]
+        [TestCase(0L, 1000L, 5)]
+        public void TowerDefenseTicketsRejectCorruptInputs(long carry, long active, int numerator)
+        {
+            object[] args = { carry, active, numerator, 0L, 0L, 0L };
+            Assert.IsFalse((bool)Runtime("StreetTowerDefenseTickets").GetMethod("TryCompute", PublicStatic).Invoke(null, args));
+        }
+
+        [Test]
+        public void FiguritaOddsAreFortyFortyTwentyAndNeverBelowOne()
+        {
+            Type tickets = Runtime("StreetTowerDefenseTickets");
+            Assert.AreEqual(3, tickets.GetProperty("FiguritaCount", PublicStatic).GetValue(null));
+            int[] numerators = new int[3], weights = new int[3];
+            for (int i = 0; i < 3; i++)
+            {
+                numerators[i] = (int)tickets.GetMethod("FiguritaNumerator", PublicStatic).Invoke(null, new object[] { i });
+                weights[i] = (int)tickets.GetMethod("FiguritaWeightPercent", PublicStatic).Invoke(null, new object[] { i });
+            }
+            CollectionAssert.AreEqual(new[] { 2, 3, 4 }, numerators);
+            CollectionAssert.AreEqual(new[] { 40, 40, 20 }, weights);
+            for (int i = 0; i < 200; i++)
+                Assert.Contains((int)tickets.GetMethod("DrawFiguritaNumerator", PublicStatic).Invoke(null, null), numerators);
+        }
+
+        [Test]
+        public void LedgerRejectsACarryOfAWholeTicketOrMore()
+        {
+            object ledger = Tickets(0);
+            Assert.IsTrue((bool)Invoke(ledger, "IsValid"));
+            Put(ledger, "towerDefenseCarryMilliseconds", 150000L);
+            Assert.IsFalse((bool)Invoke(ledger, "IsValid"));
         }
 
         [Test]

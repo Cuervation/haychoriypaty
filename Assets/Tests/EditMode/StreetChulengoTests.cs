@@ -291,7 +291,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Invoke(game, "TrySelectVictoryRewardMultiplierAtPosition", .95f));
             Assert.IsTrue((bool)Invoke(game, "TryCollectSelectedVictoryReward"));
             Assert.AreEqual(expected, Field(capturedMatch, "rewardCents"));
-            Assert.AreEqual(1L, Read(game, "TicketBalance"));
+            Assert.AreEqual(0L, Read(game, "TicketBalance"), "Plan D: a normal victory pays only coins.");
 
             string collected = savedJson;
             UnityEngine.Object.DestroyImmediate(host);
@@ -299,7 +299,7 @@ namespace HayChoriYPaty.Tests
             game = NewGame(collected);
             Assert.AreEqual(oldBank + expected, Read(Read(game, "Market"), "BalanceCents"));
             Assert.IsFalse((bool)Read(game, "HasPendingChulengo"));
-            Assert.AreEqual(1L, Read(game, "TicketBalance"));
+            Assert.AreEqual(0L, Read(game, "TicketBalance"));
         }
 
         [Test]

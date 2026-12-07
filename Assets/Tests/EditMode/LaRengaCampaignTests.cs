@@ -86,6 +86,7 @@ namespace HayChoriYPaty.Tests
 
         [TearDown] public void TearDown()
         {
+            ForceFigurita(0);
             durableRepository = null;
             foreach (var host in hosts) if (host != null) UnityEngine.Object.DestroyImmediate(host);
             hosts.Clear();
@@ -232,18 +233,19 @@ namespace HayChoriYPaty.Tests
                 if (bonusId == 9)
                 {
                     Assert.AreEqual(rejectedAttemptId, Get(persistedMatch, "attemptId"));
-                    // Plan C (2026-12-05): a finished TD loss pays 30 % of its sales and no unlock allowance.
-                    long gross = (long)Get(persistedMatch, "grossSalesCents");
-                    long sales = (long)Get(persistedMatch, "halfSalesRewardCents");
-                    Assert.Greater(gross, 0L);
-                    Assert.AreEqual(gross / 100L * 30L + gross % 100L * 30L / 100L, sales);
-                    Assert.AreEqual(0L, Get(persistedMatch, "progressionBonusCents"), "No unlock allowance under Plan C.");
+                    // Plan D (2026-12-06): a finished TD loss pays no coins and no unlock allowance.
+                    Assert.Greater((long)Get(persistedMatch, "grossSalesCents"), 0L);
+                    Assert.AreEqual(0L, Get(persistedMatch, "halfSalesRewardCents"));
+                    Assert.AreEqual(0L, Get(persistedMatch, "progressionBonusCents"));
                     Assert.AreEqual(0L, Get(persistedMatch, "leftoverBonusCents"));
-                    Assert.AreEqual(sales, Get(persistedMatch, "rewardCents"));
-                    Assert.AreEqual(sales, ReadProperty(ReadProperty(game, "Market"), "BalanceCents"));
+                    Assert.AreEqual(0L, Get(persistedMatch, "rewardCents"));
+                    Assert.AreEqual(0L, ReadProperty(ReadProperty(game, "Market"), "BalanceCents"));
                 }
                 Assert.IsFalse((bool)ReadProperty(game, "HasPendingChulengo"));
-                Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
+                // Plan D: the finished loss pays tickets for its active time, once, in the same snapshot.
+                object ledger = Field(Field(game, "save"), "tickets");
+                Assert.AreEqual(Get(persistedMatch, "attemptId"), Get(ledger, "lastTowerDefenseAttemptId"));
+                Assert.AreEqual(Get(ledger, "lastTowerDefenseAwardedTickets"), ReadProperty(game, "TicketBalance"));
                 Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "A settled bonus cannot publish its receipt again.");
                 Assert.AreEqual(1, persistedMatchCount);
 
@@ -255,7 +257,8 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(1L, ((long[])Get(stats, "lossesByLevel"))[bonusId]);
                 Assert.AreEqual(orders, ((int[])Get(stats, "towerDefenseBestOrdersByLevel"))[bonusId]);
                 Assert.AreEqual(milliseconds, ((int[])Get(stats, "towerDefenseBestMillisecondsByLevel"))[bonusId]);
-                Assert.AreEqual(0L, ReadProperty(restarted, "TicketBalance"));
+                Assert.AreEqual(Get(ledger, "lastTowerDefenseAwardedTickets"), ReadProperty(restarted, "TicketBalance"),
+                    "The tickets of the finished loss are part of the same durable snapshot.");
                 Assert.IsTrue((bool)Invoke(game, "ReturnToLevels"));
                 Assert.IsTrue((bool)Invoke(game, "SelectLevel", nextNormalId), "The next normal level opens from the selector.");
                 Assert.AreEqual(1, persistedMatchCount);
@@ -315,20 +318,26 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)InvokeAny(sim, "ImportTowerDefenseState", 240f, 600, 250, 1, workers,
                 deliveries, levelId == 10 ? 60 : 8, levelId == 10 ? 60 : 7, true, true));
             Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"));
-            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
+            Assert.IsFalse((bool)ReadProperty(game, "HasPendingChulengo"), "Plan D: Tower Defense pays tickets, not a Chulengo.");
         }
+
+        /// <summary>Makes the Tower Defense figurita deterministic (numerator over 2); 0 restores the random draw.</summary>
+        private static void ForceFigurita(int numerator) => RuntimeType("StreetTowerDefenseTickets")
+            .GetField("DrawOverrideForTesting", NonPublicStatic).SetValue(null, numerator == 0 ? null : (Func<int>)(() => numerator));
 
         [Test]
         public void CompletingRedondosThenLaRengaUnlocksSuccessorsAndRetriesCannotDuplicateRewards()
         {
             object game = NewGame(NewCampaignSave(10));
             Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
+            ForceFigurita(2); // común ×1
             WinDefenseRound(game, 10);
             // Current chain: Ferro -> La Renga -> Huracán -> (a star there) -> Independiente -> Racing -> Los Redondos -> San Lorenzo ... Boca -> Peregrinación.
             Assert.IsTrue((bool)Invoke(game, "IsLevelUnlocked", 6), "A settled ID10 victory must unlock San Lorenzo ID6.");
             Assert.IsFalse((bool)Invoke(game, "TryCollectVictoryReward"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
-            Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"), "Plan C (2026-12-05): Tower Defense never awards tickets.");
+            // Plan D (2026-12-06): 4:00 of play = 1 ticket, 1:30 carried to the next finished Defense.
+            Assert.AreEqual(1L, ReadProperty(game, "TicketBalance"));
             Assert.AreEqual(1, persistedMatchCount);
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[10]);
 
@@ -337,7 +346,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "IsLevelUnlocked", 11), "A settled ID13 victory must unlock Huracán ID11.");
             Assert.IsFalse((bool)Invoke(game, "TryCollectVictoryReward"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
-            Assert.AreEqual(0L, ReadProperty(game, "TicketBalance"));
+            Assert.AreEqual(3L, ReadProperty(game, "TicketBalance"), "1:30 carried + 4:00 = 2 more tickets, paid once.");
             Assert.AreEqual(2, persistedMatchCount);
             var wins = (long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel");
             Assert.AreEqual(1L, wins[10]); Assert.AreEqual(1L, wins[13]);
