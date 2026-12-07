@@ -22,6 +22,8 @@ namespace HayChoriYPaty
         public long lastTowerDefenseActiveMilliseconds, lastTowerDefenseCarryBeforeMilliseconds;
         public long lastTowerDefenseBaseTickets, lastTowerDefenseAwardedTickets;
         public int lastTowerDefenseMultiplierNumerator;
+        /// <summary>False until MULTIPLICAR was pressed on the closing screen; before that only the base tickets are credited.</summary>
+        public bool lastTowerDefenseMultiplied;
 
         public bool IsValid()
         {
@@ -1433,7 +1435,8 @@ namespace HayChoriYPaty
             if (tickets.lastTowerDefenseAttemptId == record.attemptId) return true;
             long carryBefore = tickets.towerDefenseCarryMilliseconds;
             long active = StreetTowerDefenseTickets.ActiveMillisecondsFromSeconds(record.elapsedSeconds);
-            int numerator = StreetTowerDefenseTickets.DrawFiguritaNumerator();
+            // 2026-12-07 (a pedido): the result credits the plain tickets (×1, "cobrar"); the figurita is drawn only if MULTIPLICAR is pressed.
+            int numerator = StreetTowerDefenseTickets.NoMultiplierNumerator;
             if (!StreetTowerDefenseTickets.TryCompute(carryBefore, active, numerator,
                     out long baseTickets, out long awarded, out long carryAfter) ||
                 tickets.balance > long.MaxValue - awarded || tickets.totalEarned > long.MaxValue - awarded) return false;
@@ -1448,7 +1451,39 @@ namespace HayChoriYPaty
             tickets.lastTowerDefenseBaseTickets = baseTickets;
             tickets.lastTowerDefenseAwardedTickets = awarded;
             tickets.lastTowerDefenseMultiplierNumerator = numerator;
+            tickets.lastTowerDefenseMultiplied = false;
             return true;
+        }
+
+        /// <summary>
+        /// MULTIPLICAR on the Tower Defense closing screen: draws the figurita once, credits the difference over the
+        /// base tickets already collected and saves it. Pressing it again (or after a reload) never draws twice.
+        /// </summary>
+        public bool TryMultiplyCurrentTowerDefenseTickets(out StreetTowerDefenseTicketAward award)
+        {
+            if (!TryGetCurrentTowerDefenseTicketAward(out award)) return false;
+            StreetTicketData tickets = save.tickets;
+            if (tickets.lastTowerDefenseMultiplied) return true;
+            if (award.BaseTickets <= 0) return false;
+            int numerator = StreetTowerDefenseTickets.DrawFiguritaNumerator();
+            if (!StreetTowerDefenseTickets.TryCompute(tickets.lastTowerDefenseCarryBeforeMilliseconds, tickets.lastTowerDefenseActiveMilliseconds,
+                    numerator, out long baseTickets, out long awarded, out _) || baseTickets != tickets.lastTowerDefenseBaseTickets) return false;
+            long extra = awarded - tickets.lastTowerDefenseAwardedTickets;
+            if (extra < 0L || tickets.balance > long.MaxValue - extra || tickets.totalEarned > long.MaxValue - extra) return false;
+            long balance = tickets.balance, earned = tickets.totalEarned, previousAwarded = tickets.lastTowerDefenseAwardedTickets;
+            int previousNumerator = tickets.lastTowerDefenseMultiplierNumerator;
+            tickets.balance += extra;
+            tickets.totalEarned += extra;
+            tickets.lastTowerDefenseAwardedTickets = awarded;
+            tickets.lastTowerDefenseMultiplierNumerator = numerator;
+            tickets.lastTowerDefenseMultiplied = true;
+            if (!Save())
+            {
+                tickets.balance = balance; tickets.totalEarned = earned; tickets.lastTowerDefenseAwardedTickets = previousAwarded;
+                tickets.lastTowerDefenseMultiplierNumerator = previousNumerator; tickets.lastTowerDefenseMultiplied = false;
+                return false;
+            }
+            return TryGetCurrentTowerDefenseTicketAward(out award);
         }
 
         /// <summary>The Tower Defense result on screen and the tickets it already credited.</summary>
@@ -1463,7 +1498,7 @@ namespace HayChoriYPaty
             award = new StreetTowerDefenseTicketAward(tickets.lastTowerDefenseAttemptId, tickets.lastTowerDefenseLevel,
                 tickets.lastTowerDefenseWon, tickets.lastTowerDefenseActiveMilliseconds, tickets.lastTowerDefenseCarryBeforeMilliseconds,
                 tickets.towerDefenseCarryMilliseconds, tickets.lastTowerDefenseBaseTickets, tickets.lastTowerDefenseAwardedTickets,
-                tickets.lastTowerDefenseMultiplierNumerator);
+                tickets.lastTowerDefenseMultiplierNumerator, tickets.lastTowerDefenseMultiplied);
             return true;
         }
 

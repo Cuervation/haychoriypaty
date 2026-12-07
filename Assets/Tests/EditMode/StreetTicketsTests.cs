@@ -386,12 +386,22 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"), "TD must settle through the existing Market path.");
             Assert.IsFalse((bool)Read(game, "HasPendingChulengo"), "Plan D: Tower Defense pays no coins, so there is no Chulengo.");
             Assert.AreEqual(10, Read(game, "UnlockedLevel"));
-            // Plan D (2026-12-06): 4:00 of active play = 1 whole ticket (+1:30 carried), ×2 from the figurita.
-            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
+            // Plan D (2026-12-06): 4:00 of active play = 1 whole ticket (+1:30 carried). 2026-12-07: the result credits it plain (×1).
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"));
             object tickets = Field(Field(game, "save"), "tickets");
             Assert.AreEqual(90000L, Field(tickets, "towerDefenseCarryMilliseconds"));
             Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseAwardedTickets"));
+            Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseMultiplied"));
+            // MULTIPLICAR draws the figurita once (×2 here) and credits only the difference.
+            object[] multiplyArgs = { null };
+            Assert.IsTrue((bool)Invoke(game, "TryMultiplyCurrentTowerDefenseTickets", multiplyArgs));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
             Assert.AreEqual(2L, Field(tickets, "lastTowerDefenseAwardedTickets"));
+            ForceFigurita(6);
+            Assert.IsTrue((bool)Invoke(game, "TryMultiplyCurrentTowerDefenseTickets", new object[] { null }));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "A second MULTIPLICAR never draws or credits again.");
+            Assert.AreEqual(4, Field(tickets, "lastTowerDefenseMultiplierNumerator"));
             Assert.AreEqual(0L, Read(Read(game, "Market"), "LastResult").GetType().GetField("earnedCents").GetValue(Read(Read(game, "Market"), "LastResult")));
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[9]);
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "Retrying the terminal result cannot create a second match or ticket.");
@@ -508,7 +518,7 @@ namespace HayChoriYPaty.Tests
             // Plan D (2026-12-06): a finished Defense pays tickets even when not every fan was served.
             object tickets = Field(Field(game, "save"), "tickets");
             Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
-            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "1 ticket ×2 = 2.");
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"), "The result credits the 1 whole ticket (×1).");
             Assert.That((long)Field(tickets, "towerDefenseCarryMilliseconds"), Is.InRange(50000L, 51000L));
             Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseWon"));
             object stats = Field(Field(game, "save"), "statistics");
@@ -521,7 +531,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(9, Read(game, "UnlockedLevel"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
-            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "A retried close cannot pay twice.");
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"), "A retried close cannot pay twice.");
             Invoke(mode, "Stop");
         }
 

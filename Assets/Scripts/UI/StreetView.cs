@@ -1087,6 +1087,8 @@ namespace HayChoriYPaty
             chulengoTicketTexture = null;
             if (towerDefenseClosingGreyButton != null) Destroy(towerDefenseClosingGreyButton);
             towerDefenseClosingGreyButton = null;
+            if (towerDefenseClosingTicketSign != null) Destroy(towerDefenseClosingTicketSign);
+            towerDefenseClosingTicketSign = null;
             if (menuButton != null) Destroy(menuButton);
             menuButton = null;
             if (chulengoCollectButton != null) Destroy(chulengoCollectButton);

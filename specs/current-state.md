@@ -20,6 +20,8 @@
 - Reglas "desde Racing" (cocina activa, Mozos, trabajadores por tickets) en `StreetSimulation.IsRacingOrLaterLevel` (ID ≥ 5 salvo Huracán).
 - Tower Defense ([contrato](features/tower-defense.md)): Camioneros mantiene la rampa ×1,20 + 0,10 por tramo y hasta 5 unidades; La Renga y Los Redondos mantienen 440 hinchas y velocidades de ×1,00 a ×2,68; se actualizaron por separado las tablas de pedidos de [La Renga](features/la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) y [Los Redondos](features/tower-defense.md#rampa-de-hinchas-de-los-redondos--2026-11-30) (sin APK nueva); Peregrinación tiene una [rampa propia de 440 peregrinos](features/peregrinacion-lujan.md#rampa-de-hinchas-vigente--2026-11-29), de ×1,10 a ×2,30 (sin APK nueva). Balance sin certificar.
 
+- **Anuncios recompensados (2026-12-07, sin commit):** MULTIPLICAR (Chulengo y cierre de Tower Defense) muestra un anuncio de Unity LevelPlay y aplica el multiplicador existente solo con `OnAdRewarded`; sin premio queda el importe base. Diseño, privacidad/COPPA y pasos externos pendientes (adaptadores en Network Manager, dashboard, consentimiento, prueba en dispositivo): [LEVELPLAY_ADS.md](../docs/design/LEVELPLAY_ADS.md).
+
 ## Funciones recientes (2026-11-25 a 27)
 
 - Ranking de la hinchada con podio y precarga al arrancar; 20 filas de relleno en Firestore (borrarlas con `python3 -I tools/firebase/leaderboard_filler.py delete` cuando haya jugadores reales). [firebase-player](features/firebase-player.md).

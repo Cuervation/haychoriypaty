@@ -174,7 +174,8 @@ namespace HayChoriYPaty.Tests
                 }
             }
             Assert.Greater(deposits, 0, "Cooks must reach the table during the sampled window.");
-            Assert.IsTrue(straightOrSideArrival, "The check must cover arrivals that are not already diagonal.");
+            // San Lorenzo's centered cooks always reach their table on a diagonal since 2026-12-07; the other kitchens still cover straight arrivals.
+            if (level != 6) Assert.IsTrue(straightOrSideArrival, "The check must cover arrivals that are not already diagonal.");
         }
 
         // 2026-12-03 (user: "si es paty lo guarda donde están los patys"): with both of a table's sandwiches on sale, each cook puts
@@ -2513,8 +2514,8 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1020, 1050, 1150, 669 };
-            float[] expectedDurations = { 260f, 300f, 340f, 315f, 315f };
+            int[] expectedGoals = { 850, 1155, 1050, 1150, 669 };
+            float[] expectedDurations = { 260f, 295f, 340f, 315f, 315f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
             string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | BindingFlags.Static).GetValue(null);
@@ -2540,7 +2541,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             }
         }
 
-        [TestCase(5, 850)] [TestCase(6, 1020)] [TestCase(7, 1050)]
+        [TestCase(5, 850)] [TestCase(6, 1155)] [TestCase(7, 1050)]
         [TestCase(8, 1150)]
         public void LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(int level, int goal)
         {
@@ -2551,7 +2552,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Tune(balance, "levelProductIds", new[] { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5" });
             object sim = Make(level: level, balance: balance);
             Assert.AreEqual(goal, Get(sim, "Goal"));
-            Assert.AreEqual(level == 5 ? 260f : level == 6 ? 300f : level == 7 ? 340f : level == 8 ? 315f : level == 9 ? 380f : level == 10 ? 315f : 300f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(level == 5 ? 260f : level == 6 ? 295f : level == 7 ? 340f : level == 8 ? 315f : level == 9 ? 380f : level == 10 ? 315f : 300f, Get(sim, "TimeRemaining"));
             Assert.AreEqual(7, Get(sim, "ProductCount"));
             Start(sim); Assert.DoesNotThrow(() => Step(sim, 1f));
         }
@@ -2577,10 +2578,10 @@ object sim = Make(level: level);
             int[][] goals = {
                 new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
                 new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
-                new[] {210,145,80,75,175,75,90}, new[] {230,175,110,95,205,90,115},
+                new[] {210,145,80,75,175,75,90}, new[] {230,220,120,130,205,110,140},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-            float[] durations = {120f,150f,180f,210f,240f,260f,300f,340f,315f,380f,315f};
+            float[] durations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
             int[] openingCoins = {0,10,0,0,20,250,250,800,800,500,500};
             for (int level = 0; level < 11; level++)
             {
@@ -2677,10 +2678,10 @@ object sim = Make(level: level);
                 int[][] expectedGoals = {
                     new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
                     new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
-                    new[] {210,145,80,75,175,75,90}, new[] {230,175,110,95,205,90,115},
+                    new[] {210,145,80,75,175,75,90}, new[] {230,220,120,130,205,110,140},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-                float[] expectedDurations = {120f,150f,180f,210f,240f,260f,300f,340f,315f,380f,315f};
+                float[] expectedDurations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
                 int[] expectedOpeningCoins = {0,10,0,0,20,250,250,800,800,500,500};
                 object sanLorenzo = null;
                 for (int level = 0; level < 11; level++)
@@ -2708,13 +2709,13 @@ object sim = Make(level: level);
                     if (level == 6)
                     {
                         sanLorenzo = sim;
-                        Assert.AreEqual(1020, total, "The San Lorenzo aggregate is informational and must equal the requested ID sum.");
+                        Assert.AreEqual(1155, total, "The San Lorenzo aggregate is informational and must equal the requested ID sum.");
                     }
                 }
                 Assert.IsNotNull(sanLorenzo);
                 Start(sanLorenzo);
                 Assert.AreEqual(250, Get(sanLorenzo, "Coins"));
-                Assert.AreEqual(300f, Get(sanLorenzo, "TimeRemaining"));
+                Assert.AreEqual(295f, Get(sanLorenzo, "TimeRemaining"));
                 Assert.AreEqual(2, Get(sanLorenzo, "ParrilleroCount"));
                 Assert.AreEqual(1, Get(sanLorenzo, "MozoCount"));
                 Assert.AreEqual(0, Get(sanLorenzo, "ParrilleroPremiumCount"));
@@ -2723,7 +2724,7 @@ object sim = Make(level: level);
                 Type marketType = Type.GetType("HayChoriYPaty.StreetMarket, Assembly-CSharp", true);
                 Type dataType = Type.GetType("HayChoriYPaty.StreetMarketData, Assembly-CSharp", true);
                 object market = Activator.CreateInstance(marketType, new[] { Activator.CreateInstance(dataType), balance });
-                CollectionAssert.AreEqual(new[] {230,435,175,175,110,95,205,115,0,0},
+                CollectionAssert.AreEqual(new[] {230,480,220,220,120,130,205,140,0,0},
                     (int[])Call(market, "RequiredUnits", sanLorenzo),
                     "Mercado's existing quota-derived requirements must update without changing recipes or consumption. ACTUAL=" + string.Join(",", (int[])Call(market, "RequiredUnits", sanLorenzo)));
             }

@@ -1293,7 +1293,7 @@ namespace HayChoriYPaty.Tests
             RestartRound(sim);
             Assert.AreEqual(250, Get(sim, "Coins"));
             Assert.AreEqual(0, Get(sim, "CoinsEarned"), "The free starter does not count as earned or spent money.");
-            Assert.AreEqual(300f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(295f, Get(sim, "TimeRemaining"));
             Assert.AreEqual(0, Get(sim, "SpeedLevel"), "No purchased speed upgrade means ×1.00.");
             Assert.AreEqual(1f, Get(sim, "WorkRate"));
             Assert.AreEqual(1f, Get(sim, "CookWorkRate"));
@@ -1345,7 +1345,7 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"));
                 Assert.AreEqual(250, Get(sim, "Coins"));
                 Assert.AreEqual(0, Get(sim, "CoinsEarned"));
-                Assert.AreEqual(300f, Get(sim, "TimeRemaining"));
+                Assert.AreEqual(295f, Get(sim, "TimeRemaining"));
                 Assert.AreEqual(0, Get(sim, "SpeedLevel"));
                 Assert.AreEqual(45, Get(sim, "ParrilleroHireCost"));
                 Assert.IsTrue((bool)Call(sim, "TryHire", normal));
@@ -1445,18 +1445,41 @@ namespace HayChoriYPaty.Tests
             object kitchen = Get(sim, "Kitchen");
             object unit = Call(kitchen, "Find", cookId);
             Assert.IsNotNull(unit);
-            int product = (int)Get(unit, "Product"), slot = (int)Get(unit, "Slot");
-            int capacity = (int)Call(kitchen, "GrillCapacity", product);
-            Vector2 food = (Vector2)Call(layout, "GrillSlotPosition", product, slot, true, capacity);
-            Vector2 destination = (Vector2)Call(layout, "GrillSlotWorkPosition", product, food);
+            // 2026-12-07 (a pedido): a cook works at his own post, centered with his team; the cut goes to the free slot nearest it.
+            int teamSize = Workers(sim).Cast<object>().Count(candidate => Get(candidate, "Role").ToString() == roleName);
+            Vector2 destination = (Vector2)Call(layout, "GrillWorkPosition", firstProduct, (int)Get(worker, "CookStationIndex"), teamSize);
             Assert.IsTrue((bool)Call(layout, "IsRouteSegmentClear", start, destination),
                 "This fixture uses an unobstructed safe apron segment; obstacle routing remains layout-owned.");
             Vector2[] route = (Vector2[])worker.GetType().GetField("Route", PrivateInstance).GetValue(worker);
             Assert.IsNotNull(route);
-            Assert.AreEqual(1, route.Length, "No general-post staging waypoint is inserted before the food-aligned destination.");
+            Assert.AreEqual(1, route.Length, "No general-post staging waypoint is inserted before the cook's own post.");
             Assert.AreEqual(destination, route[0]);
             Assert.AreEqual(destination, Get(worker, "Target"));
-            Assert.AreNotEqual(station, destination);
+        }
+
+        // 2026-12-07 (a pedido): one, two, three or four cooks always stand centered on their grill, each in his own place.
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        public void GrillTeamsAreAlwaysCenteredOnTheirGrill(int level)
+        {
+            object sim = MakeActiveSimulation(level, 1000000);
+            object layout = Get(sim, "KitchenLayout");
+            foreach (int product in new[] { 0, 2 })
+            {
+                Rect grill = (Rect)Call(layout, "GrillBoundsForProduct", product);
+                for (int count = 1; count <= 4; count++)
+                {
+                    float sum = 0f, previous = float.NegativeInfinity;
+                    for (int index = 0; index < count; index++)
+                    {
+                        float x = ((Vector2)Call(layout, "GrillWorkPosition", product, index, count)).x;
+                        Assert.Greater(x, previous, "Each cook keeps his own place, left to right.");
+                        previous = x; sum += x;
+                    }
+                    Assert.AreEqual(grill.center.x, sum / count, .01f, "Product " + product + ", " + count + " cooks at level " + level);
+                }
+            }
         }
 
         [Test]
@@ -1482,19 +1505,17 @@ namespace HayChoriYPaty.Tests
                         int itemId = (int)Get(worker, "CookingItemId");
                         object item = Call(kitchen, "Find", itemId);
                         Assert.IsNotNull(item, "A real cooking pose must match its reserved food unit.");
-                        int product = (int)Get(item, "Product"), slot = (int)Get(item, "Slot");
-                        int capacity = (int)Call(kitchen, "GrillCapacity", product);
-                        bool companion = (bool)Call(sim, "IsProductAvailable", product ^ 1);
-                        Vector2 food = (Vector2)Call(kitchenLayout, "GrillSlotPosition", product, slot, companion, capacity);
-                        Vector2 work = (Vector2)Call(kitchenLayout, "GrillSlotWorkPosition", product, food);
-                        Assert.AreEqual(work, Get(worker, "Position"), "Parrillero works beside their reserved grill item.");
+                        int product = (int)Get(item, "Product");
+                        Vector2 work = (Vector2)Call(kitchenLayout, "GrillWorkPosition", product < 2 ? 0 : 2, (int)Get(worker, "CookStationIndex"),
+                            Workers(sim).Cast<object>().Count(other => Get(other, "Role").ToString() == Get(worker, "Role").ToString()));
+                        Assert.AreEqual(work, Get(worker, "Position"), "Parrillero works at their own centered grill post.");
                     }
                     if (state == "Cooking" && (float)Get(worker, "CookingProgress") > 0f && (float)Get(worker, "CookingProgress") < 1f)
                         sawPartialCook = true;
                     if (state == "ToTable" && (int)Get(worker, "CarriedItemId") > 0) sawCarriedUnit = true;
                 }
             }
-            Assert.IsTrue(sawGrillTravel, "Cook must physically reach the grill through its route.");
+            // Since 2026-12-07 the cook already stands at his own centered post, so reaching the grill needs no ToGrill walk.
             Assert.IsTrue(sawPartialCook, "Cooking progress must be a real partial fraction.");
             Assert.IsTrue(sawCarriedUnit, "The finished identified unit must be carried to the table.");
             Assert.AreEqual(1, (int)Call(Get(sim, "Kitchen"), "TableCount", 0));

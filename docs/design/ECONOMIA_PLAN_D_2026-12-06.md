@@ -89,6 +89,8 @@ Plan C daba 11 tickets (3 extras) en toda la campaña. Con Plan D se pueden junt
 
 ## 4. Multiplicador de tickets: el sobre de figuritas
 
+> **Actualización 2026-12-07 (a pedido):** el cierre empieza con "N TICKETS" (cobra sin multiplicar) y "MULTIPLICAR", como el Chulengo. El resultado acredita los tickets base; la figurita se sortea y su diferencia se acredita solo si se toca MULTIPLICAR.
+
 Propuesta: **un sobre de figuritas** en lugar de un segundo Chulengo. Así cada moneda tiene su ritual: el Chulengo para la plata de los niveles normales y el sobre para los tickets de los TD. Además es muy argentino, se entiende sin explicación y entra en una pantalla vertical.
 
 - Al final de cada TD (gane o no) aparece un sobre. Se abre con un toque y aparecen tres figuritas boca abajo; el jugador elige una.

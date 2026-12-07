@@ -514,9 +514,10 @@ namespace HayChoriYPaty
                     StartRewardShutter();
                     return;
                 }
-                bool selected = a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked &&
-                    game.TrySelectVictoryRewardMultiplierAtPosition(StreetChulengo.PositionAtTime(Time.unscaledTime));
-                if (selected) StartChulengoCoinBurst(game.ChulengoSelectedPosition);
+                // MULTIPLICAR plays a rewarded ad first; the needle's position at the press is kept and the existing
+                // multiplier is applied only when the ad reports its reward (never otherwise: COBRAR keeps the base amount).
+                bool selected = a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked && !AdsBusy &&
+                    StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(StreetChulengo.PositionAtTime(Time.unscaledTime)));
                 if (a == ChulengoMultiplyAction || a == ChulengoCollectAction)
                 {
                     lastAction = a;

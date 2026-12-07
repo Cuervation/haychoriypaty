@@ -89,8 +89,8 @@ namespace HayChoriYPaty.Tests
                 if (count == 2)
                 {
                     Vector2 right = (Vector2)Call(layout, "GrillWorkPosition", product, 1, count);
-                    Assert.Greater(Vector2.Distance(first, right), 120f,
-                        "The first two cooks should be visibly separated, not overlapping at the same grill slot.");
+                    Assert.Greater(Vector2.Distance(first, right), 50f,
+                        "The first two cooks stay visibly separated (the gap four cooks have), centered on the grill since 2026-12-07.");
                 }
             }
         }

@@ -4,9 +4,9 @@ namespace HayChoriYPaty
 {
     /// <summary>
     /// Plan D (2026-12-06): a finished Tower Defense (won or not) pays one ticket per 2:30 of active play.
-    /// The remainder below one ticket is carried to the next finished Tower Defense. A figurita drawn when the
-    /// result is settled multiplies the whole tickets of that run by a whole number (×1, ×2 or ×3; 2026-12-07);
-    /// the carry is never multiplied. The closing screen only reveals the figurita already drawn and persisted.
+    /// The remainder below one ticket is carried to the next finished Tower Defense. The result credits the whole
+    /// tickets of that run (×1: "cobrar"); only if the player presses MULTIPLICAR on the closing screen a figurita is
+    /// drawn (×1, ×2 or ×3; 2026-12-07) and the difference is credited once and persisted. The carry is never multiplied.
     /// The multiplier is stored as a numerator over <see cref="MultiplierDenominator"/> (2, 4, 6) so a result
     /// saved by the previous ×1 / ×1,5 / ×2 build (2, 3, 4) still loads and shows its own multiplier.
     /// </summary>
@@ -16,6 +16,8 @@ namespace HayChoriYPaty
         /// <summary>Upper bound for one run's credited play time; a corrupt clock cannot mint tickets.</summary>
         public const long MaximumActiveMillisecondsPerRun = 4L * 60L * 60L * 1000L;
         public const int MultiplierDenominator = 2;
+        /// <summary>×1: what a result credits before MULTIPLICAR is pressed.</summary>
+        public const int NoMultiplierNumerator = 2;
         // Común ×1 (70 %), brillante ×2 (20 %), dorada ×3 (10 %): average ×1,4, as before.
         private static readonly int[] FiguritaNumerators = { 2, 4, 6 };
         private static readonly int[] FiguritaWeightsPercent = { 70, 20, 10 };
@@ -103,15 +105,15 @@ namespace HayChoriYPaty
     {
         public readonly string AttemptId;
         public readonly int Level, MultiplierNumerator;
-        public readonly bool Won;
+        public readonly bool Won, Multiplied;
         public readonly long ActiveMilliseconds, CarryBeforeMilliseconds, CarryAfterMilliseconds, BaseTickets, AwardedTickets;
 
         public StreetTowerDefenseTicketAward(string attemptId, int level, bool won, long activeMilliseconds,
-            long carryBeforeMilliseconds, long carryAfterMilliseconds, long baseTickets, long awardedTickets, int multiplierNumerator)
+            long carryBeforeMilliseconds, long carryAfterMilliseconds, long baseTickets, long awardedTickets, int multiplierNumerator, bool multiplied = false)
         {
             AttemptId = attemptId; Level = level; Won = won; ActiveMilliseconds = activeMilliseconds;
             CarryBeforeMilliseconds = carryBeforeMilliseconds; CarryAfterMilliseconds = carryAfterMilliseconds;
-            BaseTickets = baseTickets; AwardedTickets = awardedTickets; MultiplierNumerator = multiplierNumerator;
+            BaseTickets = baseTickets; AwardedTickets = awardedTickets; MultiplierNumerator = multiplierNumerator; Multiplied = multiplied;
         }
     }
 }

@@ -14,6 +14,17 @@ namespace HayChoriYPaty.Tests
     /// <summary>Real TD UI with an in-memory campaign profile, restored tutorial preference, and no cloud.</summary>
     public sealed class TowerDefensePlacementViewTests
     {
+        /// <summary>MULTIPLICAR plays a rewarded ad first; tests use an instant simulated one that rewards at once.</summary>
+        private static void UseInstantRewardedAd()
+        {
+            Type managerType = Type.GetType("HayChoriYPaty.Ads.AdsManager, Assembly-CSharp", true);
+            Type simulatedType = Type.GetType("HayChoriYPaty.Ads.SimulatedRewardedProvider, Assembly-CSharp", true);
+            object simulated = Activator.CreateInstance(simulatedType);
+            simulatedType.GetField("Instant").SetValue(simulated, true);
+            object manager = managerType.GetMethod("GetOrCreate").Invoke(null, null);
+            managerType.GetMethod("ReplaceProviderForTesting").Invoke(manager, new[] { simulated });
+        }
+
         const BindingFlags I = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
         const BindingFlags S = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
         GameObject root, cameraRoot;
@@ -3643,23 +3654,36 @@ namespace HayChoriYPaty.Tests
                 Set(mode, "elapsed", 400f);
                 Call(view, "UpdateTowerDefenseFrame");
                 Assert.AreEqual("Lost", Get(Get(game, "Sim"), "Phase").ToString());
-                Assert.AreEqual(ticketsBefore + 4L, (long)Get(game, "TicketBalance"), "2 whole tickets × 2.");
+                Assert.AreEqual(ticketsBefore + 2L, (long)Get(game, "TicketBalance"), "The result credits the 2 whole tickets (×1); the figurita is drawn only on MULTIPLICAR.");
                 object[] args = { null };
                 Assert.IsTrue((bool)gt.GetMethod("TryGetCurrentTowerDefenseTicketAward", I).Invoke(game, args));
                 object award = args[0];
-                Assert.AreEqual(2L, Get(award, "BaseTickets")); Assert.AreEqual(4L, Get(award, "AwardedTickets"));
+                Assert.AreEqual(2L, Get(award, "BaseTickets")); Assert.AreEqual(2L, Get(award, "AwardedTickets")); Assert.IsFalse((bool)Get(award, "Multiplied"));
                 Assert.AreEqual(100000L, Get(award, "CarryAfterMilliseconds")); Assert.IsFalse((bool)Get(award, "Won"));
                 Assert.AreEqual(0L, Get(lastPersistedMatch, "rewardCents"), "A Defense pays no Market coins.");
 
                 yield return null;
                 Assert.IsTrue((bool)Get(view, "TowerDefenseClosingScreenActive"));
                 Assert.IsFalse((bool)Get(view, "riotScreenActive"), "The defeat/riot result must not be drawn for a Defense.");
-                Assert.IsTrue((bool)Call(view, "TowerDefenseClosingNextUnlocked"), "A finished Defense opens its successor even without serving everyone.");
-                yield return new WaitForSecondsRealtime(2f);
+                                yield return new WaitForSecondsRealtime(2f);
+                yield return Capture("plan-d-closing-0-ready");
+                Assert.AreEqual("Ready", Get(view, "towerDefenseClosingStage").ToString(), "First the tickets earned and MULTIPLICAR, as in the Chulengo.");
+                Rect button = (Rect)Call(view, "TowerDefenseClosingButtonBounds");
+                Rect multiply = (Rect)Call(view, "TowerDefenseClosingMultiplyBounds");
+                Assert.AreEqual(7857, Call(view, "HitTowerDefenseClosingAction", button.center), "The N TICKETS button collects them without multiplying.");
+                Assert.AreEqual(0, Call(view, "HitTowerDefenseClosingAction", ((Rect)Call(view, "TowerDefenseClosingCardBounds", 1)).center),
+                    "The figuritas are not there before MULTIPLICAR.");
+                Assert.AreEqual(7855, Call(view, "HitTowerDefenseClosingAction", multiply.center));
+                UseInstantRewardedAd();
+                Assert.IsTrue((bool)Call(view, "HandleTowerDefenseClosingAction", 7855));
+                Assert.AreEqual(ticketsBefore + 4L, (long)Get(game, "TicketBalance"), "MULTIPLICAR draws the figurita (×2) and credits the extra 2 tickets.");
+                yield return new WaitForSecondsRealtime(.15f);
                 yield return Capture("plan-d-closing-1-choosing");
                 Assert.AreEqual("Choosing", Get(view, "towerDefenseClosingStage").ToString());
-                Rect primary = (Rect)Call(view, "TowerDefenseClosingPrimaryBounds");
-                Assert.AreEqual(0, Call(view, "HitTowerDefenseClosingAction", primary.center), "The button stays off until a figurita is chosen.");
+                Assert.AreEqual(0, Call(view, "HitTowerDefenseClosingAction", button.center), "The button stays off until a figurita is chosen.");
+                object[] multipliedArgs = { null };
+                Assert.IsTrue((bool)gt.GetMethod("TryGetCurrentTowerDefenseTicketAward", I).Invoke(game, multipliedArgs));
+                Assert.AreEqual(4L, Get(multipliedArgs[0], "AwardedTickets")); Assert.IsTrue((bool)Get(multipliedArgs[0], "Multiplied"));
                 Rect card = (Rect)Call(view, "TowerDefenseClosingCardBounds", 1);
                 Assert.AreEqual(7853, Call(view, "HitTowerDefenseClosingAction", card.center));
                 Assert.IsTrue((bool)Call(view, "HandleTowerDefenseClosingAction", 7853));
@@ -3669,10 +3693,12 @@ namespace HayChoriYPaty.Tests
                 yield return new WaitForSecondsRealtime(.6f);
                 Assert.AreEqual("Done", Get(view, "towerDefenseClosingStage").ToString());
                 yield return Capture("plan-d-closing-3-revealed-x2");
+                yield return new WaitForSecondsRealtime(1.3f);
+                yield return Capture("plan-d-closing-4-tickets-landed");
                 Assert.AreEqual(ticketsBefore + 4L, (long)Get(game, "TicketBalance"), "Revealing a card never credits again.");
-                Assert.AreEqual(7855, Call(view, "HitTowerDefenseClosingAction", primary.center));
                 Rect levels = (Rect)Call(view, "TowerDefenseClosingLevelsBounds");
-                Assert.AreEqual(7856, Call(view, "HitTowerDefenseClosingAction", levels.center));
+                Assert.AreEqual(0, Call(view, "HitTowerDefenseClosingAction", button.center), "The parchment plate is no longer a button.");
+                Assert.AreEqual(7856, Call(view, "HitTowerDefenseClosingAction", levels.center), "After the figurita the only button is NIVELES, at the bottom.");
                 Assert.IsTrue((bool)Call(view, "HandleTowerDefenseClosingAction", 7856));
                 Assert.IsTrue((bool)Get(view, "levelSelectActive"));
                 Assert.IsFalse((bool)Get(view, "TowerDefenseClosingScreenActive"));

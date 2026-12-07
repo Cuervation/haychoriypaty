@@ -61,6 +61,17 @@ namespace HayChoriYPaty.Tests
         private InputSettings.BackgroundBehavior previousInputBackground;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
 
+        /// <summary>MULTIPLICAR plays a rewarded ad first; tests use an instant simulated one that rewards at once.</summary>
+        private static void UseInstantRewardedAd()
+        {
+            Type managerType = Type.GetType("HayChoriYPaty.Ads.AdsManager, Assembly-CSharp", true);
+            Type simulatedType = Type.GetType("HayChoriYPaty.Ads.SimulatedRewardedProvider, Assembly-CSharp", true);
+            object simulated = Activator.CreateInstance(simulatedType);
+            simulatedType.GetField("Instant").SetValue(simulated, true);
+            object manager = managerType.GetMethod("GetOrCreate").Invoke(null, null);
+            managerType.GetMethod("ReplaceProviderForTesting").Invoke(manager, new[] { simulated });
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -1562,6 +1573,7 @@ namespace HayChoriYPaty.Tests
             // events can be swallowed by the Editor Game View when the fixture has timeScale=0.
             MethodInfo handlePointer = viewType.GetMethod("HandlePointer", PrivateInstance);
             Vector2 multiplyPixel = Pixel(multiply.center.x, multiply.center.y / verticalScale);
+            UseInstantRewardedAd();
             handlePointer.Invoke(view, new object[] { multiplyPixel, true, false });
             Assert.AreEqual(multiplyAction, viewType.GetField("pressedAction", PrivateInstance).GetValue(view),
                 "The production screen-to-layout transform must map the multiplier tap to its button.");

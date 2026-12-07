@@ -449,7 +449,10 @@ namespace HayChoriYPaty
             const float visibleHalfWidth = 30f;
             float left = Mathf.Clamp(grill.xMin + visibleHalfWidth, 54f, StreetSceneLayout.Width - 54f);
             float right = Mathf.Clamp(grill.xMax - visibleHalfWidth, 54f, StreetSceneLayout.Width - 54f);
-            float x = count == 1 ? grill.center.x : Mathf.Lerp(left, right, safeIndex / (float)(count - 1));
+            // 2026-12-07 (a pedido): a team is always centered on the grill, each cook keeping his own place. The gap between
+            // neighbors is the one four cooks have across the whole grill, so fewer cooks cluster in the middle instead of at the ends.
+            float step = (right - left) / (MaxCookStationsPerGrill - 1);
+            float x = grill.center.x + (safeIndex - (count - 1) * .5f) * step;
             // La Renga: the Premium grill lies under the barrels, which its cooks must not stand beneath: their post is at the grill's left end.
             // Los Redondos (barrels before the tables, 2026-11-26): nothing stands over its premium grill, so its cook works at the middle of it.
             if (NarrowGrills && product >= 2 && !BarrelsBeforeTables) x = grill.xMin + 14f + safeIndex * 6f;
