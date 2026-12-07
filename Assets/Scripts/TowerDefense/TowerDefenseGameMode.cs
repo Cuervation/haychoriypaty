@@ -213,7 +213,7 @@ namespace HayChoriYPaty
 
         private readonly TowerDefenseLevelConfig config;
         private readonly StreetBalance sourceBalance;
-        private readonly System.Random random;
+        private System.Random random;
         private readonly List<TowerDefenseFanState> fans = new List<TowerDefenseFanState>();
         private readonly List<TowerDefenseFanState> serviceOrder = new List<TowerDefenseFanState>();
         private readonly HashSet<int> servicedWorkers = new HashSet<int>();
@@ -468,6 +468,17 @@ namespace HayChoriYPaty
             float bottom = sector.yMin + LosRedondosStationFloorInsetLogical * worldUnitsPerLogicalPixel;
             return new Vector2(sector.center.x,
                 bottom + LosRedondosStationHeightLogical(role) * .5f * worldUnitsPerLogicalPixel);
+        }
+
+        /// <summary>
+        /// 2026-12-07 (a pedido): by default every run draws its orders from the same seed, so the same fans ask for the same things.
+        /// The view reseeds before the first fan so each attempt is different; tests keep the fixed seed. Only valid before spawning.
+        /// </summary>
+        public bool ReseedOrders(int seed)
+        {
+            if (spawnedFans != 0) return false;
+            random = new System.Random(seed);
+            return true;
         }
 
         public TowerDefenseGameMode(TowerDefenseLevelConfig levelConfig, StreetBalance campaignBalance,

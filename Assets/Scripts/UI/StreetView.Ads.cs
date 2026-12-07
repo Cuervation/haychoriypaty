@@ -13,6 +13,48 @@ namespace HayChoriYPaty
     {
         private string adsMessage;
         private float adsMessageUntil;
+        private Texture2D videoCameraIcon;
+
+        /// <summary>Dark video-camera icon at the left of MULTIPLICAR: it tells the player an ad plays first.</summary>
+        private Texture2D VideoCameraIcon => videoCameraIcon != null ? videoCameraIcon : (videoCameraIcon = CreateVideoCameraIcon());
+
+        private static Texture2D CreateVideoCameraIcon()
+        {
+            const int size = 64, samples = 4;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Video camera icon", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            Color ink = new Color(.17f, .09f, 0f);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int covered = 0;
+                for (int sy = 0; sy < samples; sy++)
+                for (int sx = 0; sx < samples; sx++)
+                    if (InsideVideoCamera(x + (sx + .5f) / samples, y + (sy + .5f) / samples)) covered++;
+                pixels[y * size + x] = new Color(ink.r, ink.g, ink.b, covered / (float)(samples * samples));
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        private static bool InsideVideoCamera(float x, float y)
+        {
+            // Lens: a hole in the body.
+            float lx = x - 22f, ly = y - 32f;
+            if (lx * lx + ly * ly <= 6.4f * 6.4f) return false;
+            // Body: rounded rectangle x 3..41, y 17..47, radius 7.
+            float qx = Mathf.Abs(x - 22f) - (19f - 7f), qy = Mathf.Abs(y - 32f) - (15f - 7f);
+            float outside = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f));
+            if (outside + Mathf.Min(Mathf.Max(qx, qy), 0f) <= 7f) return true;
+            // Viewfinder cone: trapezoid x 45..62 opening to the right.
+            if (x < 45f || x > 62f) return false;
+            float half = 4f + (x - 45f) / 17f * 9f;
+            return Mathf.Abs(y - 32f) <= half;
+        }
 
         /// <summary>True while an ad request is in progress: MULTIPLICAR is greyed out so it cannot be pressed twice.</summary>
         private bool AdsBusy => AdsManager.Instance != null && AdsManager.Instance.IsBusy;
@@ -26,6 +68,34 @@ namespace HayChoriYPaty
             AdsManager ads = AdsManager.GetOrCreate();
             if (ads == null) { ShowAdsMessage(AdsManager.MessageFor(RewardedAdOutcome.NotAvailable)); return false; }
             return ads.TryShowRewarded(onRewarded, outcome => ShowAdsMessage(AdsManager.MessageFor(outcome)));
+        }
+
+        /// <summary>How long the Chulengo needle stays frozen after MULTIPLICAR before the ad starts (tests set 0).</summary>
+        internal static float ChulengoAdHoldSeconds = .5f;
+        private float chulengoAdHoldUntil = -1f;
+        private float chulengoAdHoldPosition;
+
+        private bool ChulengoAdHoldActive => chulengoAdHoldUntil >= 0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetChulengoAdHoldSeconds() => ChulengoAdHoldSeconds = .5f;
+
+        private bool BeginChulengoAdHold(float needlePosition)
+        {
+            if (ChulengoAdHoldSeconds <= 0f)
+                return StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(needlePosition));
+            chulengoAdHoldPosition = needlePosition;
+            chulengoAdHoldUntil = Time.unscaledTime + ChulengoAdHoldSeconds;
+            return true;
+        }
+
+        private void UpdateChulengoAdHold(float seconds)
+        {
+            if (!ChulengoAdHoldActive) return;
+            if (game == null || !game.HasPendingChulengo || game.ChulengoChoiceLocked) { chulengoAdHoldUntil = -1f; return; }
+            if (seconds < chulengoAdHoldUntil) return;
+            chulengoAdHoldUntil = -1f;
+            StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(chulengoAdHoldPosition));
         }
 
         private Action ChulengoMultiplyRewardAt(float needlePosition) => () =>

@@ -206,7 +206,8 @@ namespace HayChoriYPaty.Ads
 
         private void OnAdDisplayed()
         {
-            if (request == null) return;
+            if (request == null) { Write("Ad displayed with no active request"); return; }
+            Write("Ad displayed");
             request.Displayed = true;
             VisibilityChanged?.Invoke(true);
         }
@@ -225,6 +226,7 @@ namespace HayChoriYPaty.Ads
             if (request.Rewarded) { Write("Duplicated reward ignored"); return; }
             request.Rewarded = true;
             RewardsGranted++;
+            Write("Reward received" + (request.Closed ? " after the ad closed" : ""));
             Action grant = request.OnRewarded;
             request.OnRewarded = null;
             Safe(() => grant?.Invoke());
@@ -234,7 +236,8 @@ namespace HayChoriYPaty.Ads
 
         private void OnAdClosed()
         {
-            if (request == null) return;
+            if (request == null) { Write("Ad closed with no active request"); return; }
+            Write("Ad closed (reward " + (request.Rewarded ? "already received" : "pending") + ")");
             request.Closed = true;
             if (request.Displayed) VisibilityChanged?.Invoke(false);
             if (request.Rewarded) Finish(RewardedAdOutcome.Rewarded);

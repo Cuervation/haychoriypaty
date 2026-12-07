@@ -6,7 +6,7 @@ namespace HayChoriYPaty
     /// Plan D (2026-12-06): a finished Tower Defense (won or not) pays one ticket per 2:30 of active play.
     /// The remainder below one ticket is carried to the next finished Tower Defense. The result credits the whole
     /// tickets of that run (×1: "cobrar"); only if the player presses MULTIPLICAR on the closing screen a figurita is
-    /// drawn (×1, ×2 or ×3; 2026-12-07) and the difference is credited once and persisted. The carry is never multiplied.
+    /// drawn (×2, ×3 or ×4; 2026-12-07, a pedido; before it was ×1, ×2, ×3) and the difference is credited once and persisted. The carry is never multiplied.
     /// The multiplier is stored as a numerator over <see cref="MultiplierDenominator"/> (2, 4, 6) so a result
     /// saved by the previous ×1 / ×1,5 / ×2 build (2, 3, 4) still loads and shows its own multiplier.
     /// </summary>
@@ -18,8 +18,8 @@ namespace HayChoriYPaty
         public const int MultiplierDenominator = 2;
         /// <summary>×1: what a result credits before MULTIPLICAR is pressed.</summary>
         public const int NoMultiplierNumerator = 2;
-        // Común ×1 (70 %), brillante ×2 (20 %), dorada ×3 (10 %): average ×1,4, as before.
-        private static readonly int[] FiguritaNumerators = { 2, 4, 6 };
+        // Común ×2 (70 %), brillante ×3 (20 %), dorada ×4 (10 %): the same odds as before, one whole step higher (average ×2,4).
+        private static readonly int[] FiguritaNumerators = { 4, 6, 8 };
         private static readonly int[] FiguritaWeightsPercent = { 70, 20, 10 };
         /// <summary>Numerator 3 (×1,5) was drawn by the 2026-12-06 build; it is never drawn now but still valid in a saved result.</summary>
         private const int LegacyHalfStepNumerator = 3;
@@ -32,7 +32,8 @@ namespace HayChoriYPaty
         public static int FiguritaNumerator(int index) => FiguritaNumerators[index];
         public static int FiguritaWeightPercent(int index) => FiguritaWeightsPercent[index];
 
-        public static bool IsValidNumerator(int numerator) => numerator == LegacyHalfStepNumerator || Array.IndexOf(FiguritaNumerators, numerator) >= 0;
+        public static bool IsValidNumerator(int numerator) =>
+            numerator == NoMultiplierNumerator || numerator == LegacyHalfStepNumerator || Array.IndexOf(FiguritaNumerators, numerator) >= 0;
 
         public static int DrawFiguritaNumerator()
         {
@@ -78,7 +79,7 @@ namespace HayChoriYPaty
 
         public static string FormatMultiplier(int numerator) => "×" + FormatMultiplierValue(numerator);
 
-        public static string FiguritaName(int numerator) => numerator >= 6 ? "DORADA" : numerator >= 3 ? "BRILLANTE" : "COMÚN";
+        public static string FiguritaName(int numerator) => numerator >= 8 ? "DORADA" : numerator >= 6 ? "BRILLANTE" : "COMÚN";
 
         /// <summary>The two figuritas the unpicked cards would have shown, in ascending order.</summary>
         public static int[] OtherFiguritaNumerators(int picked)

@@ -147,6 +147,16 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void LaRengaDynamicsBubblesRevealWithTheEnteringFanInsteadOfWaitingForItToBeFullyInside()
+        {
+            MethodInfo reveal = RuntimeType("StreetView").GetMethod("RevealsTowerDefenseBubbleWithFan", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(reveal);
+            Assert.IsFalse((bool)reveal.Invoke(null, new object[] {true, 10f}), "The balloon does not lead the first sliver of the fan.");
+            Assert.IsTrue((bool)reveal.Invoke(null, new object[] {true, 39f}), "From half the fan frame the clipped balloon appears with it, before the fan is fully inside.");
+            Assert.IsTrue((bool)reveal.Invoke(null, new object[] {false, 0f}), "Non-progressive entrances keep their behavior.");
+        }
+
+        [Test]
         public void CamionerosAndPeregrinacionOrderBubblesStayAnchoredToEnteringFans()
         {
             Type streetView = RuntimeType("StreetView");

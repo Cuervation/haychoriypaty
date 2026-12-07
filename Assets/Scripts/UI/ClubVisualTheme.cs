@@ -170,7 +170,7 @@ namespace HayChoriYPaty
             new ClubVisualTheme("Racing Club / Avellaneda", new Color32(70, 174, 223, 255), new Color32(245, 248, 252, 255),
                 muralResource: "street-background-racing-v1", muralSource: new Rect(0, .10f, 1, .193f), fans: Paired("street-racing-fans-paired-v1", "street-racing-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics5())),
             new ClubVisualTheme("San Lorenzo / Boedo", new Color32(18, 47, 104, 255), new Color32(194, 31, 55, 255),
-                muralResource: "street-background-sanlorenzo-v1", muralSource: new Rect(0, .107f, 1, .206f), fans: Paired("street-sanlorenzo-fans-paired-v1", "street-sanlorenzo-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics6())),
+                muralResource: "street-mural-sanlorenzo-master-v1", muralSource: new Rect(0, 0, 1, 1), fans: Paired("street-sanlorenzo-fans-paired-v1", "street-sanlorenzo-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics6())),
             new ClubVisualTheme("River Plate / Núñez", new Color32(247, 245, 239, 255), new Color32(210, 28, 42, 255),
                 sceneryTint: Color.white, muralResource: "street-mural-river-master-v1", fans: Paired("street-river-fans-paired-v1", "street-river-riot-fans-v2", true).WithRiotPoseMetrics(RiotMetrics7())),
             new ClubVisualTheme("Boca Juniors / La Boca", new Color32(0, 66, 145, 255), new Color32(255, 197, 0, 255),

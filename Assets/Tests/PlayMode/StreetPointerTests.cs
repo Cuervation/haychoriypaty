@@ -1574,6 +1574,7 @@ namespace HayChoriYPaty.Tests
             MethodInfo handlePointer = viewType.GetMethod("HandlePointer", PrivateInstance);
             Vector2 multiplyPixel = Pixel(multiply.center.x, multiply.center.y / verticalScale);
             UseInstantRewardedAd();
+            viewType.GetField("ChulengoAdHoldSeconds", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, 0f);
             handlePointer.Invoke(view, new object[] { multiplyPixel, true, false });
             Assert.AreEqual(multiplyAction, viewType.GetField("pressedAction", PrivateInstance).GetValue(view),
                 "The production screen-to-layout transform must map the multiplier tap to its button.");

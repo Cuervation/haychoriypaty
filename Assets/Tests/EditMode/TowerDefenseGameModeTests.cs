@@ -41,6 +41,17 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void OrderSeedCanBeReplacedOnlyBeforeTheFirstFanSpawns()
+        {
+            mode = CreateMode(0.02f);
+            Assert.IsTrue((bool)Invoke(mode, "ReseedOrders", new object[] { 12345 }), "A new attempt may take a different seed before any fan exists.");
+            Invoke(mode, "Begin");
+            for (int i = 0; i < 40 && Get<int>(mode, "SpawnedFans") == 0; i++) Invoke(mode, "Step", new object[] { .5f });
+            Assert.Greater(Get<int>(mode, "SpawnedFans"), 0);
+            Assert.IsFalse((bool)Invoke(mode, "ReseedOrders", new object[] { 999 }), "Once fans spawned, the sequence must not change mid-attempt.");
+        }
+
+        [Test]
         public void ElapsedClockStartsAtZeroCountsOnlyPlayingTimeAndResetsOnNewAttempt()
         {
             mode = CreateMode(0.02f);

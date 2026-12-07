@@ -494,7 +494,7 @@ namespace HayChoriYPaty.Tests
             var config = Resources.Load(path, configType);
             Assert.NotNull(config);
             Assert.AreEqual(13, configType.GetProperty("SourceCampaignLevelId").GetValue(config, null));
-            Assert.AreEqual(440, ReadProperty(config, "TotalFanCount"));
+            Assert.AreEqual(520, ReadProperty(config, "TotalFanCount"));
             Assert.AreEqual(0.1875f, (float)ReadProperty(config, "FanSpeed"), 0.00001f);
             Assert.AreEqual(70f, ReadProperty(config, "MinimumEntrySpacingLogical"));
             Assert.AreEqual(int.MaxValue, ReadProperty(config, "MaximumWorkersPerRole"));
@@ -502,7 +502,37 @@ namespace HayChoriYPaty.Tests
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 4, 6 }, (int[])configType.GetProperty("AvailableProducts").GetValue(config, null));
         }
 
-        [TestCase(13, .1875f)]
+        [Test]
+        public void LaRengaRampHas26TiersOfTwentyFansUpToXThreeWithFourAndFiveUnitOrders()
+        {
+            Type configType = RuntimeType("TowerDefenseLevelConfig");
+            var config = Resources.Load("TowerDefense/LaRenga-AutodromoBuenosAires", configType);
+            Assert.NotNull(config);
+            Assert.AreEqual(520, ReadProperty(config, "TotalFanCount"));
+            var tierFor = configType.GetMethod("DifficultyTierForFan");
+            float[] speed = { 1f, 1.08f, 1.16f, 1.24f, 1.32f, 1.4f, 1.48f, 1.56f, 1.64f, 1.72f, 1.8f, 1.88f, 1.96f, 2.04f, 2.12f, 2.2f, 2.28f, 2.36f, 2.44f, 2.52f, 2.6f, 2.68f, 2.8f, 2.9f, 3f, 3f };
+            int[] two = { 0, 15, 35, 45, 50, 50, 45, 40, 35, 25, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] three = { 0, 0, 5, 15, 20, 25, 30, 35, 40, 45, 45, 45, 64, 57, 50, 43, 36, 29, 22, 15, 0, 0, 0, 0, 0, 0 };
+            int[] four = { 0, 0, 0, 0, 5, 10, 15, 20, 25, 30, 40, 50, 26, 28, 30, 32, 34, 36, 38, 40, 50, 45, 40, 35, 30, 25 };
+            int[] five = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75 };
+            int[] second = { 20, 20, 25, 25, 30, 30, 35, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100, 100, 100 };
+            int[] third = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 10, 10, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 100 };
+            for (int fan = 0; fan < 520; fan++)
+            {
+                int i = fan / 20;
+                object tier = tierFor.Invoke(config, new object[] { fan });
+                Assert.AreEqual(i * 20, Get(tier, "FromFan"), "fan " + (fan + 1));
+                Assert.AreEqual(speed[i], (float)Get(tier, "SpeedMultiplier"), .0001f, "fan " + (fan + 1));
+                Assert.AreEqual(two[i], Get(tier, "Quantity2Percent"), "fan " + (fan + 1));
+                Assert.AreEqual(three[i], Get(tier, "Quantity3Percent"), "fan " + (fan + 1));
+                Assert.AreEqual(four[i], Get(tier, "Quantity4Percent"), "fan " + (fan + 1));
+                Assert.AreEqual(five[i], Get(tier, "Quantity5Percent"), "fan " + (fan + 1));
+                Assert.AreEqual(second[i], Get(tier, "SecondProductPercent"), "fan " + (fan + 1));
+                Assert.AreEqual(third[i], Get(tier, "ThirdProductPercent"), "fan " + (fan + 1));
+                Assert.AreEqual(0, Get(tier, "FourthProductPercent"));
+            }
+        }
+
         [TestCase(10, .1535625f)]
         public void RengaAndRedondosUseTheirOwnCurrentDifficultyRamps(int level, float baseSpeed)
         {
@@ -511,8 +541,8 @@ namespace HayChoriYPaty.Tests
                 .Invoke(null, new object[] { level });
             var config = Resources.Load(path, configType);
             Assert.NotNull(config);
-            bool laRenga = level == 13;
-            int fanCount = laRenga ? 440 : 560;
+            bool laRenga = false;
+            int fanCount = 560;
             Assert.AreEqual(fanCount, ReadProperty(config, "TotalFanCount"));
             Assert.AreEqual(70f, ReadProperty(config, "MinimumEntrySpacingLogical"));
             Assert.AreEqual(baseSpeed, (float)ReadProperty(config, "FanSpeed"), .00001f);

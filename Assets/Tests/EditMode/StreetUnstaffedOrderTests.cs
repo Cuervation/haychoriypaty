@@ -50,21 +50,17 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void FrontCustomerWithOnlyUnstaffedLinesLeavesAfterFiveSecondsWithoutASale()
+        public void FrontCustomerWithOnlyUnstaffedLinesNeverLeaves()
         {
             object sim = StartWithFrontCustomer(new[] { 5 }, out object customer);
             Assert.IsFalse((bool)Call(sim, "CanStaffServe", 5), "No Fernetero is hired at the start of Independiente.");
 
             AdvanceCustomers(sim, 4.9f);
-            Assert.AreEqual("Waiting", Get(customer, "State").ToString(), "The customer waits up to five seconds.");
-            Assert.IsTrue((bool)Get(customer, "WaitingForMissingWorker"), "The bubble flags the line without specialist.");
-
-            AdvanceCustomers(sim, .2f);
-            Assert.AreEqual("Leaving", Get(customer, "State").ToString());
+            AdvanceCustomers(sim, 120f);
+            Assert.AreEqual("Waiting", Get(customer, "State").ToString(), "The customer stays until the role is hired.");
             Assert.AreEqual(0, Get(sim, "Delivered"));
-            Assert.AreEqual(0, Get(sim, "CoinsEarned"));
             Assert.AreEqual(0, Get(sim, "OrdersCompleted"));
-            Assert.AreEqual(2, Get(customer, "Remaining"), "Leaving never fakes deliveries or touches the order.");
+            Assert.AreEqual(2, Get(customer, "Remaining"), "Waiting never fakes deliveries or touches the order.");
         }
 
         [Test]
@@ -76,22 +72,20 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(sim, "TryHire", Role("Fernetero")));
             AdvanceCustomers(sim, 4.9f);
             Assert.AreEqual("Waiting", Get(customer, "State").ToString());
-            Assert.IsFalse((bool)Get(customer, "WaitingForMissingWorker"), "A served-able line resets the wait.");
         }
 
         [Test]
-        public void MixedTicketStaysWhileAnyLineIsStaffedAndLeavesOnlyWithTheUnstaffedRest()
+        public void MixedTicketStaysWhileAnyLineIsStaffedAndAlsoWhenOnlyTheUnstaffedRestRemains()
         {
             object sim = StartWithFrontCustomer(new[] { 0, 5 }, out object customer);
             AdvanceCustomers(sim, 30f);
             Assert.AreEqual("Waiting", Get(customer, "State").ToString(), "The free Parrillero can still serve the Chori line.");
-            Assert.IsFalse((bool)Get(customer, "WaitingForMissingWorker"));
 
             object choriLine = ((IList)Get(customer, "OrderLines"))[0];
             Assert.AreEqual(0, Get(choriLine, "Product"));
             SetProperty(choriLine, "Remaining", 0); // The Chori part was delivered (and already paid).
-            AdvanceCustomers(sim, 5.1f);
-            Assert.AreEqual("Leaving", Get(customer, "State").ToString());
+            AdvanceCustomers(sim, 30f);
+            Assert.AreEqual("Waiting", Get(customer, "State").ToString(), "Only the Fernet line is left: wait for the hire.");
         }
 
         [Test]

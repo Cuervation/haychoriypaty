@@ -603,17 +603,19 @@ namespace HayChoriYPaty.Tests
                 numerators[i] = (int)tickets.GetMethod("FiguritaNumerator", PublicStatic).Invoke(null, new object[] { i });
                 weights[i] = (int)tickets.GetMethod("FiguritaWeightPercent", PublicStatic).Invoke(null, new object[] { i });
             }
-            CollectionAssert.AreEqual(new[] { 2, 4, 6 }, numerators, "Numerators over 2: ×1, ×2, ×3.");
+            CollectionAssert.AreEqual(new[] { 4, 6, 8 }, numerators, "Numerators over 2: ×2, ×3, ×4 (2026-12-07, a pedido).");
             CollectionAssert.AreEqual(new[] { 70, 20, 10 }, weights);
-            Assert.AreEqual(280, numerators[0] * weights[0] + numerators[1] * weights[1] + numerators[2] * weights[2], "Average numerator 2,8 over 2 = ×1,4.");
+            Assert.AreEqual(480, numerators[0] * weights[0] + numerators[1] * weights[1] + numerators[2] * weights[2], "Average numerator 4,8 over 2 = ×2,4.");
             for (int i = 0; i < 200; i++)
                 Assert.Contains((int)tickets.GetMethod("DrawFiguritaNumerator", PublicStatic).Invoke(null, null), numerators);
             MethodInfo format = tickets.GetMethod("FormatMultiplier", PublicStatic);
-            Assert.AreEqual("×1", format.Invoke(null, new object[] { 2 }));
+            Assert.AreEqual("×1", format.Invoke(null, new object[] { 2 }), "COBRAR (no figurita) still credits ×1.");
             Assert.AreEqual("×2", format.Invoke(null, new object[] { 4 }));
             Assert.AreEqual("×3", format.Invoke(null, new object[] { 6 }));
+            Assert.AreEqual("×4", format.Invoke(null, new object[] { 8 }));
             Assert.AreEqual("×1,5", format.Invoke(null, new object[] { 3 }), "A result saved by the previous build keeps its multiplier.");
-            CollectionAssert.AreEqual(new[] { 2, 6 }, (int[])tickets.GetMethod("OtherFiguritaNumerators", PublicStatic).Invoke(null, new object[] { 4 }));
+            CollectionAssert.AreEqual(new[] { 4, 8 }, (int[])tickets.GetMethod("OtherFiguritaNumerators", PublicStatic).Invoke(null, new object[] { 6 }));
+            Assert.IsTrue((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 2 }), "The plain ×1 result stays valid.");
             Assert.IsTrue((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 3 }));
             Assert.IsFalse((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 5 }));
         }

@@ -12,7 +12,7 @@ namespace HayChoriYPaty
         private void UpdateChulengoEdgeSound(float seconds)
         {
             bool visible = !roundPriceBoardPaused && !RewardShutterActive && game.HasPendingChulengo &&
-                !game.ChulengoChoiceLocked && game.Sim.Phase != RoundPhase.Lost &&
+                !game.ChulengoChoiceLocked && !ChulengoAdHoldActive && game.Sim.Phase != RoundPhase.Lost &&
                 (!victoryTransition.Active(seconds) || victoryTransition.Elapsed(seconds) >= StreetVictoryTransition.ChulengoRevealStart);
             long edge = visible ? StreetChulengo.NeedleEdgeIndexAtTime(seconds) : -1;
             long previous = chulengoObservedEdge;
@@ -421,7 +421,7 @@ namespace HayChoriYPaty
             if (chulengoMeter != null) GUI.DrawTexture(bounds, chulengoMeter, ScaleMode.StretchToFill, true);
             if (!locked || selectedSector >= 0)
             {
-                float position = locked ? game.ChulengoSelectedPosition : StreetChulengo.PositionAtTime(Time.unscaledTime);
+                float position = locked ? game.ChulengoSelectedPosition : ChulengoAdHoldActive ? chulengoAdHoldPosition : StreetChulengo.PositionAtTime(Time.unscaledTime);
                 Vector2 center = new Vector2(bounds.center.x, bounds.yMax - bounds.height * (30f / 384f));
                 float rotation = 180f * position - 180f;
                 Color old = GUI.color;
@@ -760,9 +760,9 @@ namespace HayChoriYPaty
                     {
                         DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                             "COBRAR " + FormatChulengoMoney(game.ChulengoBaseRewardCents),
-                            true, null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
+                            !ChulengoAdHoldActive, null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
                         DrawStandardButton(ChulengoMultiplyBounds(), ChulengoMultiplyAction, "MULTIPLICAR",
-                            !AdsBusy, null, null, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor);
+                            !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor, 1f, true);
                         DrawAdsMessage();
                     }
                     else DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,

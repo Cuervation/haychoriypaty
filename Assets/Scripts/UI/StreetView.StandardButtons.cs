@@ -8,7 +8,7 @@ namespace HayChoriYPaty
     {
         private void DrawStandardButton(Rect bounds, int action, string caption, bool enabled = true,
             System.Action activated = null, Texture2D leadingIcon = null, GUIContent buttonContent = null,
-            Texture2D backgroundOverride = null, Color? textColorOverride = null, float fontScale = 1f)
+            Texture2D backgroundOverride = null, Color? textColorOverride = null, float fontScale = 1f, bool centerIconOnText = false)
         {
             bool interactive = enabled && GUI.enabled;
             bool pressed = interactive && pressedAction == action;
@@ -36,7 +36,9 @@ namespace HayChoriYPaty
                 {
                     float iconSize = Mathf.Min(drawn.height * .54f, drawn.width * .12f);
                     float sideInset = drawn.width * .075f;
-                    GUI.DrawTexture(new Rect(drawn.x + sideInset, drawn.center.y - iconSize * .5f,
+                    // The caption sits a little above the button's geometric centre: callers that want the icon level with the letters opt in.
+                    float iconCenterY = centerIconOnText ? letters.center.y : drawn.center.y;
+                    GUI.DrawTexture(new Rect(drawn.x + sideInset, iconCenterY - iconSize * .5f,
                         iconSize, iconSize), leadingIcon, ScaleMode.ScaleToFit, true);
                 }
                 if (!textColorOverride.HasValue)

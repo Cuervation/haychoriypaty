@@ -1095,6 +1095,8 @@ namespace HayChoriYPaty
             chulengoCollectButton = null;
             if (chulengoMultiplyButton != null) Destroy(chulengoMultiplyButton);
             chulengoMultiplyButton = null;
+            if (videoCameraIcon != null) Destroy(videoCameraIcon);
+            videoCameraIcon = null;
             if (googleButtonSurface != null) Destroy(googleButtonSurface);
             googleButtonSurface = null;
             if (hudBarTexture != null) Destroy(hudBarTexture);
@@ -1251,6 +1253,7 @@ namespace HayChoriYPaty
                 return;
             }
             ObserveVictoryTransition();
+            UpdateChulengoAdHold(Time.unscaledTime);
             UpdateChulengoEdgeSound(Time.unscaledTime);
             UpdateChulengoCoinBurst(Time.unscaledTime);
             if (introActive && !game.ShowChulengoResult) return;

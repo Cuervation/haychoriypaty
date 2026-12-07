@@ -6,6 +6,43 @@
 
 > Delta posterior del mismo día: [Peregrinación ID14](peregrinacion-lujan.md) se inserta entre13 y4; campaña vigente15 y sucesión13→14→4. El resto de este registro conserva el alcance original de la incorporación de La Renga. No cambia su balance ni sus assets.
 
+## Rampa de hinchas de La Renga — 2026-12-07 (vigente; supersede la de 2026-11-30)
+
+**A pedido:** La Renga pasa a **520 hinchas** en **26 tramos de 20**, con velocidad ×1,00 a ×2,68 (+0,08 por tramo) y después ×2,8, ×2,9 y ×3 (dos tramos). Se suman pedidos de **4 y 5 unidades**. Las columnas de unidades usan el sorteo de siempre del juego: una sola tirada por producto del pedido, con franjas apiladas y prioridad 5 → 4 → 3 → 2 (el resto pide 1); donde la suma pasa de 100 % las franjas de abajo se recortan. El 3.er producto conserva sus porcentajes anteriores (hasta 70 % en el tramo 22) y suma 80, 90, 100 y 100 % en los tramos 23–26. Fuente de verdad: `LaRenga-AutodromoBuenosAires.asset`; no cambian el menú, la economía, el equipo, el `fanSpeed` base 0,1875 ni los 70 px de separación.
+
+| Hinchas | Velocidad | 2 un. | 3 un. | 4 un. | 5 un. | 2.º producto | 3.er producto |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1–20 | ×1,00 | 0% | 0% | 0% | 0% | 20% | 0% |
+| 21–40 | ×1,08 | 15% | 0% | 0% | 0% | 20% | 0% |
+| 41–60 | ×1,16 | 35% | 5% | 0% | 0% | 25% | 0% |
+| 61–80 | ×1,24 | 45% | 15% | 0% | 0% | 25% | 0% |
+| 81–100 | ×1,32 | 50% | 20% | 5% | 0% | 30% | 0% |
+| 101–120 | ×1,40 | 50% | 25% | 10% | 0% | 30% | 0% |
+| 121–140 | ×1,48 | 45% | 30% | 15% | 0% | 35% | 0% |
+| 141–160 | ×1,56 | 40% | 35% | 20% | 0% | 35% | 0% |
+| 161–180 | ×1,64 | 35% | 40% | 25% | 0% | 40% | 0% |
+| 181–200 | ×1,72 | 25% | 45% | 30% | 0% | 45% | 0% |
+| 201–220 | ×1,80 | 15% | 45% | 40% | 0% | 50% | 5% |
+| 221–240 | ×1,88 | 0% | 45% | 50% | 5% | 55% | 5% |
+| 241–260 | ×1,96 | 0% | 64% | 26% | 10% | 60% | 5% |
+| 261–280 | ×2,04 | 0% | 57% | 28% | 15% | 65% | 10% |
+| 281–300 | ×2,12 | 0% | 50% | 30% | 20% | 70% | 10% |
+| 301–320 | ×2,20 | 0% | 43% | 32% | 25% | 75% | 10% |
+| 321–340 | ×2,28 | 0% | 36% | 34% | 30% | 80% | 20% |
+| 341–360 | ×2,36 | 0% | 29% | 36% | 35% | 85% | 30% |
+| 361–380 | ×2,44 | 0% | 22% | 38% | 40% | 90% | 40% |
+| 381–400 | ×2,52 | 0% | 15% | 40% | 45% | 95% | 50% |
+| 401–420 | ×2,60 | 0% | 0% | 50% | 50% | 100% | 60% |
+| 421–440 | ×2,68 | 0% | 0% | 45% | 55% | 100% | 70% |
+| 441–460 | ×2,80 | 0% | 0% | 40% | 60% | 100% | 80% |
+| 461–480 | ×2,90 | 0% | 0% | 35% | 65% | 100% | 90% |
+| 481–500 | ×3,00 | 0% | 0% | 30% | 70% | 100% | 100% |
+| 501–520 | ×3,00 | 0% | 0% | 25% | 75% | 100% | 100% |
+
+**Franjas apiladas (2026-12-07, ajustado a pedido):** una sola tirada por producto con prioridad 5 → 4 → 3 → 2 y el resto pide 1; cada fila suma como máximo 100 %. Desde el tramo 221–240 el 5 y el 4 se conservan como los pediste (la 4 se recorta solo si 5 + 4 pasa de 100, desde el tramo 421) y la franja de 3 unidades es lo que sobra: 221–240 45 %, 241–260 64 %, 261–280 57 %, 281–300 50 %, 301–320 43 %, 321–340 36 %, 341–360 29 %, 361–380 22 %, 381–400 15 % y 0 % desde 401–420 (donde 4 un. queda en 50, 45, 40, 35, 30 y 25 % hasta el último tramo, con 5 un. de 50 a 75 %). Balance no medido ni certificado. Cobertura: `LaRengaRampHas26TiersOfTwentyFansUpToXThreeWithFourAndFiveUnitOrders`. Los pedidos de Tower Defense salen con una semilla distinta en cada intento (2026-12-07): `TowerDefenseGameMode.ReseedOrders`.
+
+> La tabla de abajo (22 tramos, 440 hinchas, 2026-11-30) queda como historial.
+
 ## Rampa de hinchas de La Renga — 2026-11-30
 
 **La Renga (ID13):** actualiza solo las cantidades y la variedad de los pedidos. Conserva los **440 hinchas** en 22 tramos de 20, los multiplicadores ×1,00 a ×2,68, la velocidad base `fanSpeed: 0.1875` y los 70 px lógicos mínimos entre entradas. No cambia el menú, el equipo, la economía ni la condición de victoria/derrota. **Los Redondos tiene [su propia tabla](tower-defense.md#rampa-de-hinchas-de-los-redondos--2026-11-30)**; este cambio aplica solo a La Renga.

@@ -62,12 +62,10 @@ namespace HayChoriYPaty
                 float contentScale = OrderBubbleContentScale(logicalBubble.height, layoutVerticalScale);
                 Rect bubble = OrderBubbleLayoutBounds(logicalBubble, layoutVerticalScale);
                 DrawOrderBubble(bubble, contentScale);
-                bool flagMissingWorker = c.WaitingForMissingWorker && game != null && game.Sim != null;
                 for (int i = 0; i < visibleLines; i++)
                 {
                     StreetOrderLine line = c.GetVisibleOrderLine(i);
-                    bool missingWorker = flagMissingWorker && line != null && !game.Sim.CanStaffServe(line.Product);
-                    DrawOrderLine(OrderLineBounds(bubble, i, visibleLines, contentScale), line, contentScale, missingWorker);
+                    DrawOrderLine(OrderLineBounds(bubble, i, visibleLines, contentScale), line, contentScale);
                 }
                 string hiddenOrderIndicator = HiddenOrderIndicatorText(c.HiddenOrderLineCount);
                 if (!string.IsNullOrEmpty(hiddenOrderIndicator))
@@ -155,13 +153,10 @@ namespace HayChoriYPaty
             return measured > maxWidth ? Mathf.Max(11, Mathf.FloorToInt(original * maxWidth / measured)) : original;
         }
 
-        private void DrawOrderLine(Rect row, StreetOrderLine line, float contentScale, bool missingWorker = false)
+        private void DrawOrderLine(Rect row, StreetOrderLine line, float contentScale)
         {
             if (line == null || line.Remaining <= 0) return;
             Color previousColor = GUI.color;
-            // A line nobody hired can serve blinks reddish while the customer decides whether to leave.
-            if (missingWorker)
-                GUI.color = new Color(1f, .45f, .4f, previousColor.a * (.35f + .65f * (.5f + .5f * Mathf.Sin(Time.unscaledTime * 10f))));
             DrawProductIcon(OrderIconBounds(row, contentScale), line.Product, false);
             GUI.color = previousColor;
             int originalFontSize = text.fontSize;

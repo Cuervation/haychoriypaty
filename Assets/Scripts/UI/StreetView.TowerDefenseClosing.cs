@@ -280,7 +280,8 @@ namespace HayChoriYPaty
             long shownMilliseconds = (long)(award.ActiveMilliseconds * (double)progress);
 
             DrawTowerDefenseClosingRow(frame, .365f, shownServed.ToString(), "HINCHAS ATENDIDOS");
-            DrawTowerDefenseClosingRow(frame, .655f, StreetTowerDefenseTickets.FormatClock(shownMilliseconds), "JUGADOS");
+            // Nudged just under the parchment's second divider (y .655) so the clock is centred in its cell, level with the stopwatch.
+            DrawTowerDefenseClosingRow(frame, .664f, StreetTowerDefenseTickets.FormatClock(shownMilliseconds), "JUGADOS");
 
             // The coins baked into the parchment give way to a ticket: tickets are what a Defense pays.
             if (chulengoTicketTexture != null)
@@ -347,10 +348,8 @@ namespace HayChoriYPaty
             Rect pulsing = new Rect(bounds.center.x - bounds.width * pulse * .5f, bounds.center.y - bounds.height * pulse * .5f,
                 bounds.width * pulse, bounds.height * pulse);
             DrawStandardButton(pulsing, TowerDefenseClosingMultiplyAction, "MULTIPLICAR", !AdsBusy,
-                null, null, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor);
+                null, VideoCameraIcon, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor, 1f, true);
             DrawAdsMessage();
-            VictoryText(ClosingRect(20f, 800f, 500f, 36f), "x1 · x2 · x3", ClosingFont(26), ClosingHint,
-                TextAnchor.MiddleCenter, ClosingInk);
         }
 
         private void DrawTowerDefenseClosingChoosing(ClubVisualTheme theme)
@@ -369,8 +368,6 @@ namespace HayChoriYPaty
                 DrawTowerDefenseClosingCard(popped, i == 0 ? -6f : i == 2 ? 6f : 0f, theme, 0, i, pop);
                 TowerDefenseClosingTapTarget(TowerDefenseClosingCardBounds(i), TowerDefenseClosingCardFirstAction + i);
             }
-            VictoryText(ClosingRect(20f, 944f, 500f, 36f), "x1 · x2 · x3", ClosingFont(26), ClosingHint,
-                TextAnchor.MiddleCenter, ClosingInk);
         }
 
         private void DrawTowerDefenseClosingRevealed(StreetTowerDefenseTicketAward award, ClubVisualTheme theme)
@@ -535,8 +532,8 @@ namespace HayChoriYPaty
                 bool faceUp = numerator > 0;
                 Color border = secondary;
                 Color body = primary;
-                if (faceUp && numerator >= 6) { border = new Color(.97f, .79f, .28f); body = Color.Lerp(primary, new Color(.94f, .71f, .16f), .55f); }
-                else if (faceUp && numerator >= 4) { border = new Color(.91f, .96f, 1f); body = Color.Lerp(primary, Color.white, .22f); }
+                if (faceUp && numerator >= 8) { border = new Color(.97f, .79f, .28f); body = Color.Lerp(primary, new Color(.94f, .71f, .16f), .55f); }
+                else if (faceUp && numerator >= 6) { border = new Color(.91f, .96f, 1f); body = Color.Lerp(primary, Color.white, .22f); }
                 body.a = border.a = alpha;
                 float edge = Mathf.Max(3f, bounds.width * .05f);
                 FillRect(bounds, border);
@@ -561,7 +558,7 @@ namespace HayChoriYPaty
                 if (mural != null)
                 {
                     if (muralKind == StreetSceneLayout.MuralKind.Fixed) muralSource = MuralSource;
-                    Color rarity = numerator >= 6 ? new Color(1f, .9f, .6f) : numerator >= 4 ? new Color(.92f, .97f, 1f) : Color.white;
+                    Color rarity = numerator >= 8 ? new Color(1f, .9f, .6f) : numerator >= 6 ? new Color(.92f, .97f, 1f) : Color.white;
                     GUI.color = new Color(rarity.r, rarity.g, rarity.b, .9f * alpha);
                     DrawRawCover(LayoutRect(inner), mural, muralSource);
                 }

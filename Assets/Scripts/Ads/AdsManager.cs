@@ -28,6 +28,10 @@ namespace HayChoriYPaty.Ads
         /// <summary>The Editor's fake provider (null with the real SDK), so QA can pick its outcome.</summary>
         public SimulatedRewardedProvider Simulator => provider as SimulatedRewardedProvider;
 
+        // With domain reload disabled in the Editor, statics survive a Play session: without this, `quitting` stays true.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { quitting = false; instance = null; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap() => GetOrCreate();
 
@@ -84,7 +88,9 @@ namespace HayChoriYPaty.Ads
 
         private void Update()
         {
-            if (controller != null) controller.Tick(Time.unscaledDeltaTime);
+            // The ad runs in its own Android activity and the game is paused meanwhile: the first frame back must not carry the
+            // whole ad's duration, or the show/grace timers would expire before the queued reward callback is delivered.
+            if (controller != null) controller.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
 
         private void OnApplicationPause(bool paused)

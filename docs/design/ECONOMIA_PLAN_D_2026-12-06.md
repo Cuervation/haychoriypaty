@@ -1,5 +1,7 @@
 # Plan D: los TD dan tickets y los niveles normales dan monedas (2026-12-06)
 
+**Actualización 2026-12-07 (a pedido, posterior): las figuritas pasan a ×2 (70 %) / ×3 (20 %) / ×4 (10 %) (promedio ×2,4; mismas probabilidades); COBRAR sigue acreditando ×1; el cierre ya no muestra el texto «x1 · x2 · x3» y la cámara de MULTIPLICAR queda a la altura de la palabra.**
+
 **Estado: aprobada e implementada el 2026-12-06; el 2026-12-07 las figuritas pasaron a ×1 (70 %) / ×2 (20 %) / ×3 (10 %), con el mismo promedio ×1,4, y el cierre a una sola pantalla.** La regla vigente es la [Economía Plan D](../../specs/features/market-fridge.md#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente); este documento queda como análisis. Diferencias con la propuesta: el multiplicador se sortea al guardar el resultado (la figurita elegida solo lo revela) y, como terminar un TD ya abría la cancha siguiente aunque no se atendiera a todos, el cierre muestra «SIGUIENTE: <cancha>» y permite seguir también sin haber ganado. Las cifras salen del mismo **modelo** que el [análisis de los tres planes](ECONOMIA_TRES_PLANES_2026-12-05.md), no de partidas con personas. Para repetir las cuentas:
 
 ```bash

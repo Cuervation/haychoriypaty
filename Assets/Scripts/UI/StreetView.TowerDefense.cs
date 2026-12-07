@@ -9,6 +9,12 @@ namespace HayChoriYPaty
 {
     public sealed partial class StreetView
     {
+        /// <summary>Tests set this so Tower Defense orders stay reproducible; production leaves it false (random orders per attempt).</summary>
+        internal static bool TowerDefenseFixedOrderSeed;
+
+        // The Editor keeps statics between Play sessions (domain reload disabled): a test's override must not outlive it.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTowerDefenseFixedOrderSeed() => TowerDefenseFixedOrderSeed = false;
         private const int TowerDefenseSpeedAction = 7810;
         private const int TowerDefensePauseAction = 7811;
         private const int TowerDefenseExitAction = 7812;
@@ -330,6 +336,8 @@ namespace HayChoriYPaty
                     return false;
                 }
                 towerDefenseMode = draft.Mode;
+                // Each attempt draws different orders (2026-12-07, a pedido); tests keep the fixed seed to stay reproducible.
+                if (!TowerDefenseFixedOrderSeed) towerDefenseMode.ReseedOrders(Guid.NewGuid().GetHashCode());
                 towerDefenseMode.Begin();
                 if (towerDefensePresentation == null)
                     towerDefensePresentation = GetComponent<TowerDefenseWorldPresentation>() ?? gameObject.AddComponent<TowerDefenseWorldPresentation>();
@@ -725,6 +733,9 @@ namespace HayChoriYPaty
             int levelId = towerDefenseSourceConfig != null
                 ? towerDefenseSourceConfig.SourceCampaignLevelId : -1;
             bool avoidOverlap = towerDefenseSourceConfig != null && towerDefenseSourceConfig.UsesLaRengaDynamics;
+            // 2026-12-07 (user request): La Renga's dynamics levels (Los Redondos C-shaped included) reveal the bubble with the
+            // fan as it walks in, like Camioneros: no more waiting until the whole fan and bubble are inside the screen.
+            bool progressiveBubble = UsesProgressiveTowerDefenseFanEntry(levelId) || avoidOverlap;
             bool mirrored = TowerDefenseMirrored;
             laRengaOrderBubbles.Clear();
             // Camioneros and Peregrinación bubbles share the viewport edge with the
@@ -750,15 +761,12 @@ namespace HayChoriYPaty
                     float visibleFanFrameLogical = Mathf.Clamp(fanFeet.x +
                         TowerDefenseResponsiveLayout.FanFrameWidthLogical * .5f, 0f,
                         TowerDefenseResponsiveLayout.FanFrameWidthLogical);
-                    if (!ShouldDrawTowerDefenseBubbleForFanEntry(levelId, visibleFanFrameLogical)) continue;
-                    if (avoidOverlap && (fanFeet.x < 0f || fanFeet.x > W)) continue;
+                    if (!RevealsTowerDefenseBubbleWithFan(progressiveBubble, visibleFanFrameLogical)) continue;
+                    if (avoidOverlap && fanFeet.x > W) continue;
                     // TD lanes have far more vertical separation than the campaign queue;
                     // keep the existing full-size product icons instead of shrinking each
                     // two-item order bubble to fit a regular queue row.
                     Rect bubble = TowerDefenseOrderBubbleBounds(fanFeet, visibleLines, levelId);
-                    // La Renga: a fan still entering would have its bubble squeezed against the left margin by the clamp below,
-                    // sliding it onto the previous fan's bubble and lifting it. Wait until the bubble fits beside its own fan.
-                    if (avoidOverlap && bubble.x < 6f) continue;
                     // The new directional atlas uses a foot pivot, not a centered frame.
                     // Anchor ID13 to the actual rendered head, including its gait bob.
                     Bounds visualBounds;
@@ -771,7 +779,8 @@ namespace HayChoriYPaty
                             - TowerDefenseResponsiveLayout.VisualStageLift;
                         bubble.y += headY - TowerDefenseOrderBubbleHeadClearanceLogical - bubble.yMax;
                     }
-                    if (!UsesProgressiveTowerDefenseFanEntry(levelId))
+                    // Not clamped while entering: a clamp would squeeze it against the margin and slide it onto the previous bubble.
+                    if (!progressiveBubble)
                         bubble.x = Mathf.Clamp(bubble.x, 6f, W - bubble.width - 6f);
                     if (avoidOverlap) bubble = PlaceLaRengaOrderBubble(bubble, laRengaOrderBubbles);
                     if (bubble.yMax <= 0f || bubble.yMin >= logicalCanvasHeight) continue;
@@ -961,8 +970,10 @@ namespace HayChoriYPaty
         }
 
         private static bool ShouldDrawTowerDefenseBubbleForFanEntry(int campaignLevelId, float visibleFrameWidthLogical) =>
-            !UsesProgressiveTowerDefenseFanEntry(campaignLevelId) ||
-            visibleFrameWidthLogical >= TowerDefenseMinimumFanRevealBeforeOrderBubbleLogical;
+            RevealsTowerDefenseBubbleWithFan(UsesProgressiveTowerDefenseFanEntry(campaignLevelId), visibleFrameWidthLogical);
+
+        private static bool RevealsTowerDefenseBubbleWithFan(bool progressiveEntry, float visibleFrameWidthLogical) =>
+            !progressiveEntry || visibleFrameWidthLogical >= TowerDefenseMinimumFanRevealBeforeOrderBubbleLogical;
 
         private static bool UsesProgressiveTowerDefenseFanEntry(int campaignLevelId) =>
             campaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ||

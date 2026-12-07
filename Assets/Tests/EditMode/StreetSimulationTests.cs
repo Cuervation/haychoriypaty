@@ -2514,7 +2514,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1155, 1050, 1150, 669 };
+            int[] expectedGoals = { 850, 1145, 1050, 1150, 669 };
             float[] expectedDurations = { 260f, 295f, 340f, 315f, 315f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
@@ -2541,7 +2541,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             }
         }
 
-        [TestCase(5, 850)] [TestCase(6, 1155)] [TestCase(7, 1050)]
+        [TestCase(5, 850)] [TestCase(6, 1145)] [TestCase(7, 1050)]
         [TestCase(8, 1150)]
         public void LegacyFiveEntryBalanceFallsBackSafelyForNewLevels(int level, int goal)
         {
@@ -2578,7 +2578,7 @@ object sim = Make(level: level);
             int[][] goals = {
                 new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
                 new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
-                new[] {210,145,80,75,175,75,90}, new[] {230,220,120,130,205,110,140},
+                new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
             float[] durations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
@@ -2678,7 +2678,7 @@ object sim = Make(level: level);
                 int[][] expectedGoals = {
                     new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
                     new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
-                    new[] {210,145,80,75,175,75,90}, new[] {230,220,120,130,205,110,140},
+                    new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
                 float[] expectedDurations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
@@ -2709,7 +2709,7 @@ object sim = Make(level: level);
                     if (level == 6)
                     {
                         sanLorenzo = sim;
-                        Assert.AreEqual(1155, total, "The San Lorenzo aggregate is informational and must equal the requested ID sum.");
+                        Assert.AreEqual(1145, total, "The San Lorenzo aggregate is informational and must equal the requested ID sum.");
                     }
                 }
                 Assert.IsNotNull(sanLorenzo);
@@ -2724,7 +2724,7 @@ object sim = Make(level: level);
                 Type marketType = Type.GetType("HayChoriYPaty.StreetMarket, Assembly-CSharp", true);
                 Type dataType = Type.GetType("HayChoriYPaty.StreetMarketData, Assembly-CSharp", true);
                 object market = Activator.CreateInstance(marketType, new[] { Activator.CreateInstance(dataType), balance });
-                CollectionAssert.AreEqual(new[] {230,480,220,220,120,130,205,140,0,0},
+                CollectionAssert.AreEqual(new[] {230,480,210,210,120,130,205,140,0,0},
                     (int[])Call(market, "RequiredUnits", sanLorenzo),
                     "Mercado's existing quota-derived requirements must update without changing recipes or consumption. ACTUAL=" + string.Join(",", (int[])Call(market, "RequiredUnits", sanLorenzo)));
             }

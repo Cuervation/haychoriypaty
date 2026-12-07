@@ -91,7 +91,7 @@ namespace HayChoriYPaty
                 new StreetLevelBalance(new[] {185,125,60,0,155,0,75}, new[] {30,30,35,0}, 3.25f),
                 new StreetLevelBalance(new[] {190,130,70,65,160,65,80}, new[] {35,35,45,40}, 4.50f, 20),
                 new StreetLevelBalance(new[] {210,145,80,75,175,75,90}, new[] {40,40,50,200,50}, 6.00f, 250),
-                new StreetLevelBalance(new[] {230,220,120,130,205,110,140}, new[] {45,45,55,50,55}, 8.00f, 250),
+                new StreetLevelBalance(new[] {230,210,120,130,205,110,140}, new[] {45,45,55,50,55}, 8.00f, 250),
                 new StreetLevelBalance(new[] {250,180,110,95,210,90,115}, new[] {50,50,65,55,60}, 10.50f, 800),
                 new StreetLevelBalance(new[] {275,195,120,110,225,100,125}, new[] {55,55,70,65,65}, 13.50f, 800),
                 new StreetLevelBalance(new[] {310,220,135,125,255,110,145}, new[] {60,60,80,70,70}, 17.00f, 500),
@@ -188,10 +188,6 @@ namespace HayChoriYPaty
         internal int Slot;
         internal bool OrderCompletionRecorded;
         internal bool WasServed;
-        /// <summary>Seconds this front customer has waited with no pending line any hired worker can serve.</summary>
-        internal float UnstaffedWait;
-        /// <summary>True while every pending line lacks a specialist; the order bubble flags those lines.</summary>
-        public bool WaitingForMissingWorker => UnstaffedWait > 0f;
 
         public StreetOrderLine GetOrderLine(int index) => index >= 0 && index < orderLines.Count ? orderLines[index] : null;
         public StreetOrderLine GetPendingOrderLine(int pendingIndex)
@@ -325,7 +321,6 @@ namespace HayChoriYPaty
         private float arrival;
         private float stalledSeconds;
         /// <summary>A front customer leaves after waiting this long with no line any hired worker can serve.</summary>
-        public const float UnstaffedOrderLeaveSeconds = 5f;
         /// <summary>A round with no possible income and no affordable missing hire ends after this long.</summary>
         public const float StalledRoundConfirmSeconds = 3f;
         /// <summary>The round ended early because no income was possible and the missing role was unaffordable.</summary>
@@ -1221,28 +1216,9 @@ namespace HayChoriYPaty
                 // A sold-out extra ticket must not block FIFO lanes behind it. Preserve its pending
                 // quantities and normal departure/cancellation; never count it as a completed order.
                 if (c.State == StreetCustomerState.Waiting && IsAtCounter(c) && OnlySoldOutExtrasRemain(c)) SetLeaving(c);
-                // Nobody hired can serve anything this front customer still wants: after a short wait they
-                // leave like a sold-out ticket (no sale, no completion), so the column keeps moving.
-                else if (c.State == StreetCustomerState.Waiting && IsAtCounter(c) && OnlyUnstaffedLinesRemain(c))
-                {
-                    c.UnstaffedWait += dt;
-                    if (c.UnstaffedWait + .0001f >= UnstaffedOrderLeaveSeconds) { c.UnstaffedWait = 0f; SetLeaving(c); }
-                }
-                else c.UnstaffedWait = 0f;
                 if (c.State == StreetCustomerState.Leaving) { c.Position = Move(c.Position, c.Target, 180f, dt); if (c.Position == c.Target) RemoveCustomer(c); }
                 if(c.State==StreetCustomerState.Receiving) { c.ReceiveRemaining-=dt; if(c.ReceiveRemaining<=0f) { if(!HasOutstandingItems(c))SetLeaving(c);else c.State=c.Position==c.Target?StreetCustomerState.Waiting:StreetCustomerState.Advancing; } }
             }
-        }
-
-        private bool OnlyUnstaffedLinesRemain(StreetCustomer customer)
-        {
-            if (!HasSpecialtyWorkers || customer.Reserved > 0 || customer.PendingOrderLineCount == 0) return false;
-            for (int i = 0; i < customer.OrderLineCount; i++)
-            {
-                StreetOrderLine line = customer.GetOrderLine(i);
-                if (line.Remaining > 0 && CanStaffServe(line.Product)) return false;
-            }
-            return true;
         }
 
         private bool OnlySoldOutExtrasRemain(StreetCustomer customer)
