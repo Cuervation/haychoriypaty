@@ -40,6 +40,12 @@ namespace HayChoriYPaty
                     float iconCenterY = centerIconOnText ? letters.center.y : drawn.center.y;
                     GUI.DrawTexture(new Rect(drawn.x + sideInset, iconCenterY - iconSize * .5f,
                         iconSize, iconSize), leadingIcon, ScaleMode.ScaleToFit, true);
+                    // With the icon level with the letters, the caption sits a little lower and further from the icon.
+                    if (centerIconOnText)
+                    {
+                        letters.x += drawn.width * .03f;
+                        letters.y += drawn.height * .07f;
+                    }
                 }
                 if (!textColorOverride.HasValue)
                 {

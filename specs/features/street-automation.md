@@ -974,3 +974,9 @@ Implementation and automatic/visual validation results are recorded in the curre
 - [x] One shared cost profile, independent $15/$30/$60/$100/MAX tiers and free-normal baseline; v1/v2→v3 saves.
 - [x] Blue Premium / black Fernetero, original world-worker geometry/poses; dynamic2/3/4/5-card HUD and mouse/touch hires.
 - [x] Unity automatic suites and real Game Views; detailed evidence and limitations in status.
+
+### Tope de Parrilleros Premium en Boca — 2026-12-08
+
+A pedido, Boca (índice/ID 8) permite contratar como máximo **3 Parrilleros Premium**. Al llegar al tope `HireCostForRole(ParrilleroPremium)` devuelve 0 (la tarjeta muestra **MAX**), `CanHireRole`/`TryHire` rechazan sin cobrar. Los demás roles de Boca y los demás niveles siguen sin tope (`StreetSimulation.HireCapForRole`). No cambia precios, equipo inicial, objetivos ni Tower Defense (Luján conserva su propio perfil).
+
+- [x] EditMode `StreetSimulationTests.BocaAllowsAtMostThreeParrilleroPremiumWhileOtherRolesAndLevelsStayUnlimited`.

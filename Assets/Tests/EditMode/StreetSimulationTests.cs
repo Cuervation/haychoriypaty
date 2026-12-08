@@ -1278,6 +1278,23 @@ var sim = Make(level: 1); Start(sim); Set(sim, "Coins", 10000);
         }
 
         [Test]
+        public void BocaAllowsAtMostThreeParrilleroPremiumWhileOtherRolesAndLevelsStayUnlimited()
+        {
+            var boca = Make(level: 8); Start(boca); Set(boca, "Coins", 1000000);
+            for (int i = 0; i < 3; i++) Assert.IsTrue((bool)Call(boca, "TryHire", Role("ParrilleroPremium")), "Premium hire " + (i + 1));
+            Assert.AreEqual(3, Get(boca, "ParrilleroPremiumCount"));
+            Assert.AreEqual(0, Get(boca, "ParrilleroPremiumHireCost"), "At the cap the card shows MAX.");
+            long coins = (long)Convert.ToInt64(Get(boca, "Coins"));
+            Assert.IsFalse((bool)Call(boca, "TryHire", Role("ParrilleroPremium")));
+            Assert.IsFalse((bool)Get(boca, "CanHireParrilleroPremium"));
+            Assert.AreEqual(3, Get(boca, "ParrilleroPremiumCount"));
+            Assert.AreEqual(coins, Convert.ToInt64(Get(boca, "Coins")), "A refused hire never charges.");
+            for (int i = 0; i < 4; i++) Assert.IsTrue((bool)Call(boca, "TryHire", Role("Parrillero")), "Boca keeps unlimited Parrilleros");
+            var independiente = Make(level: 4); Start(independiente); Set(independiente, "Coins", 1000000);
+            for (int i = 0; i < 5; i++) Assert.IsTrue((bool)Call(independiente, "TryHire", Role("ParrilleroPremium")));
+        }
+
+        [Test]
         public void FifteenWorkersServeRealOrdersInParallelWithoutDuplicateHandoffsOrCoins()
         {
             var balance = NewBalance(); Tune(balance, "maxCustomers", 21); Tune(balance, "workerSpeed", 100000f);

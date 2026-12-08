@@ -479,9 +479,14 @@ namespace HayChoriYPaty
         private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack ? 1 : 0;
         private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack;
 
+        /// <summary>Boca (ID 8, a pedido 2026-12-08) admite como máximo 3 Parrilleros Premium; el resto de roles/niveles no tiene tope.</summary>
+        public const int BocaLevelId = 8, BocaMaxPremiumParrilleros = 3;
+        public int HireCapForRole(StreetWorkerRole role) =>
+            LevelIndex == BocaLevelId && !IsBonusTrack && role == StreetWorkerRole.ParrilleroPremium ? BocaMaxPremiumParrilleros : int.MaxValue;
         public int HireCostForRole(StreetWorkerRole role)
         {
             if (!HasRole(role)) return 0;
+            if (WorkerCount(role) >= HireCapForRole(role)) return 0; // La tarjeta muestra MAX y no se puede comprar.
             int roleIndex = (int)role;
             long ticketWorkers = roleIndex >= 0 && roleIndex < ticketWorkersByRole.Length ? ticketWorkersByRole[roleIndex] : 0;
             return CalculateHireCost(balance, LevelIndex, role, WorkerCount(role), ticketWorkers);
