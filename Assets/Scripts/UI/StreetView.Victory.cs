@@ -760,7 +760,7 @@ namespace HayChoriYPaty
                     {
                         DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                             "COBRAR " + FormatChulengoMoney(game.ChulengoBaseRewardCents),
-                            !ChulengoAdHoldActive, null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
+                            !ChulengoHoldingBeforeAd, null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
                         DrawStandardButton(ChulengoMultiplyBounds(), ChulengoMultiplyAction, "MULTIPLICAR",
                             !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor, 1f, true);
                         DrawAdsMessage();

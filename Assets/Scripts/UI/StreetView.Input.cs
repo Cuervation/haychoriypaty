@@ -511,7 +511,7 @@ namespace HayChoriYPaty
             {
                 if (a == ChulengoCollectAction)
                 {
-                    if (ChulengoAdHoldActive) return;
+                    if (ChulengoHoldingBeforeAd) return;
                     StartRewardShutter();
                     return;
                 }

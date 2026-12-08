@@ -70,32 +70,55 @@ namespace HayChoriYPaty
             return ads.TryShowRewarded(onRewarded, outcome => ShowAdsMessage(AdsManager.MessageFor(outcome)));
         }
 
-        /// <summary>How long the Chulengo needle stays frozen after MULTIPLICAR before the ad starts (tests set 0).</summary>
+        /// <summary>How long the Chulengo needle waits, frozen, after MULTIPLICAR before the ad starts (tests set 0).</summary>
         internal static float ChulengoAdHoldSeconds = .5f;
-        private float chulengoAdHoldUntil = -1f;
+        private float chulengoAdHoldUntil = -1f;      // >= 0 only during the short wait before the ad starts
         private float chulengoAdHoldPosition;
+        private bool chulengoNeedleFrozen;            // from the press until the result is locked or the ad ends without reward
+        private bool chulengoAdLaunched;
 
-        private bool ChulengoAdHoldActive => chulengoAdHoldUntil >= 0f;
+        /// <summary>The needle stays where the player stopped it, through the wait, the ad and the delivery of its reward.</summary>
+        private bool ChulengoAdHoldActive => chulengoNeedleFrozen;
+        /// <summary>Only the 0.5 s before the ad: COBRAR is also blocked then.</summary>
+        private bool ChulengoHoldingBeforeAd => chulengoAdHoldUntil >= 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetChulengoAdHoldSeconds() => ChulengoAdHoldSeconds = .5f;
 
         private bool BeginChulengoAdHold(float needlePosition)
         {
-            if (ChulengoAdHoldSeconds <= 0f)
-                return StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(needlePosition));
             chulengoAdHoldPosition = needlePosition;
+            chulengoNeedleFrozen = true;
+            chulengoAdLaunched = false;
+            if (ChulengoAdHoldSeconds <= 0f)
+            {
+                chulengoAdHoldUntil = -1f;
+                chulengoAdLaunched = StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(needlePosition));
+                if (!chulengoAdLaunched) chulengoNeedleFrozen = false;
+                return chulengoAdLaunched;
+            }
             chulengoAdHoldUntil = Time.unscaledTime + ChulengoAdHoldSeconds;
             return true;
         }
 
         private void UpdateChulengoAdHold(float seconds)
         {
-            if (!ChulengoAdHoldActive) return;
-            if (game == null || !game.HasPendingChulengo || game.ChulengoChoiceLocked) { chulengoAdHoldUntil = -1f; return; }
-            if (seconds < chulengoAdHoldUntil) return;
-            chulengoAdHoldUntil = -1f;
-            StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(chulengoAdHoldPosition));
+            if (!chulengoNeedleFrozen) return;
+            // Result locked (the reward arrived) or nothing pending any more: the normal rendering takes over.
+            if (game == null || !game.HasPendingChulengo || game.ChulengoChoiceLocked)
+            {
+                chulengoNeedleFrozen = false; chulengoAdHoldUntil = -1f; return;
+            }
+            if (chulengoAdHoldUntil >= 0f)
+            {
+                if (seconds < chulengoAdHoldUntil) return;
+                chulengoAdHoldUntil = -1f;
+                chulengoAdLaunched = StartRewardedMultiplyAd(ChulengoMultiplyRewardAt(chulengoAdHoldPosition));
+                if (!chulengoAdLaunched) chulengoNeedleFrozen = false;
+                return;
+            }
+            // The ad flow ended without a reward (closed early, failed, no fill): the needle moves again.
+            if (chulengoAdLaunched && !AdsBusy) chulengoNeedleFrozen = false;
         }
 
         private Action ChulengoMultiplyRewardAt(float needlePosition) => () =>

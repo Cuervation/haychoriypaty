@@ -156,10 +156,21 @@ namespace HayChoriYPaty
         private StreetSceneLayout.ScreenBlocks CurrentGameplayBlocks(float canvasHeight,
             StreetSceneLayout.FarSidewalkKind sidewalk, out StreetSceneLayout.MuralKind muralKind, out Rect muralSource)
         {
-            muralKind = PrepareGameplayMural(ClubVisualTheme.ForLevel(VisualLevelIndex), out muralSource, out float naturalHeight);
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
+            muralKind = PrepareGameplayMural(theme, out muralSource, out float naturalHeight);
             bool activeCooks = game != null && game.Sim != null && game.Sim.UsesActiveCooks;
-            return StreetSceneLayout.GameplayBlocks(canvasHeight, Screen.width, HudBar.yMax, activeCooks,
+            StreetSceneLayout.ScreenBlocks blocks = StreetSceneLayout.GameplayBlocks(canvasHeight, Screen.width, HudBar.yMax, activeCooks,
                 muralKind, naturalHeight, sidewalk);
+            // A mural that must always be whole: full width, natural height, from the top edge. The HUD is drawn over it
+            // and the street's customers stand in front of the wall; nothing of the image is cropped.
+            if (muralKind == StreetSceneLayout.MuralKind.Themed && theme.MuralFitWhole && naturalHeight > 0f)
+            {
+                blocks.Mural = new Rect(0f, 0f, StreetSceneLayout.Width, naturalHeight);
+                // The kerb strip that sat under the old band must not cut across the mural: it goes below it.
+                if (blocks.FarSidewalk.height > 0f)
+                    blocks.FarSidewalk = new Rect(0f, blocks.Mural.yMax, StreetSceneLayout.Width, blocks.FarSidewalk.height);
+            }
+            return blocks;
         }
 
         private void DrawMuralFootSidewalk(Rect destination)
@@ -233,6 +244,12 @@ namespace HayChoriYPaty
         private void DrawThemedMural(Rect source, Rect band)
         {
             if (clubMuralTexture == null) return;
+            if (ClubVisualTheme.ForLevel(VisualLevelIndex).MuralFitWhole)
+            {
+                // Whole image, no crop and no extra scenery: the band already has the image's own proportions.
+                DrawRaw(band, clubMuralTexture, new Rect(0f, 0f, clubMuralTexture.width, clubMuralTexture.height), true, false);
+                return;
+            }
             // Racing's banner sits low in its art: short bands (16:9, tablets) crop from the top instead of cutting it.
             if (VisualLevelIndex == 5 && band.height > 0f)
                 source = StreetSceneLayout.CoverKeepingRow(source, band.width / band.height,
