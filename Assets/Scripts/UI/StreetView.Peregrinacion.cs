@@ -66,13 +66,14 @@ namespace HayChoriYPaty
             return pilgrimFooterCache;
         }
 
-        // Boca's footer rects are authored in 960-high layout units: y moves with the screen height, sizes do not.
+        // Boca's footer rects are authored in 960-high layout units: y moves with the screen height. Sizes stay on taller screens and,
+        // on canvases under 960 px (tablets), shrink like the campaign footer's cards (2026-12-09, visual audit VQA-10).
         private Rect PilgrimCardBounds(int visibleIndex)
         {
             Rect[] cards = PilgrimFooter(logicalCanvasHeight).UpgradeBounds;
             if (visibleIndex < 0 || visibleIndex >= cards.Length) return Rect.zero;
             Rect card = cards[visibleIndex];
-            return new Rect(card.x, card.y * (logicalCanvasHeight / H), card.width, card.height);
+            return ScaleCardBounds(new Rect(card.x, card.y * (logicalCanvasHeight / H), card.width, card.height), logicalCanvasHeight / H);
         }
 
         private Rect PilgrimWorldToLogical(Rect world)
@@ -237,6 +238,16 @@ namespace HayChoriYPaty
         private void DrawPilgrimUpgradeCard(Rect r, int action, bool speed, bool premium, string name, string status,
             int cost, bool available, Texture2D portrait, Rect portraitSource)
         {
+            // Like the campaign's Upgrade(): on short canvases the card footprint shrinks, so lay its content out at the authored
+            // size and scale it down as a whole instead of clipping the title and stacking the price on the crew count (VQA-10).
+            Rect hitBounds = r;
+            Matrix4x4 savedMatrix = GUI.matrix;
+            float cardScale = Mathf.Min(1f, Mathf.Max(.01f, logicalCanvasHeight / H));
+            if (cardScale < .999f)
+            {
+                GUI.matrix = savedMatrix * Matrix4x4.TRS(new Vector3(r.x, r.y, 0f), Quaternion.identity, new Vector3(cardScale, cardScale, 1f));
+                r = new Rect(0f, 0f, r.width / cardScale, r.height / cardScale);
+            }
             DrawPilgrimCardBackground(r, available, false);
             bool compact = r.width < 200;
             int titleSize = upgradeTitle.fontSize;
@@ -252,14 +263,15 @@ namespace HayChoriYPaty
             UpgradeOutline(statusBounds, status, upgradePercent, new Color(.55f, .90f, 1f));
             upgradePercent.fontSize = statusSize;
             if (portrait != null) DrawUpgradeOvalContent(r, portrait, portraitSource);
-            string priceText = cost > 0 ? cost.ToString() : "MAX";
+            string priceText = cost > 0 ? FormatCoins(cost) : "MAX";
             if (cost > 0) Item(UpgradeCoinBounds(r), 10);
             int priceSize = upgradePrice.fontSize;
             if (compact || r.height < 120) upgradePrice.fontSize = 24;
             upgradePrice.fontSize = FitUpgradePriceFontSize(upgradePrice, priceText, UpgradePriceTextBounds(r).width);
             UpgradeOutline(UpgradePriceTextBounds(r), priceText, upgradePrice, new Color(.98f, .99f, 1f));
             upgradePrice.fontSize = priceSize;
-            DrawTowerDefenseClickTarget(r, action, available);
+            GUI.matrix = savedMatrix;
+            DrawTowerDefenseClickTarget(hitBounds, action, available);
         }
 
         private void DrawPilgrimCardBackground(Rect bounds, bool available, bool selected)

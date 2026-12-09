@@ -224,6 +224,20 @@ namespace HayChoriYPaty.Tests
                 .Invoke(null, new object[] { new Rect(0, 0, 78, 78), new Vector2(width, height) }));
         }
 
+        // VQA-08 (2026-12-09): every amount uses the same es-AR grouping; pesos always carry their cents.
+        [TestCase("FormatCoins", 9542305L, "9.542.305")]
+        [TestCase("FormatCoins", 290L, "290")]
+        [TestCase("FormatCoins", 17970L, "17.970")]
+        [TestCase("FormatMarketMoney", 1000000000L, "$10.000.000,00")]
+        [TestCase("FormatMarketMoney", 298250L, "$2.982,50")]
+        [TestCase("FormatMarketMoney", -5L, "-$0,05")]
+        [TestCase("FormatChulengoMoney", 954259750L, "$9.542.597,50")]
+        [TestCase("FormatChulengoMoney", 14330900L, "$143.309,00")]
+        public void EveryAmountUsesOneThousandsFormat(string method, long value, string expected)
+        {
+            Assert.AreEqual(expected, View.GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { value }));
+        }
+
         [TestCase("BONDIOLA", 28, 144f, 27f)]
         [TestCase("$143.309,00", 38, 220f, 44f)]
         [TestCase("NECESITÁS", 13, 70f, 17f)]

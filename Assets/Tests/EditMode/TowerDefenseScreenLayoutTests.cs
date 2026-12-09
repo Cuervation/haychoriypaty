@@ -325,6 +325,60 @@ namespace HayChoriYPaty.Tests
             Assert.IsNotNull(Resources.Load<GameObject>("ModularKitchen/Prefabs/Station_CocaBarrel"));
         }
 
+        // VQA-10 (2026-12-09, a pedido): tablets use the whole width like the campaign levels instead of a narrower centred view.
+        [TestCase("Camioneros-PlazaDeMayo", 768, 1024)]
+        [TestCase("Camioneros-PlazaDeMayo", 1200, 1920)]
+        [TestCase("LaRenga-AutodromoBuenosAires", 768, 1024)]
+        [TestCase("LaRenga-AutodromoBuenosAires", 1200, 1920)]
+        [TestCase("LosRedondos-Tandil", 768, 1024)]
+        [TestCase("LosRedondos-Tandil", 1200, 1920)]
+        [TestCase("Peregrinacion-LujanMoreno", 768, 1024)]
+        [TestCase("Peregrinacion-LujanMoreno", 1200, 1920)]
+        public void EveryDefenseLevelFitsTheWholeTabletWidthWithConnectedStations(string resource, int width, int height)
+        {
+            Type layoutType = RuntimeType("TowerDefenseResponsiveLayout");
+            object source = Resources.Load("TowerDefense/" + resource);
+            Assert.IsNotNull(source);
+            var cameraObject = new GameObject("VQA-10 tablet layout camera");
+            var target = new RenderTexture(width, height, 24);
+            ScriptableObject runtime = null;
+            try
+            {
+                cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+                Camera camera = cameraObject.AddComponent<Camera>();
+                camera.orthographic = true;
+                camera.orthographicSize = 5f;
+                camera.targetTexture = target;
+                float logicalHeight = 540f * height / width;
+                var arguments = new object[] { source, camera, new Rect(0f, 0f, width, height),
+                    540f, logicalHeight, null, null, 0f, Vector2.zero, Vector2.zero, null };
+                Assert.IsTrue((bool)layoutType.GetMethod("TryCreate", BindingFlags.Public | BindingFlags.Static).Invoke(null, arguments),
+                    arguments[10] as string);
+                runtime = (ScriptableObject)arguments[5];
+                Assert.DoesNotThrow(() => Activator.CreateInstance(RuntimeType("TowerDefenseGameMode"), runtime,
+                    Activator.CreateInstance(RuntimeType("StreetBalance")), arguments[6], arguments[7], arguments[8], arguments[9],
+                    null, null, 0), "The kitchen keeps every starting station reachable at the full tablet width.");
+                float top = (float)layoutType.GetMethod("RouteTopFor").Invoke(null, new object[] { logicalHeight });
+                Assert.GreaterOrEqual(top - 48f, 88f, "The mural band never drops below the campaign mural minimum.");
+            }
+            finally
+            {
+                if (runtime != null) UnityEngine.Object.DestroyImmediate(runtime);
+                UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1200f)]
+        [TestCase(1418f)]
+        public void PhonesKeepTheirDefenseLayout(float logicalHeight)
+        {
+            Type layoutType = RuntimeType("TowerDefenseResponsiveLayout");
+            Assert.AreEqual(240f, (float)layoutType.GetMethod("RouteTopFor").Invoke(null, new object[] { logicalHeight }));
+            Assert.AreEqual(logicalHeight / 960f, (float)layoutType.GetMethod("KitchenVerticalScaleFor").Invoke(null, new object[] { logicalHeight }), 1e-5f);
+        }
+
         [Test]
         public void ThreeRunPlayfieldIsReservedBetweenMuralAndFooter()
         {

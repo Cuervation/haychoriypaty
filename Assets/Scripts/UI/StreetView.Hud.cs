@@ -78,7 +78,7 @@ namespace HayChoriYPaty
                     float coinIcon = Mathf.Min(HudStatusIconSize * statusScale, coinCell.height - HudChipInset * 2f);
                     float coinInset = HudStatusCardPadding * statusScale;
                     DrawHudIcon(new Rect(coinCell.x + coinInset, coinCell.center.y - coinIcon * .5f, coinIcon, coinIcon), 10);
-                    DrawHudNumber(HudStatusTextBounds(0, cutoutGap), sim.Coins.ToString(),
+                    DrawHudNumber(HudStatusTextBounds(0, cutoutGap), FormatCoins(sim.Coins),
                         Mathf.RoundToInt(HudStatusValueFontSize * statusScale));
                     DrawHudNumber(HudStatusTextBounds(1, cutoutGap), FormatRemainingTime(sim.TimeRemaining),
                         Mathf.RoundToInt(HudClockFontSize * statusScale));
@@ -263,7 +263,7 @@ namespace HayChoriYPaty
             FillRect(status, HudQuotaCardColor(false));
             DrawHudIcon(CompactHudCoinSlot(status), 10);
             float half = status.width * .5f;
-            DrawHudNumber(new Rect(status.x + 16f, status.y, half - 16f, status.height), sim.Coins.ToString(),
+            DrawHudNumber(new Rect(status.x + 16f, status.y, half - 16f, status.height), FormatCoins(sim.Coins),
                 14, TextAnchor.MiddleCenter, 8);
             FillRect(new Rect(status.x + half, status.y + 4f, 1f, status.height - 8f), new Color(.45f, .88f, 1f, .65f));
             DrawHudNumber(new Rect(status.x + half + 1f, status.y, half - 1f, status.height),

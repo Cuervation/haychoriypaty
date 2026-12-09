@@ -204,13 +204,9 @@ namespace HayChoriYPaty
             StreetPlayerStatistics stats = game?.PlayerStatistics;
             long sold = 0;
             for (int product = 0; product < StreetSalesBadges.ProductCount; product++) sold += game.GetCumulativeProductSales(product);
-            int badges = 0;
-            for (int product = 0; product < StreetSalesBadges.ProductCount; product++)
-                for (int tier = 0; tier < StreetSalesBadges.TierCount; tier++)
-                    if (game.HasProductSalesBadge(product, tier)) badges++;
             string[] values = {
                 ProfileNumber(stats != null ? stats.attemptsFinished : 0), ProfileNumber(stats != null ? stats.wins : 0),
-                StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels, badges + "/" + StreetSalesBadges.BadgeCount,
+                StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels, EarnedBadgeCount() + "/" + TotalBadgeCount,
                 ProfileNumber(sold), ProfileNumber(stats != null ? stats.customersAttended : 0) };
             string[] labels = { "PARTIDAS JUGADAS", "PARTIDAS GANADAS", "CANCHAS GANADAS", "INSIGNIAS", "PRODUCTOS VENDIDOS", "CLIENTES ATENDIDOS" };
             for (int i = 0; i < values.Length; i++)

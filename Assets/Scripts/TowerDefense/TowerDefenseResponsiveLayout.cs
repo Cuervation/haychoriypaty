@@ -9,6 +9,25 @@ namespace HayChoriYPaty
         public const float FooterReserve = 240f;
 
         /// <summary>
+        /// Short canvases (tablets, under the 960 px reference) fit like the campaign levels (2026-12-09, a pedido; visual audit
+        /// VQA-10): the whole screen width is used instead of a narrower centred view with empty side bands. The mural band gives
+        /// way first (<see cref="RouteTopFor"/>), the route and kitchen move up with it and the kitchen pocket minimum follows the height.
+        /// 960 px and taller canvases (every phone) are unchanged.
+        /// </summary>
+        public static float HeightFit(float logicalHeight) => Mathf.Clamp01(logicalHeight / StreetSceneLayout.Height);
+        // The mural band (route top minus the 24 px sidewalk and the stage lift) gives way 0.4 px for every px the canvas is short of
+        // 960, never below the campaign mural minimum: at 720 px it keeps 96 px, enough for Luján's whole Boca kitchen.
+        private const float MuralGiveWayPerPixel = .4f;
+        public static float RouteTopFor(float logicalHeight) => Mathf.Max(StreetSceneLayout.MuralMinimumHeight + 24f + VisualStageLift,
+            RouteTopReserve - MuralGiveWayPerPixel * Mathf.Max(0f, StreetSceneLayout.Height - logicalHeight));
+        /// <summary>
+        /// The kitchen stretches with taller screens as before, but never squashes below the 960 px proportions: Defense furniture is
+        /// solid and the workers keep their size, so a squashed kitchen would leave no path between tables and grills. A short pocket
+        /// shrinks the kitchen evenly instead (its existing fit scale).
+        /// </summary>
+        public static float KitchenVerticalScaleFor(float logicalHeight) => Mathf.Max(1f, logicalHeight / StreetSceneLayout.Height);
+
+        /// <summary>
         /// Top of a kitchen-derived level's footer: the same place as its source campaign level's (Boca's for Luján,
         /// Nueva Chicago's for Camioneros): the kitchen field bottom, stretched with the screen height.
         /// </summary>
@@ -269,16 +288,18 @@ namespace HayChoriYPaty
             const float fenceOffsetLogical = 88f;
             const float corridorLogical = 24f;
             const float fenceClearanceLogical = 8f;
-            float routeY = RouteTopReserve + fenceOffsetLogical - corridorLogical * .5f;
-            float workTop = RouteTopReserve + fenceOffsetLogical + fenceClearanceLogical;
+            float routeY = RouteTopFor(logicalHeight) + fenceOffsetLogical - corridorLogical * .5f;
+            float workTop = RouteTopFor(logicalHeight) + fenceOffsetLogical + fenceClearanceLogical;
             // The kitchen is Boca's own: its footer starts where Boca's does and the furniture sits at Boca's
             // (vertically stretched) positions, so the work area ends at the bottom of Boca's lowest piece, the grills.
-            float kitchenVerticalScale = logicalHeight / StreetSceneLayout.Height;
+            float kitchenVerticalScale = KitchenVerticalScaleFor(logicalHeight);
+            StreetKitchenLayout kitchenLayout = TowerDefenseGameMode.KitchenLayoutForLevel(source.SourceCampaignLevelId);
             // The stage is drawn VisualStageLift logical px above the coordinates it is computed from (the route and
-            // mural already account for it), so add it back to make the grills end exactly where Boca's end.
-            float workBottom = TowerDefenseGameMode.BocaStationsBottomLogical(
-                TowerDefenseGameMode.KitchenLayoutForLevel(source.SourceCampaignLevelId), kitchenVerticalScale) + VisualStageLift;
-            if (logicalWidth <= margin * 2f + corridorLogical || workBottom - workTop < 160f)
+            // mural already account for it), so add it back to make the grills end exactly where Boca's end. On a short canvas the
+            // unsquashed kitchen keeps resting on the (scaled) footer: the last term is zero on 960 px and taller canvases.
+            float workBottom = TowerDefenseGameMode.BocaStationsBottomLogical(kitchenLayout, kitchenVerticalScale) + VisualStageLift
+                - (kitchenLayout.PlayfieldBottom * kitchenVerticalScale - PilgrimFooterTop(logicalHeight, source.SourceCampaignLevelId));
+            if (logicalWidth <= margin * 2f + corridorLogical || workBottom - workTop < 160f * HeightFit(logicalHeight))
             {
                 error = "Horizontal single-fence layout needs a usable lower work area above the footer.";
                 return false;
@@ -340,8 +361,9 @@ namespace HayChoriYPaty
         private const float CShapedTopFenceOffset = 42.5f, CShapedRightFenceInset = 65.7f, CShapedBottomFenceAboveFooter = 38.83f,
             CShapedCorridor = 24f, CShapedPocketClearance = 8f,
             // The downward run of the line walks this much further right than the corridor's own centre (the fence stays put),
-            // so the fans no longer stand on the right rail.
-            CShapedRightLaneShift = 31f,
+            // so the fans no longer stand on the right rail. 31 left ~15 px of empty floor beside the rail and pushed the fans and
+            // their order bubbles past the screen edge (2026-12-09, visual audit VQA-03, a pedido): 16 walks them right beside it.
+            CShapedRightLaneShift = 16f,
             // The bottom run walks this much further below the bottom fence (the fence stays put): the fans pass under it, not on it.
             CShapedBottomLaneExtra = 38f;
 
@@ -354,11 +376,11 @@ namespace HayChoriYPaty
             route = null;
             firstServiceZone = secondServiceZone = Vector2.zero;
             error = null;
-            float topFence = RouteTopReserve + CShapedTopFenceOffset;
+            float topFence = RouteTopFor(logicalHeight) + CShapedTopFenceOffset;
             // Los Redondos' active kitchen (2026-11-24) copies Racing's/Boca's footer, which is taller than Ferro's.
             float bottomFence = PilgrimFooterTop(logicalHeight, source.ActiveKitchen ? TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId : source.SourceCampaignLevelId) - CShapedBottomFenceAboveFooter;
             float rightFence = logicalWidth - CShapedRightFenceInset;
-            if (bottomFence - topFence < 300f || rightFence < logicalWidth * .5f)
+            if (bottomFence - topFence < 300f * HeightFit(logicalHeight) || rightFence < logicalWidth * .5f)
             {
                 error = "The C-shaped fence needs a usable pocket between the mural and the footer.";
                 return false;
@@ -389,7 +411,7 @@ namespace HayChoriYPaty
                 TurnRadius = source.Route.TurnRadius,
                 PlayableBounds = playable,
                 WorkBounds = workBounds,
-                KitchenVerticalScale = logicalHeight / StreetSceneLayout.Height,
+                KitchenVerticalScale = KitchenVerticalScaleFor(logicalHeight),
                 TurnSegments = Mathf.Clamp(source.Route.TurnSegments, 4, 128)
             };
             runtimeConfig = UnityEngine.Object.Instantiate(source);

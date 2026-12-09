@@ -450,7 +450,7 @@ namespace HayChoriYPaty
                 bool exempt = game.PreparationPermitsExempt;
                 long price = game.PreparationPermitPriceCents(item);
                 MarketText(new Rect(card.x + 88f, card.y + 57f, card.width - 260f, 28f),
-                    exempt ? "SIN COSTO" : "$" + (price / 100L).ToString(System.Globalization.CultureInfo.InvariantCulture), 23, MarketRoyalBlue, TextAnchor.MiddleLeft);
+                    exempt ? "SIN COSTO" : FormatMarketMoney(price), 23, MarketRoyalBlue, TextAnchor.MiddleLeft);
                 bool purchased = game.IsPreparationPermitPurchased(item);
                 bool enough = game.Market.BalanceCents >= price;
                 string caption = exempt ? "NO HACE FALTA" : game.IsReplayingCompletedLevel ? "YA CUBIERTO" : purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
@@ -850,6 +850,12 @@ namespace HayChoriYPaty
         }
         private bool MarketCanBuyMissing() => MarketHasMissing() && game.Market.MinimumPurchaseCostCents(MarketPreparationSimulation) <= game.Market.BalanceCents;
         private string MarketInsufficientFundsMessage(long totalCost) => "Saldo insuficiente: faltan " + FormatMarketMoney(totalCost-game.Market.BalanceCents);
-        private static string FormatMarketMoney(long cents) => "$"+(cents/100L)+","+(cents%100L).ToString("00");
+        // One format for every amount on screen (2026-12-09, visual audit VQA-08): thousands with a dot, as in es-AR, built by hand so
+        // it does not depend on the device's culture data. Coins have no cents; pesos always show their two cents.
+        private static string GroupThousands(long value) =>
+            (value < 0 ? "-" : "") + System.Math.Abs(value).ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
+        private static string FormatCoins(long coins) => GroupThousands(coins);
+        private static string FormatMarketMoney(long cents) =>
+            (cents < 0 ? "-$" : "$") + GroupThousands(System.Math.Abs(cents / 100L)) + "," + System.Math.Abs(cents % 100L).ToString("00");
     }
 }

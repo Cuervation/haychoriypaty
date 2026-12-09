@@ -55,6 +55,33 @@ namespace HayChoriYPaty
             + Mathf.Min(OrderBubbleMaxHeight, StreetSimulation.QueueRowSpacing * verticalScale);
 
         /// <summary>
+        /// Height of a mural that must always be shown whole (San Lorenzo). It keeps its natural full-width height while
+        /// that leaves, above the counter, at least the 16:9 gap scaled to this canvas; on shorter canvases (tablets) it
+        /// shrinks proportionally so it never reaches the counter. Its width shrinks with it and the caller fills the sides.
+        /// </summary>
+        public static float FitWholeMuralHeight(float canvasHeight, float naturalHeight)
+        {
+            if (naturalHeight <= 0f || canvasHeight <= 0f) return 0f;
+            float gap = Mathf.Max(0f, CounterTop(Height) - naturalHeight) * canvasHeight / Height;
+            return Mathf.Clamp(CounterTop(canvasHeight) - gap, 0f, naturalHeight);
+        }
+
+        /// <summary>Row (0–1 from the top) where the wall of San Lorenzo's neighborhood plate meets its sidewalk.</summary>
+        public const float SanLorenzoBackdropWallFoot = 515f / 1774f;
+
+        /// <summary>
+        /// Source rect (texture pixels, top origin) of a neighborhood plate that fills a full-width mural band behind a
+        /// narrower mural: full plate width, the band's aspect, ending at the plate's wall foot so both walls share a base.
+        /// </summary>
+        public static Rect MuralSideFillSource(Vector2 textureSize, Rect band, float wallFootNormalized)
+        {
+            if (textureSize.x <= 0f || textureSize.y <= 0f || band.width <= 0f || band.height <= 0f) return Rect.zero;
+            float height = Mathf.Min(textureSize.y, textureSize.x * band.height / band.width);
+            float bottom = Mathf.Clamp(wallFootNormalized * textureSize.y, height, textureSize.y);
+            return new Rect(0f, bottom - height, textureSize.x, height);
+        }
+
+        /// <summary>
         /// Mural below the HUD, sized by priority: the street gives up space first down to its minimum, then the
         /// mural down to <see cref="MuralMinimumHeight"/>; past that the street goes below its minimum. Never the counter.
         /// </summary>

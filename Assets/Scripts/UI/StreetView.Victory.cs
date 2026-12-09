@@ -555,14 +555,7 @@ namespace HayChoriYPaty
             Label(bounds, value, captionStyle);
         }
 
-        private static string FormatChulengoMoney(long cents)
-        {
-            long whole = cents / 100L;
-            string grouped = whole.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
-            string amount = "$" + grouped;
-            long remainder = cents % 100L;
-            return remainder == 0L ? amount : amount + "," + remainder.ToString("00");
-        }
+        private static string FormatChulengoMoney(long cents) => FormatMarketMoney(cents);
 
         private static Rect ChulengoTitleLineBoundsForFrame(Rect frame, bool secondLine) =>
             VictorySlot(frame, secondLine ? ChulengoTitleSecondLineSlot : ChulengoTitleFirstLineSlot);

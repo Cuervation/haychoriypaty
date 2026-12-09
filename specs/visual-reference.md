@@ -544,6 +544,11 @@ El relleno y el borde usan **65% de opacidad**; iconos y números permanecen ní
 - **Chulengo — resultado sin rótulos (2026-12-03, a pedido, «menos es más»):** con el multiplicador ya fijado y el cobro pendiente, el importe multiplicado queda solo: no hay texto arriba del importe (antes «RESULTADO FIJO: ×N») ni nota abajo de la rueda (antes «RESULTADO GUARDADO · NO SE VUELVE A MULTIPLICAR»). El resultado sigue fijo y guardado igual que antes. Se conservan «PREMIO DEL TURNO» antes de elegir y los textos del cobro fallido sin multiplicar («COBRO PENDIENTE» / «EL COBRO SE REINTENTA SIN PERDER EL PREMIO»).
 - **Chulengo — aguja congelada hasta el resultado (2026-12-07/08, a pedido):** al tocar MULTIPLICAR la aguja queda congelada en la posición del toque, sin sonido de tictac y con MULTIPLICAR deshabilitado: espera 0,5 s (`StreetView.ChulengoAdHoldSeconds`, con COBRAR también bloqueado), arranca el anuncio recompensado y sigue quieta durante el anuncio y hasta que llega el premio (se fija el resultado con esa misma posición). Si el anuncio termina sin premio, la aguja vuelve a moverse y los botones se reactivan. Solo presentación: no cambia economía ni probabilidades.
 - **San Lorenzo — mural completo, sin recortes (2026-12-08, a pedido):** el mural del nivel 7 es la imagen suministrada por el usuario (mural «PATÓN» con la copa y «A SAN LORENZO HAY QUE DEFENDERLO…», firma «Grupo Artístico de Boedo · Octubre ’22», escudo CASLA; 1774×887, `Assets/Art/Street/Resources/street-mural-sanlorenzo-master-v1.png`). Se dibuja **siempre entero**, a todo el ancho (540×270 unidades) desde el borde superior de la pantalla, sin recorte ni escenario agregado (sin cielo ni árboles): el HUD y los contadores de cuota van por encima del mural y los clientes se paran delante de la pared. La vereda/cordón que iba bajo la banda queda debajo del mural. Se activa con `ClubVisualTheme.MuralFitWhole` (solo San Lorenzo); lo aplican el mismo fondo de la partida, la pizarra de precios y el fondo de disturbios. La tarjeta del selector mantiene su recorte propio (proporción casi igual a la de la imagen). El fondo `street-background-sanlorenzo-v1` se conserva para el mercado. Sin cambios de economía ni de jugabilidad.
+- **San Lorenzo: el mural se achica en tablets (2026-12-09, a pedido; auditoría visual VQA-01):**
+  - **Problema:** en lienzos bajos, por debajo de 16:9, los 270 de alto del mural tapaban el mostrador. En 4:3 lo pasaban por 50 unidades.
+  - **Regla nueva:** el mural sigue **entero y sin deformar**. Si a su tamaño natural no deja sobre el mostrador el mismo margen que en 16:9 (escalado al lienzo), se achica en forma proporcional (`StreetSceneLayout.FitWholeMuralHeight`). Queda centrado, a 187 × 374 en 4:3 y a unos 237 × 474 en 1200×1920.
+  - **Costados:** los cubre el propio fondo de barrio `street-background-sanlorenzo-v1` a todo el ancho de la banda, recortado para que su pared termine en la misma base que el mural (`MuralSideFillSource`, pie de pared en la fila 515 de 1774). En el costado derecho de 4:3 se ve un pedazo de la pancarta «…DEFENDERLO» de ese fondo.
+  - **Sin cambios:** los teléfonos de 16:9 en adelante, comprobado con un diff de capturas a 7 resoluciones; el mostrador, la calle de hinchas, la economía y la jugabilidad.
 
 ## Mercado Barrio Animado azul — 2026-10-25
 
@@ -669,3 +674,17 @@ Los atlas de hinchas de Ferro (`street-ferro-fans-front-v2`, `street-ferro-fans-
 
 ## Banderitas del cartel NIVEL por club — 2026-12-09
 Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFlagScheme`) siguen el patrón real de cada camiseta: franjas exteriores + franja central. All Boys blanco-negro-blanco; Nueva Chicago verde-negro-verde; Vélez blanco-azul-blanco; Ferro verde-blanco-verde; Independiente rojo-blanco-rojo; Racing mitad blanco arriba y mitad celeste abajo; San Lorenzo azul-rojo-azul; River blanco-rojo-blanco; Boca azul-amarillo-azul; Huracán rojo-blanco-rojo; Argentinos rojo-blanco-rojo. Los demás clubes conservan el mapeo genérico primario/secundario. Solo cambia el teñido de la tela; el resto del arte queda idéntico. Validación: 9/9 pruebas EditMode focalizadas (`StreetArtTests`, banderas) pasaron; PlayMode no ejecutado.
+
+## Montos e insignias con un solo formato — 2026-12-09, a pedido (auditoría visual VQA-06 y VQA-08)
+
+- **Montos:** todos los montos que se ven en pantalla usan el mismo formato, con punto de miles como en Argentina.
+  - Lugares: monedas del HUD (niveles normales y Tower Defense), precios de las tarjetas de mejora, pizarra de precios, «+N» de cada venta, saldo y costos del Mercado, permisos, Chulengo y Cobrar.
+  - Monedas sin centavos (`9.542.305`, `17.970`). Pesos siempre con centavos (`$10.000.000,00`, `$2.982,50`, `$1.040,00`).
+  - El Chulengo antes omitía `,00` y los permisos mostraban `$1040` sin centavos; ahora usan el mismo formato que el Mercado.
+  - Un único formateador en `StreetView.Market.cs`: `FormatCoins`, `FormatMarketMoney` y `GroupThousands`, que arma los puntos a mano para no depender de la cultura del teléfono. Todos los textos ya se ajustan a su ancho.
+  - Sin cambios: valores, economía, entradas y pantallas de tickets. Los contadores que no son montos (perfil, ranking, insignias) ya usaban punto de miles.
+- **Insignias:** el perfil cuenta las mismas **23** insignias que la vitrina (21 de ventas más 2 de campaña), con el mismo conteo de conseguidas (`EarnedBadgeCount`). Antes decía `0/21`.
+- [x] **Verificado:**
+  - `StreetArtTests.EveryAmountUsesOneThousandsFormat`, 8 casos; 580/580 en EditMode, entre UI, Mercado, Chulengo, Victoria y estadísticas.
+  - Capturas del perfil, la vitrina y el Mercado a 720×1280.
+  - No se probó en un dispositivo.

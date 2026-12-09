@@ -64,7 +64,7 @@ namespace HayChoriYPaty
             else if (action == HireMozoAction && mozoWorker != null) DrawUpgradeOvalContent(drawn,mozoWorker,ParrilleroPoses[0]);
             else if (parrilleroIcon != null) DrawUpgradeOvalContent(drawn,parrilleroIcon,new Rect(22,6,1269,1188));
             else if (items != null) DrawUpgradeOvalContent(drawn,items,Items[icon]);
-            string priceText=cost>0?cost.ToString():"MAX";
+            string priceText=cost>0?FormatCoins(cost):"MAX";
             if(cost>0)Item(UpgradeCoinBounds(drawn),10);
             int originalPriceSize=upgradePrice.fontSize;
             if (compact || r.height < 120) upgradePrice.fontSize = 24;

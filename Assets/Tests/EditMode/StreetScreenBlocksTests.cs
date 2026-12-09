@@ -231,6 +231,39 @@ namespace HayChoriYPaty.Tests
                     StreetMinimum(verticalScale), .01f, "The minimum is exactly the street the second row's bubble uses.");
         }
 
+        /// <summary>San Lorenzo's whole mural (1774×887) at the 540-unit width.</summary>
+        private const float SanLorenzoMuralHeight = 540f * 887f / 1774f;
+
+        // Visual audit VQA-01 (2026-12-09): the whole mural covered the counter on 4:3 tablets.
+        [TestCase(720f, true)] [TestCase(864f, true)] [TestCase(960f, false)] [TestCase(1200f, false)]
+        public void SanLorenzoWholeMuralShrinksOnTabletsAndNeverReachesTheCounter(float canvasHeight, bool shrinks)
+        {
+            float height = (float)Call("FitWholeMuralHeight", canvasHeight, SanLorenzoMuralHeight);
+            float counterTop = ((Rect)Call("CounterBounds", canvasHeight)).y;
+            Assert.LessOrEqual(height, counterTop, "The mural ends above the counter.");
+            if (shrinks)
+            {
+                Assert.Less(height, SanLorenzoMuralHeight - .5f, "Short canvases scale the whole mural down.");
+                float gap16x9 = ((Rect)Call("CounterBounds", 960f)).y - SanLorenzoMuralHeight;
+                Assert.AreEqual(gap16x9 * canvasHeight / 960f, counterTop - height, .01f,
+                    "It keeps the 16:9 gap above the counter, scaled to the canvas.");
+            }
+            else Assert.AreEqual(SanLorenzoMuralHeight, height, .01f, "Phones keep the mural at its natural full-width size.");
+        }
+
+        [Test]
+        public void MuralSideFillEndsAtTheNeighborhoodWallFoot()
+        {
+            Vector2 plate = new Vector2(887f, 1774f);
+            Rect band = new Rect(0f, 0f, 540f, 187f);
+            float foot = (float)Layout.GetField("SanLorenzoBackdropWallFoot").GetRawConstantValue();
+            Rect source = (Rect)Call("MuralSideFillSource", plate, band, foot);
+            Assert.AreEqual(plate.x, source.width, .01f, "The whole plate width fills the band.");
+            Assert.AreEqual(band.width / band.height, source.width / source.height, .001f, "No distortion.");
+            Assert.AreEqual(515f, source.yMax, .5f, "Both walls share their base.");
+            Assert.GreaterOrEqual(source.y, 0f);
+        }
+
         [TestCase(540f)] [TestCase(720f)] [TestCase(864f)] [TestCase(960f)] [TestCase(1200f)]
         public void CounterStaysWholeAndMovesWithTheKitchenScale(float canvasHeight)
         {

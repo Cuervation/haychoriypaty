@@ -1055,3 +1055,38 @@ Pedido del usuario: el nivel que era «Camioneros / Plaza de Mayo» pasa a ser *
 - Se conservan, por compatibilidad de progreso y de código, los identificadores estables internos (`tower-defense.camioneros.plaza-de-mayo.level-1`, el asset `Camioneros-PlazaDeMayo`, clases y constantes `Camioneros*`, claves de PlayerPrefs). Renombrarlos es un cambio aparte.
 - La idea de la bandera dentro del mural de Camioneros (2026-12-06) quedó descartada y no está en el juego.
 - Verificación: EditMode (658 pruebas, 649 pasan, 9 ignoradas de antes, 0 fallan). PlayMode: sin capturar en un teléfono real; fallas previas y ajenas a este cambio en Luján, en un tope de 3 trabajadores que el asset ya fija en 4 y en capturas `[Explicit]`.
+
+## Valla en C: los hinchas del tramo que baja van pegados a la valla — 2026-12-09, a pedido (auditoría visual VQA-03)
+
+Pedido del usuario: «no quiero correr la valla a la izquierda, lo que quiero es que la valla esté menos separada de los clientes».
+
+- **Qué pasaba:** en Camioneros, La Renga y Los Redondos (espejado), el tramo que baja iba 31 unidades a la derecha del centro del pasillo (`CShapedRightLaneShift`, 2026-11-19). Entre la valla y los hinchas quedaban unas 15 unidades de piso vacío, y los hinchas y sus globos se salían por el borde de la pantalla.
+- **Qué cambia:** la valla no se mueve. El corrimiento baja a **16**, así que los hinchas caminan pegados a la valla, sin pisarla, y entran enteros con su globo.
+- **Efecto:** el recorrido queda unas 30 unidades más corto (cerca de un 2 %), porque los tramos de arriba y de abajo terminan 15 antes. No cambian la velocidad, la separación, la cantidad de hinchas ni los precios.
+- **Sigue igual:** en una fila apretada, el globo de cada hincha todavía puede tapar la cabeza del de arriba.
+- [x] **Verificado:**
+  - EditMode de Tower Defense: 151 pasan, 10 ya estaban ignoradas y 0 fallan.
+  - Capturas en 9 resoluciones de los tres niveles (`VisualQaAuditTests.E_CShapedRoutesAtEverySize`).
+  - No se probó en un dispositivo, y el tramo que baja de Los Redondos no se vio con hinchas en las capturas.
+
+## Tablets: los Tower Defense usan todo el ancho, como los niveles normales — 2026-12-09, a pedido (auditoría visual VQA-10)
+
+Pedido del usuario: «Solucionalo de la misma forma que se solucionan los normales».
+
+- **Qué pasaba:** en pantallas de menos de 960 de alto lógico (tablets 4:3 y 1200×1920), el recorrido no entraba. El juego dibujaba la partida a 958 de alto en una vista más angosta, centrada, con franjas vacías a los costados: 12,5 % por lado en 768×1024 y 5 % en 1200×1920.
+- **Qué cambia:** los cuatro Tower Defense (CGT, La Renga, Los Redondos y Luján) usan todo el ancho y se adaptan a la altura, como los niveles normales.
+  - La franja del mural cede primero: pierde 0,4 por cada unidad que falta para 960, sin bajar del mínimo de 88 de los murales de campaña (`TowerDefenseResponsiveLayout.RouteTopFor`). El recorrido y la cocina suben con ella.
+  - El hueco mínimo de la cocina en la valla en C y el área mínima de Luján se escalan con la altura.
+  - El pie se escala como antes, y sus tarjetas se achican igual que las de los niveles normales (`ScaleCardBounds`).
+  - **Diferencia con los niveles normales:** en el Tower Defense los muebles son sólidos y los trabajadores no cambian de tamaño, así que la cocina no se aplasta en vertical (`KitchenVerticalScaleFor` = 1 por debajo de 960). En la valla en C, si falta lugar, se achica entera con su factor de ajuste existente. En Luján se apoya sobre el pie, como en el teléfono.
+- **Efecto en el recorrido:** en la valla en C el tramo que baja queda más corto.
+  - En 768×1024: 1418 unidades contra unas 1488 de la vista angosta, cerca de un 5 % menos (Los Redondos 1471).
+  - En 1200×1920: 1460, cerca de un 2 % menos.
+  - Luján (recorrido recto) no cambia.
+  - El largo ya variaba entre teléfonos (1488 a 960 y 1655 a 1200).
+- **Sin cambios:** teléfonos de 960 de alto lógico en adelante; velocidades, cantidades, precios y economía. La vista angosta (`TryCompactViewport`) queda solo como respaldo si el layout completo no entrara.
+- [x] **Verificado:**
+  - `TowerDefenseScreenLayoutTests.EveryDefenseLevelFitsTheWholeTabletWidthWithConnectedStations` (los 4 niveles a 768×1024 y 1200×1920, con estaciones conectadas) y `PhonesKeepTheirDefenseLayout`.
+  - EditMode de Tower Defense: 200 pasan y 0 fallan; las 10 ignoradas ya lo estaban antes.
+  - Capturas de los 15 niveles en las 9 resoluciones: los niveles normales no cambiaron.
+  - No se probó en un dispositivo.

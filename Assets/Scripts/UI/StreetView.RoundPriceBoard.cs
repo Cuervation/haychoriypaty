@@ -131,7 +131,7 @@ namespace HayChoriYPaty
             roundPriceBoardProducts = RoundPriceBoardProductIds(game.Sim);
             roundPriceBoardPrices = new string[roundPriceBoardProducts.Length];
             for (int i = 0; i < roundPriceBoardPrices.Length; i++)
-                roundPriceBoardPrices[i] = "$" + Mathf.RoundToInt(game.Sim.GetProductPrice(roundPriceBoardProducts[i]));
+                roundPriceBoardPrices[i] = "$" + FormatCoins(Mathf.RoundToInt(game.Sim.GetProductPrice(roundPriceBoardProducts[i])));
             roundPriceBoardArt ??= Resources.Load<Texture2D>(PriceBoardResource);
             var defenseConfig = PriceBoardDefenseConfig(game.Sim.LevelIndex);
             roundPriceBoardDefenseBackdrop = defenseConfig != null

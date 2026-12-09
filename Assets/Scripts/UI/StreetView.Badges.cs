@@ -37,6 +37,18 @@ namespace HayChoriYPaty
             new Rect(0f, CampaignBadgeSectionY + CampaignBadgeHeaderHeight + CampaignBadgeGap +
                 badge * (BadgeCaseHeight + BadgeCaseGap), viewportWidth - 10f, BadgeCaseHeight);
         private static int TotalBadgeCount => StreetSalesBadges.BadgeCount + CampaignBadgeCount;
+
+        // One count for the badge case and the profile tile (2026-12-09, visual audit VQA-06: the profile said 0/21, the case 0/23).
+        private int EarnedBadgeCount()
+        {
+            int earned = 0;
+            for (int product = 0; product < StreetSalesBadges.ProductCount; product++)
+                for (int tier = 0; tier < StreetSalesBadges.TierCount; tier++)
+                    if (game.HasProductSalesBadge(product, tier)) earned++;
+            if (game.HasCampaignBadge(false)) earned++;
+            if (game.HasCampaignBadge(true)) earned++;
+            return earned;
+        }
         private static float BadgesMaxScroll(float height) => Mathf.Max(0f, BadgesContentHeight - BadgesViewportBounds(height).height);
 
         private static string BadgeNumber(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("es-AR"));
@@ -64,13 +76,7 @@ namespace HayChoriYPaty
             RankingPill(chip, new Color(0f, 0f, 0f, .42f));
             MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), "VENTAS Y DESAFÍOS DE CAMPAÑA", 14, new Color(.98f, .90f, .74f));
 
-            int earned = 0;
-            for (int product = 0; product < StreetSalesBadges.ProductCount; product++)
-                for (int tier = 0; tier < StreetSalesBadges.TierCount; tier++)
-                    if (game.HasProductSalesBadge(product, tier)) earned++;
-            if (game.HasCampaignBadge(false)) earned++;
-            if (game.HasCampaignBadge(true)) earned++;
-            DrawBadgesSummary(new Rect(panel.x + 14, panel.y + 96, panel.width - 28, 58), earned);
+            DrawBadgesSummary(new Rect(panel.x + 14, panel.y + 96, panel.width - 28, 58), EarnedBadgeCount());
             string sync = Cloud.FirebasePlayerSession.Instance != null
                 ? Cloud.FirebasePlayerSession.Instance.ProgressSyncStatus : "Progreso local de prueba";
             MarketText(new Rect(panel.x + 14, panel.y + 155, panel.width - 28, 20), sync, 12, new Color(.98f, .90f, .74f));

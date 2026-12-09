@@ -149,21 +149,19 @@ namespace HayChoriYPaty
         {
             bool active = sim.UsesActiveCooks;
             int key = active ? 1 : 0;
-            if (!active)
-            {
-                if (sim.HasRole(StreetWorkerRole.Parrillero)) key |= 2;
-                if (sim.HasRole(StreetWorkerRole.ParrilleroPremium)) key |= 4;
-                if (sim.HasRole(StreetWorkerRole.Cocacolero)) key |= 8;
-                if (sim.HasRole(StreetWorkerRole.Fernetero)) key |= 16;
-            }
+            if (sim.HasRole(StreetWorkerRole.Parrillero)) key |= 2;
+            if (sim.HasRole(StreetWorkerRole.ParrilleroPremium)) key |= 4;
+            if (sim.HasRole(StreetWorkerRole.Cocacolero)) key |= 8;
+            if (sim.HasRole(StreetWorkerRole.Fernetero)) key |= 16;
             int[] cached;
             if (catalogUpgradeActionsCache.TryGetValue(key, out cached)) return cached;
             var actions = new System.Collections.Generic.List<int> { 3 };
-            if (active)
-                actions.AddRange(new[] { 2, HirePremiumAction, HireCocacoleroAction, HireFerneteroAction, HireMozoAction });
-            else
-                foreach (var role in new[] { StreetWorkerRole.Parrillero, StreetWorkerRole.ParrilleroPremium, StreetWorkerRole.Cocacolero, StreetWorkerRole.Fernetero })
-                    if (sim.HasRole(role)) actions.Add(ActionForRole(role));
+            // Active kitchens always show the Parrillero (it cooks every sandwich) and the Mozo (he serves them);
+            // specialist cards follow the catalog, so a kitchen without Fernet (Argentinos, 2026-12-09) has no Fernetero.
+            if (active) actions.Add(2);
+            foreach (var role in new[] { StreetWorkerRole.Parrillero, StreetWorkerRole.ParrilleroPremium, StreetWorkerRole.Cocacolero, StreetWorkerRole.Fernetero })
+                if ((!active || role != StreetWorkerRole.Parrillero) && sim.HasRole(role)) actions.Add(ActionForRole(role));
+            if (active) actions.Add(HireMozoAction);
             cached = actions.ToArray();
             catalogUpgradeActionsCache[key] = cached;
             return cached;
@@ -1865,7 +1863,7 @@ namespace HayChoriYPaty
                 Rect coin = marker.Coin;
                 GUI.color = new Color(1f, 1f, 1f, marker.Alpha);
                 Item(new Rect(coin.x, coin.y / layoutVerticalScale, SaleCoinSize, SaleCoinSize), 10);
-                OutlineLabelAtGuiBounds(SaleFeedbackAmountBounds(coin), "+" + marker.Amount, text,
+                OutlineLabelAtGuiBounds(SaleFeedbackAmountBounds(coin), "+" + FormatCoins(marker.Amount), text,
                     Color.black, Color.white, new Vector2(1.25f, 1.25f));
                 GUI.color = Color.white;
             }

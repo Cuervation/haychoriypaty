@@ -705,7 +705,7 @@ namespace HayChoriYPaty
                 GUI.DrawTexture(new Rect(0f, 0f, W, HudBarHeightFor(cutout)), bar, ScaleMode.StretchToFill, true);
                 DrawHudIcon(HudCoinIconBounds(cutout), 10);
                 float statusScale = HudStatusScale(cutout);
-                DrawHudNumber(HudStatusTextBounds(0, cutout), coins.ToString(),
+                DrawHudNumber(HudStatusTextBounds(0, cutout), FormatCoins(coins),
                     Mathf.RoundToInt(HudStatusValueFontSize * statusScale));
                 DrawHudNumber(HudStatusTextBounds(1, cutout), FormatElapsedTime(elapsed),
                     Mathf.RoundToInt(HudClockFontSize * statusScale));
@@ -1004,7 +1004,7 @@ namespace HayChoriYPaty
             Rect themeSource = ClubVisualTheme.ForLevel(level).MuralSource;
             Rect muralSource = new Rect(themeSource.x * levelBackdrop.width, themeSource.y * levelBackdrop.height,
                 themeSource.width * levelBackdrop.width, themeSource.height * levelBackdrop.height);
-            Rect mural = new Rect(0f, 0f, W, TowerDefenseResponsiveLayout.RouteTopReserve - 24f
+            Rect mural = new Rect(0f, 0f, W, TowerDefenseResponsiveLayout.RouteTopFor(canvasHeight) - 24f
                 - TowerDefenseResponsiveLayout.VisualStageLift);
             // The mural fills from the top of the physical screen (the strip above the canvas, status bar / notch, which the HUD covers) down to
             // the slot's bottom edge, which does not move, so nothing below it changes. It covers that area: a wider image loses its
@@ -1202,7 +1202,7 @@ namespace HayChoriYPaty
                     DrawUpgradeOvalContent(card, mozoWorker, ParrilleroPoses[0]);
                 else if (role == StreetWorkerRole.Fernetero && fernetWorker != null)
                     DrawUpgradeOvalContent(card, fernetWorker, MatchedCocacoleroPose(0, new Vector2(fernetWorker.width, fernetWorker.height)));
-                string price = cost > 0 ? cost.ToString() : "MAX";
+                string price = cost > 0 ? FormatCoins(cost) : "MAX";
                 if (cost > 0) Item(UpgradeCoinBounds(card), 10);
                 int priceSize = upgradePrice.fontSize;
                 upgradePrice.fontSize = FitUpgradePriceFontSize(upgradePrice, price, UpgradePriceTextBounds(card).width);
