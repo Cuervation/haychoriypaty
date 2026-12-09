@@ -148,8 +148,6 @@ namespace HayChoriYPaty
         private static string CampaignLevelCaption(int levelId) =>
             StreetSimulation.IsTowerDefenseLevel(levelId) ? "BONUS TRACK" : "NIVEL " + CampaignNormalLevelNumber(levelId);
 
-        internal const string LockedLevelCaption = "???";
-
         internal static string LevelSelectorClubCaption(int levelId)
         {
             string name = ClubVisualTheme.ForLevel(levelId).ClubName.ToUpperInvariant();
@@ -158,9 +156,12 @@ namespace HayChoriYPaty
             return name;
         }
 
-        // Share of the dark veil over a locked card's mural: 95% opaque, so only a faint trace shows through.
-        internal const float LockedMuralVeilOpacity = .95f;
-        private static readonly Color LockedMuralVeilColor = new Color(.13f, .13f, .13f);
+        // Mural window of a card, in the card's own 244x180 space (matches the face of CreateLevelSelectorCardSurface).
+        private static readonly Rect SelectorMuralWindow = new Rect(3.5f, 3.5f, 237f, 122.5f);
+        // Locked cards close the stall's shutter over the mural: the same panel and tint as the level transition
+        // (blue for the normal levels, military green for the Bonus Track), fully opaque.
+        internal static Color LockedShutterTint(int levelId) =>
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? BonusTrackShutterTint : Color.white;
         private static readonly Color LockedAccentBarColor = new Color(.42f, .42f, .40f);
 
         private void DrawLevelSelectorCardPresentation(int index, Rect baseBounds)
@@ -175,9 +176,24 @@ namespace HayChoriYPaty
                 surface = CreateLevelSelectorCardSurface(levelId, unlocked);
                 selectorCardSurfaces.Add(key, surface);
             }
-            GUI.DrawTexture(LayoutRect(bounds), surface, ScaleMode.StretchToFill, true);
             float scale = bounds.width / 244f;
-            // 2026-12-09: a locked card must not reveal its club (no crest, no name); the mural stays under a 95% dark veil.
+            // 2026-12-09: a locked card must not reveal its club (no crest, no name): the shutter is down over the mural.
+            // It is drawn under the card surface, whose mural window is transparent for locked cards.
+            if (!unlocked)
+            {
+                if (rewardShutterPanel == null) rewardShutterPanel = Resources.Load<Texture2D>("street-reward-shutter-v1");
+                if (rewardShutterPanel != null)
+                {
+                    Color previousColor = GUI.color;
+                    GUI.color = LockedShutterTint(levelId);
+                    // Upper part of the panel only: the riveted leading edge stays out of the card.
+                    GUI.DrawTextureWithTexCoords(LayoutRect(new Rect(bounds.x + SelectorMuralWindow.x * scale,
+                        bounds.y + SelectorMuralWindow.y * scale, SelectorMuralWindow.width * scale,
+                        SelectorMuralWindow.height * scale)), rewardShutterPanel, new Rect(0f, .42f, 1f, .58f), true);
+                    GUI.color = previousColor;
+                }
+            }
+            GUI.DrawTexture(LayoutRect(bounds), surface, ScaleMode.StretchToFill, true);
             Texture2D crest = unlocked ? LevelCrestForLevel(levelId) : null;
             if (crest != null)
                 DrawLevelCrest(LayoutRect(new Rect(bounds.x + 11f * scale, bounds.y + 10f * scale,
@@ -186,14 +202,14 @@ namespace HayChoriYPaty
             Rect caption = new Rect(bounds.x + 24f * scale, bounds.y + 129f * scale,
                 bounds.width - 34f * scale, 24f * scale);
             SelectorLabel(caption, CampaignLevelCaption(levelId), Mathf.RoundToInt(22f * scale), SelectorInk);
-            string name = unlocked ? LevelSelectorClubCaption(levelId) : LockedLevelCaption;
-            SelectorLabel(new Rect(caption.x, bounds.y + 155f * scale, caption.width, 20f * scale),
-                name, Mathf.RoundToInt(15f * scale), SelectorInk);
+            if (unlocked)
+                SelectorLabel(new Rect(caption.x, bounds.y + 155f * scale, caption.width, 20f * scale),
+                    LevelSelectorClubCaption(levelId), Mathf.RoundToInt(15f * scale), SelectorInk);
 
             if (!unlocked)
                 Item(new Rect(bounds.center.x - 21f * scale, bounds.y + 38f * scale, 42f * scale, 50f * scale), 17);
 
-            // 2026-12-09: no DISPONIBLE / BLOQUEADO badge; the big padlock and the "???" already say it.
+            // 2026-12-09: no DISPONIBLE / BLOQUEADO badge; the shutter and the big padlock already say it.
 
             if (unlocked && GUI.Button(LayoutRect(bounds), "", invisible) && !SuppressLevelSelectorNativeTap)
                 NativeAction(LevelSelectFirstAction + index);
@@ -277,8 +293,9 @@ namespace HayChoriYPaty
                     float sy = source.y + Mathf.Clamp01((py - 4f) / 122f) * source.height;
                     Color sample = SelectorSample(artPixels, artwork.width, artwork.height,
                         sx, artwork.height - 1f - sy);
-                    if (!unlocked) sample = Color.Lerp(sample, LockedMuralVeilColor, LockedMuralVeilOpacity);
-                    c = Over(c, sample, mask);
+                    // Locked: leave the mural window transparent (the shutter shows through); the frame stays opaque.
+                    if (unlocked) c = Over(c, sample, mask);
+                    else c.a *= 1f - mask;
                 }
                 else if (py >= 126f)
                 {

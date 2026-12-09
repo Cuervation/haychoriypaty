@@ -576,6 +576,12 @@ En el selector de 15 tarjetas, Camioneros, La Renga, Los Redondos y Peregrinaci�
 
 **Validación de la numeración sin Bonus Track:** **PASS** compilación Roslyn para Editor/Android y prueba gestionada `CampaignCaptionsNumberOnlyNormalLevelsWithoutMovingAnyCard` fuera de Unity: orden de los 15 IDs, todos los rótulos y aviso de extras desde Racing nivel 8. **NOT_RUN** captura Game View y PlayMode.
 
+### Tarjetas bloqueadas del selector con persiana — 2026-12-09
+
+Un nivel bloqueado no muestra su club: ni escudo, ni nombre, ni mural. La ventana del mural se tapa con la persiana cerrada, **opaca**, con la misma textura y el mismo tinte que la transición de nivel: azul para los 11 niveles normales y verde militar para los 4 Bonus Track (`LockedShutterTint`, que reutiliza `BonusTrackShutterTint`). Se dibuja la parte alta del panel, sin el borde remachado. Encima va el candado grande centrado; abajo queda solo «NIVEL N» o «BONUS TRACK» y la barra gris. No hay rótulo «???» ni etiquetas DISPONIBLE/BLOQUEADO. Las tarjetas disponibles no cambian. Reemplaza el velo oscuro al 95 % del 2026-12-09, que dejaba leer el mural.
+
+**Validación:** **PASS** EditMode (323 pruebas del selector y arte, incluida `LockedSelectorCardsDoNotRevealTheirClub`) y captura PlayMode a 720×1280 con niveles 1 y 2 abiertos. **NOT_RUN** teléfono físico.
+
 ## Señales pulsables del hub — 2026-11-02
 
 El cartel Mercado se fija al muro del almacén por encima de su toldo, sin vaivén. Insignias se compone como un banderín de tela azul sujeto al cercado de venta; mantiene el recorte original del rótulo centrado y legible. JUGAR conserva su arte original pegado en perspectiva al mostrador. Los tres puntos de acceso reciben destellos dorados pulsantes como llamada a la acción. La revisión actual deja visible el comprador que forma parte del master junto a JUGAR; no ocultarlo con una placa o parche que dañe la continuidad de la ilustración.

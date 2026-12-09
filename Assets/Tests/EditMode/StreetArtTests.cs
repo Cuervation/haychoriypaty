@@ -2704,16 +2704,18 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
         }
 
         // 2026-12-09: real shirt patterns. Outer = top/bottom bands, middle = center stripe; Racing is split top/bottom.
-        // 2026-12-09: locked selector cards hide the club (name "???", no crest) and veil the mural at 95%.
+        // 2026-12-09: locked selector cards hide the club (no name, no crest) behind the closed shutter (blue, or green for Bonus Track).
         [Test]
         public void LockedSelectorCardsDoNotRevealTheirClub()
         {
             BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-            Assert.AreEqual("???", (string)View.GetField("LockedLevelCaption", flags).GetValue(null));
-            Assert.AreEqual(.95f, (float)View.GetField("LockedMuralVeilOpacity", flags).GetValue(null), 1e-4f);
+            MethodInfo tint = View.GetMethod("LockedShutterTint", flags);
+            foreach (int id in new[] { 0, 1, 3, 11, 12, 8 })
+                Assert.AreEqual(Color.white, (Color)tint.Invoke(null, new object[] { id }), "Normal level " + id + " keeps the blue shutter.");
+            foreach (int id in new[] { 9, 13, 10, 14 }) // Camioneros, La Renga, Los Redondos, Peregrinación a Luján
+                Assert.AreNotEqual(Color.white, (Color)tint.Invoke(null, new object[] { id }), "Bonus Track " + id + " gets the green shutter.");
             MethodInfo caption = View.GetMethod("LevelSelectorClubCaption", flags);
             Assert.AreEqual("NUEVA CHICAGO", (string)caption.Invoke(null, new object[] { 1 }), "Unlocked cards keep the club name.");
-            Assert.AreNotEqual("???", (string)caption.Invoke(null, new object[] { 12 }));
         }
 
         [TestCase("Floresta / All Boys", true, false)]
