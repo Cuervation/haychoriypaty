@@ -58,7 +58,8 @@ namespace HayChoriYPaty.Tests
             if (activeCooks)
             {
                 Assert.AreEqual("¡Hay\nchori y Paty!", Line("Mozo"));
-                Assert.AreEqual("¡Hay Bondio\ny Vacío!", Line("Mozo", true));
+                // Argentinos (2026-12-09) sells no Vacío, so its Mozo never chants the Bondiola-and-Vacío line.
+                Assert.AreEqual(level == 12 ? "¡Hay\nchori y Paty!" : "¡Hay Bondio\ny Vacío!", Line("Mozo", true));
                 foreach (string namedRole in Enum.GetNames(role))
                     if (namedRole != "Mozo")
                     {
@@ -2531,8 +2532,8 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1145, 1050, 1150, 669 };
-            float[] expectedDurations = { 260f, 295f, 340f, 315f, 315f };
+            int[] expectedGoals = { 850, 1145, 1050, 1150, 580 };
+            float[] expectedDurations = { 260f, 295f, 340f, 315f, 195f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
             string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | BindingFlags.Static).GetValue(null);
@@ -2542,16 +2543,18 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             {
                 int level = levelIds[i]; object sim = Make(level: level, balance: balance);
                 Assert.AreEqual(expectedNames[i], names[level]); Assert.AreEqual(expectedGoals[i], Get(sim, "Goal"));
-                Assert.AreEqual(expectedDurations[i], Get(sim, "TimeRemaining")); Assert.AreEqual(7, Get(sim, "ProductCount"));
-                CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(sim));
+                Assert.AreEqual(expectedDurations[i], Get(sim, "TimeRemaining"));
+                // Argentinos (2026-12-09, a pedido) sells only Chori, Paty, Bondiola and Coca.
+                Assert.AreEqual(level == 12 ? 4 : 7, Get(sim, "ProductCount"));
+                CollectionAssert.AreEqual(level == 12 ? new[] { 0, 1, 2, 4 } : new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(sim));
                 Assert.AreEqual(expectedDemand[i], demand[level], 0.00001f);
                 if (level == 12)
                 {
                     var quotas = new int[7];
                     for (int product = 0; product < quotas.Length; product++)
                         quotas[product] = (int)Call(sim, "GetProductGoal", product);
-                    CollectionAssert.AreEqual(new[] { 118, 105, 85, 80, 115, 76, 90 }, quotas);
-                    Assert.AreEqual(105, Get(sim, "SpeedCost"), "Only Argentinos' targets changed, not speed prices.");
+                    CollectionAssert.AreEqual(new[] { 185, 125, 90, 0, 180, 0, 0 }, quotas);
+                    Assert.AreEqual(15, Get(sim, "SpeedCost"), "Argentinos uses speed factor x3.00 (2026-12-09): first upgrade 5 x 3 = 15.");
                     Start(sim);
                     Assert.AreEqual(500, Get(sim, "Coins"), "Argentinos retains the original attempt budget.");
                 }

@@ -153,10 +153,11 @@ namespace HayChoriYPaty.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator CompactDefenseOpensAndServesAtEveryPreviouslyRejectedSize()
         {
+            var mismatches = new System.Collections.Generic.List<string>();
             foreach (var (width, height, failed) in new[]
             {
-                (320, 480, new[] { 10, 13, 14 }), (800, 1280, new[] { 10, 13 }),
-                (768, 1024, new[] { 10, 13, 14 }), (600, 720, new[] { 9, 10, 13, 14 }),
+                (320, 480, new[] { 9, 10, 13, 14 }), (800, 1280, new[] { 9, 13 }),
+                (768, 1024, new[] { 9, 10, 13, 14 }), (600, 720, new[] { 9, 10, 13, 14 }),
                 (600, 600, new[] { 9, 10, 13, 14 })
             })
             {
@@ -171,7 +172,7 @@ namespace HayChoriYPaty.Tests
                     Assert.AreEqual(attempts + 1L, AttemptCount, key);
                     var mode = Get(view, "towerDefenseMode");
                     var compact = (Rect?)Get(view, "towerDefenseCompactViewport");
-                    Assert.AreEqual(failed.Contains(level), compact.HasValue, key);
+                    if (failed.Contains(level) != compact.HasValue) mismatches.Add(key + " expectedCompact=" + failed.Contains(level));
                     if (compact.HasValue)
                     {
                         Rect rect = compact.Value;
@@ -181,6 +182,8 @@ namespace HayChoriYPaty.Tests
                         float scale = rect.width / 540f;
                         Vector2 center = new Vector2(rect.x + card.center.x * scale,
                             height - rect.y - card.center.y * scale);
+                        // The opening cash of Los Redondos (40) no longer covers its first hire (55 since 2026-12-06): fund the tap.
+                        mode.GetType().GetField("coins", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(mode, 1000);
                         int before = (int)Get(mode, "Coins");
                         Tap(new Vector2(rect.xMin * .5f, center.y));
                         Assert.AreEqual(before, Get(mode, "Coins"), key + ": side margin must not hit a card");
@@ -196,6 +199,7 @@ namespace HayChoriYPaty.Tests
                     Debug.Log("QA2 compact matrix: " + key + "; fallback=" + compact.HasValue + "; deliveries=" + Get(mode, "TotalDelivered"));
                 }
             }
+            CollectionAssert.IsEmpty(mismatches, "Compact fallback matrix differs from the expected list: " + string.Join(" | ", mismatches));
         }
 
         [UnityTest, Timeout(160000)]

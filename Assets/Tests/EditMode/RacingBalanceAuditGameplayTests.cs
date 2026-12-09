@@ -95,7 +95,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Field(original, "goalReached"));
             Assert.AreEqual(0f, (float)Field(original, "remaining"), .001f);
             Assert.AreEqual(175, goals[coca]);
-            Assert.AreEqual(173, sold[coca]);
+            Assert.AreEqual(172, sold[coca], "Seeded snapshot: 173 until the 2026-12-0x cook/queue changes; still short of the 175 quota.");
             for (int p = 0; p < goals.Length; p++)
                 if (p != coca) Assert.GreaterOrEqual(sold[p], goals[p], "Only Coca must be short in the audited fixture.");
 

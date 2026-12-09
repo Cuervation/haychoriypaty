@@ -96,8 +96,11 @@ namespace HayChoriYPaty.Tests
                         Vector2 food = (Vector2)Call(layout, "GrillSlotPosition", product, slot, companion, capacity);
                         Vector2 expectedPost = (Vector2)Call(layout, "GrillSlotWorkPosition", product, food);
                         Vector2 actualPost = (Vector2)Get(worker, "Position");
-                        Assert.That(Vector2.Distance(expectedPost, actualPost), Is.LessThan(.01f), "The cook should stand at the post aligned with its own reserved item.");
-                        Assert.That(Vector2.Distance(actualPost, food), Is.LessThan(40f), "The meat must be within the integrated pose's natural reach.");
+                        // 2026-12-07 (a pedido): the cook stays at his own centered post; the cut goes to the free slot nearest to it.
+                        Vector2 centeredPost = (Vector2)Field(worker, "CookingWorkPosition");
+                        Assert.That(Vector2.Distance(centeredPost, actualPost), Is.LessThan(.01f), "The cook should stand at his own centered post.");
+                        // 2026-12-07: the cook stays centered and cuts the nearest free slot, so the meat can be up to about half a grill away.
+                        Assert.That(Vector2.Distance(actualPost, food), Is.LessThan(120f), "The meat must stay within a grill's width of the cook.");
                         Assert.IsFalse((bool)Call(kitchen, "IsGrillSlotFree", product, slot), "The physical item stays reserved in its original grill slot.");
                         foreach (Vector2 otherPost in workingPosts)
                             Assert.That(Vector2.Distance(actualPost, otherPost), Is.GreaterThanOrEqualTo(84f), "Concurrent full-body cooking poses need a clear horizontal gap.");
@@ -145,7 +148,7 @@ namespace HayChoriYPaty.Tests
             try
             {
                 object sim = Activator.CreateInstance(T("StreetSimulation"), new object[]
-                    { Activator.CreateInstance(T("StreetBalance")), 8, 5f, 0, 1, 0 });
+                    { Activator.CreateInstance(T("StreetBalance")), 7, 5f, 0, 1, 0 }); // River: Boca caps Premium cooks at 3 (2026-12-08)
                 Call(sim, "StartRound");
                 Set(sim, "Coins", 100000);
                 foreach (string roleName in new[] { "Parrillero", "ParrilleroPremium" })

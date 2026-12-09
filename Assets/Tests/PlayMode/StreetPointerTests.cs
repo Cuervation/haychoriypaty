@@ -338,6 +338,36 @@ namespace HayChoriYPaty.Tests
             InputSystem.QueueStateEvent(mouse, new MouseState { position = p });
             yield return null; yield return null;
         }
+        private string StartDiagnostics()
+        {
+            Type t = view.GetType();
+            var sb = new System.Text.StringBuilder();
+            foreach (string f in new[] { "levelOneTutorialActive", "hubActive", "marketActive", "levelSelectActive", "introActive", "roundPriceBoardRemaining" })
+                sb.Append(f).Append('=').Append(t.GetField(f, PrivateInstance)?.GetValue(view)).Append(' ');
+            sb.Append("priceBoard=").Append(t.GetProperty("RoundPriceBoardActive", PrivateInstance)?.GetValue(view));
+            PropertyInfo needs = gameType.GetProperty("NeedsPreparationPermits", PublicInstance | PrivateInstance);
+            sb.Append(" needsPermits=").Append(needs?.GetValue(game, null)).Append(" canStart=").Append(Get("CanStartRound"));
+            sb.Append(" level=").Append(Get("SelectedLevel"));
+            return sb.ToString();
+        }
+        // In the Editor the Level 1 tutorial repeats on every JUGAR (RepeatLevelOneTutorialForTesting): skip it, then step the price board.
+        private IEnumerator StartThroughReady()
+        {
+            Type t = view.GetType();
+            if ((bool)t.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view))
+            {
+                Rect skip = (Rect)t.GetMethod("LevelOneTutorialSkipBounds", PrivateInstance).Invoke(view, null);
+                yield return Click(skip.center.x, skip.center.y);
+            }
+            AdvancePriceBoard();
+        }
+        // 2026-11-30: JUGAR first shows a 3 s price board; the round is Playing only after it ends. Tests step it deterministically.
+        private void AdvancePriceBoard()
+        {
+            MethodInfo advance = view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            advance.Invoke(view, new object[] { 3f });
+            advance.Invoke(view, new object[] { .12f });
+        }
         private Rect UpgradeTouchBounds(int action)
         {
             MethodInfo bounds = view.GetType().GetMethod("CatalogUpgradeTouchBounds", PrivateInstance);
@@ -548,6 +578,7 @@ namespace HayChoriYPaty.Tests
             dispatch.Invoke(view, new object[] { 1 });
             Assert.AreEqual("Ready", Phase, "The background Ready button remains blocked even on the final step.");
             yield return Click(lastButton.center.x, lastButton.center.y);
+            AdvancePriceBoard();
             Assert.AreEqual("Playing", Phase);
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
@@ -1281,6 +1312,10 @@ namespace HayChoriYPaty.Tests
             Time.timeScale = 0f;
             float duration = (float)viewType.GetField("IntroDuration", StaticPrivate).GetRawConstantValue();
             yield return new WaitForSecondsRealtime(duration + .1f);
+            // After the splash, the hub opens only once the arrival voice has finished (a few more real seconds).
+            float voiceDeadline = Time.realtimeSinceStartup + 20f;
+            while ((bool)viewType.GetField("introActive", PrivateInstance).GetValue(view) && Time.realtimeSinceStartup < voiceDeadline)
+                yield return null;
             Assert.IsFalse((bool)viewType.GetField("introActive", PrivateInstance).GetValue(view),
                 "The three-phrase presentation should advance automatically.");
             Assert.IsTrue((bool)viewType.GetField("hubActive", PrivateInstance).GetValue(view),
@@ -1309,6 +1344,7 @@ namespace HayChoriYPaty.Tests
                 Rect next = (Rect)tutorialBounds.Invoke(view, null);
                 yield return Click(next.center.x, next.center.y);
             }
+            AdvancePriceBoard();
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Assert.AreEqual("Playing", Phase, "Completing the tutorial starts Floresta.");
         }
@@ -1891,8 +1927,11 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator MouseCookAndSpeedPurchasesChargeExactlyOnce()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             yield return Click(270, 585);
-            Assert.AreEqual("Playing", Phase);
+            yield return StartThroughReady();
+            Assert.AreEqual("Playing", Phase, StartDiagnostics());
             ((Behaviour)game).enabled = false; // The view still receives input; the round clock stays fixed.
             Assert.AreEqual(0, Sim.GetType().GetProperty("Coins").GetValue(Sim, null));
             SetSim("Coins", 500); // Simulated income for the purchase-only fixture, not a starting balance.
@@ -1921,13 +1960,14 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PrimaryTouchCanStartAndPurchaseThroughActualView()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Touchscreen screen = InputSystem.AddDevice<Touchscreen>();
             try
             {
                 yield return Tap(screen, 270, 585, 1);
-                view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
-                view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
-                Assert.AreEqual("Playing", Phase);
+                yield return StartThroughReady();
+                Assert.AreEqual("Playing", Phase, StartDiagnostics());
                 ((Behaviour)game).enabled = false;
                 Assert.AreEqual(0, Sim.GetType().GetProperty("Coins").GetValue(Sim, null));
                 SetSim("Coins", 500);
@@ -1941,7 +1981,10 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator UpgradeCardsUpdateNextCostsAndStopAtMaximum()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             yield return Click(270, 585);
+            yield return StartThroughReady();
             ((Behaviour)game).enabled = false; SetSim("Coins", 10000);
             int[] hires = { 15, 40, 75, 135, 210, 300 };
             int[] speeds = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
@@ -2193,8 +2236,11 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator RiotReturnOpensLevelSelectorWithoutStartingAutomaticallyAndDiscardsCoins()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Tune("levelDurations", new[] { 0.05f, 210f, 240f, 270f, 300f });
             yield return Click(270, 585);
+            yield return StartThroughReady();
             yield return new WaitForSeconds(0.12f);
             Assert.AreEqual("Lost", Phase);
             Type viewType = view.GetType();
@@ -2227,13 +2273,16 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator EveryLevelReadyHasNoPriceTargetAndJugarStartsRound()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Assert.IsFalse((bool)Sim.GetType().GetProperty("CanEditPrices").GetValue(Sim, null));
             MethodInfo hit = view.GetType().GetMethod("HitAction", PrivateInstance);
             Assert.AreEqual(0, hit.Invoke(view, new object[] { new Vector2(270, 502) }));
             Invoke(game, "SetPrice", 0f);
             Assert.AreEqual(5f, Sim.GetType().GetProperty("Price").GetValue(Sim, null));
             yield return Click(270, 585);
-            Assert.AreEqual("Playing", Phase);
+            yield return StartThroughReady();
+            Assert.AreEqual("Playing", Phase, StartDiagnostics());
         }
 
         [UnityTest]
@@ -2372,6 +2421,8 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator StandardReadyButtonsUseCoverFontAndPressedStateWithLockedNavigation()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Type viewType = view.GetType();
             Assert.NotNull(viewType.GetMethod("DrawStandardButton", PrivateInstance));
             // In batch-mode, OnGUI is not guaranteed to run; verify its loaded source asset instead of a lazy GUIStyle.
@@ -2389,6 +2440,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("Ready", Phase, "Press state must not dispatch before release.");
             InputSystem.QueueStateEvent(mouse, new MouseState { position = start });
             yield return null; yield return null;
+            yield return StartThroughReady();
             Assert.AreEqual("Playing", Phase);
             Assert.AreEqual(0, viewType.GetField("pressedAction", PrivateInstance).GetValue(view));
         }

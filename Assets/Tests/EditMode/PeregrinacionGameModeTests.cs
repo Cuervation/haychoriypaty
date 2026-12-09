@@ -571,7 +571,7 @@ namespace HayChoriYPaty.Tests
             Assert.Greater(Get<Vector2>(stations[5], "WorkPosition").y, normalTable.yMin, "The Mozo works behind the table.");
             Assert.AreNotEqual(Get<Vector2>(stations[5], "WorkPosition"), Get<Vector2>(stations[6], "WorkPosition"),
                 "Each sandwich table keeps its own Boca pickup.");
-            Assert.AreEqual(1200, Get<int>(mode, "Coins"));
+            Assert.AreEqual(100, Get<int>(mode, "Coins"), "Luján opens with the 100 coins serialized in its config (2026-12-01).");
             Assert.AreEqual(0L, Get<long>(mode, "EquipmentSpendCents"), "Configured opening stations are free and do not charge the run.");
             Assert.IsFalse(Get<bool>(config, "EquipmentPlacementAllowed"));
             Invoke(mode, "Begin");

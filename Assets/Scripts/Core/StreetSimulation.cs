@@ -72,12 +72,12 @@ namespace HayChoriYPaty
         [Min(1)] public int minOrderQuantity = 999;
         [Min(1)] public int maxOrderQuantity = 999;
         [Min(0f)] public float initialPrice = 5f;
-        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 7, 2, 7 };
+        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 4, 2, 7 };
         [Tooltip("Comma-separated stable product IDs, in each level's display/order priority.")]
-        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6", "0,1,2,3,4,6,5", "0,4", "0,1,2,3,4,6,5" };
+        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6", "0,1,2,4", "0,4", "0,1,2,3,4,6,5" };
         [HideInInspector, Tooltip("Legacy aggregate goals retained for serialized-scene compatibility; individual levelBalances are authoritative.")]
         public int[] levelGoals = { 200, 200, 65, 85, 110, 121, 133, 146, 161, 177, 195, 0, 195, 0, 0 };
-        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 315f, 0f, 0f };
+        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 195f, 0f, 0f };
         [Tooltip("Official per-level goals, role hire base costs, speed-cost multiplier, and opening attempt balance.")]
         public StreetLevelBalance[] levelBalances = CreateOfficialLevelBalances();
 
@@ -99,7 +99,8 @@ namespace HayChoriYPaty
                 // Huracán (2026-11-27, a pedido): a normal level between Ferro and Independiente; Ferro's menu plus vacío (no new role).
                 new StreetLevelBalance(new[] {188,128,65,60,158,0,78}, new[] {30,30,40,0,0}, 3.875f, 10),
                 // Argentinos is the fifth venue, not the old late-campaign Los Redondos shift.
-                new StreetLevelBalance(new[] {118,105,85,80,115,76,90}, new[] {70,70,90,80,80}, 21.00f, 500),
+                // 2026-12-09 (a pedido): 195 s, metas Chori 185 / Paty 125 / Bondiola 90 / Coca 180 (sin Vacío, Fernet ni cerveza) y speed ×3,00 (antes 315 s, 118/105/85/80/115/76/90 y ×21).
+                new StreetLevelBalance(new[] {185,125,90,0,180,0,0}, new[] {70,70,90,80,80}, 3.00f, 500),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {60,60,60,60,60}, 1f, 1200)
             };
@@ -301,16 +302,16 @@ namespace HayChoriYPaty
             "CGT - Plaza de Mayo", "Los Redondos / Tandil", "Huracán / Parque Patricios",
             "Argentinos Juniors / La Paternal", "La Renga – Autódromo Bs. As.", "Peregrinación - Luján"
         };
-        private static readonly int[] DefaultProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 7, 2, 7 };
+        private static readonly int[] DefaultProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 4, 2, 7 };
         private static readonly int[][] DefaultLevelProducts = {
             new[] { 0 }, new[] { 0, 4 }, new[] { 0, 1, 4 },
             new[] { 0, 1, 2, 4, 6 }, new[] { 0, 1, 2, 3, 4, 6, 5 },
             new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 },
-            new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 4 }, new[] {0,1,2,3,4,6,5}
+            new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6 }, new[] { 0, 1, 2, 4 }, new[] { 0, 4 }, new[] {0,1,2,3,4,6,5}
         };
         private static readonly float[] DefaultDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.425f, 2.6573415f, 2.6573415f, 1f };
         private static readonly int[] DefaultSpeedCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 315f, 0f, 0f };
+        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 195f, 0f, 0f };
         private const int MaxHireCost = int.MaxValue - int.MaxValue % 5;
         private readonly StreetBalance balance;
         private readonly int[][] availableProductsByLevel;

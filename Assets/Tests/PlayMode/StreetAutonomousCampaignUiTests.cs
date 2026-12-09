@@ -426,6 +426,7 @@ namespace HayChoriYPaty.Tests
                 extraParrilleros = 7; extraPremium = 8; extraCocacoleros = 8; extraFerneteros = 1; extraMozos = 8;
             }
 
+            if (levelIndex == 8) extraPremium = Math.Min(extraPremium, 3); // Boca admits at most 3 Parrilleros Premium (2026-12-08).
             yield return WaitForMenu();
             if (levelIndex == 0)
             {
@@ -435,6 +436,8 @@ namespace HayChoriYPaty.Tests
             }
             yield return Click(InvokeViewRect("HubArtworkActionBounds", 200).center); // Visible JUGAR hotspot on the current hub.
             yield return SelectLevelThroughUi(levelIndex);
+            yield return SettleSelectionShutter();
+            MarketPermitFixture.Provide(game, levelIndex); // Choosing the card re-prepares the attempt; keep the isolated permits in place.
 
             object sim = Get(game, "Sim"), market = Get(game, "Market");
             Assert.AreEqual(levelIndex, Get(sim, "LevelIndex"), "The UI card must select the requested club.");
@@ -462,11 +465,14 @@ namespace HayChoriYPaty.Tests
                     decisionSequence.Add("market:buy-missing:" + missingCost.ToString());
                     yield return new WaitForSecondsRealtime(.35f); // Honor the real market's purchase debounce.
                 }
-                Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "All objective ingredients must come from the authentic kit or Mercado.");
+                market = Get(game, "Market"); // A batch purchase replaces the Market instance; read the committed one.
+                Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "All objective ingredients must come from the authentic kit or Mercado. " + MarketDiagnostics(market, sim));
                 Assert.IsTrue((bool)Get(game, "CanStartRound"), "Market stock gate should open only after required stock exists.");
                 if (missingCost > 0) yield return Capture(prefix + "market-restocked.png");
                 yield return ClickMarket(InvokeViewRectNoArgs("MarketPlayBounds").center);
             }
+            yield return SettleSelectionShutter(); // JUGAR PARTIDO closes the shutter before the price board starts.
+            FinishRoundPriceBoard();
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString(), "JUGAR PARTIDO must start the real match through the UI.");
             int staffCoinsStarting = (int)Get(sim, "Coins"); // StartRound applies the real per-attempt opening balance here.
             yield return Capture(prefix + "start.png");
@@ -1322,6 +1328,33 @@ namespace HayChoriYPaty.Tests
             PropertyInfo state = ViewType.GetProperty(name, PrivateInstance);
             Assert.NotNull(state, "Transition state missing: " + name);
             return (bool)state.GetValue(view);
+        }
+
+        private string MarketDiagnostics(object market, object sim)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("balance=").Append(Get(market, "BalanceCents")).Append(" message='").Append(Get(view, "marketMessage")).Append("'");
+            sb.Append(" needsPermits=").Append(GameType.GetProperty("NeedsPreparationPermits", PublicInstance | PrivateInstance).GetValue(game, null)).Append(" canPurchase=").Append(GameType.GetMethod("CanPurchaseIngredients", PrivateInstance).Invoke(game, null));
+            sb.Append(" missing=");
+            for (int id = 0; id < 10; id++) sb.Append(Call(market, "MissingPacks", sim, id)).Append(',');
+            return sb.ToString();
+        }
+
+        // Choosing a card opens the shutter transition (about 2 s); the destination only exists once it has finished.
+        private IEnumerator SettleSelectionShutter()
+        {
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RewardShutterActive") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+        }
+
+        // JUGAR shows a 3 s price board before the round is Playing; step it deterministically.
+        private void FinishRoundPriceBoard()
+        {
+            MethodInfo advance = ViewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            Assert.NotNull(advance, "Price-board stepper moved; update the test locator.");
+            advance.Invoke(view, new object[] { 3f });
+            advance.Invoke(view, new object[] { .12f });
         }
 
         private IEnumerator WaitForOperationalShutter()

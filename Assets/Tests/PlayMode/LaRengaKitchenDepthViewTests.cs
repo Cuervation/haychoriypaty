@@ -49,6 +49,9 @@ namespace HayChoriYPaty.Tests
         [UnitySetUp]
         public IEnumerator Mount()
         {
+            // Production draws different orders per attempt; these audited runs need the reproducible fixed seed.
+            Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true)
+                .GetField("TowerDefenseFixedOrderSeed", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, true);
             previousGate = (bool)Gate.GetValue(null);
             previousBackground = Application.runInBackground;
             previousTime = Time.timeScale;
@@ -1467,20 +1470,21 @@ namespace HayChoriYPaty.Tests
             EnterFromSelector(9);
             object mode = Get(view, "towerDefenseMode");
             Set(mode, "coins", 100000);
-            // 2026-11-23 (a pedido): the previous normal level's prices (Nueva Chicago base 20/20) and its growth (x1, x2.5, x5, ...).
-            int[] expectedPrice = { 20, 20, 50, 50, 100, 100 };
-            int[] roles = { 0, 1, 0, 1, 0, 1 };
+            // 2026-11-23 (a pedido): the previous normal level's prices (Nueva Chicago base 20/20) and its growth (x1, x2.5, x5, x9).
+            // 2026-11-24/26: CGT allows four per role (20, 50, 100, 180).
+            int[] expectedPrice = { 20, 20, 50, 50, 100, 100, 180, 180 };
+            int[] roles = { 0, 1, 0, 1, 0, 1, 0, 1 };
             for (int i = 0; i < roles.Length; i++)
             {
                 Assert.AreEqual(expectedPrice[i], (int)Call(mode, "HireCost", Role(roles[i])), "hire " + i + " role " + roles[i]);
                 Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[i])), "hire " + i + " role " + roles[i] + " coins " + Get(mode, "Coins"));
                 for (int tick = 0; tick < 80; tick++) Call(mode, "Step", .25f); // one at a time: the strip jams if several cooks are hired in the same instant
             }
-            // 2026-11-26 (a pedido): at the cap of 3 per role the card reads "MAX" (cost 0) and nothing more can be bought.
+            // At the cap of 4 per role the card reads "MAX" (cost 0) and nothing more can be bought.
             foreach (int role in new[] { 0, 1 })
             {
                 Assert.AreEqual(0, (int)Call(mode, "HireCost", Role(role)), "role " + role + " at its cap shows MAX");
-                Assert.IsFalse((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)), "role " + role + " cannot be hired past 3");
+                Assert.IsFalse((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)), "role " + role + " cannot be hired past 4");
             }
             Return(mode);
         }
@@ -1576,6 +1580,7 @@ namespace HayChoriYPaty.Tests
             yield return SetSize(610, 1356);
             object mode = OpenLaRenga();
             Set(mode, "coins", 1000000);
+            mode.GetType().GetField("stopSpawning", I).SetValue(mode, true); // 40 s of hiring must not let an unattended fan end the round.
             // The crew has room for six (the starting Parrillero plus five hires, in the order the other La Renga tests use): buy
             // two Premiums, one Parrillero and two Cocacoleros (each role's first purchase keeps Ferro's price), then read the next price
             // of each role without buying it.
@@ -1748,7 +1753,8 @@ namespace HayChoriYPaty.Tests
             // 2026-12-06 (La Renga workers +10 % twice): the same run now serves 351/276 fans and delivers 1272/852 units, and still loses.
             // 2026-12-06 (waiting crew held in the mid band, overflow included): now 358/296 fans and 1307/936 units, and still loses.
             // 2026-12-06 (La Renga speed prices raised like the workers'): now 352/275 fans and 1271/847 units, and still loses.
-            var expected = new[] { ("540x960", false, 352, 1271), ("610x1356", false, 275, 847) };
+            // 2026-12-07 (La Renga 520 fans and the new ramp): the same run (fixed order seed) now serves 236/236 fans and delivers 766/770 units, and still loses.
+            var expected = new[] { ("540x960", false, 236, 766), ("610x1356", false, 236, 770) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {
@@ -1796,7 +1802,7 @@ namespace HayChoriYPaty.Tests
                 int served = (int)Get(mode, "ServedFans"), deliveries = (int)Get(mode, "TotalDelivered");
                 Assert.IsTrue((bool)Get(mode, "HasLost"));
                 Assert.AreEqual(1, Get(mode, "EscapedFans"), "The first escape with an unfinished order ends the round.");
-                Assert.AreEqual(440, Get(mode, "TotalFanCount"));
+                Assert.AreEqual(520, Get(mode, "TotalFanCount")); // 2026-12-07 (a pedido): La Renga serves 520 fans (was 440).
                 Assert.AreEqual((int)Get(mode, "SpawnedFans"), served + (int)Get(mode, "ActiveFanCount") + 1);
                 Assert.AreEqual(deliveries, ledger.Receipts);
                 Assert.AreEqual(deliveries, ledger.Units.Count, "One unit must not produce two receipts.");

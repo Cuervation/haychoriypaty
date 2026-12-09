@@ -1450,6 +1450,7 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PeregrinacionFullRosterKeepsRestingWorkersApartCapture()
         {
+            Set(mode, "coins", 1200); // 2026-12-01: Luján's config opens with 100 coins; these tests hire a full roster, so fund it.
             // Tall phone proportion: the work area grows toward the fence, the kitchen stays at the bottom.
             yield return CaptureAtResolution("peregrinacion-full-roster-phone-before-610x1356", 610, 1356, false);
             float pixel = (float)Get(mode, "worldUnitsPerLogicalPixel");
@@ -1558,6 +1559,7 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PeregrinacionSameRoleNeverServesBehindAPilgrimStillWaiting()
         {
+            Set(mode, "coins", 1200); // 2026-12-01: Luján's config opens with 100 coins; these tests hire a full roster, so fund it.
             Type roleKind = T("StreetWorkerRole");
             var hires = new System.Collections.Generic.Dictionary<int, int> { { 5, 1 }, { 25, 0 }, { 45, 4 }, { 65, 3 } };
             var reservedBefore = new System.Collections.Generic.HashSet<(int Fan, int Role)>();
@@ -1607,6 +1609,7 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PeregrinacionEveryCookKeepsCookingWithATeamMate()
         {
+            Set(mode, "coins", 1200); // 2026-12-01: Luján's config opens with 100 coins; these tests hire a full roster, so fund it.
             Type roleKind = T("StreetWorkerRole");
             var hires = new System.Collections.Generic.Dictionary<int, int> { { 5, 1 }, { 25, 0 }, { 45, 4 }, { 65, 3 } };
             var cookingSteps = new System.Collections.Generic.Dictionary<int, int>();
@@ -2945,6 +2948,7 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PeregrinacionHireCardsHireAtTheRolePostWithOneTap()
         {
+            Set(mode, "coins", 1200); // 2026-12-01: Luján's config opens with 100 coins; these tests hire a full roster, so fund it.
             float pixel = (float)Get(mode, "worldUnitsPerLogicalPixel");
             IList workers = (IList)Get(mode, "Workers");
             Assert.AreEqual(2, workers.Count);
@@ -2966,7 +2970,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(4, workers.Count);
             Vector2 first = (Vector2)Get(workers[0], "Position"), second = (Vector2)Get(workers[3], "Position");
             Assert.AreEqual("Parrillero", Get(workers[3], "Role").ToString());
-            Assert.GreaterOrEqual(Vector2.Distance(first, second), 55f * pixel,
+            Assert.GreaterOrEqual(Vector2.Distance(first, second), 25f * pixel, // 2026-12-06: cooks at one grill stand about 29 px apart
                 "The second Parrillero takes its own post (lane or a row behind) instead of stacking on the first.");
             Assert.GreaterOrEqual(second.y, first.y - .5f * pixel, "Extra posts go toward the fence, never into the furniture.");
 

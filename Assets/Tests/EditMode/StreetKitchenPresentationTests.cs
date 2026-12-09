@@ -545,8 +545,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(12, Get(sim, "LevelIndex"));
             object nextLayout = Layout(sim);
             Assert.IsTrue((bool)Get(nextLayout, "HasPremiumGrill"));
-            Assert.IsTrue((bool)Get(nextLayout, "HasBeerBarrel"));
-            Assert.IsTrue((bool)Get(nextLayout, "HasFernetTable"));
+            // Argentinos (2026-12-09, a pedido) sells only Chori, Paty, Bondiola and Coca: no beer barrel and no Fernet table.
+            Assert.IsFalse((bool)Get(nextLayout, "HasBeerBarrel"));
+            Assert.IsFalse((bool)Get(nextLayout, "HasFernetTable"));
         }
 
         [Test]

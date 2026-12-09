@@ -78,8 +78,8 @@ namespace HayChoriYPaty.Tests
         }
         // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago 10 %, All Boys and TD free.
         [TestCase(0,0L,0L)] [TestCase(1,10000L,10000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
-        [TestCase(12,63500L,63000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
-        [TestCase(4,65500L,65000L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,90000L,89500L)]
+        [TestCase(12,42000L,42000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
+        [TestCase(4,65500L,65000L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,104000L,103500L)]
         [TestCase(7,92000L,91500L)] [TestCase(14,0L,0L)] [TestCase(8,101000L,101000L)]
         public void PermitPricesFollowEachLevelsExpectedSales(int level,long municipal,long police)
         {
@@ -199,8 +199,10 @@ namespace HayChoriYPaty.Tests
                 "A high legacy frontier must not unlock Fernet ingredients after campaign reorder.");
             Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 2, unlocked, 10));
             unlocked[12] = true;
-            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 8, unlocked, 0),
-                "An explicitly unlocked Argentinos ID exposes only its configured catalog.");
+            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 4, unlocked, 0),
+                "An explicitly unlocked Argentinos ID exposes its configured catalog (Bondiola).");
+            Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 8, unlocked, 0),
+                "Argentinos (2026-12-09) no longer sells Fernet, so it must not expose that ingredient.");
         }
         [Test] public void BothDefenseLevelsStartWithoutLegacyQuotaStockWhileTraditionalGateStaysIntact()
         {

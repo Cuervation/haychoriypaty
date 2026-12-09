@@ -685,7 +685,7 @@ namespace HayChoriYPaty.Tests
 
             SetSim("Coins", 100000);
             Assert.IsTrue((bool)Call(Sim, "TryHire", EnumValue(roleType, "ParrilleroPremium")));
-            yield return WaitForCookingWorkers(4, 20, "Four-cook capture");
+            yield return WaitForCookingWorkers(4, 100, "Four-cook capture"); // 2026-12-07: cooks walk to their own centered post first
             SaveCookingGameViewCapture("parrillero-four-cooks");
 
             bool sawCarry = false;
