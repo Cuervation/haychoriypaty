@@ -91,6 +91,18 @@ namespace HayChoriYPaty
 
             int width = source.width, height = source.height;
             Color32 primary = theme.PrimaryColor, secondary = theme.SecondaryColor;
+            bool hasScheme = TryGetClubFlagScheme(theme.ClubName, out Color32 outerColor, out Color32 middleColor, out bool halfAndHalf);
+            // Per cloth (left/right) vertical extent, used to split a half-and-half flag such as Racing's.
+            int[] minY = { int.MaxValue, int.MaxValue }, maxY = { int.MinValue, int.MinValue };
+            if (hasScheme && halfAndHalf)
+                for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    if (!IsChulengoFlagPixel(x, y, width, height) || !IsClothPixel(pixels[y * width + x])) continue;
+                    int side = x < width / 2 ? 0 : 1;
+                    if (y < minY[side]) minY[side] = y;
+                    if (y > maxY[side]) maxY[side] = y;
+                }
             int changed = 0;
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -98,17 +110,23 @@ namespace HayChoriYPaty
                 if (!IsChulengoFlagPixel(x, y, width, height)) continue;
                 int index = y * width + x;
                 Color32 sourcePixel = pixels[index];
-                if (sourcePixel.a < 48) continue;
-
-                int min = Mathf.Min(sourcePixel.r, Mathf.Min(sourcePixel.g, sourcePixel.b));
-                int max = Mathf.Max(sourcePixel.r, Mathf.Max(sourcePixel.g, sourcePixel.b));
-                // The poles and gold finials are warm-colored, while the two cloth flags are grayscale.
-                if (max - min > 48) continue;
+                if (!IsClothPixel(sourcePixel)) continue;
 
                 float luminance = (sourcePixel.r * .299f + sourcePixel.g * .587f + sourcePixel.b * .114f) / 255f;
-                Color32 band = ChulengoFlagBandColor(luminance, primary, secondary);
+                Color32 band;
+                if (!hasScheme) band = ChulengoFlagBandColor(luminance, primary, secondary);
+                else if (halfAndHalf)
+                {
+                    int side = x < width / 2 ? 0 : 1;
+                    bool upperHalf = y * 2 >= minY[side] + maxY[side]; // Texture rows grow upward.
+                    band = upperHalf ? outerColor : middleColor;
+                }
+                else band = luminance < .5f ? outerColor : middleColor;
+                float bandLuminance = (band.r * .299f + band.g * .587f + band.b * .114f) / 255f;
                 float shade = luminance < .5f
-                    ? Mathf.Lerp(.72f, .96f, Mathf.Clamp01(luminance * 2f))
+                    ? (hasScheme && bandLuminance > .6f
+                        ? Mathf.Lerp(.86f, 1f, Mathf.Clamp01(luminance * 2f))
+                        : Mathf.Lerp(.72f, .96f, Mathf.Clamp01(luminance * 2f)))
                     : Mathf.Lerp(.90f, 1f, Mathf.Clamp01((luminance - .5f) * 2f));
                 pixels[index] = new Color32(
                     (byte)Mathf.Clamp(Mathf.RoundToInt(band.r * shade), 0, 255),
@@ -127,6 +145,40 @@ namespace HayChoriYPaty
             result.SetPixels32(pixels);
             result.Apply(false, !keepReadable);
             return result;
+        }
+
+        // The authored cloth is grayscale; the poles and gold finials are warm-colored and stay untouched.
+        private static bool IsClothPixel(Color32 pixel)
+        {
+            if (pixel.a < 48) return false;
+            int min = Mathf.Min(pixel.r, Mathf.Min(pixel.g, pixel.b));
+            int max = Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b));
+            return max - min <= 48;
+        }
+
+        // 2026-12-09: the real shirt patterns, outer bands + center stripe (Racing: top half / bottom half).
+        // Clubs not listed keep the generic primary/secondary mapping.
+        private static bool TryGetClubFlagScheme(string club, out Color32 outer, out Color32 middle, out bool halfAndHalf)
+        {
+            Color32 cream = new Color32(245, 242, 234, 255), black = new Color32(0, 0, 0, 255);
+            halfAndHalf = false;
+            switch (club)
+            {
+                case "Floresta / All Boys": outer = cream; middle = black; return true;
+                case "Nueva Chicago": outer = new Color32(0, 122, 61, 255); middle = black; return true;
+                case "Liniers - Velez Sarsfield": outer = cream; middle = new Color32(8, 48, 132, 255); return true;
+                case "Ferro Carril Oeste": outer = new Color32(0, 105, 63, 255); middle = cream; return true;
+                case "Independiente de Avellaneda": outer = new Color32(211, 29, 39, 255); middle = cream; return true;
+                case "Racing Club / Avellaneda":
+                    outer = new Color32(245, 248, 252, 255); middle = new Color32(70, 174, 223, 255); halfAndHalf = true; return true;
+                case "San Lorenzo / Boedo": outer = new Color32(18, 47, 104, 255); middle = new Color32(194, 31, 55, 255); return true;
+                case "River Plate / Núñez": outer = new Color32(247, 245, 239, 255); middle = new Color32(210, 28, 42, 255); return true;
+                case "Boca Juniors / La Boca": outer = new Color32(0, 66, 145, 255); middle = new Color32(255, 197, 0, 255); return true;
+                case "Huracán / Parque Patricios": outer = new Color32(205, 32, 44, 255); middle = new Color32(247, 243, 230, 255); return true;
+                case "Argentinos Juniors / La Paternal": outer = new Color32(194, 28, 42, 255); middle = new Color32(247, 244, 232, 255); return true;
+            }
+            outer = middle = default;
+            return false;
         }
 
         private static bool IsChulengoFlagPixel(int x, int y, int width, int height)

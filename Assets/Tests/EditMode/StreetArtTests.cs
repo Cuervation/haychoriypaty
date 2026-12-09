@@ -2689,6 +2689,86 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
             finally { UnityEngine.Object.DestroyImmediate(colored); }
         }
 
+        // 2026-12-09: real shirt patterns. Outer = top/bottom bands, middle = center stripe; Racing is split top/bottom.
+        [TestCase("Floresta / All Boys", true, false)]
+        [TestCase("Nueva Chicago", false, false)] // green outer, black stripe: both dark
+        [TestCase("Liniers - Velez Sarsfield", true, false)]
+        [TestCase("River Plate / Núñez", true, false)]
+        [TestCase("Ferro Carril Oeste", false, true)]
+        [TestCase("Huracán / Parque Patricios", false, true)]
+        public void ChulengoFlagsFollowTheClubShirtBands(string club, bool outerIsLight, bool middleIsLight)
+        {
+            Texture2D source = Resources.Load<Texture2D>("street-victory-popup-wood-v1");
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object theme = themes.GetMethod("ForClub").Invoke(null, new object[] { club });
+            Texture2D colored = (Texture2D)View.GetMethod("CreateClubColoredVictoryPopup", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new[] { (object)source, theme, true });
+            Assert.NotNull(colored);
+            try
+            {
+                float outer = FlagLuminance(source, colored, true), middle = FlagLuminance(source, colored, false);
+                Assert.AreEqual(outerIsLight, outer > .5f, club + " outer bands");
+                Assert.AreEqual(middleIsLight, middle > .5f, club + " center stripe");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(colored); }
+        }
+
+        [Test]
+        public void RacingFlagIsWhiteOnTopAndSkyBlueBelow()
+        {
+            Texture2D source = Resources.Load<Texture2D>("street-victory-popup-wood-v1");
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object racing = themes.GetMethod("ForLevel").Invoke(null, new object[] { 5 });
+            Texture2D colored = (Texture2D)View.GetMethod("CreateClubColoredVictoryPopup", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new[] { (object)source, racing, true });
+            try
+            {
+                Color32[] a = source.GetPixels32(), b = colored.GetPixels32();
+                int minY = int.MaxValue, maxY = int.MinValue;
+                var rows = new System.Collections.Generic.List<int>();
+                for (int y = 0; y < source.height; y++)
+                for (int x = (int)(source.width * .15f); x <= (int)(source.width * .305f); x++)
+                {
+                    int i = y * source.width + x;
+                    if (a[i].r == b[i].r && a[i].g == b[i].g && a[i].b == b[i].b) continue;
+                    minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                }
+                float topBlue = 0, bottomBlue = 0; int topN = 0, bottomN = 0;
+                int span = maxY - minY;
+                for (int y = minY; y <= maxY; y++)
+                for (int x = (int)(source.width * .15f); x <= (int)(source.width * .305f); x++)
+                {
+                    int i = y * source.width + x;
+                    if (a[i].r == b[i].r && a[i].g == b[i].g && a[i].b == b[i].b) continue;
+                    float blueness = b[i].b - b[i].r;
+                    if (y > minY + span * .8f) { topBlue += blueness; topN++; }
+                    else if (y < minY + span * .2f) { bottomBlue += blueness; bottomN++; }
+                }
+                Assert.Greater(topN, 50); Assert.Greater(bottomN, 50);
+                Assert.Less(topBlue / topN, 40f, "Racing's top half is white.");
+                Assert.Greater(bottomBlue / bottomN, 80f, "Racing's bottom half is sky blue.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(colored); }
+        }
+
+        // Mean luminance of the recolored cloth: the outer bands are where the authored cloth is dark, the stripe where it is light.
+        private static float FlagLuminance(Texture2D source, Texture2D colored, bool authoredDark)
+        {
+            Color32[] a = source.GetPixels32(), b = colored.GetPixels32();
+            float sum = 0; int count = 0;
+            for (int y = 0; y < source.height; y++)
+            for (int x = (int)(source.width * .15f); x <= (int)(source.width * .305f); x++)
+            {
+                int i = y * source.width + x;
+                if (a[i].r == b[i].r && a[i].g == b[i].g && a[i].b == b[i].b) continue;
+                float authored = (a[i].r * .299f + a[i].g * .587f + a[i].b * .114f) / 255f;
+                if ((authored < .5f) != authoredDark) continue;
+                sum += (b[i].r * .299f + b[i].g * .587f + b[i].b * .114f) / 255f; count++;
+            }
+            Assert.Greater(count, 500);
+            return sum / count;
+        }
+
         [TestCase("200/200", 40)]
         [TestCase("2147483647", 42)]
         [TestCase("CHORI 200/200\nCOCA 200/200", 27)]
