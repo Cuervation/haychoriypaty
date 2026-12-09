@@ -2690,6 +2690,18 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
         }
 
         // 2026-12-09: real shirt patterns. Outer = top/bottom bands, middle = center stripe; Racing is split top/bottom.
+        // 2026-12-09: locked selector cards hide the club (name "???", no crest) and veil the mural at 95%.
+        [Test]
+        public void LockedSelectorCardsDoNotRevealTheirClub()
+        {
+            BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            Assert.AreEqual("???", (string)View.GetField("LockedLevelCaption", flags).GetValue(null));
+            Assert.AreEqual(.95f, (float)View.GetField("LockedMuralVeilOpacity", flags).GetValue(null), 1e-4f);
+            MethodInfo caption = View.GetMethod("LevelSelectorClubCaption", flags);
+            Assert.AreEqual("NUEVA CHICAGO", (string)caption.Invoke(null, new object[] { 1 }), "Unlocked cards keep the club name.");
+            Assert.AreNotEqual("???", (string)caption.Invoke(null, new object[] { 12 }));
+        }
+
         [TestCase("Floresta / All Boys", true, false)]
         [TestCase("Nueva Chicago", false, false)] // green outer, black stripe: both dark
         [TestCase("Liniers - Velez Sarsfield", true, false)]
