@@ -84,7 +84,7 @@ namespace HayChoriYPaty
             if (state.GlobalBoostRemaining > 0f) status += "   ·   TODOS A FONDO " + state.GlobalBoostRemaining.ToString("0") + " s";
             MarketText(new Rect(17f, 74f, 375f, 25f), status, 13, Color.white, TextAnchor.MiddleLeft);
             if (state.AguanteReady && sim.Phase == RoundPhase.Playing)
-                DrawStandardButton(BonusAguanteBounds, BonusAguanteAction, "¡AGUANTE!", !state.SelectionPending);
+                DrawStandardButton(BonusAguanteBounds, BonusAguanteAction, "¡AGUANTE!", !state.SelectionPending, null, null, null, buttonOrange);
             else if (state.AguanteActive)
                 DrawStandardButton(BonusAguanteBounds, BonusAguanteAction, "ACELERÓN " + state.AguanteBoostRemaining.ToString("0") + " s", false);
             int nextStar = state.Stars >= 3 ? -1 : state.Stars == 0 ? StreetBonusTrackState.BasicStarScore
@@ -308,7 +308,7 @@ namespace HayChoriYPaty
             bool canAdvance = game.CanAdvanceAfterResult;
             DrawStandardButton(BonusResultLevelsBounds(logicalCanvasHeight), ResultLevelsAction, "NIVELES");
             DrawStandardButton(BonusResultNextBounds(logicalCanvasHeight), VictoryExitAction,
-                canAdvance ? "SIGUIENTE PARTIDO" : "ÚLTIMO NIVEL", canAdvance);
+                canAdvance ? "SIGUIENTE PARTIDO" : "ÚLTIMO NIVEL", canAdvance, null, null, null, buttonOrange);
         }
     }
 }

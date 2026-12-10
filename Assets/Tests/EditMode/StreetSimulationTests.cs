@@ -2554,7 +2554,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                     CollectionAssert.AreEqual(new[] { 190, 130, 0, 0, 150, 0, 150 }, quotas);
                     Assert.AreEqual(15, Get(sim, "SpeedCost"), "Argentinos uses speed factor x3.00 (2026-12-09): first upgrade 5 x 3 = 15.");
                     Start(sim);
-                    Assert.AreEqual(500, Get(sim, "Coins"), "Argentinos retains the original attempt budget.");
+                    Assert.AreEqual(10, Get(sim, "Coins"), "Argentinos opens with $10 (2026-12-10, a pedido).");
                 }
             }
         }

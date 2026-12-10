@@ -100,7 +100,7 @@ namespace HayChoriYPaty
                 new StreetLevelBalance(new[] {188,128,65,60,158,0,78}, new[] {30,30,40,0,0}, 3.875f, 10),
                 // Argentinos is the fifth venue, not the old late-campaign Los Redondos shift.
                 // 2026-12-09 (a pedido): 195 s, metas Chori 190 / Paty 130 / Coca 150 / Cerveza 150 (sin Bondiola, Vacío ni Fernet) y speed ×3,00 (antes 315 s, 118/105/85/80/115/76/90 y ×21).
-                new StreetLevelBalance(new[] {190,130,0,0,150,0,150}, new[] {70,70,90,80,80}, 3.00f, 500),
+                new StreetLevelBalance(new[] {190,130,0,0,150,0,150}, new[] {70,70,90,80,80}, 3.00f, 10),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {60,60,60,60,60}, 1f, 1200)
             };
@@ -478,7 +478,7 @@ namespace HayChoriYPaty
             return HasRole(role) ? int.MaxValue : 0;
         }
         private int StartingParrilleroCount => LevelIndex == 6 || IsBonusTrack ? 2 : 1;
-        private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack ? 1 : 0;
+        private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || IsBonusTrack ? 1 : 0;
         private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || IsBonusTrack;
 
         /// <summary>Boca (ID 8, a pedido 2026-12-08) admite como máximo 3 Parrilleros Premium; el resto de roles/niveles no tiene tope.</summary>

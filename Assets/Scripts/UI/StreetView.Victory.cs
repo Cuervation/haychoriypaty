@@ -26,7 +26,6 @@ namespace HayChoriYPaty
         private const float ChulengoPendingButtonSpacing = 8f;
         private const float ChulengoPendingButtonBottomInset = 16f;
         private const float ChulengoPendingButtonHeightMultiplier = 1.30f;
-        private static readonly Color ChulengoPendingButtonTextColor = Color.black;
         private static float ChulengoPendingButtonHeight(float canvasHeight) =>
             52f * ChulengoPendingButtonHeightMultiplier * Mathf.Clamp(canvasHeight / 1200f, .65f, 1f);
 
@@ -805,14 +804,14 @@ namespace HayChoriYPaty
                     {
                         DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                             "COBRAR " + FormatChulengoMoney(game.ChulengoBaseRewardCents),
-                            !ChulengoHoldingBeforeAd, null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
+                            !ChulengoHoldingBeforeAd, null, null, null, buttonYellow);
                         DrawStandardButton(ChulengoMultiplyBounds(), ChulengoMultiplyAction, "MULTIPLICAR",
-                            !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor, 1f, true);
+                            !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, buttonYellow, null, 1f, true);
                         DrawAdsMessage();
                     }
                     else DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                         "COBRAR " + FormatChulengoMoney(game.ChulengoFinalRewardCents), true,
-                        null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
+                        null, null, null, buttonYellow);
                     return;
                 }
                 VictoryText(VictorySlot(frame, new Rect(.095f, .149f, .81f, .189f)),
@@ -824,7 +823,7 @@ namespace HayChoriYPaty
                     Mathf.RoundToInt(17f * fontScale), gold, TextAnchor.MiddleCenter);
                 DrawMarketReceipt(VictorySlot(frame, new Rect(.10f, .55f, .80f, .27f)));
                 bool canAdvance=game.CanAdvanceAfterResult;
-                DrawStandardButton(VictorySlot(frame, VictoryExit), VictoryExitAction, canAdvance?"SIGUIENTE PARTIDO":"ÚLTIMO NIVEL", canAdvance);
+                DrawStandardButton(VictorySlot(frame, VictoryExit), VictoryExitAction, canAdvance?"SIGUIENTE PARTIDO":"ÚLTIMO NIVEL", canAdvance, null, null, null, buttonOrange);
                 DrawStandardButton(ResultLevelsBounds(), ResultLevelsAction, "NIVELES");
             }
             finally { layoutVerticalScale = previousVertical; }

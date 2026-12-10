@@ -105,6 +105,7 @@ namespace HayChoriYPaty.Tests
             object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { 12 });
             Assert.AreEqual("Argentinos Juniors / La Paternal", themes.GetProperty("ClubName").GetValue(theme));
             Assert.AreEqual("street-mural-argentinos-master-v1", themes.GetProperty("MuralResource").GetValue(theme));
+            Assert.IsTrue((bool)themes.GetProperty("MuralFitWhole").GetValue(theme), "The Argentinos mural is drawn whole from the top edge, like San Lorenzo (2026-12-10).");
             Texture2D mural = Resources.Load<Texture2D>("street-mural-argentinos-master-v1");
             Assert.NotNull(mural);
             object fans = themes.GetProperty("Fans").GetValue(theme);
@@ -1239,7 +1240,7 @@ namespace HayChoriYPaty.Tests
         [TestCase("street-boca-crest-v1", 400, 400, true)]
         [TestCase("street-cgt-crest-v1", 284, 284, true)]
         [TestCase("street-los-redondos-crest-v1", 300, 300, false)]
-        [TestCase("street-mural-argentinos-master-v1", 1897, 829, false)]
+        [TestCase("street-mural-argentinos-master-v1", 1774, 887, false)]
         [TestCase("street-argentinos-fans-paired-v2", 1536, 1024, true)]
         [TestCase("street-argentinos-riot-fans-v2", 1536, 1024, true)]
         public void NewStreetAssetsAndGoldCoinKeepNativeResolution(string name, int width, int height, bool alpha)
@@ -2553,7 +2554,6 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
             Assert.AreEqual(52f * 1.30f * Mathf.Clamp(canvasHeight / 1200f, .65f, 1f), collect.height, .001f,
                 "The pending-action buttons are 30% taller while retaining their current larger font size.");
             Assert.AreEqual(1.30f, View.GetField("ChulengoPendingButtonHeightMultiplier", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null));
-            Assert.AreEqual(Color.black, View.GetField("ChulengoPendingButtonTextColor", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null));
             Assert.AreEqual((frame.width - 8f) * .5f, collect.width, .001f);
             Assert.AreEqual(collect.width, multiply.width, .001f);
             Assert.AreEqual(frame.width, collect.width + 8f + multiply.width, .001f,

@@ -565,7 +565,7 @@ namespace HayChoriYPaty
             StreetPlayerStatistics stats = game?.PlayerStatistics;
             MarketText(new Rect(panel.x + 28, field.yMax + 60, panel.width - 56, 28),
                 "TUS PUNTOS: ★ " + RankingNumber(StreetLeague.Points(stats)) + " · " + StreetLeague.WonLevels(stats) + " / " + StreetLeague.MaxWonLevels + " CANCHAS", 17, RankingGold);
-            DrawStandardButton(RankingPrimaryBounds(height), RankingNicknameSaveAction, "ENTRAR AL RANKING");
+            DrawStandardButton(RankingPrimaryBounds(height), RankingNicknameSaveAction, "ENTRAR AL RANKING", true, null, null, null, buttonOrange);
         }
 
         private void DrawRankingUnavailable(Rect panel, float height)
@@ -579,7 +579,7 @@ namespace HayChoriYPaty
             MarketText(new Rect(panel.x + 26, panel.y + 286, panel.width - 52, 36), "★ " + RankingNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA", 24, Color.white);
             MarketText(new Rect(panel.x + 26, panel.y + 326, panel.width - 52, 32), "CANCHAS GANADAS: " + StreetLeague.WonLevels(stats) + " / " + StreetLeague.MaxWonLevels, 19, Color.white);
             MarketText(new Rect(panel.x + 26, panel.y + 366, panel.width - 52, 44), RankingObjectiveText(out int _), 16, new Color(.52f, 1f, .47f));
-            DrawStandardButton(RankingPrimaryBounds(height), RankingRetryAction, "REINTENTAR");
+            DrawStandardButton(RankingPrimaryBounds(height), RankingRetryAction, "REINTENTAR", true, null, null, null, buttonOrange);
         }
     }
 }

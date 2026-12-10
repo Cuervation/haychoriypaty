@@ -488,6 +488,10 @@ Durante los cuatro pasos, `StreetView.DrawLevelOneTutorial` coloca un dimmer neg
 - El tutorial de Floresta muestra `SIGUIENTE` en los cuatro pasos; el cuarto lo usa para iniciar. La clave local pasó a v2 para que el flujo corregido se muestre una vez a quienes ya habían terminado v1. La imagen de referencia no se incorpora como textura.
 - Se añadieron/actualizaron regresiones de manifiesto, cutout, CTA y replay. Unity 6000.6.3f1 en clon aislado importó los cinco PNG y compiló las asambleas de scripts/pruebas sin errores C# (PASS). Dos invocaciones CLI del Test Runner cerraron sin generar XML ni ejecutar pruebas identificables (BLOCKED: EditMode/PlayMode). Captura nueva de Game View: NOT_RUN. Sin APK ni instalación.
 
+## 2026-12-10 — Mural de Argentinos, caja inicial y cartel de TD
+
+A pedido: mural nuevo de Argentinos dibujado entero como el de San Lorenzo (`muralFitWhole`); Argentinos arranca con $10 y solo 1 Parrillero (sin Cocacolero gratis); el cierre de Tower Defense con 0 tickets dice «NO GANASTE TICKETS, INTENTALO DE NUEVO». Detalle en [argentinos-juniors.md](features/argentinos-juniors.md) y [tower-defense.md](features/tower-defense.md).
+
 ## 2026-12-09 — El stock se descarta al terminar un intento
 
 A pedido: ganar o perder un nivel normal descarta **todo** el stock comprado (antes solo lo entregado, así que perder rápido dejaba casi todo); abandonar mitad de partida también; la repetición de un nivel ya ganado no pide ni descuenta stock. Detalle y límite conocido (cierre/caída de la app) en [market-fridge.md](features/market-fridge.md).

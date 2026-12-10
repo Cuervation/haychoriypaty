@@ -183,7 +183,7 @@ namespace HayChoriYPaty
                 sceneryTint: new Color(1f, .97f, .95f), muralResource: "street-mural-huracan-master-v1", muralSource: new Rect(0, 0, 1, 1),
                 fans: HuracanFans()),
             new ClubVisualTheme("Argentinos Juniors / La Paternal", new Color32(194, 28, 42, 255), new Color32(247, 244, 232, 255),
-                muralResource: "street-mural-argentinos-master-v1", muralSource: new Rect(0, 0, 1, 1),
+                muralResource: "street-mural-argentinos-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, // as San Lorenzo: whole mural from the top edge, nothing cropped
                 fans: ArgentinosFans()),
             new ClubVisualTheme("La Renga – Autódromo Bs. As.", new Color32(22, 28, 40, 255), new Color32(211, 43, 44, 255),
                 new Color32(238, 173, 44, 255), muralResource: "street-background-larenga-autodromo-v1",

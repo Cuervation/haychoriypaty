@@ -1155,7 +1155,7 @@ namespace HayChoriYPaty
             Rect explanation = new Rect(panel.x + 18f, panel.y + 72f, panel.width - 36f, 40f);
             DrawTutorialText(explanation, CamionerosTutorialExplanations[towerDefenseTutorialStep],
                 levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(CamionerosTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(CamionerosTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = CamionerosTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             GUI.Label(skipBounds, "SALTAR", levelOneTutorialSkipStyle);

@@ -530,7 +530,7 @@ namespace HayChoriYPaty
         private Texture2D victoryPopup, clubColoredVictoryPopup;
         private int clubColoredVictoryPopupLevel = int.MinValue;
         private Texture2D chulengoMeter, chulengoNeedle, chulengoHub, chulengoParchment, chulengoBowl, chulengoTicketTexture;
-        private Texture2D coverArt, hubBackdrop, titleLogo, menuButton, chulengoCollectButton, chulengoMultiplyButton, googleButtonSurface, hudBarTexture, cutoutHudBarTexture, hudQuotaCardTexture, hudQuotaCardOutlineTexture, gameplayFooterTexture, riotBackdrop, riotFanAtlas, riotImpactCloud;
+        private Texture2D coverArt, hubBackdrop, titleLogo, menuButton, buttonOrange, buttonYellow, buttonGreen, buttonRed, buttonGray, googleButtonSurface, hudBarTexture, cutoutHudBarTexture, hudQuotaCardTexture, hudQuotaCardOutlineTexture, gameplayFooterTexture, riotBackdrop, riotFanAtlas, riotImpactCloud;
         private readonly System.Collections.Generic.Dictionary<(int, int), Texture2D> glossyUpgradeCardTextures =
             new System.Collections.Generic.Dictionary<(int, int), Texture2D>();
         private readonly System.Collections.Generic.Dictionary<(int, int), Texture2D> affordableUpgradeBorderTextures =
@@ -889,10 +889,11 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Font>("Menu/LuckiestGuy-Regular", loaded => menuFont = loaded);
             yield return LoadStartupResourceAsync<Font>("Google/GoogleSans-Medium", loaded => googleSansFont = loaded);
             menuButton = CreateMenuButton();
-            chulengoCollectButton = CreateMenuButton(new Color(.73f, .92f, .32f), new Color(.07f, .28f, .02f),
-                new Color(.69f, .90f, .10f), new Color(.45f, .70f, .035f), "Glossy lime-green Chulengo collect button");
-            chulengoMultiplyButton = CreateMenuButton(new Color(1f, 1f, .77f), new Color(.42f, .24f, .03f),
-                new Color(1f, .90f, .23f), new Color(.93f, .53f, .01f), "Glossy yellow Chulengo multiply button");
+            buttonOrange = CreateMenuButton(ButtonOrangePalette, "Glossy orange advance button");
+            buttonYellow = CreateMenuButton(ButtonYellowPalette, "Glossy yellow collect button");
+            buttonGreen = CreateMenuButton(ButtonGreenPalette, "Glossy green buy button");
+            buttonRed = CreateMenuButton(ButtonRedPalette, "Glossy red exit button");
+            buttonGray = CreateMenuButton(ButtonGrayPalette, "Glossy gray disabled button");
             googleButtonSurface = CreateGoogleButtonSurface();
             startupArtReady = true;
 #if DEVELOPMENT_BUILD
@@ -1082,16 +1083,20 @@ namespace HayChoriYPaty
             chulengoParchment = null;
             if (chulengoTicketTexture != null) Destroy(chulengoTicketTexture);
             chulengoTicketTexture = null;
-            if (towerDefenseClosingGreyButton != null) Destroy(towerDefenseClosingGreyButton);
-            towerDefenseClosingGreyButton = null;
             if (towerDefenseClosingTicketSign != null) Destroy(towerDefenseClosingTicketSign);
             towerDefenseClosingTicketSign = null;
             if (menuButton != null) Destroy(menuButton);
             menuButton = null;
-            if (chulengoCollectButton != null) Destroy(chulengoCollectButton);
-            chulengoCollectButton = null;
-            if (chulengoMultiplyButton != null) Destroy(chulengoMultiplyButton);
-            chulengoMultiplyButton = null;
+            if (buttonOrange != null) Destroy(buttonOrange);
+            buttonOrange = null;
+            if (buttonYellow != null) Destroy(buttonYellow);
+            buttonYellow = null;
+            if (buttonGreen != null) Destroy(buttonGreen);
+            buttonGreen = null;
+            if (buttonRed != null) Destroy(buttonRed);
+            buttonRed = null;
+            if (buttonGray != null) Destroy(buttonGray);
+            buttonGray = null;
             if (videoCameraIcon != null) Destroy(videoCameraIcon);
             videoCameraIcon = null;
             if (googleButtonSurface != null) Destroy(googleButtonSurface);
@@ -1660,7 +1665,7 @@ namespace HayChoriYPaty
         }
         // The cover is the sole visual source for ordinary runtime buttons.
         // Special upgrade cards and image-based level tiles retain their explicitly selected designs.
-        public void DrawAccountButton(Rect bounds, string caption, System.Action activated)
+        public void DrawAccountButton(Rect bounds, string caption, System.Action activated, string tone = null)
         {
             if (!startupArtReady)
             {
@@ -1668,7 +1673,7 @@ namespace HayChoriYPaty
                 return;
             }
             Styles(); float previousScale = layoutVerticalScale; layoutVerticalScale = 1f;
-            try { DrawStandardButton(bounds, int.MinValue, caption, true, activated); }
+            try { DrawStandardButton(bounds, int.MinValue, caption, true, activated, null, null, tone == "orange" ? buttonOrange : tone == "red" ? buttonRed : null); }
             finally { layoutVerticalScale = previousScale; }
         }
 
@@ -1788,7 +1793,7 @@ namespace HayChoriYPaty
         private void ReadyPanel(ResponsiveFooterLayout footer)
         {
             // Prices are fixed in every location; Ready has no price-selection panel or hidden controls.
-            DrawStandardButton(Start, 1, "JUGAR");
+            DrawStandardButton(Start, 1, "JUGAR", true, null, null, null, buttonOrange);
             DrawLevelBadge(game.SelectedLevel, footer.LevelBadge);
             DrawStandardButton(footer.ReadySelector, ReadyLevelSelectorAction, "CANCHAS");
         }

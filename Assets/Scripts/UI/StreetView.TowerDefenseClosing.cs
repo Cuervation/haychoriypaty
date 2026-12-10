@@ -202,7 +202,7 @@ namespace HayChoriYPaty
                 }
                 else
                 {
-                    VictoryText(ClosingRect(30f, 700f, 480f, 150f), "TODAVÍA NO LLEGASTE\nA 2:30 DE JUEGO", ClosingFont(36),
+                    VictoryText(ClosingRect(30f, 700f, 480f, 150f), "NO GANASTE TICKETS,\nINTENTALO DE NUEVO", ClosingFont(36),
                         ClosingGold, TextAnchor.MiddleCenter, ClosingInk);
                     DrawTowerDefenseClosingBalance(award);
                 }
@@ -210,10 +210,10 @@ namespace HayChoriYPaty
                 bool done = TowerDefenseClosingPrimaryEnabled();
                 if (!done && towerDefenseClosingStage == TowerDefenseClosingStage.Ready)
                     DrawStandardButton(TowerDefenseClosingButtonBounds(), TowerDefenseClosingCollectAction, award.BaseTickets + (award.BaseTickets == 1 ? " TICKET" : " TICKETS"), true,
-                        null, null, null, chulengoCollectButton, ChulengoPendingButtonTextColor);
+                        null, null, null, buttonYellow);
                 else if (!done)
                     DrawStandardButton(TowerDefenseClosingButtonBounds(), TowerDefenseClosingLevelsAction, "ELEGÍ UNA FIGURITA", false,
-                        null, null, null, TowerDefenseClosingGreyButton());
+                        null, null, null);
                 else
                 {
                     // The ticket sign hides the parchment plate, so NIVELES is the only thing that looks like a button.
@@ -226,37 +226,6 @@ namespace HayChoriYPaty
                 GUI.color = previousColor;
                 GUI.matrix = previousMatrix;
             }
-        }
-
-        private Texture2D towerDefenseClosingGreyButton;
-
-        /// <summary>The standard button with its colour drained, for the exit that waits for a figurita.</summary>
-        private Texture2D TowerDefenseClosingGreyButton()
-        {
-            if (towerDefenseClosingGreyButton != null || menuButton == null) return towerDefenseClosingGreyButton;
-            RenderTexture previousActive = RenderTexture.active;
-            RenderTexture copy = RenderTexture.GetTemporary(menuButton.width, menuButton.height, 0, RenderTextureFormat.ARGB32);
-            try
-            {
-                Graphics.Blit(menuButton, copy);
-                RenderTexture.active = copy;
-                var grey = new Texture2D(menuButton.width, menuButton.height, TextureFormat.RGBA32, false)
-                    { name = "Closing grey button", filterMode = menuButton.filterMode, wrapMode = TextureWrapMode.Clamp };
-                grey.ReadPixels(new Rect(0f, 0f, menuButton.width, menuButton.height), 0, 0);
-                Color32[] pixels = grey.GetPixels32();
-                for (int i = 0; i < pixels.Length; i++)
-                {
-                    int luma = Mathf.RoundToInt(pixels[i].r * .3f + pixels[i].g * .55f + pixels[i].b * .15f) * 9 / 10 + 8;
-                    byte v = (byte)Mathf.Clamp(luma, 0, 255);
-                    pixels[i] = new Color32((byte)Mathf.Min(255, v + 4), (byte)Mathf.Min(255, v + 6), (byte)Mathf.Min(255, v + 14), pixels[i].a);
-                }
-                grey.SetPixels32(pixels);
-                grey.Apply(false, true);
-                towerDefenseClosingGreyButton = grey;
-            }
-            catch (UnityException) { towerDefenseClosingGreyButton = null; }
-            finally { RenderTexture.active = previousActive; RenderTexture.ReleaseTemporary(copy); }
-            return towerDefenseClosingGreyButton;
         }
 
         private Texture2D TowerDefenseClosingStreetTexture()
@@ -348,7 +317,7 @@ namespace HayChoriYPaty
             Rect pulsing = new Rect(bounds.center.x - bounds.width * pulse * .5f, bounds.center.y - bounds.height * pulse * .5f,
                 bounds.width * pulse, bounds.height * pulse);
             DrawStandardButton(pulsing, TowerDefenseClosingMultiplyAction, "MULTIPLICAR", !AdsBusy,
-                null, VideoCameraIcon, null, chulengoMultiplyButton, ChulengoPendingButtonTextColor, 1f, true);
+                null, VideoCameraIcon, null, buttonYellow, null, 1f, true);
             DrawAdsMessage();
         }
 

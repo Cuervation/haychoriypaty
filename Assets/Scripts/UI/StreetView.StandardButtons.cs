@@ -18,15 +18,19 @@ namespace HayChoriYPaty
             bool previousEnabled = GUI.enabled;
             try
             {
-                GUI.color = StandardButtonTint(interactive, pressed);
-                DrawStandardButtonBackground(drawn, backgroundOverride);
+                // Every disabled button turns the same neutral gray, whatever its role colour is when enabled.
+                Texture2D face = backgroundOverride != null ? backgroundOverride : menuButton;
+                bool grayed = !interactive && buttonGray != null;
+                if (grayed) face = buttonGray;
+                GUI.color = grayed ? Color.white : StandardButtonTint(interactive, pressed);
+                DrawStandardButtonBackground(drawn, face);
                 GUI.color = Color.white;
                 float iconInset = leadingIcon != null ? drawn.height * .64f : 0f;
                 Rect fitBounds = bounds;
                 fitBounds.width = Mathf.Max(1f, fitBounds.width - iconInset * 2f);
                 int fontSize = FitStandardButtonFontSize(menuTitle, caption, fitBounds, fontScale);
                 Color captionColor = textColorOverride ?? (interactive ? Color.white : new Color(.80f, .87f, .94f));
-                Color borderColor = textColorOverride ?? new Color(.035f, .075f, .16f);
+                Color borderColor = textColorOverride ?? StandardButtonOutlineColor(face);
                 var captionStyle = CachedStandardButtonLabelStyle(menuTitle, fontSize, captionColor);
                 var borderStyle = CachedStandardButtonLabelStyle(menuTitle, fontSize, borderColor);
                 float textScale = bounds.height / 92f;
@@ -66,6 +70,27 @@ namespace HayChoriYPaty
                 GUI.color = previousColor;
                 GUI.enabled = previousEnabled;
             }
+        }
+
+        // Role palette: top, middle and bottom of the face plus the thick rim, which also outlines the caption.
+        private static readonly Color[] ButtonBluePalette = { Hex(0x5CC8FF), Hex(0x1E86F0), Hex(0x0A4DC4), Hex(0x072A7A) };
+        private static readonly Color[] ButtonOrangePalette = { Hex(0xFFC93A), Hex(0xFF9A1A), Hex(0xF26B00), Hex(0x8A3A00) };
+        private static readonly Color[] ButtonYellowPalette = { Hex(0xFFE76A), Hex(0xFFD02B), Hex(0xF2A900), Hex(0x7A4E00) };
+        private static readonly Color[] ButtonGreenPalette = { Hex(0x8BE04A), Hex(0x4CB81F), Hex(0x2C8A0C), Hex(0x17520A) };
+        private static readonly Color[] ButtonRedPalette = { Hex(0xFF7A9C), Hex(0xF0386A), Hex(0xC0154A), Hex(0x6E0A2A) };
+        private static readonly Color[] ButtonGrayPalette = { Hex(0xC9D0D8), Hex(0x9AA5B1), Hex(0x6E7986), Hex(0x3B434C) };
+        private static readonly Color[] ButtonWhitePalette = { Hex(0xFFFFFF), Hex(0xF4F6F8), Hex(0xDDE2E8), Hex(0x9AA5B1) };
+        private static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+
+        private Color StandardButtonOutlineColor(Texture2D face)
+        {
+            Color[] palette = face == null ? ButtonBluePalette
+                : face == buttonOrange ? ButtonOrangePalette
+                : face == buttonYellow ? ButtonYellowPalette
+                : face == buttonGreen ? ButtonGreenPalette
+                : face == buttonRed ? ButtonRedPalette
+                : face == buttonGray ? ButtonGrayPalette : ButtonBluePalette;
+            return palette[3];
         }
 
         private static Rect StandardButtonVisualBounds(Rect bounds, bool pressed)
@@ -179,13 +204,12 @@ namespace HayChoriYPaty
             }
         }
 
-        private static Texture2D CreateMenuButton()
-        {
-            return CreateMenuButton(new Color(.73f, .96f, 1f), new Color(.025f, .12f, .57f),
-                new Color(.2f, .81f, 1f), new Color(.02f, .22f, .98f), "Original glossy blue startup button");
-        }
+        private static Texture2D CreateMenuButton() =>
+            CreateMenuButton(ButtonBluePalette, "Original glossy blue startup button");
 
-        private static Texture2D CreateMenuButton(Color rimTop, Color rimBottom, Color faceTop, Color faceBottom, string buttonName)
+        // Rectangular glossy button: thick dark rim, vertical face gradient, a gloss band over the top half and a darker lip.
+        // The 512x164 texture is drawn 3-slice, so only the flat middle stretches horizontally.
+        private static Texture2D CreateMenuButton(Color[] palette, string buttonName)
         {
             const int width = 512, height = 164;
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
@@ -196,55 +220,32 @@ namespace HayChoriYPaty
                 hideFlags = HideFlags.HideAndDontSave
             };
             var pixels = new Color[width * height];
-            Rect shadow = new Rect(8, 13, 496, 148), rim = new Rect(6, 3, 500, 149), face = new Rect(11, 7, 490, 137);
+            Rect shadow = new Rect(8, 14, 496, 146), rim = new Rect(6, 3, 500, 149), face = new Rect(13, 9, 486, 129);
+            Rect gloss = new Rect(face.x + 5, face.y + 5, face.width - 10, face.height * .46f + 20f);
+            Rect highlight = new Rect(face.x + 10, face.y, face.width - 20, face.height);
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
                 float px = x + .5f, py = height - y - .5f;
-                float t = Mathf.Clamp01((py - face.y) / face.height);
-                Color color = new Color(.015f, .06f, .18f, .6f * RoundedCoverage(px, py, shadow, 70));
-                color = Over(color, Color.Lerp(rimTop, rimBottom, t), RoundedCoverage(px, py, rim, 72));
-                float faceAlpha = RoundedCoverage(px, py, face, 67);
-                color = Over(color, Color.Lerp(faceTop, faceBottom, t), faceAlpha);
-                float gloss = .48f * (1f - IntroEase((t - .02f) / .48f));
-                color = Over(color, Color.white, faceAlpha * gloss);
-                float dx = (px - 47f) / 13f, dy = (py - 25f) / 5f;
-                color = Over(color, Color.white, .78f * faceAlpha * Mathf.Clamp01(1f - dx * dx - dy * dy));
+                float t = Mathf.Clamp01((py - face.y) / face.height); // 0 at the top edge of the face, 1 at the bottom
+                Color color = new Color(0f, 0f, 0f, .5f * RoundedCoverage(px, py, shadow, 26));
+                color = Over(color, palette[3], RoundedCoverage(px, py, rim, 26));
+                float faceAlpha = RoundedCoverage(px, py, face, 18);
+                Color body = t < .5f ? Color.Lerp(palette[0], palette[1], t / .5f) : Color.Lerp(palette[1], palette[2], (t - .5f) / .5f);
+                color = Over(color, body, faceAlpha);
+                color = Over(color, new Color(0f, 0f, 0f, .22f), faceAlpha * Mathf.Clamp01((t - .84f) / .04f));
+                if (t < .46f)
+                    color = Over(color, new Color(1f, 1f, 1f, .62f - .46f * Mathf.Clamp01(t / .46f)), faceAlpha * RoundedCoverage(px, py, gloss, 12));
+                float line = Mathf.Clamp01(1f - Mathf.Abs(t - .035f) / .03f);
+                color = Over(color, new Color(1f, 1f, 1f, .7f), faceAlpha * line * RoundedCoverage(px, py, highlight, 10));
                 pixels[y * width + x] = color;
             }
             texture.SetPixels(pixels);
             texture.Apply(false, true);
             return texture;
         }
-        private static Texture2D CreateGoogleButtonSurface()
-        {
-            const int width = 512, height = 164;
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                name = "White Google startup button capsule",
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-            var pixels = new Color[width * height];
-            Rect shadow = new Rect(8, 13, 496, 148), rim = new Rect(6, 3, 500, 149), face = new Rect(11, 7, 490, 137);
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                float px = x + .5f, py = height - y - .5f;
-                float t = Mathf.Clamp01((py - face.y) / face.height);
-                Color color = new Color(.08f, .08f, .09f, .16f * RoundedCoverage(px, py, shadow, 70));
-                color = Over(color, new Color(.79f, .80f, .82f), RoundedCoverage(px, py, rim, 72));
-                float faceAlpha = RoundedCoverage(px, py, face, 67);
-                color = Over(color, Color.Lerp(new Color(1f, 1f, 1f), new Color(.965f, .965f, .965f), t), faceAlpha);
-                float gloss = .16f * (1f - IntroEase((t - .02f) / .48f));
-                color = Over(color, Color.white, faceAlpha * gloss);
-                pixels[y * width + x] = color;
-            }
-            texture.SetPixels(pixels);
-            texture.Apply(false, true);
-            return texture;
-        }
+        private static Texture2D CreateGoogleButtonSurface() =>
+            CreateMenuButton(ButtonWhitePalette, "White Google startup button capsule");
 
         private static float RoundedCoverage(float x, float y, Rect r, float radius)
         {

@@ -96,7 +96,7 @@ namespace HayChoriYPaty
             Rect explanationBounds = new Rect(panel.x + 18f, panel.y + 72f / vertical, panel.width - 36f, 40f);
             DrawTutorialText(explanationBounds, LevelTwoCocacoleroTutorialExplanations[levelTwoCocacoleroTutorialStep],
                 levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(LevelTwoCocacoleroTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(LevelTwoCocacoleroTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = LevelTwoCocacoleroTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);
@@ -160,7 +160,7 @@ namespace HayChoriYPaty
             DrawTutorialText(headlineBounds, LevelThreePatyTutorialHeadline, levelOneTutorialTitleStyle, 25, 20);
             Rect explanationBounds = new Rect(panel.x + 18f, panel.y + 72f / vertical, panel.width - 36f, 40f);
             DrawTutorialText(explanationBounds, LevelThreePatyTutorialExplanation, levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(LevelThreePatyTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(LevelThreePatyTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = LevelThreePatyTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);
@@ -219,7 +219,7 @@ namespace HayChoriYPaty
             Rect explanationBounds = new Rect(panel.x + 18f, panel.y + 72f / vertical, panel.width - 36f, 40f);
             DrawTutorialText(explanationBounds, LevelFourSpecialistsTutorialExplanations[levelFourSpecialistsTutorialStep],
                 levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(LevelFourSpecialistsTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(LevelFourSpecialistsTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = LevelFourSpecialistsTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);
@@ -278,7 +278,7 @@ namespace HayChoriYPaty
             Rect explanationBounds = new Rect(panel.x + 18f, panel.y + 72f / vertical, panel.width - 36f, 40f);
             DrawTutorialText(explanationBounds, LevelFiveSpecialistsTutorialExplanations[levelFiveSpecialistsTutorialStep],
                 levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(LevelFiveSpecialistsTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(LevelFiveSpecialistsTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = LevelFiveSpecialistsTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);
@@ -337,7 +337,7 @@ namespace HayChoriYPaty
             Rect explanationBounds = new Rect(panel.x + 18f, panel.y + 72f / vertical, panel.width - 36f, 40f);
             DrawTutorialText(explanationBounds, LevelSixRacingTutorialExplanations[levelSixRacingTutorialStep],
                 levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(LevelSixRacingTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE");
+            DrawStandardButton(LevelSixRacingTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
             Rect skipBounds = LevelSixRacingTutorialSkipBounds();
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);
@@ -426,7 +426,7 @@ namespace HayChoriYPaty
             }
 
             DrawStandardButton(LevelOneTutorialPrimaryBounds(panel, layoutVerticalScale), LevelOneTutorialPrimaryAction,
-                LevelOneTutorialPrimaryCaption());
+                LevelOneTutorialPrimaryCaption(), true, null, null, null, buttonOrange);
             Rect skipBounds = LevelOneTutorialSkipBounds(panel, layoutVerticalScale);
             FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
             Rect skip = LayoutRect(skipBounds);

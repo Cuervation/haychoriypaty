@@ -6,7 +6,9 @@ Agregar Argentinos Juniors como nivel normal de campaña, con las fotos aportada
 
 ## Contrato de campaña y balance
 
-> **Balance vigente (2026-12-09, a pedido):** 195 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/130/150/150, velocidad ×3,00, sin Bondiola, Vacío ni Fernet, **cocina pasiva** (a pedido: «como Vélez más la cerveza, sin que los parrileros cocinen»: sin cocineros activos, Mozo ni tickets de trabajadores; plantel inicial 1 Parrillero + 1 Cocacolero). Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
+> **Mural (2026-12-10, a pedido):** `street-mural-argentinos-master-v1.png` se reemplazó por el mural «GLORIA ETERNA / La Paternal» (1774×887, RGB; mismo GUID y ajustes de importación) y el nivel lo dibuja como San Lorenzo: **entero**, desde el borde superior (`muralFitWhole`), sin recortar, con el HUD por encima y los hinchas por delante; sin cielo ni fondo propio detrás. La tarjeta del selector y la escena del Mercado usan el mismo recurso. Verificado solo por tests; falta mirarlo en pantalla.
+
+> **Balance vigente (2026-12-09, a pedido):** 195 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/130/150/150, velocidad ×3,00, sin Bondiola, Vacío ni Fernet, **cocina pasiva** (a pedido: «como Vélez más la cerveza, sin que los parrileros cocinen»: sin cocineros activos, Mozo ni tickets de trabajadores; plantel inicial **1 Parrillero solo y caja $10 desde el 2026-12-10, a pedido** — antes 1 P + 1 C y $500; el Cocacolero hay que contratarlo). Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
 
 - ID estable **12**, posición visible **5**, entre Vélez y Ferro. Orden visible: `0,1,9,2,12,3,11,10,4,5,6,7,8`. No se renumera ningún ID.
 - El selector existente lo lista como **Argentinos Juniors / La Paternal**, quinta tarjeta y inicialmente bloqueada.

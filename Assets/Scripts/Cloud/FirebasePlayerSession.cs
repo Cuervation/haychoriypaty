@@ -579,10 +579,10 @@ namespace HayChoriYPaty.Cloud
             { _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted); throw new TimeoutException(); }
             return await task;
         }
-        private void AccountButton(Rect rect, string caption, Action action)
+        private void AccountButton(Rect rect, string caption, Action action, string tone = null)
         {
             var view = FindAnyObjectByType<StreetView>();
-            if (view != null) view.DrawAccountButton(rect, caption, action);
+            if (view != null) view.DrawAccountButton(rect, caption, action, tone);
             else if (GUI.Button(rect, caption)) action();
         }
         private void OnGUI()
@@ -639,7 +639,7 @@ namespace HayChoriYPaty.Cloud
             float buttonY = card.y + 278;
             if (State == PlayerSessionState.Ready)
             {
-                AccountButton(new Rect(74, buttonY, 392, 52), "CERRAR SESIÓN", SignOut);
+                AccountButton(new Rect(74, buttonY, 392, 52), "CERRAR SESIÓN", SignOut, "red");
                 buttonY += 60;
             }
             else if (State == PlayerSessionState.LoginRequired)
@@ -651,22 +651,22 @@ namespace HayChoriYPaty.Cloud
             }
             else if (State == PlayerSessionState.LegacyConsent)
             {
-                AccountButton(new Rect(58, buttonY, 424, 54), "VINCULAR PROGRESO DE ESTE TELÉFONO", ConfirmLegacyImport);
+                AccountButton(new Rect(58, buttonY, 424, 54), "VINCULAR PROGRESO DE ESTE TELÉFONO", ConfirmLegacyImport, "orange");
                 buttonY += 60;
             }
             else if (State == PlayerSessionState.Conflict && conflictRemote != null)
             {
-                AccountButton(new Rect(58, buttonY, 424, 54), "USAR NUBE Y CONSERVAR COPIA LOCAL", UseRemotePreservingLocal);
+                AccountButton(new Rect(58, buttonY, 424, 54), "USAR NUBE Y CONSERVAR COPIA LOCAL", UseRemotePreservingLocal, "orange");
                 buttonY += 60;
             }
             else if (State == PlayerSessionState.Error)
             {
-                AccountButton(new Rect(74, buttonY, 392, 52), "REINTENTAR", () => { _ = BootstrapAsync(); });
+                AccountButton(new Rect(74, buttonY, 392, 52), "REINTENTAR", () => { _ = BootstrapAsync(); }, "orange");
                 buttonY += 60;
             }
             else if (initialSyncWaiting && offline)
             {
-                AccountButton(new Rect(58, buttonY, 424, 54), "REINTENTAR SINCRONIZACIÓN", () => { retryAt = 0; SyncPending(); });
+                AccountButton(new Rect(58, buttonY, 424, 54), "REINTENTAR SINCRONIZACIÓN", () => { retryAt = 0; SyncPending(); }, "orange");
                 buttonY += 60;
             }
 

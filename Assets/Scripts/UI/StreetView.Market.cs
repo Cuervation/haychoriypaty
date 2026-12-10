@@ -455,7 +455,7 @@ namespace HayChoriYPaty
                 bool enough = game.Market.BalanceCents >= price;
                 string caption = exempt ? "NO HACE FALTA" : game.IsReplayingCompletedLevel ? "YA CUBIERTO" : purchased ? "COMPRADO" : enough ? "COMPRAR" : "SALDO INSUFICIENTE";
                 int action = item == (int)StreetMarketPermitItem.MunicipalLicense ? MarketMunicipalPermitAction : MarketPoliceContributionAction;
-                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !exempt && !game.IsReplayingCompletedLevel && !purchased && enough);
+                DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !exempt && !game.IsReplayingCompletedLevel && !purchased && enough, null, null, null, buttonGreen);
             }
         }
         private void DrawMarketPermitsFooter()
@@ -493,7 +493,7 @@ namespace HayChoriYPaty
                 bool canRedeem = game.CanRedeemTicketWorker(role);
                 string caption = game.TicketBalance < 3
                     ? "FALTAN " + System.Math.Max(0L, 3L - game.TicketBalance) + " TICKETS" : "CANJEAR";
-                DrawStandardButton(MarketTicketRedeemButtonBounds(local), MarketTicketRedeemAction + index, caption, canRedeem);
+                DrawStandardButton(MarketTicketRedeemButtonBounds(local), MarketTicketRedeemAction + index, caption, canRedeem, null, null, null, buttonYellow);
             }
         }
         private void DrawMarketTicketWorker(Rect card, StreetWorkerRole role)
@@ -647,7 +647,7 @@ namespace HayChoriYPaty
                     DrawStandardButton(MarketPurchaseControlBounds(row, MarketPlusTenAction), MarketPlusTenAction + id, "+10");
                     long cost = (long)packs * game.Market.PackPriceCents(id);
                     DrawStandardButton(MarketPurchaseControlBounds(row, MarketBuyAction), MarketBuyAction + id,
-                        (missing == 0 && needed > 0 ? "COMPRAR MÁS\n" : "COMPRAR\n") + FormatMarketMoney(cost), packs > 0 && cost <= game.Market.BalanceCents);
+                        (missing == 0 && needed > 0 ? "COMPRAR MÁS\n" : "COMPRAR\n") + FormatMarketMoney(cost), packs > 0 && cost <= game.Market.BalanceCents, null, null, null, buttonGreen);
                     DrawStandardButton(MarketPurchaseControlBounds(row, MarketRowMissingAction), MarketRowMissingAction + id, "COMPRAR\nFALTANTES", missing > 0 && (long)game.Market.MissingPacks(MarketPreparationSimulation, id) * game.Market.PackPriceCents(id) <= game.Market.BalanceCents);
                 }
                 // Row expansion never buys anything. On Android the hit surface is limited to its compact face.
@@ -735,11 +735,11 @@ namespace HayChoriYPaty
             bool canBuyMissing = MarketCanBuyMissing();
             string caption = game.IsReplayingCompletedLevel ? "NO REQUIERE STOCK" :
                 !MarketHasMissing() ? "STOCK COMPLETO" : canBuyMissing ? "COMPRAR FALTANTES" : "SALDO INSUFICIENTE";
-            DrawStandardButton(MarketBuyMissingBounds(MarketContentCanvasHeight), MarketMissingAction, caption, canBuyMissing);
+            DrawStandardButton(MarketBuyMissingBounds(MarketContentCanvasHeight), MarketMissingAction, caption, canBuyMissing, null, null, null, buttonGreen);
         }
         private void DrawMarketPlayButton(Rect bounds, string caption, bool enabled)
         {
-            DrawStandardButton(bounds, MarketPlayAction, caption, enabled);
+            DrawStandardButton(bounds, MarketPlayAction, caption, enabled, null, null, null, buttonOrange);
         }
 
         private readonly System.Collections.Generic.Dictionary<Color,

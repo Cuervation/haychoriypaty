@@ -678,6 +678,13 @@ Reglas de adaptación confirmadas por el usuario (`docs/PLAN_BLOQUES_PANTALLA.md
 
 Los atlas de hinchas de Ferro (`street-ferro-fans-front-v2`, `street-ferro-fans-walk-v2`), San Lorenzo y Boca estaban importados con `nPOTScale: 1` y mipmaps, así que Unity los cargaba como 2048×1024 / 1024×1024. Las celdas pasaban a ser rectangulares y `DrawRaw` (ajuste por proporción, anclado a los pies) los dibujaba al ~77 % de alto: en la primera fila sólo asomaban cabeza y puños, unos 17 px más abajo y borrosos. Se pusieron `nPOTScale: 0` y `enableMipMap: 0` (como los otros 8 niveles tradicionales) sin cambiar ningún dibujo ni código: la primera fila de esos tres niveles queda como la de Racing. Cualquier atlas de hinchas nuevo debe importarse con escalado NPOT en «None» y sin mipmaps, para conservar celdas cuadradas. Pendiente sin tocar (fuera del pedido): CGT y Los Redondos (Tower Defense) tienen la misma configuración.
 
+## Hinchas enteros dentro de su celda — 2026-12-10, a pedido (auditoría visual VQA-12)
+
+- **Regla:** cada dibujo de una plancha de hinchas (de frente, caminando, de a pares y de pelea) entra entero en la celda que le asigna `FanAtlasLayout`, con al menos 1 px transparente arriba y abajo. Ninguna celda muestra pelo ni suelas de un dibujo vecino.
+- **Por qué:** el juego recorta con una grilla de celdas iguales. En All Boys, la última fila del arte arrancaba unos 20 px antes de su celda y los hinchas salían con la cabeza cortada.
+- **Cómo se mantiene:** `swift tools/art/fit_fan_cells.swift <columnas> <filas> <plancha.png> [poses…]` informa sin modificar; con `--apply` mueve los dibujos que se pasan, sin redibujarlos ni escalarlos. Las poses de una misma animación se pasan juntas para moverlas igual. Una plancha nueva o regenerada tiene que dar «OK».
+- **Sin cambios:** grilla, tamaños de dibujo en pantalla, importación, GUID y código. Los dibujos más altos que su celda conservan la cabeza y pierden unos px de suela.
+
 ## Banderitas del cartel NIVEL por club — 2026-12-09
 Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFlagScheme`) siguen el patrón real de cada camiseta: franjas exteriores + franja central. All Boys blanco-negro-blanco; Nueva Chicago verde-negro-verde; Vélez blanco-azul-blanco; Ferro verde-blanco-verde; Independiente rojo-blanco-rojo; Racing mitad blanco arriba y mitad celeste abajo; San Lorenzo azul-rojo-azul; River blanco-rojo-blanco; Boca azul-amarillo-azul; Huracán rojo-blanco-rojo; Argentinos rojo-blanco-rojo. Los demás clubes conservan el mapeo genérico primario/secundario. Solo cambia el teñido de la tela; el resto del arte queda idéntico. Validación: 9/9 pruebas EditMode focalizadas (`StreetArtTests`, banderas) pasaron; PlayMode no ejecutado.
 
@@ -694,3 +701,13 @@ Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFla
   - `StreetArtTests.EveryAmountUsesOneThousandsFormat`, 8 casos; 580/580 en EditMode, entre UI, Mercado, Chulengo, Victoria y estadísticas.
   - Capturas del perfil, la vitrina y el Mercado a 720×1280.
   - No se probó en un dispositivo.
+
+## Botones estándar rectangulares con brillo por rol — 2026-12-10
+
+**Reemplaza** la cápsula azul de «Definitive ordinary button standard — 2026-10-06» y los colores lima/amarillo de Chulengo y del cierre de Tower Defense. Sigue siendo el renderer único `StreetView.DrawStandardButton` con la tipografía Luckiest Guy; no hay assets nuevos: las texturas (512×164, 3-slice) se generan en `CreateMenuButton(palette, nombre)`.
+
+- **Forma:** rectángulo de esquinas chicas, borde grueso oscuro, degradé vertical, franja de brillo en la mitad superior, línea de luz en el borde y labio oscuro abajo. El texto es blanco con contorno del color del borde.
+- **Color por rol:** naranja = avanzar (JUGAR, SIGUIENTE, SIGUIENTE PARTIDO, ¡AGUANTE!, ENTRAR AL RANKING, REINTENTAR, vincular/usar nube); amarillo = cobrar (COBRAR, MULTIPLICAR, tickets de Tower Defense, CANJEAR); verde = comprar (COMPRAR, COMPRAR FALTANTES, permisos); rojo = CERRAR SESIÓN; azul = navegación y todo lo demás (VOLVER, NIVELES, CANCHAS, pestañas, −/+/+10, música, CAMBIAR CUENTA); blanco = Google.
+- **Apagado:** todo botón no interactivo se dibuja con la textura gris (`buttonGray`), sea cual sea su rol; reemplaza el tinte azul y el gris derivado de ELEGÍ UNA FIGURITA.
+- **Sin cambios:** tarjetas de mejoras, selector mural y popups con arte propio; acciones, límites y textos de los botones.
+- **Pendiente:** no se agregaron flechas (‹ ›) ni íconos nuevos (ticket); solo conservan los existentes (cámara de video). La captura dentro del juego no se verificó; se revisaron las siete texturas generadas.
