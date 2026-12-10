@@ -6,6 +6,8 @@ Agregar Argentinos Juniors como nivel normal de campaña, con las fotos aportada
 
 ## Contrato de campaña y balance
 
+> **Balance vigente (2026-12-09, a pedido):** 195 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/130/150/150, velocidad ×3,00, sin Bondiola, Vacío ni Fernet. Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
+
 - ID estable **12**, posición visible **5**, entre Vélez y Ferro. Orden visible: `0,1,9,2,12,3,11,10,4,5,6,7,8`. No se renumera ningún ID.
 - El selector existente lo lista como **Argentinos Juniors / La Paternal**, quinta tarjeta y inicialmente bloqueada.
 - Su balance tradicional se originó en el antiguo Los Redondos. Desde 2026-11-19 se calibra solo su vector de metas para la quinta posición: siguen siendo siete cuotas obligatorias, con el mismo reloj, caja, equipo inicial, costos y cocina. Los valores vigentes están en [la tabla maestra](../../docs/BALANCE_ACTUAL_NIVELES.md); no duplicar aquí cifras de metas/caja/tiers. No copiar la modalidad Tower Defense de Camioneros ni el Bonus Track de Huracán.

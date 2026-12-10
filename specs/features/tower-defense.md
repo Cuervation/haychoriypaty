@@ -1,4 +1,6 @@
-# Tower Defense — Camioneros, Los Redondos, La Renga y Peregrinación
+# Tower Defense — Camioneros (hoy «CGT - Plaza de Mayo», ID9), Los Redondos, La Renga y Peregrinación
+
+> **Cómo leer este archivo (2026-12-09):** está ordenado por antigüedad de cambio, no por vigencia. Cuando dos secciones se contradicen, vale la **más reciente** y los precios/números actuales están en [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md). «Camioneros» es el nombre histórico del ID9, hoy «CGT - Plaza de Mayo» (sección del 2026-12-06). Las secciones marcadas «histórico» describen diseños ya reemplazados.
 
 ## Economía de los TD — Plan D, 2026-12-06 (vigente)
 
@@ -205,7 +207,7 @@ Si la selección de un nivel Defense se guarda pero se rechaza el primer guardad
 
 **Validación:** comprobación estática del cupo, precios y ausencia de cambios a los otros TD, y compilación C# de runtime, EditMode y PlayMode: **PASS**. La prueba de compras en partida `CamionerosAllowsFourPerRoleAndUsesAllBoysSpeedUpgrades` quedó **BLOCKED**: Editor abierto sin acceso desde esta sesión. No se midió ganabilidad con el cupo nuevo.
 
-## Camioneros ID9: valla horizontal con la cocina y el footer de Nueva Chicago — 2026-11-18 (vigente)
+## Camioneros ID9: valla horizontal con la cocina y el footer de Nueva Chicago — 2026-11-18 (histórico; reemplazado el 2026-11-23 por la valla en C)
 
 **Reemplazado por la sección anterior (2026-11-23): lo que sigue describe la valla horizontal de Camioneros.**
 
@@ -234,7 +236,7 @@ Supersede el recorrido serpenteante de tres filas con dos áreas compartidas y l
 | Pruebas del diseño anterior (16 PlayMode + 1 EditMode de áreas compartidas) | `IGNORED` | Marcadas `[Ignore]` con el motivo; cubrían la serpentina de dos áreas que ya no existe |
 
 
-## Los Redondos: cinco tramos a la izquierda y cuatro sectores a la derecha — 2026-11-16 (vigente)
+## Los Redondos: cinco tramos a la izquierda y cuatro sectores a la derecha — 2026-11-16 (histórico; reemplazado el 2026-11-18 y luego el 2026-11-24/25)
 
 Supersede las variantes de siete rectas, 70/30, bahías de 77 px y escalas 43% de abajo. Solo cambia Los Redondos ID10; Camioneros ID9, La Renga y Peregrinación no cambian.
 

@@ -1,6 +1,6 @@
 # Current state — Hay Chori y Paty
 
-**Corte:** 2026-11-30, rama `docs/post-cleanup-state`. Último commit de producto publicado `f38d115` (reservas simultáneas de Tower Defense por especialidad). APK Android no-Development `0.2.83/code85` generada y verificada desde ese commit (sin instalar en el Motorola): `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk`, SHA-256 `b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab`. No se abrió el juego ni se hizo smoke en dispositivo (ver [android-prototype](features/android-prototype.md)). Resumen corto para retomar; las reglas están en `AGENTS.md`, el detalle en cada contrato y la [tabla de balance](../docs/BALANCE_ACTUAL_NIVELES.md). Índice: [README](README.md). Snapshot anterior: [history/current-state-snapshot-through-20261113.md](history/current-state-snapshot-through-20261113.md).
+**Corte:** 2026-12-09, rama `docs/post-cleanup-state`. Último commit de producto publicado `3f9483c` (economía igual para todos los niveles, menú de Argentinos y precios de la CGT; ver «Cambios del 2026-12-09»). Una APK `0.2.83/code85` generada desde ese commit se instaló en el celular ZY22MBNWRB el 2026-12-09 21:46 (sin abrir el juego ni smoke). El registro de APK más detallado, anterior (corte 2026-11-30, commit `f38d115`; APK no-Development `0.2.83/code85` verificada sin instalar en el Motorola): `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk`, SHA-256 `b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab`. No se abrió el juego ni se hizo smoke en dispositivo (ver [android-prototype](features/android-prototype.md)). Resumen corto para retomar; las reglas están en `AGENTS.md`, el detalle en cada contrato y la [tabla de balance](../docs/BALANCE_ACTUAL_NIVELES.md). Índice: [README](README.md). Snapshot anterior: [history/current-state-snapshot-through-20261113.md](history/current-state-snapshot-through-20261113.md).
 
 ## Para retomar (Codex u otro agente)
 
@@ -11,7 +11,7 @@
 
 ## Campaña (15 posiciones; posición ≠ ID)
 
-`CampaignOrder` = `{0,1,9,2,12,3,13,11,4,5,10,6,7,14,8}`: All Boys, Chicago, **Camioneros (TD)**, Vélez, Argentinos, Ferro, **La Renga (TD)**, **Huracán**, Independiente, Racing, **Los Redondos (TD)**, San Lorenzo, River, **Peregrinación (TD)**, Boca.
+`CampaignOrder` = `{0,1,9,2,12,3,13,11,4,5,10,6,7,14,8}`: All Boys, Chicago, **CGT - Plaza de Mayo (TD; ID9, antes «Camioneros»)**, Vélez, Argentinos, Ferro, **La Renga (TD)**, **Huracán**, Independiente, Racing, **Los Redondos (TD)**, San Lorenzo, River, **Peregrinación (TD)**, Boca.
 
 - **Desde el 2026-12-03, a pedido, Peregrinación a Luján es la anteúltima y Boca cierra la campaña.** River abre Luján y Luján abre Boca; si se termina Luján aunque se pierda, también abre Boca, como los demás TD. Al cargar un perfil que ya tenía Boca abierto, también se abre Luján, así no queda un hueco cerrado. La primera victoria de Boca dispara la cinemática [«El Último Choripán»](features/ultimo-choripan.md).
 - ⚠️ **Atajo temporal (2026-12-04, sacar antes de producción):** terminar Los Redondos, ganando o perdiendo, también muestra «El Último Choripán», para poder probarlo. Ver [ultimo-choripan.md](features/ultimo-choripan.md#️-atajo-temporal-de-prueba--2026-12-04-sacar-antes-de-producción).
@@ -21,6 +21,14 @@
 - Tower Defense ([contrato](features/tower-defense.md)): Camioneros mantiene la rampa ×1,20 + 0,10 por tramo y hasta 5 unidades; La Renga y Los Redondos mantienen 440 hinchas y velocidades de ×1,00 a ×2,68; se actualizaron por separado las tablas de pedidos de [La Renga](features/la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) y [Los Redondos](features/tower-defense.md#rampa-de-hinchas-de-los-redondos--2026-11-30) (sin APK nueva); Peregrinación tiene una [rampa propia de 440 peregrinos](features/peregrinacion-lujan.md#rampa-de-hinchas-vigente--2026-11-29), de ×1,10 a ×2,30 (sin APK nueva). Balance sin certificar.
 
 - **Anuncios recompensados (2026-12-07, sin commit):** MULTIPLICAR (Chulengo y cierre de Tower Defense) muestra un anuncio de Unity LevelPlay y aplica el multiplicador existente solo con `OnAdRewarded`; sin premio queda el importe base. Diseño, privacidad/COPPA y pasos externos pendientes (adaptadores en Network Manager, dashboard, consentimiento, prueba en dispositivo): [LEVELPLAY_ADS.md](../docs/design/LEVELPLAY_ADS.md).
+
+## Cambios del 2026-12-09 (a pedido; commit `3f9483c`)
+
+- **Todos los niveles funcionan igual:** se quitó la excepción de Vélez (sándwiches inagotables sin stock). Todo producto con receta exige su stock de Mercado antes de arrancar; el Fernet vuelve a exigir sus ingredientes (8 + 9, mismo costo que un Vacío); Nueva Chicago paga el 25 % común de permisos ($250 + $250). Coca, cerveza y el servicio del Fernet siguen sin consumir stock. Detalle: [market-fridge.md](features/market-fridge.md), [modular-kitchen.md](features/modular-kitchen.md).
+- **Argentinos (ID12):** 195 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/130/150/150 (620), velocidad ×3,00; sin Bondiola, Vacío ni Fernet (sin tarjeta de Parrillero Premium). Efecto cosmético: en pantallas de 1200 px de alto o más ya no entran sus banderines. Tabla: [BALANCE_ACTUAL_NIVELES.md](../docs/BALANCE_ACTUAL_NIVELES.md).
+- **CGT (ID9):** Parrillero y Cocacolero $20 / $150 / $300 / $450 (máximo 4 por rol); mejora de velocidad $5 y $100 a $800 (nueve compras, MAX ×1,90). [tower-defense.md](features/tower-defense.md).
+- Huracán ID11 es un nivel normal; el contrato `huracan-bonus-track.md` conserva su nombre por historia.
+- Verificación: EditMode en batch 1.653 de 1.654 (la que falla, `HudQuotaCountersShareOneFitFontSizeAcrossAllValues`, solo falla sin gráficos). PlayMode no corrido. Balance y costos nuevos no certificados con partidas completas.
 
 ## Funciones recientes (2026-11-25 a 27)
 

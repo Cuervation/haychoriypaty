@@ -1,5 +1,7 @@
 # Huracán / Parque Patricios
 
+> **Nota de nombre (2026-12-09):** el archivo conserva el nombre «bonus-track» por historia (renombrarlo rompería enlaces). Huracán es un **nivel normal** desde el 2026-11-27; lo que describe el modo Bonus Track más abajo es histórico.
+
 ## Nivel normal desde el 2026-11-27 (vigente; reemplaza el Bonus Track)
 
 Pedido del usuario: "el nivel de Huracán debe ser un nivel normal, con la dificultad entre el nivel anterior y el que le sigue". Huracán (ID 11, posición 8 del selector, entre La Renga y Independiente) se juega como cualquier nivel tradicional: cuotas por producto, reloj, monedas, stock de Mercado, contrataciones, mejoras de velocidad, victoria con Chulengo y derrota con disturbio. Ganarlo desbloquea Independiente.
