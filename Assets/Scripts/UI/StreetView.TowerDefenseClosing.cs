@@ -109,6 +109,12 @@ namespace HayChoriYPaty
         private Rect TowerDefenseClosingCardBounds(int index) =>
             index == 1 ? ClosingRect(202f, 708f, 136f, 200f) : ClosingRect(index == 0 ? 56f : 348f, 724f, 136f, 200f);
 
+        /// <summary>Where the two figuritas that were not picked rest once the picked one is enlarged in the middle.</summary>
+        private Rect TowerDefenseClosingRevealedSideBounds(int rank) => ClosingRect(rank == 0 ? 34f : 370f, 724f, 136f, 200f);
+
+        private static Rect LerpRect(Rect a, Rect b, float t) =>
+            new Rect(Mathf.Lerp(a.x, b.x, t), Mathf.Lerp(a.y, b.y, t), Mathf.Lerp(a.width, b.width, t), Mathf.Lerp(a.height, b.height, t));
+
         private bool TowerDefenseClosingPrimaryEnabled() => towerDefenseClosingStage == TowerDefenseClosingStage.Done;
 
         private int HitTowerDefenseClosingAction(Vector2 point)
@@ -350,21 +356,26 @@ namespace HayChoriYPaty
 
             int picked = Mathf.Clamp(towerDefenseClosingPickedCard, 0, 2);
             int[] others = StreetTowerDefenseTickets.OtherFiguritaNumerators(award.MultiplierNumerator);
+            // The picked figurita flips in place (t < .5 face down, then face up) and then grows towards the middle
+            // while the other two slide to the outer slots, so the big one never covers or ghosts over a neighbour.
+            float move = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .5f) * 2f));
             int otherIndex = 0;
             for (int i = 0; i < 3; i++)
             {
-                Rect card = TowerDefenseClosingCardBounds(i);
-                if (i != picked)
-                {
-                    DrawTowerDefenseClosingCard(card, i == 0 ? -6f : i == 2 ? 6f : 0f, theme, others[otherIndex++], i, Mathf.Lerp(1f, .35f, t));
-                    continue;
-                }
-                float widthScale = t < 1f ? Mathf.Abs(Mathf.Cos(t * Mathf.PI)) : 1f;
-                Rect big = ClosingRect(184f, 700f, 172f, 256f);
-                Rect drawn = t < 1f ? card : big;
-                drawn = new Rect(drawn.center.x - drawn.width * widthScale * .5f, drawn.y, drawn.width * widthScale, drawn.height);
-                DrawTowerDefenseClosingCard(drawn, 0f, theme, t >= .5f ? award.MultiplierNumerator : 0, i, 1f);
+                if (i == picked) continue;
+                int rank = otherIndex; // 0 = left slot, 1 = right slot, in card order
+                Rect from = TowerDefenseClosingCardBounds(i), to = TowerDefenseClosingRevealedSideBounds(rank);
+                float fromDegrees = i == 0 ? -6f : i == 2 ? 6f : 0f, toDegrees = rank == 0 ? -6f : 6f;
+                DrawTowerDefenseClosingCard(LerpRect(from, to, move), Mathf.Lerp(fromDegrees, toDegrees, move), theme,
+                    others[otherIndex++], i, Mathf.Lerp(1f, .35f, t));
             }
+            // Drawn last so it is always on top.
+            Rect card = TowerDefenseClosingCardBounds(picked);
+            Rect big = ClosingRect(184f, 700f, 172f, 256f);
+            Rect drawn = t < 1f ? LerpRect(card, big, move) : big;
+            float widthScale = t < 1f ? Mathf.Abs(Mathf.Cos(t * Mathf.PI)) : 1f;
+            drawn = new Rect(drawn.center.x - drawn.width * widthScale * .5f, drawn.y, drawn.width * widthScale, drawn.height);
+            DrawTowerDefenseClosingCard(drawn, 0f, theme, t >= .5f ? award.MultiplierNumerator : 0, picked, 1f);
             DrawTowerDefenseClosingBalance(award);
         }
 

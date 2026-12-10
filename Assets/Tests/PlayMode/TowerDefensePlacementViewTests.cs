@@ -3699,6 +3699,11 @@ namespace HayChoriYPaty.Tests
                 yield return Capture("plan-d-closing-2-flip");
                 yield return new WaitForSecondsRealtime(.6f);
                 Assert.AreEqual("Done", Get(view, "towerDefenseClosingStage").ToString());
+                // The enlarged figurita (picked card 1 → middle, 184..356 wide in the 540 reference) must never cover the two others.
+                Rect bigPicked = (Rect)Call(view, "ClosingRect", 184f, 700f, 172f, 256f);
+                for (int side = 0; side < 2; side++)
+                    Assert.IsFalse(bigPicked.Overlaps((Rect)Call(view, "TowerDefenseClosingRevealedSideBounds", side)),
+                        "The picked figurita must not overlap the other figuritas (side " + side + ").");
                 yield return Capture("plan-d-closing-3-revealed-x2");
                 yield return new WaitForSecondsRealtime(1.3f);
                 yield return Capture("plan-d-closing-4-tickets-landed");
