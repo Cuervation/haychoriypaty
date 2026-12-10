@@ -851,6 +851,24 @@ namespace HayChoriYPaty.Tests
             yield return null;
         }
 
+        // P-01 (2026-12-10): under the pointer IMGUI draws the hover colour; the tutorial styles copied a white hover from the title
+        // style, so the Independiente headline almost vanished on the cream bubble in the tablet capture.
+        [UnityTest]
+        public IEnumerator TutorialTextKeepsItsColourUnderThePointer()
+        {
+            Type viewType = view.GetType();
+            for (int frame = 0; frame < 3 && viewType.GetField("levelOneTutorialTitleStyle", PrivateInstance).GetValue(view) == null; frame++)
+                yield return new WaitForEndOfFrame();
+            foreach (string name in new[] { "levelOneTutorialTitleStyle", "levelOneTutorialBodyStyle", "levelOneTutorialSkipStyle" })
+            {
+                var style = (GUIStyle)viewType.GetField(name, PrivateInstance).GetValue(view);
+                Assert.IsNotNull(style, name + " is created by the first OnGUI pass.");
+                Assert.AreEqual(style.normal.textColor, style.hover.textColor, name + ": hover");
+                Assert.AreEqual(style.normal.textColor, style.active.textColor, name + ": active");
+                Assert.AreEqual(style.normal.textColor, style.focused.textColor, name + ": focused");
+            }
+        }
+
         [UnityTest]
         [Ignore("Pendiente de rediseno: test PlayMode desfasado respecto del flujo/layout actual de StreetView (hub, selector por posicion de campana, tutoriales, mercado). Fallo previo a la limpieza; StreetView.cs no fue modificado por las fases 1-2b. Ver Docs/tests-playmode-pendientes.md.")]
         public IEnumerator LevelFiveSpecialistsTutorialExplainsVacioAndFernetRolesBeforeStarting()
@@ -1553,9 +1571,20 @@ namespace HayChoriYPaty.Tests
             foreach (float testHeight in new[] { 600f, 720f, 864f, 960f, 1200f })
             {
                 logicalHeightField.SetValue(view, testHeight);
-                Rect next = (Rect)nextBounds.Invoke(view, null);
                 Rect levels = (Rect)resultBounds.Invoke(view, null);
+                // SIGUIENTE PARTIDO and NIVELES are only live on the plain result card (no Chulengo): HitAction returns earlier
+                // while the Chulengo shows, and since VQA-11 that popup grows into the old bottom row. Check the live pair.
+                Rect plainFrame = (Rect)viewType.GetMethod("VictoryPopupBounds", StaticPrivate).Invoke(null, new object[] { testHeight, false });
+                Rect next = (Rect)viewType.GetMethod("VictorySlot", StaticPrivate).Invoke(null, new object[] { plainFrame,
+                    viewType.GetField("VictoryExit", StaticPrivate).GetValue(null) });
                 Assert.IsFalse(next.Overlaps(levels), "Victory actions must not overlap at logical height " + testHeight);
+                Rect chulengoFrame = (Rect)viewType.GetMethod("VictoryPopupBounds", StaticPrivate).Invoke(null, new object[] { testHeight, true });
+                Rect pendingCollect = (Rect)viewType.GetMethod("ChulengoPendingCollectBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
+                    .Invoke(null, new object[] { chulengoFrame, testHeight });
+                Rect pendingMultiply = (Rect)viewType.GetMethod("ChulengoPendingMultiplyBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
+                    .Invoke(null, new object[] { chulengoFrame, testHeight });
+                Assert.IsFalse(pendingCollect.Overlaps(pendingMultiply), "Chulengo choices must not overlap at logical height " + testHeight);
+                Assert.LessOrEqual(pendingCollect.yMax, testHeight - 16f, "COBRAR stays above the lower safe margin at " + testHeight);
             }
             logicalHeightField.SetValue(view, canvasHeight);
             verticalScaleField.SetValue(view, verticalScale);
@@ -1579,6 +1608,10 @@ namespace HayChoriYPaty.Tests
                     int x = Mathf.RoundToInt(viewport.x + (frame.x + frame.width * (.27f + col * .0115f)) * scale);
                     int y = Mathf.RoundToInt(Screen.height - viewport.y
                         - (frame.y + frame.height * (.952f + row * .002f)) * scale);
+                    // VQA-11: the live COBRAR now sits over the old baked slot; only parchment outside it is sampled.
+                    Vector2 layoutPoint = new Vector2(frame.x + frame.width * (.27f + col * .0115f), frame.y + frame.height * (.952f + row * .002f));
+                    Rect liveCollect = (Rect)viewType.GetMethod("ChulengoCollectBounds", PrivateInstance).Invoke(view, null);
+                    if (liveCollect.Contains(layoutPoint)) continue;
                     Color pixel = chulengoCapture.GetPixel(x, y);
                     if (pixel.g > .36f && pixel.g > pixel.r + .16f && pixel.g > pixel.b + .08f) greenSamples++;
                 }

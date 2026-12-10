@@ -209,8 +209,9 @@ namespace HayChoriYPaty.Tests
             float h = (float)Get(view, "logicalCanvasHeight");
             Rect frame = (Rect)Static(ViewType, "VictoryPopupBounds", h, true);
             int preferred = Mathf.RoundToInt(20f * frame.width / 516f);
-            bool compact = h < 958f && preferred < 12;
-            if (shortHeight) Assert.IsTrue(compact, key);
+            bool compact = h < 958f && preferred < 14;
+            // Since VQA-11 the Chulengo popup also uses the old button row, so on 600×600 the caption may fit without the compact
+            // fallback; either way it must keep a visible size and fit its slot (asserted below).
             if (h >= 958f) Assert.IsFalse(compact, key);
             Rect label = (Rect)Static(ViewType, "ChulengoPrizeCaptionBounds", frame, compact);
             var style = new GUIStyle((GUIStyle)Get(view, "menuTitle"));

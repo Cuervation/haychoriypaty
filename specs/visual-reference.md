@@ -712,3 +712,21 @@ Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFla
 - **Apagado:** todo botón no interactivo se dibuja con la textura gris (`buttonGray`), sea cual sea su rol; reemplaza el tinte azul y el gris derivado de ELEGÍ UNA FIGURITA.
 - **Sin cambios:** tarjetas de mejoras, selector mural y popups con arte propio; acciones, límites y textos de los botones.
 - **Pendiente:** no se agregaron flechas (‹ ›) ni íconos nuevos (ticket); solo conservan los existentes (cámara de video). La captura dentro del juego no se verificó; se revisaron las siete texturas generadas.
+
+## Mercado con cabecera compacta en pantallas bajas — 2026-12-10, a pedido (auditoría visual VQA-07)
+- **Regla:** cuando la cabecera completa no deja lugar para una tarjeta de ingrediente abierta (por ejemplo, tablet 4:3 de 768×1024, 720 de alto lógico), el Mercado compacta su cabecera en vez de achicar toda la pantalla.
+  - El escudo, el rótulo del nivel y el nombre del club pasan a la fila de BARRIO y MERCADO; el barrio y el título «OBJETIVOS DEL PARTIDO» no se muestran.
+  - Los objetivos pasan a una sola fila de fichas: ícono y meta (y el nombre del producto si entra). En Tower Defense, una sola tarjeta más baja con el mismo texto.
+  - Así entran a ancho completo la tarjeta abierta y la siguiente cerrada, sin franja vacía.
+- **Sin cambios:** los teléfonos y las tablets altas, donde la cabecera completa ya entra (`MarketCompactHeader` falso); compras, precios, pestañas, pie, scroll y botones. Si aun compacta la pantalla no entra (600×600), se sigue achicando como antes.
+- **Pruebas:** `StreetArtTests.MarketCompactsItsHeaderOnlyOnShortCanvases`; `MarketCompactViewTests` (768×1024 a ancho completo con dos tarjetas; teléfonos sin compactar).
+
+## Chulengo: botones apilados dentro del pergamino — 2026-12-10, a pedido (auditoría visual VQA-11)
+- **Regla:** mientras el premio está pendiente, MULTIPLICAR y COBRAR van uno arriba del otro dentro del pergamino, debajo del medidor, donde antes el papel quedaba vacío hasta elegir. MULTIPLICAR arriba, COBRAR abajo; cada uno ocupa el 62 % del ancho del cartel, centrado (el ancho del viejo botón del cartel), sin llegar a los bordes del papel.
+- COBRAR usa el mismo lugar antes y después de elegir: el COBRAR final quedó en esa posición, debajo de «PREMIO FINAL» y del aviso del ticket.
+- Ya no se reserva la fila de botones debajo del cartel: el cartel crece en ese lugar en pantallas bajas (tablet 4:3, 600×720) y queda centrado igual en las altas.
+- **Sin cambios:** medidor, aguja, multiplicadores, premio, anuncio, colores de los botones (`DrawStandardButton`) y el bloqueo de NIVELES mientras el cobro está pendiente. Reemplaza la fila horizontal «25 px debajo del cartel» de [market-fridge](features/market-fridge.md).
+- **Pruebas:** `StreetArtTests.ChulengoPendingButtonsStackInsideTheParchmentUnderTheGauge` y `ChulengoFinalCollectStaysInsideThePopupBelowTheFinalPrizeLines`.
+
+## Textos del tutorial con color fijo bajo el puntero — 2026-12-10 (auditoría visual P-01)
+- Los estilos del titular, el cuerpo y SALTAR del tutorial usan el mismo color en normal, hover, active y focused. Antes heredaban del título un hover blanco, así que donde quedaba el puntero o el dedo el titular se volvía casi invisible sobre el globo crema (visto en Independiente a 768×1024). Mismo criterio que las etiquetas del Mercado (2026-11-26). Sin cambios de texto, tamaño ni posición.

@@ -18,9 +18,17 @@ namespace HayChoriYPaty
         private static readonly Color MarketGold = new Color(1f, .80f, .24f);
         private static readonly Color MarketGreen = new Color(.04f, .40f, .19f);
         private static readonly Color MarketRed = new Color(.73f, .12f, .10f);
+        // VQA-07 (2026-12-10, a pedido): short canvases (4:3 tablets) where the full header leaves no room for an open ingredient
+        // card compact the header instead of shrinking the whole screen: the club moves beside the MERCADO title and the goals
+        // become one row of chips, so two whole cards show at full width. Canvases where the full layout fits are unchanged.
+        private const float MarketCompactObjectiveTop = 72f, MarketCompactObjectiveHeight = 56f;
+        private static float MarketFullLayoutMinimum(int productCount) =>
+            MarketBodyTopFor(productCount, false) + 184f + MarketCompactRowHeight + MarketPurchaseHeight;
+        private static bool MarketCompactHeader(int productCount, float safeHeight) => safeHeight < MarketFullLayoutMinimum(productCount);
+        private bool MarketCompact => MarketCompactHeader(game.Sim.ProductCount, logicalCanvasHeight);
         private static float MarketLayoutHeight(int productCount, float safeHeight)
         {
-            float minimum = MarketBodyTop(productCount) + 184f + MarketCompactRowHeight + MarketPurchaseHeight;
+            float minimum = MarketBodyTopFor(productCount, MarketCompactHeader(productCount, safeHeight)) + 184f + MarketCompactRowHeight + MarketPurchaseHeight;
             // Preserve the original layout whenever a full expanded ingredient row already fits.
             // In the fitted view reserve extra scroll room so a small drag does not hide every row.
             return safeHeight >= minimum ? safeHeight : minimum + 46f;
@@ -29,15 +37,15 @@ namespace HayChoriYPaty
         private float MarketFitScale => logicalCanvasHeight / MarketContentCanvasHeight;
         private float MarketFitLeft => (W - W * MarketFitScale) * .5f;
         private float MarketLocalScroll => marketScroll / MarketFitScale;
-        private static Rect MarketLocalBodyBounds(int productCount, float canvasHeight) =>
-            new Rect(12, MarketBodyTop(productCount), W - 24, canvasHeight - 184f - MarketBodyTop(productCount));
-        private Rect MarketLocalBodyBounds() => MarketLocalBodyBounds(game.Sim.ProductCount, MarketContentCanvasHeight);
+        private static Rect MarketLocalBodyBounds(int productCount, float canvasHeight, bool compact) =>
+            new Rect(12, MarketBodyTopFor(productCount, compact), W - 24, canvasHeight - 184f - MarketBodyTopFor(productCount, compact));
+        private Rect MarketLocalBodyBounds() => MarketLocalBodyBounds(game.Sim.ProductCount, MarketContentCanvasHeight, MarketCompact);
         // Pointer drags in StreetView.Input are in the original safe-canvas units.
         private Rect MarketBodyBounds() => MarketBodyBounds(game.Sim.ProductCount, logicalCanvasHeight);
         private static Rect MarketBodyBounds(int productCount, float safeHeight)
         {
             float layoutHeight = MarketLayoutHeight(productCount, safeHeight);
-            Rect body = MarketLocalBodyBounds(productCount, layoutHeight);
+            Rect body = MarketLocalBodyBounds(productCount, layoutHeight, MarketCompactHeader(productCount, safeHeight));
             float scale = safeHeight / layoutHeight;
             return new Rect((W - W * scale) * .5f + body.x * scale, body.y * scale,
                 body.width * scale, body.height * scale);
@@ -65,10 +73,22 @@ namespace HayChoriYPaty
             return rows == 1 ? count : row == 0 ? MarketObjectiveFirstRowCount(count) : count - MarketObjectiveFirstRowCount(count);
         }
         private static float MarketObjectiveCardHeight(int productCount) => productCount <= 3 ? 72f : 64f;
+        private static float MarketObjectiveTopFor(bool compact) => compact ? MarketCompactObjectiveTop : MarketObjectiveTop;
+        private static float MarketObjectiveBandHeightFor(int productCount, bool compact) =>
+            compact ? (productCount > 0 ? MarketCompactObjectiveHeight : 0f) : MarketObjectiveBandHeight(productCount);
         private static float MarketObjectiveBandHeight(int productCount)
         {
             int rows = MarketObjectiveRowCount(productCount);
             return rows == 0 ? 0f : rows * MarketObjectiveCardHeight(productCount) + (rows - 1) * 4f;
+        }
+        private static Rect MarketObjectiveCardBoundsFor(int slot, int productCount, bool compact)
+        {
+            if (!compact) return MarketObjectiveCardBounds(slot, productCount);
+            int count = Mathf.Clamp(productCount, 0, 7);
+            if (slot < 0 || slot >= count) return Rect.zero;
+            const float gap = 6f;
+            float width = Mathf.Min(240f, (W - 52f - gap * (count - 1)) / count), rowWidth = width * count + gap * (count - 1);
+            return new Rect((W - rowWidth) * .5f + slot * (width + gap), MarketCompactObjectiveTop, width, MarketCompactObjectiveHeight);
         }
         private static Rect MarketObjectiveCardBounds(int slot, int productCount)
         {
@@ -82,22 +102,25 @@ namespace HayChoriYPaty
             return new Rect((W - rowWidth) * .5f + column * (width + gap),
                 MarketObjectiveTop + row * (MarketObjectiveCardHeight(count) + 4f), width, MarketObjectiveCardHeight(count));
         }
-        private static Rect MarketEconomyBounds(int productCount) =>
-            new Rect(46, MarketObjectiveTop + MarketObjectiveBandHeight(productCount) + 8f, W - 92, 58f);
-        private static Rect MarketTabsBounds(int productCount) =>
-            new Rect(14f, MarketEconomyBounds(productCount).yMax + 7f, W - 28f, 42f);
-        private static Rect MarketTabBounds(int tab, int productCount)
+        private static Rect MarketEconomyBounds(int productCount) => MarketEconomyBoundsFor(productCount, false);
+        private static Rect MarketEconomyBoundsFor(int productCount, bool compact) =>
+            new Rect(46, MarketObjectiveTopFor(compact) + MarketObjectiveBandHeightFor(productCount, compact) + 8f, W - 92, 58f);
+        private static Rect MarketTabsBounds(int productCount) => MarketTabsBoundsFor(productCount, false);
+        private static Rect MarketTabsBoundsFor(int productCount, bool compact) =>
+            new Rect(14f, MarketEconomyBoundsFor(productCount, compact).yMax + 7f, W - 28f, 42f);
+        private static Rect MarketTabBounds(int tab, int productCount) => MarketTabBoundsFor(tab, productCount, false);
+        private static Rect MarketTabBoundsFor(int tab, int productCount, bool compact)
         {
-            Rect strip = MarketTabsBounds(productCount);
+            Rect strip = MarketTabsBoundsFor(productCount, compact);
             const int tabCount = 3;
             float gap = 6f, width = (strip.width - gap * (tabCount - 1)) / tabCount;
             // Keep the existing tab/action IDs; Ingredients, Permits, Extras are screen columns.
             int column = tab switch { 2 => 1, 1 => 2, _ => 0 };
             return new Rect(strip.x + column * (width + gap), strip.y, width, strip.height);
         }
-        private Rect MarketTabsBounds() => MarketTabsBounds(game.Sim.ProductCount);
-        private Rect MarketTabBounds(int tab) => MarketTabBounds(tab, game.Sim.ProductCount);
-        private static float MarketBodyTop(int productCount) => MarketTabsBounds(productCount).yMax + 8f;
+        private Rect MarketTabsBounds() => MarketTabsBoundsFor(game.Sim.ProductCount, MarketCompact);
+        private Rect MarketTabBounds(int tab) => MarketTabBoundsFor(tab, game.Sim.ProductCount, MarketCompact);
+        private static float MarketBodyTopFor(int productCount, bool compact) => MarketTabsBoundsFor(productCount, compact).yMax + 8f;
         // Replays use the already-paid preparation and have no inventory shopping list.
         private StreetSimulation MarketPreparationSimulation => game.IsReplayingCompletedLevel ? null : game.Sim;
         private bool MarketExtrasAvailable => game.TicketExtrasUnlocked && game.CanPrepareTicketExtras;
@@ -289,12 +312,17 @@ namespace HayChoriYPaty
         private void DrawMarketContents()
         {
             DrawStandardButton(MarketBackBounds(), MarketBackAction, marketFromSelector ? "NIVELES" : "BARRIO");
-            DrawMarketBluePanel(new Rect(150, 8, 240, 56), MarketRoyalBlue);
-            MarketText(new Rect(164, 10, 212, 50), "MERCADO", 34, Color.white);
-            DrawMarketClubHeader();
-            MarketText(new Rect(26, 176, 488, 22), StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "MODO DEFENSE" : "OBJETIVOS DEL PARTIDO", 18, new Color(.84f, .96f, 1f));
+            bool compact = MarketCompact;
+            DrawMarketBluePanel(compact ? new Rect(150, 8, 170, 56) : new Rect(150, 8, 240, 56), MarketRoyalBlue);
+            MarketText(compact ? new Rect(160, 10, 150, 50) : new Rect(164, 10, 212, 50), "MERCADO", 34, Color.white);
+            if (compact) DrawMarketCompactClubHeader();
+            else
+            {
+                DrawMarketClubHeader();
+                MarketText(new Rect(26, 176, 488, 22), StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "MODO DEFENSE" : "OBJETIVOS DEL PARTIDO", 18, new Color(.84f, .96f, 1f));
+            }
             DrawMarketObjectiveCards(game.Sim);
-            Rect economy = MarketEconomyBounds(game.Sim.ProductCount);
+            Rect economy = MarketEconomyBoundsFor(game.Sim.ProductCount, compact);
             DrawMarketBluePanel(economy, new Color(.012f, .075f, .25f, .98f));
             if (marketTab != 1)
             {
@@ -565,6 +593,26 @@ namespace HayChoriYPaty
             MarketText(new Rect(captionX, 100, captionWidth, 35), club[0].Trim().ToUpperInvariant(), 29, Color.white, TextAnchor.MiddleLeft);
             MarketText(new Rect(captionX, 136, captionWidth, 23), club.Length > 1 ? club[1].Trim().ToUpperInvariant() : "", 19, new Color(.82f, .94f, 1f), TextAnchor.MiddleLeft);
         }
+        // Compact header (VQA-07): crest, level caption and club name beside the MERCADO title, on the same row as BARRIO.
+        private void DrawMarketCompactClubHeader()
+        {
+            Rect panel = new Rect(326, 8, W - 12 - 326, 56);
+            DrawMarketBluePanel(panel, new Color(.012f, .065f, .22f, .97f));
+            int level = game.Sim.LevelIndex;
+            Texture2D crest = LevelCrestForLevel(level);
+            Rect badge = LevelCrestSizedSlot(new Rect(panel.x + 6, panel.y + 6, 44, 44), crest);
+            if (crest != null) DrawLevelCrest(badge, crest);
+            else
+            {
+                DrawMarketBluePanel(badge, ClubVisualTheme.ForLevel(level).PrimaryColor);
+                MarketText(new Rect(badge.x + 3, badge.y + 10, badge.width - 6, 24), MarketClubInitials(level), 15, Color.white);
+            }
+            string[] club = StreetSimulation.LevelDisplayNames[level].Split(new[] {'/', '–', '—'});
+            if (level == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) club = new[] {"Peregrinación - Luján"};
+            float captionX = Mathf.Max(panel.x + 56f, badge.xMax + 6f), captionWidth = panel.xMax - 8f - captionX;
+            MarketText(new Rect(captionX, panel.y + 4, captionWidth, 20), CampaignLevelCaption(level), 15, MarketCyan, TextAnchor.MiddleLeft);
+            MarketText(new Rect(captionX, panel.y + 23, captionWidth, 28), club[0].Trim().ToUpperInvariant(), 22, Color.white, TextAnchor.MiddleLeft);
+        }
         private static string MarketClubInitials(int level)
         {
             if (level == StreetSimulation.ArgentinosJuniorsLevelId) return "AJ";
@@ -583,6 +631,40 @@ namespace HayChoriYPaty
         }
         private void DrawMarketObjectiveCards(StreetSimulation sim)
         {
+            bool compact = MarketCompact;
+            if (compact && StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex))
+            {
+                Rect card = new Rect(26f, MarketCompactObjectiveTop, 488f, MarketCompactObjectiveHeight);
+                DrawMarketBluePanel(card, MarketIce);
+                MarketText(new Rect(36f, card.y + 3f, 468f, 27f), "ATENDÉ A LOS " + TowerDefenseLevelConfig.TotalFanCountForCampaignLevel(sim.LevelIndex) + (sim.LevelIndex == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId ? " PEREGRINOS" : " HINCHAS"), 21, MarketBlueInk);
+                MarketText(new Rect(36f, card.y + 30f, 468f, 22f), sim.LevelIndex == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId ? "7 productos · Construí y atendé antes de la salida" : "Chori y Coca · Que ninguno llegue a la salida", 14, MarketBlueInk);
+                return;
+            }
+            if (compact)
+            {
+                for (int slot = 0; slot < sim.ProductCount; slot++)
+                {
+                    int product = sim.GetAvailableProduct(slot); Rect card = MarketObjectiveCardBoundsFor(slot, sim.ProductCount, true);
+                    DrawMarketBluePanel(card, MarketIce);
+                    string goal = "×" + sim.GetProductGoal(product);
+                    if (card.width >= 86f)
+                    {
+                        // Wide chip: icon, then the goal (and the product name when it fits), on one line.
+                        Rect icon = new Rect(card.x + 8, card.center.y - 16f, 32f, 32f);
+                        DrawProductIcon(icon, product);
+                        string name = MarketObjectiveCaption(sim, slot, true).Split('×')[0].Trim();
+                        MarketText(new Rect(icon.xMax + 4f, card.y + 6, card.xMax - icon.xMax - 12f, card.height - 12),
+                            card.width >= 140f ? name + " " + goal : goal, 22, MarketBlueInk, TextAnchor.MiddleLeft);
+                    }
+                    else
+                    {
+                        // Narrow chip (6–7 goals): icon above its goal.
+                        DrawProductIcon(new Rect(card.center.x - 13f, card.y + 4f, 26f, 26f), product);
+                        MarketText(new Rect(card.x + 3, card.y + 30, card.width - 6, 22), goal, 18, MarketBlueInk);
+                    }
+                }
+                return;
+            }
             if (StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex))
             {
                 Rect card = new Rect(26f, 207f, 488f, 76f);

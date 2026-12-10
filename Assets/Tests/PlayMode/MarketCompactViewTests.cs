@@ -158,13 +158,24 @@ namespace HayChoriYPaty.Tests
                 yield return Size(width, height);
                 yield return OpenMarket(level);
                 MarketPermitFixture.Provide(game);
-                Assert.Less(Fit, 1f, key);
+                // VQA-07 (2026-12-10): these short canvases compact the header. A 4:3 tablet then fits at full width with
+                // two whole ingredient cards; only canvases still shorter than the compact header scale the screen down.
+                Assert.IsTrue((bool)Get(view, "MarketCompact"), key);
+                if (width == 768) Assert.AreEqual(1f, Fit, key + ": the 4:3 tablet uses the whole width.");
+                if (width == height) Assert.Less(Fit, 1f, key);
                 Rect body = (Rect)Call(view, "MarketLocalBodyBounds");
                 Rect footer = (Rect)RectAt(ViewType, "MarketEconomyFooterBounds", Get(view, "MarketContentCanvasHeight"));
                 Rect row = (Rect)Call(view, "MarketRowBounds", 0);
                 Assert.Less(body.yMax, footer.yMin, key);
                 Assert.GreaterOrEqual(row.yMin, body.yMin, key);
                 Assert.LessOrEqual(row.yMax, body.yMax, key);
+                if (width == 768)
+                {
+                    Rect second = (Rect)Call(view, "MarketRowBounds", 1);
+                    Assert.LessOrEqual(second.yMax, body.yMax, key + ": a second whole card shows below the open one.");
+                    Rect tabs = (Rect)Call(view, "MarketTabsBounds");
+                    Assert.LessOrEqual(tabs.yMax, body.yMin, key);
+                }
                 int id = (int)Call(view, "MarketExpandedId");
                 long balance = (long)Get(Market, "BalanceCents");
                 int stock = (int)Call(Market, "Units", id);
@@ -268,6 +279,7 @@ namespace HayChoriYPaty.Tests
                 {
                     yield return OpenMarket(level);
                     Assert.AreEqual(1f, Fit);
+                    Assert.IsFalse((bool)Get(view, "MarketCompact"), "Phones keep the full header (VQA-07).");
                     Rect body = (Rect)Call(view, "MarketBodyBounds");
                     float originalHeight = (float)Get(view, "logicalCanvasHeight");
                     Assert.AreEqual(Mathf.Max(140f, originalHeight - 184f - body.y), body.height, .01f);

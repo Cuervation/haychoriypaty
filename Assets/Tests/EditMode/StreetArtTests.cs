@@ -239,6 +239,35 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(expected, View.GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { value }));
         }
 
+        // VQA-07 (2026-12-10): only canvases where the full header leaves no room for an open card compact it; there the goals
+        // form one row of chips under the title row and two whole ingredient cards (open + closed) fit above the footer.
+        [Test]
+        public void MarketCompactsItsHeaderOnlyOnShortCanvases()
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            MethodInfo compact = View.GetMethod("MarketCompactHeader", flags), bodyTop = View.GetMethod("MarketBodyTopFor", flags);
+            MethodInfo card = View.GetMethod("MarketObjectiveCardBoundsFor", flags), economy = View.GetMethod("MarketEconomyBoundsFor", flags);
+            for (int count = 1; count <= 7; count++)
+            {
+                foreach (float phone in new[] { 958.5f, 960f, 1080f, 1170f, 1200f, 1440f })
+                    Assert.IsFalse((bool)compact.Invoke(null, new object[] { count, phone }), count + " goals at " + phone);
+                Assert.IsTrue((bool)compact.Invoke(null, new object[] { count, 720f }), count + " goals on a 4:3 tablet");
+                float top = (float)bodyTop.Invoke(null, new object[] { count, true });
+                Assert.GreaterOrEqual(720f - 184f - top, 104f + 64f + 104f, count + " goals: an open and a closed card fit");
+                Rect economyBounds = (Rect)economy.Invoke(null, new object[] { count, true });
+                Rect previous = Rect.zero;
+                for (int slot = 0; slot < count; slot++)
+                {
+                    Rect chip = (Rect)card.Invoke(null, new object[] { slot, count, true });
+                    Assert.GreaterOrEqual(chip.y, 64f, "Chips stay below the BARRIO / MERCADO / club row.");
+                    Assert.LessOrEqual(chip.yMax, economyBounds.y);
+                    Assert.GreaterOrEqual(chip.xMin, 26f); Assert.LessOrEqual(chip.xMax, 514f);
+                    if (slot > 0) Assert.IsFalse(chip.Overlaps(previous), count + " goals, slot " + slot);
+                    previous = chip;
+                }
+            }
+        }
+
         [TestCase("BONDIOLA", 28, 144f, 27f)]
         [TestCase("$143.309,00", 38, 220f, 44f)]
         [TestCase("NECESITÁS", 13, 70f, 17f)]
@@ -2535,46 +2564,49 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
 
         [TestCase(700f)]
         [TestCase(960f)]
+        [TestCase(720f)]
         [TestCase(1200f)]
-        public void ChulengoPendingButtonsSharePopupWidthOnOneRow25PixelsBelowIt(float canvasHeight)
+        public void ChulengoPendingButtonsStackInsideTheParchmentUnderTheGauge(float canvasHeight)
         {
-            Rect frame = (Rect)View.GetMethod("VictoryPopupBounds", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { canvasHeight, true });
+            // VQA-11 (2026-12-10): MULTIPLICAR above COBRAR, both inside the parchment below the gauge; COBRAR keeps the final slot.
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            Rect frame = (Rect)View.GetMethod("VictoryPopupBounds", flags).Invoke(null, new object[] { canvasHeight, true });
             Rect collect = (Rect)View.GetMethod("ChulengoPendingCollectBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
                 .Invoke(null, new object[] { frame, canvasHeight });
             Rect multiply = (Rect)View.GetMethod("ChulengoPendingMultiplyBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
                 .Invoke(null, new object[] { frame, canvasHeight });
+            Rect final = (Rect)View.GetMethod("ChulengoFinalCollectBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
+                .Invoke(null, new object[] { frame });
+            Rect paper = (Rect)View.GetMethod("VictorySlot", flags).Invoke(null, new object[] { frame, new Rect(.07f, .31f, .86f, .674f) });
+            Rect meter = (Rect)View.GetMethod("VictorySlot", flags).Invoke(null, new object[] { frame, new Rect(.0625f, .50f, .875f, .245f) });
 
-            Assert.AreEqual(frame.xMin, collect.xMin, .001f);
-            Assert.AreEqual(25f, collect.yMin - frame.yMax, .001f);
-            Assert.AreEqual(collect.yMin, multiply.yMin, .001f, "Both actions must share one horizontal line.");
-            Assert.AreEqual(collect.xMax + 8f, multiply.xMin, .001f, "Keep a small gap between the buttons.");
-            Assert.AreEqual(frame.xMax, multiply.xMax, .001f);
-            Assert.AreEqual(collect.height, multiply.height, .001f);
-            Assert.AreEqual(52f * 1.30f * Mathf.Clamp(canvasHeight / 1200f, .65f, 1f), collect.height, .001f,
-                "The pending-action buttons are 30% taller while retaining their current larger font size.");
-            Assert.AreEqual(1.30f, View.GetField("ChulengoPendingButtonHeightMultiplier", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null));
-            Assert.AreEqual((frame.width - 8f) * .5f, collect.width, .001f);
-            Assert.AreEqual(collect.width, multiply.width, .001f);
-            Assert.AreEqual(frame.width, collect.width + 8f + multiply.width, .001f,
-                "The two controls and their gap must span the popup width exactly.");
-            Assert.LessOrEqual(multiply.yMax, canvasHeight - 16f, "Keep the aligned action row inside the lower safe margin.");
+            Assert.Less(multiply.yMax, collect.yMin, "MULTIPLICAR sits above COBRAR.");
+            Assert.AreEqual(multiply.x, collect.x, .001f); Assert.AreEqual(multiply.width, collect.width, .001f);
+            Assert.AreEqual(multiply.height, collect.height, .001f);
+            Assert.GreaterOrEqual(multiply.yMin, meter.yMax, "Both actions stay below the gauge.");
+            foreach (Rect button in new[] { multiply, collect })
+            {
+                Assert.IsTrue(paper.Contains(button.min) && paper.Contains(button.max), "Both actions stay inside the parchment.");
+                Assert.Greater(button.width, frame.width * .5f, "Each action is wider than half of the old shared row.");
+                Assert.GreaterOrEqual(button.height, 40f, "Touch target height.");
+            }
+            Assert.AreEqual(final, collect, "COBRAR does not move once the prize is settled.");
+            Assert.LessOrEqual(frame.yMax, canvasHeight - 16f, "Nothing is reserved below the popup except the safe margin.");
         }
 
         [TestCase(700f)]
         [TestCase(960f)]
         [TestCase(1200f)]
-        public void ChulengoFinalCollectReusesTheOldNextMatchSlotInsideThePopup(float canvasHeight)
+        public void ChulengoFinalCollectStaysInsideThePopupBelowTheFinalPrizeLines(float canvasHeight)
         {
             Rect frame = (Rect)View.GetMethod("VictoryPopupBounds", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, new object[] { canvasHeight, true });
             Rect collect = (Rect)View.GetMethod("ChulengoFinalCollectBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
                 .Invoke(null, new object[] { frame });
-            Rect oldNextSlot = (Rect)View.GetField("VictoryExit", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-            Rect expected = (Rect)View.GetMethod("VictorySlot", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { frame, oldNextSlot });
+            Rect ticketLine = (Rect)View.GetMethod("VictorySlot", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { frame, new Rect(.10f, .790f, .80f, .035f) });
 
-            Assert.AreEqual(expected, collect, "The final COBRAR action occupies the familiar primary result-button slot.");
+            Assert.GreaterOrEqual(collect.yMin, ticketLine.yMax, "PREMIO FINAL and the ticket line stay above the final COBRAR.");
             Assert.IsTrue(frame.Contains(collect.min));
             Assert.IsTrue(frame.Contains(collect.max));
             Assert.Greater(collect.yMin, frame.center.y);

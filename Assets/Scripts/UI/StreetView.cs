@@ -1832,6 +1832,10 @@ namespace HayChoriYPaty
             levelOneTutorialBodyStyle.normal.textColor = new Color(.24f, .085f, .03f);
             levelOneTutorialSkipStyle = new GUIStyle(menuTitle) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             levelOneTutorialSkipStyle.normal.textColor = new Color(.045f, .14f, .29f);
+            // P-01 (2026-12-10): the copied title style turns text white under the pointer (IMGUI hover), which left the tutorial
+            // headline nearly invisible on the cream bubble wherever the mouse or a finger rested. Keep each tutorial colour fixed.
+            foreach (GUIStyle tutorialStyle in new[] { levelOneTutorialTitleStyle, levelOneTutorialBodyStyle, levelOneTutorialSkipStyle })
+                tutorialStyle.hover.textColor = tutorialStyle.active.textColor = tutorialStyle.focused.textColor = tutorialStyle.normal.textColor;
         }
         private static GUIStyle Style(int size){var s=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};s.normal.textColor=new Color(.16f,.10f,.08f);return s;}
         private const float SaleFeedbackDuration = 2.2f;

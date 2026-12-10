@@ -22,37 +22,27 @@ namespace HayChoriYPaty
                 PlayRewardShutterSound(ref chulengoWoodTick, "Audio/chulengo-edge-wood", .42f);
         }
 
-        private const float ChulengoPendingButtonGap = 25f;
-        private const float ChulengoPendingButtonSpacing = 8f;
-        private const float ChulengoPendingButtonBottomInset = 16f;
-        private const float ChulengoPendingButtonHeightMultiplier = 1.30f;
-        private static float ChulengoPendingButtonHeight(float canvasHeight) =>
-            52f * ChulengoPendingButtonHeightMultiplier * Mathf.Clamp(canvasHeight / 1200f, .65f, 1f);
+        // VQA-11 (2026-12-10, a pedido): the pending choices stack inside the parchment, under the gauge, where the paper
+        // used to stay empty until the choice. MULTIPLICAR goes on top; COBRAR sits below in the same slot as the final COBRAR,
+        // so it does not move once the prize is settled. Nothing is reserved below the popup any more. Both are 62 % of the
+        // popup wide, centred (the width of the old in-card result button), not the full paper width (user request).
+        private static readonly Rect ChulengoMultiplySlot = new Rect(.19f, .762f, .62f, .100f);
+        private static readonly Rect ChulengoCollectSlot = new Rect(.19f, .874f, .62f, .100f);
 
-        public static Rect ChulengoPendingCollectBoundsForFrame(Rect frame, float canvasHeight)
-        {
-            float width = (frame.width - ChulengoPendingButtonSpacing) * .5f;
-            return new Rect(frame.x, frame.yMax + ChulengoPendingButtonGap, width,
-                ChulengoPendingButtonHeight(canvasHeight));
-        }
+        public static Rect ChulengoPendingCollectBoundsForFrame(Rect frame, float canvasHeight) => VictorySlot(frame, ChulengoCollectSlot);
 
-        public static Rect ChulengoPendingMultiplyBoundsForFrame(Rect frame, float canvasHeight)
-        {
-            Rect collect = ChulengoPendingCollectBoundsForFrame(frame, canvasHeight);
-            return new Rect(collect.xMax + ChulengoPendingButtonSpacing, collect.y, collect.width, collect.height);
-        }
+        public static Rect ChulengoPendingMultiplyBoundsForFrame(Rect frame, float canvasHeight) => VictorySlot(frame, ChulengoMultiplySlot);
 
-        public static Rect ChulengoFinalCollectBoundsForFrame(Rect frame) => VictorySlot(frame, VictoryExit);
+        public static Rect ChulengoFinalCollectBoundsForFrame(Rect frame) => VictorySlot(frame, ChulengoCollectSlot);
 
         private static Rect VictoryPopupBounds(float canvasHeight, bool chulengo = false)
         {
             float topHudReserve = chulengo ? 224f : 110f;
             const float screenInset = 16f;
-            float resultActionReserve = chulengo
-                ? ChulengoPendingButtonGap + ChulengoPendingButtonHeight(canvasHeight)
-                : 72f;
-            float resultButtonGap = chulengo ? ChulengoPendingButtonBottomInset : 8f;
-            // Chulengo reserves the shared horizontal action row below the popup and keeps the status HUD above the crest.
+            // The Chulengo actions live inside the parchment (VQA-11), so only the lower safe margin stays below its popup.
+            float resultActionReserve = chulengo ? 0f : 72f;
+            float resultButtonGap = chulengo ? 16f : 8f;
+            // Chulengo keeps the status HUD above the crest.
             // In the square stress view the usual top padding leaves the portrait popup too small for the prize text.
             if (chulengo && canvasHeight < 600f)
                 topHudReserve = HudQuotaGridBounds(TopHudCutoutBounds(new Vector2(Screen.width, Screen.height),
@@ -689,7 +679,9 @@ namespace HayChoriYPaty
             Color resultColor = !pending && sector >= 0 && game.ChulengoSelectedMultiplierNumerator == 0
                 ? new Color(.75f, .075f, .035f) : cream;
             int preferredLabelSize = Mathf.RoundToInt(20f * fontScale);
-            bool compactLabel = logicalCanvasHeight < 958f && preferredLabelSize < 12;
+            // «PREMIO DEL TURNO» needs about 14 px of preferred size to fit its normal slot at the 12 px minimum; below that the
+            // compact slot lets it shrink (VQA-11 made the popup larger on short canvases, so 12–13 now occur there).
+            bool compactLabel = logicalCanvasHeight < 958f && preferredLabelSize < 14;
             if (label != null)
                 VictoryText(ChulengoPrizeCaptionBounds(frame, compactLabel), label,
                     preferredLabelSize, resultColor, TextAnchor.MiddleCenter,
