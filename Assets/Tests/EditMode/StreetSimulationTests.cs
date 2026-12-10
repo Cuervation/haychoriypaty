@@ -2555,6 +2555,15 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                     Assert.AreEqual(15, Get(sim, "SpeedCost"), "Argentinos uses speed factor x3.00 (2026-12-09): first upgrade 5 x 3 = 15.");
                     Start(sim);
                     Assert.AreEqual(10, Get(sim, "Coins"), "Argentinos opens with $10 (2026-12-10, a pedido).");
+                    Assert.AreEqual(1, Get(sim, "ParrilleroCount")); Assert.AreEqual(1, Get(sim, "CocacoleroCount"),
+                        "Argentinos opens with one free Cocacolero (2026-12-10, a pedido).");
+                    Set(sim, "Coins", 1000000);
+                    for (int paid = 1; paid <= 3; paid++)
+                    {
+                        Assert.AreEqual(ExpectedHireCost(50, paid), Get(sim, "ParrilleroHireCost"), "Parrillero paid hire " + paid + " (first $50).");
+                        Assert.AreEqual(ExpectedHireCost(50, paid), Get(sim, "CocacoleroHireCost"), "Cocacolero paid hire " + paid + " (first $50).");
+                        Assert.IsTrue((bool)Call(sim, "TryHire", Role("Parrillero"))); Assert.IsTrue((bool)Call(sim, "TryHire", Role("Cocacolero")));
+                    }
                 }
             }
         }
