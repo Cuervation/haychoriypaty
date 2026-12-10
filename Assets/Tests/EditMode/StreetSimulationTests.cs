@@ -43,7 +43,7 @@ namespace HayChoriYPaty.Tests
         [TestCase(7, true)]
         [TestCase(8, true)]
         [TestCase(11, false)]
-        [TestCase(12, true)]
+        [TestCase(12, false)] // 2026-12-09: Argentinos keeps the passive kitchen (Vélez plus beer)
         public void TraditionalLevelAdvertisesOnlyItsMenuThroughTheRightWorker(int level, bool activeCooks)
         {
             object sim = Make(level: level);
@@ -141,7 +141,6 @@ namespace HayChoriYPaty.Tests
         [TestCase(6)]
         [TestCase(7)]
         [TestCase(8)]
-        [TestCase(12)]
         public void CooksPutTheSandwichDownFacingTheTable(int level)
         {
             object sim = Make(level: level);
@@ -185,7 +184,6 @@ namespace HayChoriYPaty.Tests
         [TestCase(6)]
         [TestCase(7)]
         [TestCase(8)]
-        [TestCase(12)]
         public void CooksPutTheSandwichDownInFrontOfItsProduct(int level)
         {
             object sim = Make(level: level);

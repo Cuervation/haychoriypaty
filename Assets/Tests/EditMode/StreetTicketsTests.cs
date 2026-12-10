@@ -336,7 +336,7 @@ namespace HayChoriYPaty.Tests
             object parrillero = Role(roleType, "Parrillero");
 
             SelectLevel(game, 12);
-            Assert.IsTrue((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Explicitly unlocked Argentinos keeps its legacy ID>=5 ticket eligibility.");
+            Assert.IsFalse((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Argentinos has a passive kitchen since 2026-12-09, so it takes no ticket workers (like Vélez and Huracán).");
             SelectLevel(game, 5);
             Assert.IsTrue((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Racing remains eligible after the campaign reorder.");
             SelectLevel(game, 2);

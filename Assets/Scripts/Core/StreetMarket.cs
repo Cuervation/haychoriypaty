@@ -572,6 +572,9 @@ namespace HayChoriYPaty
             long bonus = won && !towerDefense ? (long)Math.Max(0, sim.Coins) * 100L : 0L;
             long earned = recognized + bonus;
             if (Data.balanceCents > long.MaxValue - earned) return null;
+            // 2026-12-09 (a pedido): finishing a normal-level attempt, won or lost, discards ALL the purchased stock. A replay of an
+            // already-won level asked for no purchase, so it leaves the stock alone. Tower Defense never touches the Mercado stock.
+            if (!Data.attemptReplay && !towerDefense) Array.Clear(Data.stockUnits, 0, Data.stockUnits.Length);
             if (won) Data.bonusPaidByLevel[level] = true;
             Data.highestRecognizedSalesByLevel[level] = Math.Max(watermark, half);
             Data.balanceCents += earned;
@@ -646,7 +649,13 @@ namespace HayChoriYPaty
 
         public void AbortAttempt() { if (Data.attemptActive) RestoreSnapshot(); Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; }
         /// <summary>A voluntary exit counts as a defeat (Plan C, 2026-12-05): cooked stock is not returned.</summary>
-        public void AbandonAttempt() { Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; }
+        public void AbandonAttempt()
+        {
+            // Quitting mid-round is a defeat: the purchased stock is discarded too (2026-12-09), except on a free replay.
+            if (Data.attemptActive && !Data.attemptReplay && !StreetSimulation.IsTowerDefenseLevel(Data.attemptLevel))
+                Array.Clear(Data.stockUnits, 0, Data.stockUnits.Length);
+            Data.attemptActive = false; reservations.Clear(); attemptSimulation = null;
+        }
 
         public bool TryReserveFood(int foodId, int product)
         {

@@ -288,7 +288,8 @@ namespace HayChoriYPaty
         public static readonly string[] ProductNames = { "Chori", "Paty", "Bondiola", "Vacío", "Coca 600 ml", "Fernet con Coca 1 L", "Cerveza en lata" };
         public const int HuracanBonusLevelId = 11;
         /// <summary>Racing and later: active cooks, Mozos and ticket workers. Huracán (ID 11) plays before Racing as a normal level since 2026-11-27.</summary>
-        public static bool IsRacingOrLaterLevel(int levelIndex) => levelIndex >= 5 && levelIndex != HuracanBonusLevelId;
+        // Huracán (2026-11-27) and Argentinos (2026-12-09, a pedido: "como Vélez más la cerveza, sin que los parrileros cocinen") keep the passive kitchen of the early levels.
+        public static bool IsRacingOrLaterLevel(int levelIndex) => levelIndex >= 5 && levelIndex != HuracanBonusLevelId && levelIndex != ArgentinosJuniorsLevelId;
         public const int ArgentinosJuniorsLevelId = 12;
         // 2026-12-03: Peregrinación a Luján is the second-to-last position and Boca (ID 8) closes the campaign.
         public static readonly int[] CampaignOrder = { 0, 1, TowerDefenseCampaignLevelId, 2, ArgentinosJuniorsLevelId, 3, LaRengaTowerDefenseCampaignLevelId, HuracanBonusLevelId, 4, 5, LosRedondosTowerDefenseCampaignLevelId, 6, 7, PeregrinacionTowerDefenseCampaignLevelId, 8 };
@@ -478,7 +479,7 @@ namespace HayChoriYPaty
         }
         private int StartingParrilleroCount => LevelIndex == 6 || IsBonusTrack ? 2 : 1;
         private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack ? 1 : 0;
-        private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack;
+        private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || IsBonusTrack;
 
         /// <summary>Boca (ID 8, a pedido 2026-12-08) admite como máximo 3 Parrilleros Premium; el resto de roles/niveles no tiene tope.</summary>
         public const int BocaLevelId = 8, BocaMaxPremiumParrilleros = 3;
@@ -501,7 +502,7 @@ namespace HayChoriYPaty
             long freeBaseline = role == StreetWorkerRole.Parrillero ? (levelIndex == 6 ? 2 : 1)
                 : role == StreetWorkerRole.Cocacolero && (levelIndex == 9 || levelIndex == 10 || levelIndex == ArgentinosJuniorsLevelId) ? 1
                 : role == StreetWorkerRole.ParrilleroPremium && levelIndex == 5 ? 1
-                : role == StreetWorkerRole.Mozo && (levelIndex == 5 || levelIndex == 6 || levelIndex == 8 || levelIndex == 9 || levelIndex == 10 || levelIndex == ArgentinosJuniorsLevelId) ? 1
+                : role == StreetWorkerRole.Mozo && (levelIndex == 5 || levelIndex == 6 || levelIndex == 8 || levelIndex == 9 || levelIndex == 10) ? 1
                 : 0;
             long paidNumber = Math.Max(1L, (long)roleWorkerCount - freeBaseline - Math.Max(0L, ticketWorkers) + 1);
             return ComputeHireCost(sourceBalance.GetHireBaseCost(levelIndex, role), paidNumber);

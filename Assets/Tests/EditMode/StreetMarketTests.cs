@@ -325,6 +325,37 @@ namespace HayChoriYPaty.Tests
             FieldInfo backing=target.GetType().GetField("<"+field+">k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic);
             Assert.IsNotNull(backing,field+" backing field"); backing.SetValue(target,value);
         }
+        // 2026-12-09 (a pedido): finishing a normal-level attempt, won or lost, discards ALL the purchased stock; a free replay of an
+        // already-won level leaves the stock alone. Abandoning mid-round is a defeat and discards it too.
+        [Test] public void FinishingOrAbandoningANormalAttemptDiscardsAllPurchasedStock()
+        {
+            Type phase=Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true);
+            int[] Stock(object market)=>(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data"));
+            object market=Market(), sim=Sim(); Call(market,"Initialize",0);
+            Assert.Greater(Stock(market)[0],0,"The starter kit leaves stock to discard.");
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Lost"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(new int[10],Stock(market),"A defeat discards every purchased unit, not only the delivered ones.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Won"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(new int[10],Stock(market),"A victory discards the leftover stock too.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Call(market,"AbandonAttempt");
+            CollectionAssert.AreEqual(new int[10],Stock(market),"Abandoning a normal level is a defeat: the stock is not returned.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            int[] before=(int[])Stock(market).Clone();
+            Assert.IsTrue((bool)marketType.GetMethod("BeginReplayAttempt",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(market,new[]{sim}));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Won"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(before,Stock(market),"A free replay of a won level never touches the stock.");
+        }
         // Plan D (2026-12-06): defeat pays nothing; first victory 50 % + 1 × leftover; replay 35 % + 1 × leftover;
         // Tower Defense pays no coins, won or lost (its reward is tickets).
         [Test] public void SettlementPaysPlanDSharesForLossFirstWinReplayAndTowerDefense()
@@ -339,12 +370,11 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0L,result.GetType().GetField("recognizedSalesCents",Public).GetValue(result));
             Assert.AreEqual(0L,result.GetType().GetField("bonusCents",Public).GetValue(result));
             Assert.AreEqual(0L,result.GetType().GetField("earnedCents",Public).GetValue(result));
-            Assert.AreEqual(before[0]-1,Call(market,"Units",0),"A defeat keeps the cooked stock spent.");
+            Assert.AreEqual(0,Call(market,"Units",0),"2026-12-09: a defeat discards all the purchased stock.");
             Assert.AreSame(result,Call(market,"SettleAttempt",sim));
             object persisted=JsonUtility.FromJson(JsonUtility.ToJson(Get(market,"Data")),dataType);
             Assert.IsNotNull(dataType.GetField("lastResult").GetValue(persisted));
-            ((int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data")))[0]++; // the player re-buys the cooked chorizo
-            ((int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data")))[1]++;
+            Array.Copy(before,(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data")),before.Length); // the player re-buys the whole stock the defeat discarded
             object first=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",first));
             Set(first,"CoinsEarned",60); Set(first,"Coins",4); Set(first,"Phase",Enum.Parse(phase,"Won"));
             object win=Call(market,"SettleAttempt",first);

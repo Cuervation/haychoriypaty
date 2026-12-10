@@ -329,7 +329,7 @@ namespace HayChoriYPaty.Tests
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null);
                 market = Get(game, "Market"); Assert.AreEqual(50000L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 1));
-                Assert.AreEqual(78750L, Call(market, "MinimumPurchaseCostCents", Get(game, "Sim")));
+                Assert.AreEqual(100000L, Call(market, "MinimumPurchaseCostCents", Get(game, "Sim")), "2026-12-09: the won attempt discarded the leftover stock, so the next level needs its full purchase.");
                 Assert.IsFalse((bool)Call(market, "HasRequiredStock", Get(game, "Sim")),
                     "Without the unlock allowance, Chicago's stock must be earned, e.g. by replaying All Boys.");
                 MarketPermitFixture.Provide(game);
@@ -515,7 +515,7 @@ namespace HayChoriYPaty.Tests
                 object sim = Get(game, "Sim"); Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Lost"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
-                Assert.AreEqual(200, Call(Get(game, "Market"), "Units", 0)); Assert.AreEqual(435, Call(Get(game, "Market"), "Units", 1));
+                Assert.AreEqual(0, Call(Get(game, "Market"), "Units", 0)); Assert.AreEqual(0, Call(Get(game, "Market"), "Units", 1), "2026-12-09: a defeat discards all the purchased stock.");
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0));
                 market = Get(game, "Market"); int[] current = (int[])market.GetType().GetProperty("Data", Public).GetValue(market).GetType().GetField("stockUnits").GetValue(market.GetType().GetProperty("Data", Public).GetValue(market));
                 current[0] = 199; current[1] = 100; gameType.GetMethod("Save", Private).Invoke(game, null);
@@ -564,8 +564,8 @@ namespace HayChoriYPaty.Tests
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 int delivered = (int)Get(sim, "Delivered");
                 Assert.AreEqual(100000L, Get(market, "BalanceCents"), "Plan C: a defeat pays nothing.");
-                Assert.AreEqual(200 - delivered, Call(market, "Units", 0), "Plan C: a defeat keeps the cooked stock spent.");
-                Assert.AreEqual(200 - delivered, Call(market, "Units", 1));
+                Assert.AreEqual(0, Call(market, "Units", 0), "2026-12-09: a defeat discards all the purchased stock.");
+                Assert.AreEqual(0, Call(market, "Units", 1));
                 Assert.IsFalse((bool)Call(game, "ProcessRoundResult")); Assert.IsFalse((bool)Call(game, "Retry"));
                 Assert.AreEqual(0, Get(game, "UnlockedLevel")); Assert.IsTrue((bool)Call(game, "ReturnToLevels"));
                 Assert.AreEqual("Ready", Get(Get(game, "Sim"), "Phase").ToString());

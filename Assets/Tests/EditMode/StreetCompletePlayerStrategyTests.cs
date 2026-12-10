@@ -164,8 +164,9 @@ namespace HayChoriYPaty.Tests
             object result = data.GetType().GetField("lastResult").GetValue(data);
             int[] consumed = (int[])result.GetType().GetField("consumedUnits").GetValue(result);
             int[] stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+            // 2026-12-09: a defeat discards ALL the purchased stock (not only the delivered units); no kit is granted.
             for (int id = 0; id < stock.Length; id++)
-                Assert.AreEqual(attemptStart[id] - consumed[id], stock[id], "A loss keeps exactly the cooked units spent; no kit is granted.");
+                Assert.AreEqual(0, stock[id], "A loss discards every purchased unit; no kit is granted.");
             CollectionAssert.AreEqual(stock, (int[])result.GetType().GetField("remainingUnits").GetValue(result));
         }
 

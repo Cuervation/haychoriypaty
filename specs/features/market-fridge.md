@@ -294,7 +294,18 @@ Logos: `Assets/Resources/ModularKitchen/Art/market-municipal-permit-v1.png` y `A
 
 **Validación (2026-11-30):** auditoría independiente y comprobación C# aislada de la guarda y las compras (`PASS`, 30 combinaciones para 15 IDs), compilación C# de juego Editor/Android y de las asambleas de pruebas (`PASS`). La ejecución de los EditMode de preparación/repetición y PlayMode de Mercado queda `BLOCKED` sin conexión al Editor abierto. No se verificó Game View ni se generó APK. El [informe de permisos y contribuciones](../../docs/reports/MERCADO_PERMISOS_Y_CONTRIBUCIONES.md) conserva la evidencia histórica anterior al requisito de inicio.
 
-## Economía Plan C «Ascenso exigente» — 2026-12-05 (vigente)
+## El stock se descarta al terminar un intento — 2026-12-09, a pedido (vigente)
+
+**Pedido:** «cuando se gana o se pierde un nivel normal, el stock lo tiene que descontar; no puede pasar que pierdo Vélez, vuelvo a empezar y sigo con el mismo stock. Solo cuando gané un nivel y lo vuelvo a jugar, ya tengo todo cubierto». Elegido por el usuario: se descarta **todo** el stock comprado, no solo lo entregado.
+
+- Al liquidar un intento (`SettleAttempt`) de un nivel normal, ganado o perdido, **todo el stock queda en cero** (`remainingUnits` del resultado también). Lo que sobró de una compra se pierde, y el siguiente intento exige comprar de nuevo la mercadería completa.
+- Abandonar a mitad de partida (`AbandonAttempt`) es una derrota: también descarta todo el stock.
+- La **repetición de un nivel ya ganado** (`BeginReplayAttempt`) no pide ni descuenta stock: queda como estaba.
+- Tower Defense no toca el stock del Mercado. El piso de Nivel 1 (`EnsureLevelOneStartingStock`) sigue reponiendo chorizo y pan antes de cada intento de All Boys.
+- **Sin cambios (limitación conocida):** si la app se cierra o el sistema la mata a mitad de partida, la recuperación sigue devolviendo el stock (no se puede distinguir un cierre voluntario de una caída).
+- Esto reemplaza «la mercadería cocinada queda gastada» de las tablas de Plan C/D (solo se descontaba lo entregado).
+
+## Economía Plan C «Ascenso exigente» — 2026-12-05 (parcialmente reemplazada)
 
 **Supersedida en parte el 2026-12-06 por la [Economía Plan D](#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente):** cambian el cobro de victoria, el cobro TD, los permisos y los tickets. Siguen vigentes de esta tabla el Chulengo (solo niveles normales), la derrota, el abandono, la reposición eliminada y el saldo inicial de $1.000.
 
@@ -306,7 +317,7 @@ Elegida por el usuario el 2026-12-05 entre tres planes medidos en [ECONOMIA_TRES
 | Cobro Tower Defense | **30 %** de las ventas brutas, gane o pierda; si gana suma 1 × sobrante y pasa por el Chulengo. Sin permisos, sin mercadería, sin ticket ni extras. |
 | Chulengo | **×1 / ×1 / ×1,5 / ×2 / ×1,5 / ×1 / ×1** (numeradores 2,2,3,4,3,2,2). Sigue sin riesgo: ningún sector paga menos que COBRAR sin girar (×1). |
 | Permisos | Por nivel: total = 35 % de las ventas de la cuota (`EstimatedGrossSales` con precios base), redondeado hacia arriba a $5; Nueva Chicago 10 % (**histórico**: el Plan D y, desde el 2026-12-09, todos pagan 25 %). Habilitación = mitad redondeada hacia arriba a $5; contribución = el resto. **All Boys y los 4 TD: $0 y exentos** (no se compran ni se exigen). |
-| Derrota | No cobra. La mercadería cocinada y los permisos quedan gastados (sin `RestoreSnapshot`). |
+| Derrota | No cobra. **Desde el 2026-12-09 todo el stock comprado y los permisos quedan gastados** (antes solo lo entregado; sin `RestoreSnapshot`). |
 | Abandono (NIVELES durante el partido) | Igual que una derrota: no devuelve el stock (`StreetMarket.AbandonAttempt`). Si la app se cierra o el sistema la mata, la recuperación sigue devolviendo el stock (los permisos ya se gastaron). |
 | Reposición al desbloquear | Eliminada: `StreetGame` ya no llama a `GrantFirstUnlockStockBonus`, tampoco al cerrar un TD perdido. Repetir un nivel ganado es la forma de recuperar saldo. |
 | Tickets | 1 ticket solo por la **primera victoria de un nivel normal** (11 en la campaña). Repeticiones y TD no dan ticket; el cartel «+1 TICKET» del Chulengo solo aparece cuando corresponde. 3 tickets = 1 extra, sin cambios. La concesión de +30 en builds Development no cambia. |

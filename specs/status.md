@@ -488,9 +488,13 @@ Durante los cuatro pasos, `StreetView.DrawLevelOneTutorial` coloca un dimmer neg
 - El tutorial de Floresta muestra `SIGUIENTE` en los cuatro pasos; el cuarto lo usa para iniciar. La clave local pasó a v2 para que el flujo corregido se muestre una vez a quienes ya habían terminado v1. La imagen de referencia no se incorpora como textura.
 - Se añadieron/actualizaron regresiones de manifiesto, cutout, CTA y replay. Unity 6000.6.3f1 en clon aislado importó los cinco PNG y compiló las asambleas de scripts/pruebas sin errores C# (PASS). Dos invocaciones CLI del Test Runner cerraron sin generar XML ni ejecutar pruebas identificables (BLOCKED: EditMode/PlayMode). Captura nueva de Game View: NOT_RUN. Sin APK ni instalación.
 
+## 2026-12-09 — El stock se descarta al terminar un intento
+
+A pedido: ganar o perder un nivel normal descarta **todo** el stock comprado (antes solo lo entregado, así que perder rápido dejaba casi todo); abandonar mitad de partida también; la repetición de un nivel ya ganado no pide ni descuenta stock. Detalle y límite conocido (cierre/caída de la app) en [market-fridge.md](features/market-fridge.md).
+
 ## 2026-12-09 — Argentinos y CGT, a pedido
 
-- **Argentinos (ID12):** 195 s, catálogo 0,1,4,6 (Chori, Paty, Coca, Cerveza), metas Chori 190 · Paty 130 · Coca 150 · Cerveza 150 (620), velocidad ×3,00; sin Bondiola, Vacío ni Fernet. Reemplaza las dos versiones anteriores del mismo día.
+- **Argentinos (ID12):** 195 s, catálogo 0,1,4,6 (Chori, Paty, Coca, Cerveza), metas Chori 190 · Paty 130 · Coca 150 · Cerveza 150 (620), velocidad ×3,00; sin Bondiola, Vacío ni Fernet. Reemplaza las dos versiones anteriores del mismo día. Más tarde, a pedido, Argentinos pasa a **cocina pasiva** como Vélez más la cerveza («sin que los parrileros cocinen»): `IsRacingOrLaterLevel` excluye a ID12 (como a Huracán), sin Mozo ni tickets de trabajadores; plantel inicial 1 Parrillero + 1 Cocacolero; caja 500, contratos 70/70 y velocidad ×3,00 sin cambios.
 - **CGT (ID9):** Parrillero y Cocacolero cuestan $20 / $150 / $300 / $450 (1.ª a 4.ª compra; antes 20/50/100/180). La mejora de velocidad (9 compras, MAX ×1,90) cuesta $5 / $100 / $200 / $300 / $400 / $500 / $600 / $700 / $800 (antes la curva de All Boys 5…125).
 
 ## 2026-12-09 — Fernet y Chicago como el resto de los niveles
