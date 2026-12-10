@@ -114,7 +114,7 @@ namespace HayChoriYPaty
 
         public bool HasSupply(int product)
         {
-            // Coca/beer barrels, unlocked Fernet and Vélez sandwiches are inexhaustible, not Market-backed inventory.
+            // Coca/beer barrels, unlocked Fernet and the Defense modes' sandwiches are inexhaustible, not Market-backed inventory.
             if (IsUnlimitedServingProduct(product))
                 return product >= 0 && product < tableCapacity.Length && tableCapacity[product] > 0;
             if (ingredientStock == null || (ActiveCooks && product >= 0 && product < 4)) return true;
@@ -180,7 +180,7 @@ namespace HayChoriYPaty
             selected.WorkerId = workerId;
             if (IsUnlimitedServingProduct(product))
             {
-                // Replace inexhaustible barrel/Fernet servings and Vélez sandwiches in the same display slot.
+                // Replace inexhaustible barrel/Fernet servings and Defense-mode sandwiches in the same display slot.
                 Add(product, StreetFoodState.Cooked, StreetFoodLocation.Table, selected.Slot);
             }
             if (ActiveCooks && product < 4)
@@ -657,7 +657,7 @@ namespace HayChoriYPaty
         private StreetFoodUnit Add(int product, StreetFoodState state, StreetFoodLocation location, int slot)
         {
             if (slot < 0 && location == StreetFoodLocation.Table) return null;
-            // Inexhaustible Fernet/Coca/beer plus Vélez and Racing+ sandwiches bypass ingredient reservations.
+            // Inexhaustible Fernet/Coca/beer, Defense-mode sandwiches and active-cook sandwiches bypass ingredient reservations.
             if (!IsUnlimitedServingProduct(product) && !(ActiveCooks && product >= 0 && product < 4) &&
                 ingredientStock != null && !ingredientStock.TryReserveFood(nextId, product)) return null;
             var unit = new StreetFoodUnit { Id = nextId++, Product = product, State = state, Location = location,

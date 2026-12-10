@@ -118,7 +118,7 @@ namespace HayChoriYPaty.Tests
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 2), "The phone save's unlocked level 3 remains accessible through normal navigation.");
                 object levelThree = Get(game, "Sim");
-                Assert.AreEqual(37500L, Call(market, "MinimumPurchaseCostCents", levelThree));
+                Assert.AreEqual(82500L, Call(market, "MinimumPurchaseCostCents", levelThree)); // 2026-12-09: Vélez's sandwich ingredients are required too
                 long purchaseUnitsBefore = (long)Get(recoveredData, "cumulativePurchaseUnits");
                 long purchaseSpendBefore = (long)Get(recoveredData, "cumulativePurchaseSpendCents");
                 long nextPurchaseIdBefore = (long)Get(recoveredData, "nextPurchaseId");
@@ -133,9 +133,9 @@ namespace HayChoriYPaty.Tests
                     if (missingPacks > 0) successfulPurchases++;
                 }
                 Assert.IsTrue((bool)Call(market, "HasRequiredStock", levelThree));
-                Assert.AreEqual(319500L, Get(market, "BalanceCents"), "Only the $375.00 non-sandwich Level 3 stock shortfall is spent.");
-                Assert.AreEqual(37500L, (long)Get(recoveredData, "cumulativePurchaseSpendCents") - purchaseSpendBefore);
-                Assert.AreEqual(150L, (long)Get(recoveredData, "cumulativePurchaseUnits") - purchaseUnitsBefore);
+                Assert.AreEqual(274500L, Get(market, "BalanceCents"), "Only the $825.00 Level 3 stock shortfall (sandwiches included, 2026-12-09) is spent.");
+                Assert.AreEqual(82500L, (long)Get(recoveredData, "cumulativePurchaseSpendCents") - purchaseSpendBefore);
+                Assert.AreEqual(510L, (long)Get(recoveredData, "cumulativePurchaseUnits") - purchaseUnitsBefore); // 180 Chorizo + 180 Pan + 150 Coca ($825)
                 Assert.AreEqual(nextPurchaseIdBefore + successfulPurchases, Get(recoveredData, "nextPurchaseId"));
                 Assert.AreEqual(lastPurchaseIdBefore + successfulPurchases, Get(recoveredData, "lastPurchaseId"));
                 long purchaseUnitsAfter = (long)Get(recoveredData, "cumulativePurchaseUnits");
@@ -150,7 +150,7 @@ namespace HayChoriYPaty.Tests
                 game.GetType().GetMethod("OnEnable", Private).Invoke(game, null);
                 DisablePresentationAudio(game);
                 market = Get(game, "Market"); object persisted = Get(market, "Data");
-                Assert.AreEqual(319500L, Get(market, "BalanceCents"), "The lifecycle must not grant the migrated receipt twice after stock purchases.");
+                Assert.AreEqual(274500L, Get(market, "BalanceCents"), "The lifecycle must not grant the migrated receipt twice after stock purchases.");
                 CollectionAssert.AreEqual(stockAfterLevelThree, (int[])Get(persisted, "stockUnits"));
                 Assert.AreEqual(purchaseUnitsAfter, Get(persisted, "cumulativePurchaseUnits"));
                 Assert.AreEqual(purchaseSpendAfter, Get(persisted, "cumulativePurchaseSpendCents"));

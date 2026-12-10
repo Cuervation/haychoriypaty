@@ -39,7 +39,7 @@ namespace HayChoriYPaty.Tests
             Rect price=(Rect)view.GetMethod("UpgradePriceTextBounds",flags).Invoke(null,new object[]{card});
             Assert.LessOrEqual(status.yMax,price.yMin-3f,"Speed multiplier and +10% must not overlap the price.");
         }
-        [TestCase(0,2)] [TestCase(2,3)] [TestCase(3,4)] [TestCase(4,5)] [TestCase(10,6)] [TestCase(12,5)]
+        [TestCase(0,2)] [TestCase(2,3)] [TestCase(3,4)] [TestCase(4,5)] [TestCase(10,6)] [TestCase(12,4)]
         public void CatalogHudHasOnlyApplicableCardsWithoutOverlap(int level,int count)
         {
             Type view=Runtime("StreetView"); object sim=Simulation(level);
@@ -63,14 +63,14 @@ namespace HayChoriYPaty.Tests
             if(level>=4&&level!=12){Assert.Contains(20,actions);Assert.Contains(21,actions);}
             if(level==12)
             {
-                // Argentinos (2026-12-09) cooks without Fernet: no Fernetero card, but its active kitchen keeps the Mozo.
-                CollectionAssert.AreEqual(new[]{3,2,20,16,22},actions,"Argentinos footer: Velocidad, Parrillero, Premium, Cocacolero, Mozo.");
+                // Argentinos (2026-12-09) cooks without Bondiola, Vacío or Fernet: no Premium or Fernetero card, but its active kitchen keeps the Mozo.
+                CollectionAssert.AreEqual(new[]{3,2,16,22},actions,"Argentinos footer: Velocidad, Parrillero, Cocacolero, Mozo.");
                 MethodInfo responsive=view.GetMethod("BuildResponsiveFooterLayout",BindingFlags.NonPublic|BindingFlags.Static);
                 foreach(float height in new[]{700f,960f,1200f})
                 {
                     object footer=responsive.Invoke(null,new object[]{sim,height,true,false});
                     Rect[] cards=(Rect[])footer.GetType().GetField("UpgradeBounds").GetValue(footer);
-                    Assert.AreEqual(5,cards.Length);
+                    Assert.AreEqual(4,cards.Length);
                     // Same on-screen conversion as the drawing code (see the active-kitchen footer test above).
                     float compact=Mathf.Min(1f,height/960f);
                     Rect canvas=new Rect(0,0,540,height);

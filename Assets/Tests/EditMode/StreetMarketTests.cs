@@ -76,9 +76,9 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)dataType.GetField("municipalPermitPurchased").GetValue(saved));
             Assert.IsTrue((bool)dataType.GetField("policeContributionPurchased").GetValue(saved));
         }
-        // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago 10 %, All Boys and TD free.
-        [TestCase(0,0L,0L)] [TestCase(1,10000L,10000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
-        [TestCase(12,42000L,42000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
+        // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago included since 2026-12-09, All Boys and TD free.
+        [TestCase(0,0L,0L)] [TestCase(1,25000L,25000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
+        [TestCase(12,42500L,42500L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
         [TestCase(4,65500L,65000L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,104000L,103500L)]
         [TestCase(7,92000L,91500L)] [TestCase(14,0L,0L)] [TestCase(8,101000L,101000L)]
         public void PermitPricesFollowEachLevelsExpectedSales(int level,long municipal,long police)
@@ -183,10 +183,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual((int)Call(sim,"GetProductGoal",0)+(int)Call(sim,"GetProductGoal",2)+(int)Call(sim,"GetProductGoal",3),req[1]);
             Assert.AreEqual(Call(sim,"GetProductGoal",1),req[3]);
             Assert.AreEqual(req[1],Call(market,"MissingUnits",sim,1));
-            Assert.AreEqual(0,req[8],"Fernet ingredients are optional and never required to begin a round.");
-            Assert.AreEqual(0,req[9],"Large Coca ingredients are optional and never required to begin a round.");
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,8));
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,9));
+            int fernetGoal=(int)Call(sim,"GetProductGoal",5);
+            Assert.Greater(fernetGoal,0,"This level sells Fernet.");
+            Assert.AreEqual(fernetGoal,req[8],"Fernet ingredients are required to begin a round (2026-12-09).");
+            Assert.AreEqual(fernetGoal,req[9],"Large Coca ingredients are required to begin a round (2026-12-09).");
+            Assert.AreEqual((fernetGoal+3)/4,Call(market,"MissingPacks",sim,8));
+            Assert.AreEqual((fernetGoal+3)/4,Call(market,"MissingPacks",sim,9));
             Assert.IsFalse((bool)Call(market,"IsIngredientUnlocked",8,0));
             Assert.IsTrue((bool)Call(market,"IsIngredientUnlocked",8,4));
         }
@@ -199,8 +201,10 @@ namespace HayChoriYPaty.Tests
                 "A high legacy frontier must not unlock Fernet ingredients after campaign reorder.");
             Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 2, unlocked, 10));
             unlocked[12] = true;
-            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 4, unlocked, 0),
-                "An explicitly unlocked Argentinos ID exposes its configured catalog (Bondiola).");
+            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 7, unlocked, 0),
+                "An explicitly unlocked Argentinos ID exposes its configured catalog (Cerveza).");
+            Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 4, unlocked, 0),
+                "Argentinos (2026-12-09, Chori/Paty/Coca/Cerveza) does not sell Bondiola.");
             Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 8, unlocked, 0),
                 "Argentinos (2026-12-09) no longer sells Fernet, so it must not expose that ingredient.");
         }
@@ -226,33 +230,44 @@ namespace HayChoriYPaty.Tests
             Assert.Greater((int)Call(ordinary, "GetProductGoal", 0), 0);
         }
 
-        [Test] public void VelezDoesNotRequireSandwichIngredientsBeforeStarting()
+        // 2026-12-09: the old Vélez exception (inexhaustible Chori/Paty, no Mercado gate) was removed; every level works the same.
+        [Test] public void VelezRequiresSandwichIngredientsBeforeStartingLikeEveryOtherLevel()
         {
             object sim = Sim(2), data = Activator.CreateInstance(dataType), market = Market(data);
             int[] required = (int[])Call(market, "RequiredUnits", sim);
             for (int ingredient = 0; ingredient <= 3; ingredient++)
-                Assert.AreEqual(0, required[ingredient], "Vélez's inexhaustible Chori/Paty do not need Market stock.");
-            Assert.Greater(required[6], 0, "The exception is limited to sandwiches; the other unlocked drink retains its existing gate.");
+                Assert.Greater(required[ingredient], 0, "Vélez's Chori/Paty need Mercado stock, ingredient " + ingredient + ".");
+            Assert.Greater(required[6], 0, "Vélez's Coca keeps its gate.");
+            Assert.IsFalse((bool)Call(market, "HasRequiredStock", sim), "An empty Mercado cannot start Vélez.");
             dataType.GetField("stockUnits").SetValue(data, (int[])required.Clone());
             market = Market(data);
-            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "No sandwich ingredient stock is required to start Vélez.");
+            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Buying the required stock lets Vélez start.");
             Assert.IsTrue((bool)Call(market, "BeginAttempt", sim));
         }
-        [Test] public void FernetIngredientsAreNotRequiredWhenItsProductIsUnlocked()
+        // 2026-12-09 (user): Fernet is gated like every other product; one serving costs the same as a Vacío sandwich.
+        [Test] public void FernetIngredientsAreRequiredWhenItsProductIsAvailableAndCostLikeVacio()
         {
             object sim = Sim(4), data = Activator.CreateInstance(dataType), market = Market(data);
             for (int level = 0; level < 11; level++)
             {
-                int[] levelRequirements = (int[])Call(market, "RequiredUnits", Sim(level));
-                Assert.AreEqual(0, levelRequirements[8], "Fernet ingredient is never required at level " + (level + 1) + ".");
-                Assert.AreEqual(0, levelRequirements[9], "Large Coca ingredient is never required at level " + (level + 1) + ".");
+                object levelSim = Sim(level);
+                int goal = (int)Call(levelSim, "GetProductGoal", 5);
+                int[] levelRequirements = (int[])Call(market, "RequiredUnits", levelSim);
+                Assert.AreEqual(goal, levelRequirements[8], "Fernet ingredient follows the Fernet goal at level " + (level + 1) + ".");
+                Assert.AreEqual(goal, levelRequirements[9], "Large Coca ingredient follows the Fernet goal at level " + (level + 1) + ".");
             }
             int[] required = (int[])Call(market, "RequiredUnits", sim);
-            Assert.Greater(required[6], 0, "Other available catalog products retain their ingredient requirements.");
+            Assert.Greater(required[8], 0);
             dataType.GetField("stockUnits").SetValue(data, (int[])required.Clone());
             market = Market(data);
-            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Zero Fernet ingredients do not block the market gate.");
-            Assert.IsTrue((bool)Call(market, "BeginAttempt", sim));
+            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Full stock lets the round start.");
+            var short8 = (int[])required.Clone(); short8[8]--;
+            dataType.GetField("stockUnits").SetValue(data, short8);
+            market = Market(data);
+            Assert.IsFalse((bool)Call(market, "HasRequiredStock", sim), "One missing Fernet unit blocks the market gate.");
+            int[] cents = { (int)Call(market, "PackPriceCents", 8), (int)Call(market, "PackPriceCents", 9),
+                (int)Call(market, "PackPriceCents", 5), (int)Call(market, "PackPriceCents", 1) };
+            Assert.AreEqual(cents[2] + cents[3], cents[0] / 4 + cents[1] / 4, "A Fernet serving (4-portion packs) costs the same as a Vacío serving (Vacío + bread).");
         }
         [Test] public void NewGameKitUsesExactLevelOneRecipeGoalsAndAddsOnlyRequiredIngredients()
         {
@@ -402,35 +417,36 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(market,"TryReserveFood",53,0)); // Extra sales are allowed once other quotas are protected.
             Assert.IsFalse((bool)Call(market,"TryReserveFood",54,0));
         }
-        [Test] public void FernetIngredientsAreOptionalPurchasableSurplusAndAbortRestoresFiniteStock()
+        [Test] public void FernetIngredientsArePurchasableFiniteStockAndAbortRestoresIt()
         {
             object sim=Sim(4), market=Market(); Call(market,"Initialize",4);
             object data=Get(market,"Data"); dataType.GetField("balanceCents").SetValue(data,800L);
             int[] stock=(int[])dataType.GetField("stockUnits").GetValue(data);
             int[] required=(int[])Call(market,"RequiredUnits",sim);
-            Assert.AreEqual(0,required[8]); Assert.AreEqual(0,required[9]);
+            Assert.Greater(required[8],3); Assert.AreEqual(required[8],required[9]);
             stock[8]=3; stock[9]=2;
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,8));
-            Assert.AreEqual(0,Call(market,"MissingUnits",sim,9));
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,9));
+            Assert.AreEqual((required[8]-3+3)/4,Call(market,"MissingPacks",sim,8));
+            Assert.AreEqual(required[9]-2,Call(market,"MissingUnits",sim,9));
+            Assert.AreEqual((required[9]-2+3)/4,Call(market,"MissingPacks",sim,9));
             Assert.IsTrue((bool)Call(market,"TryBuy",sim,9,1,4,1L));
-            Assert.AreEqual(6,Call(market,"Units",9),"Manual surplus purchases still work even though Fernet does not use these ingredients.");
+            Assert.AreEqual(6,Call(market,"Units",9),"Buying a pack of large Coca adds its four portions.");
             stock=(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data"));
             stock[0]++; stock[1]++; // one actual finite Chori serving beyond its protected minimum
+            stock[8]=required[8]; stock[9]=required[9]; // the gate now needs the full Fernet requirement
             int stock0Before=stock[0], stock1Before=stock[1];
             Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
             Assert.IsTrue((bool)Call(market,"TryReserveFood",91,0));
             Assert.IsTrue((bool)Call(market,"ConsumeReservedFood",91,0));
             Assert.AreEqual(stock0Before-1,Call(market,"Units",0));
             Assert.AreEqual(stock1Before-1,Call(market,"Units",1));
-            Assert.AreEqual(3,Call(market,"Units",8));
-            Assert.AreEqual(6,Call(market,"Units",9));
+            Assert.AreEqual(required[8],Call(market,"Units",8));
+            Assert.AreEqual(required[9],Call(market,"Units",9));
             object restored=Market(JsonUtility.FromJson(JsonUtility.ToJson(Get(market,"Data")),dataType));
             Assert.IsTrue((bool)Call(restored,"RecoverAbandonedAttempt"));
             Assert.AreEqual(stock0Before,Call(restored,"Units",0));
             Assert.AreEqual(stock1Before,Call(restored,"Units",1));
-            Assert.AreEqual(3,Call(restored,"Units",8));
-            Assert.AreEqual(6,Call(restored,"Units",9));
+            Assert.AreEqual(required[8],Call(restored,"Units",8));
+            Assert.AreEqual(required[9],Call(restored,"Units",9));
             Assert.IsFalse((bool)Call(restored,"RecoverAbandonedAttempt"));
         }
 

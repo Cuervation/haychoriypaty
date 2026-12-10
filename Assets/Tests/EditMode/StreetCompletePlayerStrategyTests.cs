@@ -234,8 +234,8 @@ namespace HayChoriYPaty.Tests
             for (int slot = 0; slot < (int)Get(sim, "ProductCount"); slot++)
             {
                 int product = (int)Call(sim, "GetAvailableProduct", slot);
-                if ((activeCooks && product < 4) || (levelIndex == 2 && product < 4) || product == 4 || product == 5 || product == 6)
-                    continue; // Active/Vélez sandwiches and inexhaustible barrels bypass Market ingredients.
+                if ((activeCooks && product < 4) || product == 4 || product == 5 || product == 6)
+                    continue; // Active-cook sandwiches and inexhaustible barrels/Fernet servings bypass Market ingredient consumption (Vélez no longer does, 2026-12-09).
                 int goal = (int)Call(sim, "GetProductGoal", product);
                 int actual = (int)Call(sim, "GetProductDelivered", product);
                 Assert.GreaterOrEqual(actual, goal, "A win completes every required quota; genuine bonus sales may exceed it.");

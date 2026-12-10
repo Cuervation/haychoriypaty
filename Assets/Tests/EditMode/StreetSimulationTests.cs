@@ -2532,7 +2532,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1145, 1050, 1150, 580 };
+            int[] expectedGoals = { 850, 1145, 1050, 1150, 620 };
             float[] expectedDurations = { 260f, 295f, 340f, 315f, 195f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
@@ -2544,16 +2544,16 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                 int level = levelIds[i]; object sim = Make(level: level, balance: balance);
                 Assert.AreEqual(expectedNames[i], names[level]); Assert.AreEqual(expectedGoals[i], Get(sim, "Goal"));
                 Assert.AreEqual(expectedDurations[i], Get(sim, "TimeRemaining"));
-                // Argentinos (2026-12-09, a pedido) sells only Chori, Paty, Bondiola and Coca.
+                // Argentinos (2026-12-09, a pedido) sells Chori, Paty, Coca and Cerveza (no Bondiola, Vacío or Fernet).
                 Assert.AreEqual(level == 12 ? 4 : 7, Get(sim, "ProductCount"));
-                CollectionAssert.AreEqual(level == 12 ? new[] { 0, 1, 2, 4 } : new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(sim));
+                CollectionAssert.AreEqual(level == 12 ? new[] { 0, 1, 4, 6 } : new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(sim));
                 Assert.AreEqual(expectedDemand[i], demand[level], 0.00001f);
                 if (level == 12)
                 {
                     var quotas = new int[7];
                     for (int product = 0; product < quotas.Length; product++)
                         quotas[product] = (int)Call(sim, "GetProductGoal", product);
-                    CollectionAssert.AreEqual(new[] { 185, 125, 90, 0, 180, 0, 0 }, quotas);
+                    CollectionAssert.AreEqual(new[] { 190, 130, 0, 0, 150, 0, 150 }, quotas);
                     Assert.AreEqual(15, Get(sim, "SpeedCost"), "Argentinos uses speed factor x3.00 (2026-12-09): first upgrade 5 x 3 = 15.");
                     Start(sim);
                     Assert.AreEqual(500, Get(sim, "Coins"), "Argentinos retains the original attempt budget.");
@@ -2744,7 +2744,7 @@ object sim = Make(level: level);
                 Type marketType = Type.GetType("HayChoriYPaty.StreetMarket, Assembly-CSharp", true);
                 Type dataType = Type.GetType("HayChoriYPaty.StreetMarketData, Assembly-CSharp", true);
                 object market = Activator.CreateInstance(marketType, new[] { Activator.CreateInstance(dataType), balance });
-                CollectionAssert.AreEqual(new[] {230,480,210,210,120,130,205,140,0,0},
+                CollectionAssert.AreEqual(new[] {230,480,210,210,120,130,205,140,110,110}, // indices 8,9: Fernet 8+9 required since 2026-12-09
                     (int[])Call(market, "RequiredUnits", sanLorenzo),
                     "Mercado's existing quota-derived requirements must update without changing recipes or consumption. ACTUAL=" + string.Join(",", (int[])Call(market, "RequiredUnits", sanLorenzo)));
             }

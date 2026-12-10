@@ -14,7 +14,7 @@ namespace HayChoriYPaty
     {
         // Plan D (2026-12-06): both permits together cost a share of the level's expected quota sales,
         // rounded up to $5. All Boys (tutorial) and every Tower Defense are free and exempt.
-        public const int PermitSharePercent = 25, NuevaChicagoPermitSharePercent = 10;
+        public const int PermitSharePercent = 25; // every paid level, Nueva Chicago included (its 10% exception was removed 2026-12-09)
         public static int ItemCount => 2;
         public static string Name(int id) => id == (int)StreetMarketPermitItem.MunicipalLicense ? "Habilitación Municipal"
             : id == (int)StreetMarketPermitItem.PoliceContribution ? "Contribución Policial" : string.Empty;
@@ -202,8 +202,7 @@ namespace HayChoriYPaty
                 permitTotalsCacheBalance = Balance;
             }
             if (permitTotalsCache[levelId] >= 0L) return permitTotalsCache[levelId];
-            int percent = levelId == 1 ? StreetMarketPreparationCatalog.NuevaChicagoPermitSharePercent
-                : StreetMarketPreparationCatalog.PermitSharePercent;
+            int percent = StreetMarketPreparationCatalog.PermitSharePercent;
             long share = EstimatedGrossSales(new StreetSimulation(Balance, levelId, 5f)) * percent;
             long total = (share + 50000L - 1L) / 50000L * 500L; // cents: ceil(gross × % / $5) × $5
             return permitTotalsCache[levelId] = Math.Max(0L, total);
@@ -282,8 +281,8 @@ namespace HayChoriYPaty
             for (int slot = 0; slot < sim.ProductCount; slot++)
             {
                 int product = sim.GetAvailableProduct(slot);
-                // Vélez sandwiches and Fernet are inexhaustible sources, so their ingredients are not a pre-round requirement.
-                if (product == 5 || (sim.LevelIndex == 2 && product >= 0 && product < 4)) continue;
+                // 2026-12-09: every product with a recipe is gated by Mercado stock in every level: sandwiches (Vélez included)
+                // and Fernet (ingredients 8+9, the same cost per serving as a Vacío sandwich).
                 int goal = Math.Max(0, sim.GetProductGoal(product));
                 foreach (int ingredient in StreetIngredientCatalog.Recipe(product)) result[ingredient] = SafeUnitAdd(result[ingredient], goal);
             }

@@ -251,7 +251,11 @@ Es un cambio cosmético: permanece la única pantalla Mercado/stock, la geometr�
 
 **Aceptación:** código actualizado; diff de layout/acciones no alterado. La captura real de Game View de Mercado nuevo aún requiere revisión visual antes de cerrar aceptación estética.
 
-### Fernet no bloquea stock — 2026-10-29
+### Fernet vuelve a exigir stock — 2026-12-09
+
+A pedido del usuario («Esto hay que agregarlo… el costo es el mismo que el Vacío») el Fernet deja de ser una excepción: `RequiredUnits` vuelve a pedir sus ingredientes (Fernet 8 + Coca grande 9, una porción de cada uno por unidad del objetivo) en todos los niveles donde se vende, y el Mercado bloquea el inicio si faltan. Cada porción cuesta 600 centavos (1.600 ÷ 4 + 800 ÷ 4), igual que una porción de Vacío (500 + 100 de pan), así que no cambia ningún precio. El servicio en mesa sigue sin consumir stock, igual que la Coca. Reemplaza la entrada del 2026-10-29 de abajo.
+
+### Fernet no bloquea stock — 2026-10-29 (reemplazada el 2026-12-09)
 
 User-requested follow-up: the Fernet recipe (product5→ingredients8+9) remains in the catalog for display/manual purchasing, but is omitted from `RequiredUnits` at every unlocked level. Ingredient stock is not needed to start a round and Fernetero table servings bypass Market reserve/consume. This supersedes the earlier statement that Fernet still used the finite-stock gate; all other finite-backed product requirements remain unchanged.
 
@@ -321,13 +325,13 @@ Pedido y aprobado por el usuario el 2026-12-06 («Sí, implementalo») sobre la 
 | Cobro de victoria, nivel normal | Primera victoria: **50 %** de las ventas brutas + 1 × sobrante. Repetición ganada: **35 %** + 1 × sobrante (`StreetMarket.SalesPayoutPercent`). Derrota: 0. |
 | Chulengo | Sin cambios (×1 / ×1 / ×1,5 / ×2 / ×1,5 / ×1 / ×1), **solo en niveles normales**. Un TD nunca abre el Chulengo. |
 | Tower Defense | **Ninguna moneda al Mercado**, gane o pierda: 0 % de ventas y sin sobrante. La caja interna del TD sigue sirviendo solo para contratar durante la partida. Sin permisos ni mercadería, como en Plan C. |
-| Permisos | Total = **25 %** de las ventas de la cuota redondeado hacia arriba a $5; Nueva Chicago 10 %; All Boys y TD $0 (`PermitSharePercent`, `NuevaChicagoPermitSharePercent`). Habilitación = mitad redondeada hacia arriba a $5; contribución = el resto. |
+| Permisos | Total = **25 %** de las ventas de la cuota redondeado hacia arriba a $5; All Boys y TD $0; **Nueva Chicago paga el mismo 25 % desde el 2026-12-09** (se quitó su 10 %: `PermitSharePercent`, ya sin `NuevaChicagoPermitSharePercent`). Habilitación = mitad redondeada hacia arriba a $5; contribución = el resto. |
 | Tickets de niveles normales | **Ninguno**, ni en la primera victoria. El cartel «+1 TICKET» del Chulengo no aparece. |
 | Tickets de TD | Al guardar el resultado de un TD terminado (ganado o no): **1 ticket cada 2:30 (150 s) de juego activo** (`TowerDefenseGameMode.Elapsed`, que solo avanza en `Playing`; no cuentan pausa, tutorial, pizarra ni cierre). El sobrante por debajo de un ticket se guarda en el perfil (`StreetTicketData.towerDefenseCarryMilliseconds`) y se suma al próximo TD terminado. Tope de 4 h acreditables por partida. **Abandonar no acredita nada** ni consume el sobrante. |
 | Sobre de figuritas | Se sortea una figurita al tocar MULTIPLICAR en el cierre del TD (el resultado ya acreditó los tickets base ×1; desde 2026-12-07, multiplicadores enteros): común ×1 (70 %), brillante ×2 (20 %), dorada ×3 (10 %), promedio ×1,4 como antes. Multiplica los tickets enteros de esa partida; el multiplicador se guarda como numerador sobre 2 (2, 4, 6), y un resultado guardado por la versión anterior (2, 3, 4 = ×1, ×1,5, ×2) sigue siendo válido y redondea hacia arriba; el tiempo guardado nunca se multiplica. El sorteo se persiste en el mismo guardado que el resultado (`lastTowerDefense*`), deduplicado por `attemptId`: reintentar el guardado o cerrar la app no vuelve a sortear ni a acreditar. La figurita que el jugador elige en pantalla solo revela ese resultado. |
 | Canje | 3 tickets = 1 extra, sin cambios. EXTRAS sigue habilitándose desde Racing. El aviso de tickets insuficientes dice «se ganan jugando los Bonus Track». |
 | Saldos existentes | Los tickets ya ganados se conservan. La concesión de +30 en builds Development no cambia. Un guardado anterior carga con sobrante 0 y sin último TD. |
 
-Permisos por posición (habilitación + contribución): All Boys $0 · Chicago $100+$100 · Camioneros $0 · Vélez $285+$280 · Argentinos $635+$630 · Ferro $435+$430 · La Renga $0 · Huracán $540+$535 · Independiente $655+$650 · Racing $735+$735 · Los Redondos $0 · San Lorenzo $900+$895 · River $920+$915 · Peregrinación $0 · Boca $1.010+$1.010.
+Permisos por posición (habilitación + contribución; Chicago $250+$250 desde el 2026-12-09, antes $100+$100): All Boys $0 · Chicago $250+$250 · Camioneros $0 · Vélez $285+$280 · Argentinos $635+$630 · Ferro $435+$430 · La Renga $0 · Huracán $540+$535 · Independiente $655+$650 · Racing $735+$735 · Los Redondos $0 · San Lorenzo $900+$895 · River $920+$915 · Peregrinación $0 · Boca $1.010+$1.010.
 
 Cierre de TD: ver [tower-defense.md](tower-defense.md#economía-de-los-td--plan-d-2026-12-06-vigente). Pruebas: EditMode `StreetTicketsTests`, `StreetMarketTests`, `StreetMarketIntegrationTests`, `StreetChulengoTests`, `StreetVictoryPayoutTests`, `LaRengaCampaignTests`; PlayMode `DefenseLossClosesWithTicketsSobreAndFiguritaWithoutDefeatScreen`.

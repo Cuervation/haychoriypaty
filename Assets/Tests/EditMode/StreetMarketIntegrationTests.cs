@@ -162,9 +162,9 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        // Plan C (2026-12-05): Chicago's permits cost $100 + $100.
-        [TestCase(0L, false, 20000L)]
-        [TestCase(1000L, true, 10000L)]
+        // 2026-12-09: Chicago pays the common 25% like every paid level: $250 + $250.
+        [TestCase(0L, false, 50000L)]
+        [TestCase(1000L, true, 25000L)]
         [TestCase(200000L, false, 200000L)]
         public void RequiredPermitCreditCoversOnlyUnpaidCostOnce(long balance, bool boughtMunicipal, long expected)
         {
@@ -183,7 +183,7 @@ namespace HayChoriYPaty.Tests
             credit.Invoke(reloaded, new object[] { 1, false });
             Assert.AreEqual(0L, Get(reloaded, "BalanceCents"), "Loading again must not reissue the credit.");
             credit.Invoke(reloaded, new object[] { 1, true });
-            Assert.AreEqual(boughtMunicipal ? 10000L : 20000L, Get(reloaded, "BalanceCents"),
+            Assert.AreEqual(boughtMunicipal ? 25000L : 50000L, Get(reloaded, "BalanceCents"),
                 "Before the first victory the bridge repeats, still only for the unpaid permits.");
         }
 

@@ -153,6 +153,20 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void CamionerosWorkersAndSpeedUseTheirOwnPriceTables()
+        {
+            var cost = modeType.GetMethod("CamionerosHireCost", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            Assert.IsNotNull(cost);
+            var prices = new int[4];
+            for (int n = 0; n < prices.Length; n++) prices[n] = (int)cost.Invoke(null, new object[] { n });
+            CollectionAssert.AreEqual(new[] { 20, 150, 300, 450 }, prices);
+            var speed = modeType.GetMethod("CamionerosSpeedCost", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            var speedPrices = new int[10];
+            for (int n = 0; n < speedPrices.Length; n++) speedPrices[n] = (int)speed.Invoke(null, new object[] { n });
+            CollectionAssert.AreEqual(new[] { 5, 100, 200, 300, 400, 500, 600, 700, 800, 0 }, speedPrices);
+        }
+
+        [Test]
         public void LosRedondosIdentityUsesCamionerosEconomyWithoutReadingTraditionalIdTenBalance()
         {
             mode = CreateMode(.02f);

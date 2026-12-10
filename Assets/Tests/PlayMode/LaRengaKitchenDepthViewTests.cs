@@ -215,7 +215,7 @@ namespace HayChoriYPaty.Tests
             foreach (int roleIndex in new[] { 0, 1 })
             {
                 object role = Role(roleIndex);
-                foreach (int price in new[] { 20, 50, 100, 180 })
+                foreach (int price in new[] { 20, 150, 300, 450 }) // CGT's own worker prices (2026-12-09, a pedido)
                 {
                     Assert.AreEqual(price, (int)Call(mode, "HireCost", role), "Only speed takes All Boys' pricing.");
                     Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, role));
@@ -227,18 +227,16 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(coinsBefore, (int)Get(mode, "Coins"));
             }
 
-            var prices = new[] { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-            MethodInfo campaignSpeedCost = SimType.GetMethod("CalculateSpeedCost", S);
+            var prices = new[] { 5, 100, 200, 300, 400, 500, 600, 700, 800 }; // CGT's own speed prices (2026-12-09, a pedido)
             for (int level = 0; level < prices.Length; level++)
             {
                 int coinsBefore = (int)Get(mode, "Coins");
-                Assert.AreEqual(prices[level], campaignSpeedCost.Invoke(null, new[] { Get(game, "Balance"), (object)0, level }));
                 Assert.AreEqual(prices[level], (int)Get(mode, "SpeedUpgradeCost"));
                 Assert.IsTrue((bool)Call(game, "TryUpgradeTowerDefenseSpeed", mode));
                 Assert.AreEqual(coinsBefore - prices[level], (int)Get(mode, "Coins"));
             }
             Assert.AreEqual(9, (int)Get(mode, "SpeedLevel"));
-            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "×1.90 is MAX, just like in All Boys.");
+            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "×1.90 is MAX after the ninth purchase.");
             int maxCoins = (int)Get(mode, "Coins");
             Assert.IsFalse((bool)Call(game, "TryUpgradeTowerDefenseSpeed", mode));
             Assert.AreEqual(maxCoins, (int)Get(mode, "Coins"));

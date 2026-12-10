@@ -592,6 +592,15 @@ namespace HayChoriYPaty
         private int LosRedondosHireRaise(StreetWorkerRole role, int cost) =>
             IsLosRedondosPricing && workerCounts[(int)role] >= 1 ? WithThirtyPercentSurcharge(cost) : cost;
 
+        /// <summary>CGT / Camioneros worker prices (2026-12-09, a pedido): 20, 150, 300 and 450 for the 1st to 4th purchase of a role
+        /// (Parrillero and Cocacolero, cap of four); replaces Nueva Chicago's 20/50/100/180 curve.</summary>
+        internal static int CamionerosHireCost(int purchasesAlreadyMade) =>
+            purchasesAlreadyMade <= 0 ? 20 : purchasesAlreadyMade == 1 ? 150 : purchasesAlreadyMade == 2 ? 300 : 450;
+
+        /// <summary>CGT speed upgrades (2026-12-09, a pedido): $5, then $100 to $800 in steps of $100 (nine purchases); 0 once MAX.</summary>
+        internal static int CamionerosSpeedCost(int purchasesAlreadyMade) =>
+            purchasesAlreadyMade >= 9 ? 0 : purchasesAlreadyMade <= 0 ? 5 : purchasesAlreadyMade * 100;
+
         public int HireCost(StreetWorkerRole role)
         {
             if (config.FreeConstruction)
@@ -608,6 +617,7 @@ namespace HayChoriYPaty
                     // La Renga copies Ferro's worker prices and their growth (x1, x2.5, x5, ...): the crew it starts with is free and only
                     // the workers bought count, plus the one Parrillero that Ferro itself starts with.
                     int bought = Math.Max(0, workerCounts[(int)role] - startingCrewCounts[(int)role]);
+                    if (config.SourceCampaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId) return CamionerosHireCost(bought);
                     // A role with its own first price (Los Redondos' Fernetero: 120, 2026-11-26) keeps the same growth from that price.
                     int ownBase = config.HireBaseCostOverride(role);
                     if (ownBase > 0) return LosRedondosHireRaise(role, StreetSimulation.ComputeHireCost(ownBase, bought + 1));
@@ -668,6 +678,7 @@ namespace HayChoriYPaty
             {
                 if (speedLevel >= MaximumSpeedLevel) return 0;
                 if (!config.FreeConstruction || config.SpeedPricingCampaignLevelId < 0) return TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+                if (config.SourceCampaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId) return CamionerosSpeedCost(speedLevel);
                 int ferroCost = StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel);
                 if (IsLosRedondosPricing) return WithThirtyPercentSurcharge(ferroCost);
                 return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId
