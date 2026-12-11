@@ -78,8 +78,8 @@ namespace HayChoriYPaty.Tests
         }
         // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago included since 2026-12-09, All Boys and TD free.
         [TestCase(0,0L,0L)] [TestCase(1,25000L,25000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
-        [TestCase(12,42500L,42500L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
-        [TestCase(4,65500L,65000L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,104000L,103500L)]
+        [TestCase(12,44500L,44000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
+        [TestCase(4,79500L,79500L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,104000L,103500L)]
         [TestCase(7,92000L,91500L)] [TestCase(14,0L,0L)] [TestCase(8,101000L,101000L)]
         public void PermitPricesFollowEachLevelsExpectedSales(int level,long municipal,long police)
         {

@@ -354,16 +354,16 @@ namespace HayChoriYPaty.Tests
             sb.Append(" level=").Append(Get("SelectedLevel"));
             return sb.ToString();
         }
-        // If the tutorial is showing, skip it before stepping the price board.
+        // The board runs first; if a tutorial follows, skip it to start the round.
         private IEnumerator StartThroughReady()
         {
+            AdvancePriceBoard();
             Type t = view.GetType();
             if ((bool)t.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view))
             {
                 Rect skip = (Rect)t.GetMethod("LevelOneTutorialSkipBounds", PrivateInstance).Invoke(view, null);
                 yield return Click(skip.center.x, skip.center.y);
             }
-            AdvancePriceBoard();
         }
         // 2026-11-30: JUGAR first shows a 3 s price board; the round is Playing only after it ends. Tests step it deterministically.
         private void AdvancePriceBoard()
@@ -384,6 +384,30 @@ namespace HayChoriYPaty.Tests
             game.GetType().GetProperty("Sim",PublicInstance).GetValue(game,null);
             SetSim("Coins",10000); Time.timeScale=0;
         }
+        private void AssertPriceBoardBeforeLevelOneGuide()
+        {
+            Type t = view.GetType();
+            PropertyInfo board = t.GetProperty("RoundPriceBoardActive", PrivateInstance);
+            PropertyInfo digit = t.GetProperty("RoundPriceBoardNumber", PrivateInstance);
+            FieldInfo guide = t.GetField("levelOneTutorialActive", PrivateInstance);
+            MethodInfo advance = t.GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            Assert.IsTrue((bool)board.GetValue(view));
+            Assert.AreEqual(3, digit.GetValue(view), "Opening a guide keeps the original countdown.");
+            Assert.IsFalse((bool)guide.GetValue(view), "The guide cannot open over the price board.");
+            advance.Invoke(view, new object[] { 3f });
+            Assert.IsTrue((bool)board.GetValue(view), "The short zero beep is still part of the board.");
+            Assert.AreEqual(0, digit.GetValue(view));
+            Assert.IsFalse((bool)guide.GetValue(view));
+            Assert.AreEqual("Ready", Phase);
+            advance.Invoke(view, new object[] { .12f });
+            Assert.IsFalse((bool)board.GetValue(view));
+            Assert.IsTrue((bool)guide.GetValue(view));
+            Assert.AreEqual("Ready", Phase, "Opening a guide must not start the match.");
+        }
+
+        private bool PriceBoardActive =>
+            (bool)view.GetType().GetProperty("RoundPriceBoardActive", PrivateInstance).GetValue(view);
+
         [Test]
         public void FirstMatchTutorialUsesHalfOpacityBlackBackdropDimmer()
         {
@@ -594,6 +618,7 @@ namespace HayChoriYPaty.Tests
             MethodInfo dispatch = viewType.GetMethod("DispatchAction", PrivateInstance);
             dispatch.Invoke(view, new object[] { 30 }); // Select Floresta from the unlocked level selector.
             SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
 
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Assert.AreEqual(0, viewType.GetField("levelOneTutorialStep", PrivateInstance).GetValue(view));
@@ -629,7 +654,7 @@ namespace HayChoriYPaty.Tests
             dispatch.Invoke(view, new object[] { 1 });
             Assert.AreEqual("Ready", Phase, "The background Ready button remains blocked even on the final step.");
             yield return Click(lastButton.center.x, lastButton.center.y);
-            AdvancePriceBoard();
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase);
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
@@ -1204,15 +1229,32 @@ namespace HayChoriYPaty.Tests
             MethodInfo dispatch = viewType.GetMethod("DispatchAction", PrivateInstance);
             dispatch.Invoke(view, new object[] { 30 });
             SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Rect skipBounds = (Rect)viewType.GetMethod("LevelOneTutorialSkipBounds", PrivateInstance).Invoke(view, null);
             yield return Click(skipBounds.center.x, skipBounds.center.y);
-            Assert.AreEqual("Ready", Phase, "Skip shows the price board before the match.");
-            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
-            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase);
             Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
                 "Once-only mode marks the tutorial after the actual round starts.");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator DirectReadyStartShowsPriceBoardBeforeGuide()
+        {
+            StockSelectedLevel();
+            Assert.IsTrue((bool)Get("CanStartRound"));
+            Type t = view.GetType();
+            MethodInfo dispatch = t.GetMethod("DispatchAction", PrivateInstance);
+            dispatch.Invoke(view, new object[] { 1 }); // The traditional Ready button.
+            AssertPriceBoardBeforeLevelOneGuide();
+            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0));
+            int skipAction = (int)t.GetField("LevelOneTutorialSkipAction", StaticPrivate).GetRawConstantValue();
+            dispatch.Invoke(view, new object[] { skipAction });
+            Assert.IsFalse(PriceBoardActive);
+            Assert.AreEqual("Playing", Phase);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0));
             yield return null;
         }
 
@@ -1225,6 +1267,7 @@ namespace HayChoriYPaty.Tests
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, true);
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { 30 });
             SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view),
                 "The temporary QA override must show the tutorial even if an old completion marker exists.");
             Assert.AreEqual(0, viewType.GetField("levelOneTutorialStep", PrivateInstance).GetValue(view));
@@ -1232,8 +1275,7 @@ namespace HayChoriYPaty.Tests
 
             int skipAction = (int)viewType.GetField("LevelOneTutorialSkipAction", StaticPrivate).GetRawConstantValue();
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { skipAction });
-            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
-            viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase, "Skipping still starts the round.");
             Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
                 "The testing override must leave the prior marker unchanged.");
@@ -1404,6 +1446,7 @@ namespace HayChoriYPaty.Tests
                 "Prepare the selected level's real stock before choosing it.");
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { 30 });
             SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsFalse((bool)viewType.GetField("levelSelectActive", PrivateInstance).GetValue(view));
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view),
                 "A first-time player sees the required Level 1 tutorial before the round.");
@@ -1414,8 +1457,8 @@ namespace HayChoriYPaty.Tests
                 Rect next = (Rect)tutorialBounds.Invoke(view, null);
                 yield return Click(next.center.x, next.center.y);
             }
-            AdvancePriceBoard();
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase, "Completing the tutorial starts Floresta.");
         }
 

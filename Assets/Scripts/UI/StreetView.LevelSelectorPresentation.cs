@@ -221,8 +221,7 @@ namespace HayChoriYPaty
             Texture2D artwork;
             Rect source;
             if (index == 0) { artwork = muralArt; source = AllBoysSelectorMuralSource; }
-            else if (index == 1) { artwork = chicagoBackground; source = ChicagoSelectorMuralSource; }
-            else if (index >= 2 && index <= 4)
+            else if (index >= 2 && index <= 3)
             {
                 string resource = index == 2 ? VelezBackgroundResource : index == 3 ? FerroBackgroundResource : IndependienteBackgroundResource;
                 artwork = Resources.Load<Texture2D>(resource);

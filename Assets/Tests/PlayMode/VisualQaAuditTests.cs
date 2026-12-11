@@ -510,6 +510,8 @@ namespace HayChoriYPaty.Tests
                             Dispatch(Const("MarketPlayAction"));
                             SettleShutter();
                         }
+                        Call(view, "AdvanceRoundPriceBoard", 3f);
+                        Call(view, "AdvanceRoundPriceBoard", .12f);
                     }
                     yield return new WaitForSecondsRealtime(.8f);
                     for (int step = 0; step < steps; step++)
@@ -685,6 +687,8 @@ namespace HayChoriYPaty.Tests
                         Dispatch(Const("MarketPlayAction"));
                         SettleShutter();
                     }
+                    Call(view, "AdvanceRoundPriceBoard", 3f);
+                    Call(view, "AdvanceRoundPriceBoard", .12f);
                     yield return new WaitForSecondsRealtime(1.2f);
                     SettleShutter();
                     string active = string.Join("|", new[] { "levelOneTutorialActive", "levelTwoCocacoleroTutorialActive", "levelThreePatyTutorialActive",

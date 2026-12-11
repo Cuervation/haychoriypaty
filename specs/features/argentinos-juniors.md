@@ -8,7 +8,11 @@ Agregar Argentinos Juniors como nivel normal de campaña, con las fotos aportada
 
 > **Mural (2026-12-10, a pedido):** `street-mural-argentinos-master-v1.png` se reemplazó por el mural «GLORIA ETERNA / La Paternal» (1774×887, RGB; mismo GUID y ajustes de importación) y el nivel lo dibuja como San Lorenzo: **entero**, desde el borde superior (`muralFitWhole`), sin recortar, con el HUD por encima y los hinchas por delante; sin cielo ni fondo propio detrás. La tarjeta del selector y la escena del Mercado usan el mismo recurso. Verificado solo por tests; falta mirarlo en pantalla.
 
-> **Balance vigente (2026-12-09, a pedido):** 195 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/130/150/150, velocidad ×3,00, sin Bondiola, Vacío ni Fernet, **cocina pasiva** (a pedido: «como Vélez más la cerveza, sin que los parrileros cocinen»: sin cocineros activos, Mozo ni tickets de trabajadores; plantel inicial **1 Parrillero, 1 Cocacolero y caja $10**, según el ajuste del 2026-12-10). Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
+> **Balance vigente (2026-12-11, a pedido):** 180 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/140/160/155, velocidad desde $15 con la curva de contratación, sin Bondiola, Vacío ni Fernet, **cocina pasiva** (a pedido: «como Vélez más la cerveza, sin que los parrileros cocinen»: sin cocineros activos, Mozo ni tickets de trabajadores; plantel inicial **1 Parrillero, 1 Cocacolero y caja $10**, según el ajuste del 2026-12-10). Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
+
+> **Velocidad uniforme (2026-12-11):** Parrillero y Cocacolero arrancan en ×1,00 y cada mejora suma 0,10 al multiplicador de preparación, caminata, retiro y entrega de su rol; máximo ×1,90. Antes los sándwiches subían 0,06 por paso. No cambia el plantel ni los factores de otros niveles. Las duraciones y cuotas legadas de Argentinos se normalizan al serializar o cargar Main.
+
+> **Precio de velocidad (2026-12-11):** la primera mejora queda en $15 (base compartida $5 × 3). Las siguientes usan los mismos factores de las contrataciones, sobre $15 y redondeando hacia arriba a múltiplos de $5: $15 / $40 / $75 / $135 / $210 / $300 / $405 / $525 / $660. Costo, tope y efecto de los demás niveles no cambian.
 
 > **Contratación en Android (2026-12-11):** la primera contratación paga de Parrillero y Cocacolero cuesta **$50** por rol; el plantel inicial conserva un Parrillero y un Cocacolero gratis. La escena antigua podía empaquetar $70/$70 aunque el código ya tuviera $50/$50. El balance corrige esa pareja legada del ID12 al serializar y cargar la escena, sin alterar otras filas ni la curva de contrataciones.
 
@@ -28,6 +32,8 @@ Durante el partido de Argentinos Juniors (ID12), una sola franja de **24 unidade
 **Validación:** comprobación estática del recorte y la separación del mostrador a 540×960, 610×1356 y 768×1024, y compilación C# de runtime y EditMode: **PASS**. Ejecución de `ArgentinosFarSidewalkCopiesTheTowerDefenseStripAndStaysAboveTheCounter` y revisión de una nueva captura Game View: **BLOCKED**, sin acceso al Editor abierto desde esta sesión.
 
 ## Aceptación
+
+**Ajuste del 2026-12-11:** 20 casos EditMode aprobados: 180 s y cuotas actualizadas, migración del balance serializado, nueve mejoras de velocidad iguales para ambos roles en Argentinos, control de Vélez sin cambios y precios de permisos para la campaña. Verificación de APK y partida Android: **NOT_RUN**.
 
 | Criterio | Evidencia | Estado |
 |---|---|---|

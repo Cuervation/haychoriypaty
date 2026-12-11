@@ -270,7 +270,20 @@ namespace HayChoriYPaty.Tests
             viewType.GetMethod("UpdateRewardShutter", Priv).Invoke(view, null);
             advance.Invoke(view, new object[] { 3f });
             Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString(), "0 stays on the board for its short beep.");
-            advance.Invoke(view, new object[] { .12f });
+            // Test the no-guide branch regardless of the developer's local tutorial marker.
+            string tutorialKey = (string)viewType.GetField("LevelTwoCocacoleroTutorialCompletedKey", PrivStatic).GetRawConstantValue();
+            bool hadTutorial = PlayerPrefs.HasKey(tutorialKey);
+            int previousTutorial = PlayerPrefs.GetInt(tutorialKey, 0);
+            try
+            {
+                PlayerPrefs.SetInt(tutorialKey, 1);
+                advance.Invoke(view, new object[] { .12f });
+            }
+            finally
+            {
+                if (hadTutorial) PlayerPrefs.SetInt(tutorialKey, previousTutorial);
+                else PlayerPrefs.DeleteKey(tutorialKey);
+            }
             Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
             Assert.IsFalse((bool)viewType.GetField("marketActive", Priv).GetValue(view));
             yield return null;
@@ -330,11 +343,19 @@ namespace HayChoriYPaty.Tests
 
                 FieldInfo tutorial = viewType.GetField("levelTwoCocacoleroTutorialActive", Priv);
                 PropertyInfo shutter = viewType.GetProperty("RewardShutterActive", Priv);
+                PropertyInfo board = viewType.GetProperty("RoundPriceBoardActive", Priv);
+                MethodInfo advance = viewType.GetMethod("AdvanceRoundPriceBoard", Priv);
                 float deadline = Time.realtimeSinceStartup + 10f;
-                while ((!(bool)tutorial.GetValue(view) || (bool)shutter.GetValue(view)) && Time.realtimeSinceStartup < deadline)
+                while (((bool)shutter.GetValue(view) || !(bool)board.GetValue(view)) && Time.realtimeSinceStartup < deadline)
                     yield return null;
-                Assert.IsTrue((bool)tutorial.GetValue(view), "After restock the first visit opens Chicago's Cocacolero tutorial.");
-                Assert.IsFalse((bool)shutter.GetValue(view), "Wait for the opening shutter before tapping the tutorial.");
+                Assert.IsTrue((bool)board.GetValue(view), "After restock, JUGAR PARTIDO shows prices first.");
+                Assert.IsFalse((bool)tutorial.GetValue(view), "Chicago's tutorial waits until the board closes.");
+                Assert.IsFalse((bool)shutter.GetValue(view));
+                advance.Invoke(view, new object[] { 3f });
+                Assert.IsFalse((bool)tutorial.GetValue(view), "The zero beep still precedes the tutorial.");
+                advance.Invoke(view, new object[] { .12f });
+                Assert.IsFalse((bool)board.GetValue(view));
+                Assert.IsTrue((bool)tutorial.GetValue(view), "After the board, the first visit opens Chicago's Cocacolero tutorial.");
                 Assert.AreEqual("Ready", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
                 if (!Application.isBatchMode)
                 {
@@ -345,9 +366,7 @@ namespace HayChoriYPaty.Tests
                 Rect skip = (Rect)viewType.GetMethod("LevelTwoCocacoleroTutorialSkipBounds", Priv).Invoke(view, null);
                 float vertical = (float)viewType.GetField("layoutVerticalScale", Priv).GetValue(view);
                 Click(skip.center.x, skip.center.y * vertical);
-                deadline = Time.realtimeSinceStartup + 10f;
-                while (Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString() == "Ready" &&
-                       Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsFalse((bool)board.GetValue(view), "Skipping must not repeat the price board.");
                 Assert.AreEqual("Playing", Sim.GetType().GetProperty("Phase", Pub).GetValue(Sim, null).ToString());
                 Assert.IsFalse((bool)tutorial.GetValue(view));
                 Assert.IsFalse((bool)gameType.GetMethod("Retry", Pub).Invoke(game, null));

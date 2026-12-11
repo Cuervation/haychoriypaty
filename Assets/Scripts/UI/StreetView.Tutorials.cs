@@ -179,7 +179,7 @@ namespace HayChoriYPaty
             if (action == LevelOneTutorialSkipAction || (action == LevelOneTutorialPrimaryAction && levelGuideStep >= last))
             {
                 string key = NewLevelGuideCompletedKey(levelGuideLevelId);
-                StartTraditionalWithPriceBoard(() =>
+                StartTraditionalRound(() =>
                 {
                     levelGuideActive = false;
                     levelGuideStep = 0;

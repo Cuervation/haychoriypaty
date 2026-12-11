@@ -147,12 +147,21 @@ namespace HayChoriYPaty
             marketPointerHeld = marketDragging = levelSelectPointerHeld = levelSelectDragging = false;
         }
 
-        private void StartTraditionalWithPriceBoard(Action onStarted = null)
+        private void StartTraditionalWithPriceBoard(Action startWithoutGuide = null)
         {
             StartAfterRoundPriceBoard(() =>
             {
-                if (game.TryStartRound()) onStarted?.Invoke();
+                // The full countdown comes first. If a guide is due, keep the round Ready
+                // until its final action starts it directly, without another price board.
+                if (TryShowTraditionalGuide()) return;
+                if (startWithoutGuide != null) startWithoutGuide();
+                else StartTraditionalRound();
             });
+        }
+
+        private void StartTraditionalRound(Action onStarted = null)
+        {
+            if (game.TryStartRound()) onStarted?.Invoke();
         }
 
         private void OnApplicationPause(bool paused)

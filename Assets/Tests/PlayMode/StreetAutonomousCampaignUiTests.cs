@@ -206,12 +206,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Get(view, "levelSelectActive"), "The visible card must leave the selector.");
             object sim = Get(game, "Sim");
             Assert.AreEqual(level, Get(sim, "LevelIndex"));
-            if (level == 0)
-            {
-                Assert.IsTrue((bool)Get(view, "levelOneTutorialActive"));
-                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
-            }
-            else
+            if (level != 0)
             {
                 Assert.IsTrue((bool)Get(view, "marketActive"));
                 object market = Get(game, "Market");
@@ -229,6 +224,11 @@ namespace HayChoriYPaty.Tests
             while (OperationalTransitionActive("RoundPriceBoardActive") && Time.realtimeSinceStartup < startDeadline)
                 yield return null;
             Assert.IsFalse(OperationalTransitionActive("RoundPriceBoardActive"), "The price board must complete its countdown.");
+            if (level == 0)
+            {
+                Assert.IsTrue((bool)Get(view, "levelOneTutorialActive"));
+                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
+            }
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
             if (level >= 5 && (int)Get(sim, "MozoCount") == 0)
             {
@@ -452,14 +452,8 @@ namespace HayChoriYPaty.Tests
             object marketData = Get(market, "Data");
             long purchaseSpendBefore = (long)marketData.GetType().GetField("cumulativePurchaseSpendCents", PublicInstance).GetValue(marketData);
             string marketShot = "";
-            if (levelIndex == 0)
-            {
-                // All Boys starts directly (tutorial or immediate round); there is no separate Mercado screen.
-                if ((bool)Get(view, "levelOneTutorialActive"))
-                    yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
-                yield return null;
-            }
-            else
+            // All Boys has no Mercado screen; its selector action opens the price board directly.
+            if (levelIndex != 0)
             {
                 Assert.IsTrue((bool)Get(view, "marketActive"), "The selected level must be in its authentic Mercado screen.");
                 marketShot = prefix + "market.png";
@@ -480,6 +474,8 @@ namespace HayChoriYPaty.Tests
             }
             yield return SettleSelectionShutter(); // JUGAR PARTIDO closes the shutter before the price board starts.
             FinishRoundPriceBoard();
+            if (levelIndex == 0 && (bool)Get(view, "levelOneTutorialActive"))
+                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString(), "JUGAR PARTIDO must start the real match through the UI.");
             int staffCoinsStarting = (int)Get(sim, "Coins"); // StartRound applies the real per-attempt opening balance here.
             yield return Capture(prefix + "start.png");
@@ -650,7 +646,9 @@ namespace HayChoriYPaty.Tests
 
                     if (Get(sim, "Phase").ToString() == "Ready" && levelIndex == 0)
                     {
-                        // All Boys has no Mercado screen: the tutorial (if shown) is skipped and the round starts directly.
+                        // All Boys has no Mercado screen: finish the selector shutter and price board first.
+                        yield return SettleSelectionShutter();
+                        FinishRoundPriceBoard();
                         if ((bool)Get(view, "levelOneTutorialActive"))
                             yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
                         yield return null;

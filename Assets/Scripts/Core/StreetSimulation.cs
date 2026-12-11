@@ -35,6 +35,8 @@ namespace HayChoriYPaty
     public sealed class StreetBalance : ISerializationCallbackReceiver
     {
         private const int ArgentinosHireBaseCost = 50;
+        private const int ArgentinosPatyGoal = 140, ArgentinosCocaGoal = 160, ArgentinosBeerGoal = 155;
+        internal const float ArgentinosDurationSeconds = 180f;
 
         [Range(1, 21)] public int maxCustomers = 21;
         public int randomSeed = 1337;
@@ -79,7 +81,7 @@ namespace HayChoriYPaty
         public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6", "0,1,4,6", "0,4", "0,1,2,3,4,6,5" };
         [HideInInspector, Tooltip("Legacy aggregate goals retained for serialized-scene compatibility; individual levelBalances are authoritative.")]
         public int[] levelGoals = { 200, 200, 65, 85, 110, 121, 133, 146, 161, 177, 195, 0, 195, 0, 0 };
-        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 195f, 0f, 0f };
+        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, ArgentinosDurationSeconds, 0f, 0f };
         [Tooltip("Official per-level goals, role hire base costs, speed-cost multiplier, and opening attempt balance.")]
         public StreetLevelBalance[] levelBalances = CreateOfficialLevelBalances();
 
@@ -91,7 +93,7 @@ namespace HayChoriYPaty
                 new StreetLevelBalance(new[] {200,0,0,0,200,0,0}, new[] {20,20,0,0}, 1.5f, 10),
                 new StreetLevelBalance(new[] {180,120,0,0,150,0,0}, new[] {25,25,0,0}, 2.25f),
                 new StreetLevelBalance(new[] {185,125,60,0,155,0,75}, new[] {30,30,35,0}, 3.25f),
-                new StreetLevelBalance(new[] {190,130,70,65,160,65,80}, new[] {35,35,45,40}, 4.50f, 20),
+                new StreetLevelBalance(new[] {190,150,105,100,160,75,100}, new[] {35,35,45,40}, 4.50f, 20),
                 new StreetLevelBalance(new[] {210,145,80,75,175,75,90}, new[] {40,40,50,200,50}, 6.00f, 250),
                 new StreetLevelBalance(new[] {230,210,120,130,205,110,140}, new[] {45,45,55,50,55}, 8.00f, 250),
                 new StreetLevelBalance(new[] {250,180,110,95,210,90,115}, new[] {50,50,65,55,60}, 10.50f, 800),
@@ -103,24 +105,51 @@ namespace HayChoriYPaty
                 // Argentinos is the fifth venue, not the old late-campaign Los Redondos shift.
                 // 2026-12-09 (a pedido): 195 s, metas Chori 190 / Paty 130 / Coca 150 / Cerveza 150 (sin Bondiola, Vacío ni Fernet) y speed ×3,00 (antes 315 s, 118/105/85/80/115/76/90 y ×21).
                 // 2026-12-10 (a pedido): primer hire pagado de Parrillero y Cocacolero $50 (antes $70, misma curva ×2,5/×5/…) y arranca con 1 Cocacolero gratis.
-                new StreetLevelBalance(new[] {190,130,0,0,150,0,150}, new[] {ArgentinosHireBaseCost,ArgentinosHireBaseCost,90,80,80}, 3.00f, 10),
+                // 2026-12-11 (a pedido): 180 s, Chori 190 / Paty 140 / Coca 160 / Cerveza 155, mismo factor de trabajo para todos.
+                new StreetLevelBalance(new[] {190,ArgentinosPatyGoal,0,0,ArgentinosCocaGoal,0,ArgentinosBeerGoal},
+                    new[] {ArgentinosHireBaseCost,ArgentinosHireBaseCost,90,80,80}, 3.00f, 10),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {60,60,60,60,60}, 1f, 1200)
             };
         }
 
         // Unity can materialize an older default array in Main even when the scene YAML
-        // omits it. Fix the legacy pair both in build serialization and on scene load.
-        public void OnBeforeSerialize() => RepairLegacyArgentinosHireCosts();
-        public void OnAfterDeserialize() => RepairLegacyArgentinosHireCosts();
+        // omits it. Migrate only the known legacy ID12 values when saving or loading.
+        public void OnBeforeSerialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
+        public void OnAfterDeserialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
 
-        private void RepairLegacyArgentinosHireCosts()
+        private void RepairLegacyIndependienteGoals()
+        {
+            if (levelBalances == null || levelBalances.Length <= 4) return;
+            int[] goals = levelBalances[4]?.goalsByProductId;
+            if (goals != null && goals.Length == 7 &&
+                goals[0] == 190 && goals[1] == 130 && goals[2] == 70 && goals[3] == 65 &&
+                goals[4] == 160 && goals[5] == 65 && goals[6] == 80)
+            {
+                goals[1] = 150; goals[2] = 105; goals[3] = 100;
+                goals[5] = 75; goals[6] = 100;
+            }
+        }
+
+        private void RepairLegacyArgentinosBalance()
         {
             const int level = StreetSimulation.ArgentinosJuniorsLevelId;
+            if (levelDurations != null && levelDurations.Length > level && levelDurations[level] == 195f)
+                levelDurations[level] = ArgentinosDurationSeconds;
             if (levelBalances == null || levelBalances.Length <= level) return;
-            int[] costs = levelBalances[level]?.hireBaseCostsByRole;
-            if (costs == null || costs.Length < 2 || costs[0] != 70 || costs[1] != 70) return;
-            costs[0] = costs[1] = ArgentinosHireBaseCost;
+            var row = levelBalances[level];
+            int[] costs = row?.hireBaseCostsByRole;
+            if (costs != null && costs.Length >= 2 && costs[0] == 70 && costs[1] == 70)
+                costs[0] = costs[1] = ArgentinosHireBaseCost;
+            int[] goals = row?.goalsByProductId;
+            if (goals != null && goals.Length == 7 &&
+                goals[0] == 190 && goals[1] == 130 && goals[2] == 0 && goals[3] == 0 &&
+                goals[4] == 150 && goals[5] == 0 && goals[6] == 150)
+            {
+                goals[1] = ArgentinosPatyGoal;
+                goals[4] = ArgentinosCocaGoal;
+                goals[6] = ArgentinosBeerGoal;
+            }
         }
 
         public StreetLevelBalance GetLevelBalance(int levelIndex)
@@ -329,7 +358,7 @@ namespace HayChoriYPaty
         };
         private static readonly float[] DefaultDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.425f, 2.6573415f, 2.6573415f, 1f };
         private static readonly int[] DefaultSpeedCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, 195f, 0f, 0f };
+        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, StreetBalance.ArgentinosDurationSeconds, 0f, 0f };
         private const int MaxHireCost = int.MaxValue - int.MaxValue % 5;
         private readonly StreetBalance balance;
         private readonly int[][] availableProductsByLevel;
@@ -573,25 +602,28 @@ namespace HayChoriYPaty
         {
             if (sourceBalance == null || speedLevel < 0 || speedLevel >= DefaultSpeedCosts.Length) return 0;
             float multiplier = sourceBalance.GetLevelBalance(levelIndex).speedCostMultiplier;
-            int raw = Mathf.CeilToInt(DefaultSpeedCosts[speedLevel] * Mathf.Max(0.1f, multiplier));
-            return Mathf.CeilToInt(raw / 5f) * 5;
+            // Argentinos keeps its first speed price ($5 × 3) and uses the hire
+            // progression for later upgrades instead of scaling every standard tier.
+            bool usesHireCurve = levelIndex == ArgentinosJuniorsLevelId;
+            int raw = Mathf.CeilToInt(DefaultSpeedCosts[usesHireCurve ? 0 : speedLevel] * Mathf.Max(0.1f, multiplier));
+            int cost = Mathf.CeilToInt(raw / 5f) * 5;
+            return usesHireCurve ? ComputeHireCost(cost, speedLevel + 1) : cost;
         }
         public bool CanHire { get { return CanHireParrillero; } }
         public bool CanUpgradeSpeed { get { return (Phase == RoundPhase.Ready || Phase == RoundPhase.Playing) && SpeedLevel < MaxSpeedLevel && Coins >= SpeedCost; } }
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
-        public float CookWorkRate { get { return (1f + SpeedLevel * 0.06f) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
-        private float WorkRateFor(StreetWorkerRole role)
-        {
-            float rate = role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? 1f + SpeedLevel * 0.06f : 1f + SpeedLevel * balance.speedIncrease;
-            return rate * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
-        }
-        private float MovementRateFor(StreetWorkerRole role)
-        {
-            float rate = role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? 1f + SpeedLevel * 0.06f : 1f + SpeedLevel * balance.speedIncrease;
-            return rate * (IsBonusTrack && bonusTrack != null ? bonusTrack.MovementMultiplier(role) : 1f);
-        }
+        // Argentinos uses the same speed improvement for sandwiches and drinks, including
+        // passive prep, walking, pickup and handoff. Other levels keep their cook scaling.
+        private float ParrilleroSpeedIncrease => LevelIndex == ArgentinosJuniorsLevelId ? balance.speedIncrease : .06f;
+        public float CookWorkRate { get { return (1f + SpeedLevel * ParrilleroSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
+        private float BaseRateFor(StreetWorkerRole role) =>
+            1f + SpeedLevel * (role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
+                ? ParrilleroSpeedIncrease : balance.speedIncrease);
+
+        private float WorkRateFor(StreetWorkerRole role) =>
+            BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
+        private float MovementRateFor(StreetWorkerRole role) =>
+            BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.MovementMultiplier(role) : 1f);
         private float PickupDelayFor(StreetWorkerRole role, float workRate)
         {
             float delay = balance.pickupSeconds / Mathf.Max(.01f, workRate);

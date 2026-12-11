@@ -1753,16 +1753,20 @@ object b = NewBalance(); TuneAllProductGoals(b, level, 1);
         [TestCase(8)]
         [TestCase(9)]
         [TestCase(10)]
+        [TestCase(12)]
         public void EveryLevelUsesExactSpeedPricesAndStopsAtOnePointNine(int level)
         {
             object sim = Make(level: level); Start(sim); Set(sim, "Coins", 1000000);
             int[] speedBase = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
+            int[] argentinosSpeedPrices = { 15, 40, 75, 135, 210, 300, 405, 525, 660 };
             double[] multipliers = { 1d, 1.5d, 2.25d, 3.25d, 4.5d, 6d, 8d, 10.5d, 13.5d, 17d, 21d };
             for (int tier = 0; tier < speedBase.Length; tier++)
             {
-                int expected = CeilToFive(speedBase[tier] * multipliers[level]);
+                int expected = level == 12 ? argentinosSpeedPrices[tier] : CeilToFive(speedBase[tier] * multipliers[level]);
                 Assert.AreEqual(expected, Get(sim, "SpeedCost"), "Level " + (level + 1) + " speed buy " + (tier + 1));
+                int coinsBefore = (int)Get(sim, "Coins");
                 Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
+                Assert.AreEqual(coinsBefore - expected, Get(sim, "Coins"));
             }
             Assert.AreEqual(9, Get(sim, "SpeedLevel"));
             Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.9f).Within(.0001f));
@@ -2210,7 +2214,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 4, 6 }, AvailableProducts(ferro));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(independiente));
             Assert.AreEqual(600, Get(ferro, "Goal")); Assert.AreEqual(210f, Get(ferro, "TimeRemaining"));
-            Assert.AreEqual(760, Get(independiente, "Goal")); Assert.AreEqual(240f, Get(independiente, "TimeRemaining"));
+            Assert.AreEqual(880, Get(independiente, "Goal")); Assert.AreEqual(240f, Get(independiente, "TimeRemaining"));
         }
 
         [Test]
@@ -2527,7 +2531,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
 
         [TestCase("OnBeforeSerialize")]
         [TestCase("OnAfterDeserialize")]
-        public void ArgentinosLegacySceneHirePricesAreRepairedWithoutChangingOtherRows(string callback)
+        public void ArgentinosLegacySceneBalanceIsRepairedWithoutChangingOtherRows(string callback)
         {
             object balance = NewBalance();
             Array rows = (Array)balanceType.GetField("levelBalances", Instance).GetValue(balance);
@@ -2536,11 +2540,19 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             int[] neighbor = (int[])redondos.GetType().GetField("hireBaseCostsByRole", Instance).GetValue(redondos);
             int[] neighborBefore = (int[])neighbor.Clone();
             costs[0] = costs[1] = 70; // legacy data read from Android level0, not the modern constructor defaults
+            int[] goals = (int[])argentino.GetType().GetField("goalsByProductId", Instance).GetValue(argentino);
+            goals[1] = 130; goals[4] = 150; goals[6] = 150;
+            float[] durations = (float[])balanceType.GetField("levelDurations", Instance).GetValue(balance);
+            durations[12] = 195f;
+            float neighborDuration = durations[10];
 
             Call(balance, callback);
             Call(balance, callback); // reimport/build can serialize the scene more than once
             CollectionAssert.AreEqual(new[] {50, 50, 90, 80, 80}, costs);
             CollectionAssert.AreEqual(neighborBefore, neighbor);
+            Assert.AreEqual(neighborDuration, durations[10]);
+            CollectionAssert.AreEqual(new[] {190, 140, 0, 0, 160, 0, 155}, goals);
+            Assert.AreEqual(180f, durations[12]);
             object sim = Make(level: 12, balance: balance);
             Start(sim);
             Assert.AreEqual(50, Get(sim, "ParrilleroHireCost"));
@@ -2549,8 +2561,39 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Assert.AreEqual(10, Get(sim, "Coins"));
 
             costs[0] = 65;
+            goals[1] = 151;
+            durations[12] = 250f;
             Call(balance, callback);
             CollectionAssert.AreEqual(new[] {65, 50, 90, 80, 80}, costs, "Non-legacy balance fixtures remain intact.");
+            Assert.AreEqual(151, goals[1]);
+            Assert.AreEqual(250f, durations[12]);
+        }
+
+        [TestCase(12, 1.90f)]
+        [TestCase(2, 1.54f)]
+        public void ArgentinosUsesTheDrinkSpeedFactorForSandwichesWithoutChangingVelez(int level, float expectedParrilleroMax)
+        {
+            object sim = Make(level: level);
+            Start(sim);
+            Set(sim, "Coins", 1000000);
+            const BindingFlags privateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
+            MethodInfo workRate = simType.GetMethod("WorkRateFor", privateInstance);
+            MethodInfo movementRate = simType.GetMethod("MovementRateFor", privateInstance);
+            object parrillero = Role("Parrillero"), cocacolero = Role("Cocacolero");
+            for (int i = 0; i <= 9; i++)
+            {
+                float parrilleroRate = 1f + i * (expectedParrilleroMax - 1f) / 9f;
+                float cocacoleroRate = 1f + i * .10f;
+                Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(parrilleroRate).Within(.0001));
+                Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(cocacoleroRate).Within(.0001));
+                foreach (MethodInfo rate in new[] { workRate, movementRate })
+                {
+                    Assert.That((float)rate.Invoke(sim, new[] { parrillero }), Is.EqualTo(parrilleroRate).Within(.0001));
+                    Assert.That((float)rate.Invoke(sim, new[] { cocacolero }), Is.EqualTo(cocacoleroRate).Within(.0001));
+                }
+                if (i < 9) Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
+            }
+            Assert.IsFalse((bool)Call(sim, "TryUpgradeSpeed"));
         }
 
         [Test]
@@ -2558,8 +2601,8 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
         {
             string[] expectedNames = { "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Argentinos Juniors / La Paternal" };
             // Camioneros (9) and Los Redondos (10) are Tower Defense levels and have no traditional goal/duration.
-            int[] expectedGoals = { 850, 1145, 1050, 1150, 620 };
-            float[] expectedDurations = { 260f, 295f, 340f, 315f, 195f };
+            int[] expectedGoals = { 850, 1145, 1050, 1150, 645 };
+            float[] expectedDurations = { 260f, 295f, 340f, 315f, 180f };
             float[] expectedDemand = { 1.65f, 1.815f, 1.9965f, 2.19615f, 2.6573415f };
             int[] levelIds = { 5, 6, 7, 8, 12 };
             string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | BindingFlags.Static).GetValue(null);
@@ -2579,7 +2622,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                     var quotas = new int[7];
                     for (int product = 0; product < quotas.Length; product++)
                         quotas[product] = (int)Call(sim, "GetProductGoal", product);
-                    CollectionAssert.AreEqual(new[] { 190, 130, 0, 0, 150, 0, 150 }, quotas);
+                    CollectionAssert.AreEqual(new[] { 190, 140, 0, 0, 160, 0, 155 }, quotas);
                     Assert.AreEqual(15, Get(sim, "SpeedCost"), "Argentinos uses speed factor x3.00 (2026-12-09): first upgrade 5 x 3 = 15.");
                     Start(sim);
                     Assert.AreEqual(10, Get(sim, "Coins"), "Argentinos opens with $10 (2026-12-10, a pedido).");
@@ -2632,7 +2675,7 @@ object sim = Make(level: level);
         {
             int[][] goals = {
                 new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
-                new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
+                new[] {185,125,60,0,155,0,75}, new[] {190,150,105,100,160,75,100},
                 new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
@@ -2732,7 +2775,7 @@ object sim = Make(level: level);
                     "Serialized Main must use the shared three-row capacity.");
                 int[][] expectedGoals = {
                     new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
-                    new[] {185,125,60,0,155,0,75}, new[] {190,130,70,65,160,65,80},
+                    new[] {185,125,60,0,155,0,75}, new[] {190,150,105,100,160,75,100},
                     new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
