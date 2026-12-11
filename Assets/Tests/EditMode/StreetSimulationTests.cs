@@ -2525,6 +2525,34 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Assert.Greater((int)Get(sim, "Delivered"), 0);
         }
 
+        [TestCase("OnBeforeSerialize")]
+        [TestCase("OnAfterDeserialize")]
+        public void ArgentinosLegacySceneHirePricesAreRepairedWithoutChangingOtherRows(string callback)
+        {
+            object balance = NewBalance();
+            Array rows = (Array)balanceType.GetField("levelBalances", Instance).GetValue(balance);
+            object argentino = rows.GetValue(12), redondos = rows.GetValue(10);
+            int[] costs = (int[])argentino.GetType().GetField("hireBaseCostsByRole", Instance).GetValue(argentino);
+            int[] neighbor = (int[])redondos.GetType().GetField("hireBaseCostsByRole", Instance).GetValue(redondos);
+            int[] neighborBefore = (int[])neighbor.Clone();
+            costs[0] = costs[1] = 70; // legacy data read from Android level0, not the modern constructor defaults
+
+            Call(balance, callback);
+            Call(balance, callback); // reimport/build can serialize the scene more than once
+            CollectionAssert.AreEqual(new[] {50, 50, 90, 80, 80}, costs);
+            CollectionAssert.AreEqual(neighborBefore, neighbor);
+            object sim = Make(level: 12, balance: balance);
+            Start(sim);
+            Assert.AreEqual(50, Get(sim, "ParrilleroHireCost"));
+            Assert.AreEqual(50, Get(sim, "CocacoleroHireCost"));
+            Assert.AreEqual(15, Get(sim, "SpeedCost"));
+            Assert.AreEqual(10, Get(sim, "Coins"));
+
+            costs[0] = 65;
+            Call(balance, callback);
+            CollectionAssert.AreEqual(new[] {65, 50, 90, 80, 80}, costs, "Non-legacy balance fixtures remain intact.");
+        }
+
         [Test]
         public void NewLevelsHaveStableNamesCatalogGoalsDurationAndDemand()
         {

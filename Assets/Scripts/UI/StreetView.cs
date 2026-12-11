@@ -370,12 +370,6 @@ namespace HayChoriYPaty
         private const string LevelFourSpecialistsTutorialCompletedKey = "HayChoriYPaty.LevelFourSpecialistsTutorial.Completed.v1";
         private const string LevelFiveSpecialistsTutorialCompletedKey = "HayChoriYPaty.LevelFiveSpecialistsTutorial.Completed.v1";
         private const string LevelSixRacingTutorialCompletedKey = "HayChoriYPaty.LevelSixRacingTutorial.Completed.v1";
-        // Editor-only QA override. Player builds must retain the once-only tutorial behavior.
-#if UNITY_EDITOR
-        private const bool RepeatLevelOneTutorialForTesting = true;
-#else
-        private const bool RepeatLevelOneTutorialForTesting = false;
-#endif
         private const int LevelOneTutorialPrimaryAction = 300, LevelOneTutorialSkipAction = 301;
         private const float LevelOneTutorialBackdropDimAlpha = .50f;
         private static Color LevelOneTutorialBackdropDimColor() =>
@@ -1256,15 +1250,19 @@ namespace HayChoriYPaty
         private void OnGUI()
         {
             bool enabled = GUI.enabled;
+            var session = Cloud.FirebasePlayerSession.Instance;
+            bool accountVisible = session != null && session.AccountMenuOpen && AccountMenuVisible;
             if (UltimoChoripanActive) DrawUltimoChoripan();
             else if (RoundPriceBoardActive) DrawRoundPriceBoard();
             else
             {
-                if (RewardShutterActive) GUI.enabled = false;
-                DrawGameGui();
-                GUI.enabled = enabled;
+                if (RewardShutterActive || accountVisible) GUI.enabled = false;
+                try { DrawGameGui(); }
+                finally { GUI.enabled = enabled; }
             }
             DrawRewardShutter();
+            // Draw in this same pass after the full-bleed hub, not in a competing OnGUI.
+            if (accountVisible) session.DrawAccountMenu(this);
         }
 
         private void DrawGameGui()
@@ -1689,21 +1687,9 @@ namespace HayChoriYPaty
             marketFromSelector = false; pressedAction = 0;
         }
 
-#if UNITY_EDITOR
-        private static void ClearLevelOneTutorialMarkerForTesting()
-        {
-            if (!RepeatLevelOneTutorialForTesting || !PlayerPrefs.HasKey(LevelOneTutorialCompletedKey)) return;
-            PlayerPrefs.DeleteKey(LevelOneTutorialCompletedKey);
-            PlayerPrefs.Save();
-        }
-#endif
-
         private void OpenHubFromIntro()
         {
             if (!introActive) return;
-#if UNITY_EDITOR
-            ClearLevelOneTutorialMarkerForTesting();
-#endif
             introActive = false; levelSelectActive = false; marketActive = false;
             badgesActive = false; rankingActive = false; settingsActive = false; CloseProfile();
             hubActive = true; marketFromSelector = false;

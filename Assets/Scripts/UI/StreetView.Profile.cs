@@ -235,9 +235,12 @@ namespace HayChoriYPaty
             MarketText(new Rect(email.x, email.y - 28, email.width, 24), "TU CUENTA DE GOOGLE", 16, RankingGold);
             DrawRankingRowBase(email, RankingRowKind.Normal, 0f);
             string mail = ProfileEmail;
-            MarketText(new Rect(email.x + 14, email.y + 4, email.width - 28, email.height - 12),
-                !string.IsNullOrEmpty(mail) ? mail : ProfileSignedIn ? "Cuenta de Google sin mail visible" : "No iniciaste sesión: tu progreso se guarda solo en este teléfono.",
+            string offlineStatus = ProfileSession?.OfflineProfileStatus;
+            MarketText(new Rect(email.x + 14, email.y + 4, email.width - 28, offlineStatus == null ? email.height - 12 : 20),
+                !string.IsNullOrEmpty(mail) ? mail : ProfileSignedIn ? "Cuenta de Google sin mail visible" : "Iniciá sesión con Google para ver tu progreso.",
                 !string.IsNullOrEmpty(mail) ? 18 : 13, MarketInk);
+            if (offlineStatus != null)
+                BoleteriaText(new Rect(email.x + 14, email.y + 24, email.width - 28, 19), offlineStatus, 13, BoleteriaInk, true, false);
             if (ProfileSignedIn) DrawProfilePillButton(ProfileSignOutBounds(height), ProfileSignOutAction, "CERRAR SESIÓN", ProfileRed, !profileConfirmSignOut && !profileSaving);
             else DrawProfilePillButton(ProfileSignOutBounds(height), ProfileSignInAction, "INICIAR SESIÓN", ProfileGreen, !profileConfirmSignOut);
         }
@@ -246,12 +249,12 @@ namespace HayChoriYPaty
         {
             DrawIntroScreen(Texture2D.whiteTexture, new Color(0f, 0f, 0f, .55f), ScaleMode.StretchToFill);
             Rect panel = ProfileConfirmPanelBounds(height);
-            DrawMarketWoodPanel(panel, new Color(.11f, .065f, .036f, .98f));
-            RankingOutlined(new Rect(panel.x + 20, panel.y + 22, panel.width - 40, 44), "¿CERRAR SESIÓN?", 30, Color.white, MarketInk);
-            MarketText(new Rect(panel.x + 24, panel.y + 76, panel.width - 48, 26), "Tu progreso queda guardado en tu cuenta.", 17, new Color(.98f, .90f, .74f));
-            MarketText(new Rect(panel.x + 24, panel.y + 104, panel.width - 48, 26), "Para volver a jugar, iniciá sesión de nuevo.", 17, new Color(.98f, .90f, .74f));
-            DrawProfilePillButton(ProfileConfirmYesBounds(height), ProfileConfirmSignOutAction, "SÍ, CERRAR", ProfileRed, true);
-            DrawProfilePillButton(ProfileConfirmNoBounds(height), ProfileCancelSignOutAction, "CANCELAR", new Color(.15f, .45f, .86f), true);
+            DrawBoleteriaFrame(panel);
+            BoleteriaText(new Rect(panel.x + 20, panel.y + 40, panel.width - 40, 44), "¿CERRAR SESIÓN?", 30, BoleteriaInk);
+            BoleteriaText(new Rect(panel.x + 44, panel.y + 94, panel.width - 88, 54),
+                "El progreso sigue asociado a esta cuenta. Para volver a jugar, iniciá sesión de nuevo.", 18, BoleteriaInk, true);
+            DrawStandardButton(ProfileConfirmYesBounds(height), ProfileConfirmSignOutAction, "CERRAR SESIÓN", true, null, null, null, buttonRed);
+            DrawStandardButton(ProfileConfirmNoBounds(height), ProfileCancelSignOutAction, "CANCELAR");
         }
 
         // Rounded game-style button (dark rim, coloured face, top gloss, outlined caption) for colours the standard button lacks.
@@ -312,7 +315,7 @@ namespace HayChoriYPaty
                     CloseProfile(); hubActive = true;
                     ProfileSession?.SignOut();
                     break;
-                case ProfileSignInAction: CloseProfile(); hubActive = true; ProfileSession?.OpenAccountMenu(); break;
+                case ProfileSignInAction: CloseProfile(); hubActive = true; ProfileSession?.OpenAccountMenu(AccountEntry.Profile); break;
             }
         }
 

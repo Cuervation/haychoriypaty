@@ -329,7 +329,7 @@ namespace HayChoriYPaty
         private bool TryShowLevelOneTutorial()
         {
             if (!game.CanStartRound || game.Sim.LevelIndex != 0 ||
-                (!RepeatLevelOneTutorialForTesting && PlayerPrefs.GetInt(LevelOneTutorialCompletedKey, 0) != 0))
+                !ShouldShowTutorial(LevelOneTutorialCompletedKey))
                 return false;
             marketMessage = "";
             marketActive = false;
@@ -340,7 +340,7 @@ namespace HayChoriYPaty
             return true;
         }
 
-        // The Market's JUGAR PARTIDO: Tower Defense run, a level's first-time tutorial or the round itself.
+        // The Market's JUGAR PARTIDO: Tower Defense run, a level's tutorial or the round itself.
         private void HandleMarketPlay()
         {
             if (game?.Sim == null) return;
@@ -363,7 +363,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (game.CanStartRound && game.Sim.LevelIndex == 2 &&
-                PlayerPrefs.GetInt(LevelThreePatyTutorialCompletedKey, 0) == 0)
+                ShouldShowTutorial(LevelThreePatyTutorialCompletedKey))
             {
                 marketMessage = "";
                 marketActive = false;
@@ -373,7 +373,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (game.CanStartRound && game.Sim.LevelIndex == 3 &&
-                PlayerPrefs.GetInt(LevelFourSpecialistsTutorialCompletedKey, 0) == 0)
+                ShouldShowTutorial(LevelFourSpecialistsTutorialCompletedKey))
             {
                 marketMessage = "";
                 marketActive = false;
@@ -384,7 +384,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (game.CanStartRound && game.Sim.LevelIndex == 4 &&
-                PlayerPrefs.GetInt(LevelFiveSpecialistsTutorialCompletedKey, 0) == 0)
+                ShouldShowTutorial(LevelFiveSpecialistsTutorialCompletedKey))
             {
                 marketMessage = "";
                 marketActive = false;
@@ -395,7 +395,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (game.CanStartRound && game.Sim.LevelIndex == 5 &&
-                PlayerPrefs.GetInt(LevelSixRacingTutorialCompletedKey, 0) == 0)
+                ShouldShowTutorial(LevelSixRacingTutorialCompletedKey))
             {
                 marketMessage = "";
                 marketActive = false;
@@ -406,7 +406,7 @@ namespace HayChoriYPaty
                 return;
             }
             if (game.CanStartRound && game.Sim.LevelIndex == 1 &&
-                PlayerPrefs.GetInt(LevelTwoCocacoleroTutorialCompletedKey, 0) == 0)
+                ShouldShowTutorial(LevelTwoCocacoleroTutorialCompletedKey))
             {
                 marketMessage = "";
                 marketActive = false;
@@ -442,12 +442,13 @@ namespace HayChoriYPaty
             var firebaseSession = Cloud.FirebasePlayerSession.Instance;
             bool isHubSettingsAction = hubActive &&
                 (a == HubSettingsAction || a == HubSettingsMusicAction || a == HubSettingsBackAction || a == HubTopMusicAction);
+            if (firebaseSession != null && firebaseSession.BlocksGameInput && firebaseSession.AccountMenuOpen) return;
             if (firebaseSession != null && firebaseSession.BlocksGameInput && !isHubSettingsAction)
             {
-                if (firebaseSession.AccountMenuOpen) return;
                 // Game destinations still require Firebase; local hub controls remain accessible
                 // without an account and do not alter the authentication gate.
-                if (hubActive) firebaseSession.OpenAccountMenu();
+                if (hubActive) firebaseSession.OpenAccountMenu(a == HubPlayAction ? Cloud.AccountEntry.Play :
+                    a == HubProfileAction ? Cloud.AccountEntry.Profile : Cloud.AccountEntry.General);
                 return;
             }
             if (HandleTowerDefenseAction(a)) return;
@@ -510,11 +511,7 @@ namespace HayChoriYPaty
                     {
                         levelOneTutorialActive = false;
                         levelOneTutorialStep = 0;
-                        if (!RepeatLevelOneTutorialForTesting)
-                        {
-                            PlayerPrefs.SetInt(LevelOneTutorialCompletedKey, 1);
-                            PlayerPrefs.Save();
-                        }
+                        MarkTutorialCompleted(LevelOneTutorialCompletedKey);
                     });
                 }
                 else if (a == LevelOneTutorialPrimaryAction && levelOneTutorialStep < 3)
@@ -530,8 +527,7 @@ namespace HayChoriYPaty
                     {
                         levelTwoCocacoleroTutorialActive = false;
                         levelTwoCocacoleroTutorialStep = 0;
-                        PlayerPrefs.SetInt(LevelTwoCocacoleroTutorialCompletedKey, 1);
-                        PlayerPrefs.Save();
+                        MarkTutorialCompleted(LevelTwoCocacoleroTutorialCompletedKey);
                         marketActive = false;
                         hubActive = false;
                         levelSelectActive = false;
@@ -548,8 +544,7 @@ namespace HayChoriYPaty
                     StartTraditionalWithPriceBoard(() =>
                     {
                         levelThreePatyTutorialActive = false;
-                        PlayerPrefs.SetInt(LevelThreePatyTutorialCompletedKey, 1);
-                        PlayerPrefs.Save();
+                        MarkTutorialCompleted(LevelThreePatyTutorialCompletedKey);
                         marketActive = false;
                         hubActive = false;
                         levelSelectActive = false;
@@ -566,8 +561,7 @@ namespace HayChoriYPaty
                     {
                         levelFourSpecialistsTutorialActive = false;
                         levelFourSpecialistsTutorialStep = 0;
-                        PlayerPrefs.SetInt(LevelFourSpecialistsTutorialCompletedKey, 1);
-                        PlayerPrefs.Save();
+                        MarkTutorialCompleted(LevelFourSpecialistsTutorialCompletedKey);
                         marketActive = false;
                         hubActive = false;
                         levelSelectActive = false;
@@ -586,8 +580,7 @@ namespace HayChoriYPaty
                     {
                         levelFiveSpecialistsTutorialActive = false;
                         levelFiveSpecialistsTutorialStep = 0;
-                        PlayerPrefs.SetInt(LevelFiveSpecialistsTutorialCompletedKey, 1);
-                        PlayerPrefs.Save();
+                        MarkTutorialCompleted(LevelFiveSpecialistsTutorialCompletedKey);
                         marketActive = false;
                         hubActive = false;
                         levelSelectActive = false;
@@ -606,8 +599,7 @@ namespace HayChoriYPaty
                     {
                         levelSixRacingTutorialActive = false;
                         levelSixRacingTutorialStep = 0;
-                        PlayerPrefs.SetInt(LevelSixRacingTutorialCompletedKey, 1);
-                        PlayerPrefs.Save();
+                        MarkTutorialCompleted(LevelSixRacingTutorialCompletedKey);
                         marketActive = false;
                         hubActive = false;
                         levelSelectActive = false;
@@ -797,7 +789,7 @@ namespace HayChoriYPaty
                 }
                 if (TryShowLevelOneTutorial()) return;
                 if (game.Sim.LevelIndex == 2 && game.CanStartRound &&
-                    PlayerPrefs.GetInt(LevelThreePatyTutorialCompletedKey, 0) == 0)
+                    ShouldShowTutorial(LevelThreePatyTutorialCompletedKey))
                 {
                     levelThreePatyTutorialActive = true;
                     marketActive = false;
@@ -805,7 +797,7 @@ namespace HayChoriYPaty
                     levelSelectActive = false;
                 }
                 else if (game.Sim.LevelIndex == 3 && game.CanStartRound &&
-                    PlayerPrefs.GetInt(LevelFourSpecialistsTutorialCompletedKey, 0) == 0)
+                    ShouldShowTutorial(LevelFourSpecialistsTutorialCompletedKey))
                 {
                     levelFourSpecialistsTutorialActive = true;
                     levelFourSpecialistsTutorialStep = 0;
@@ -814,7 +806,7 @@ namespace HayChoriYPaty
                     levelSelectActive = false;
                 }
                 else if (game.Sim.LevelIndex == 4 && game.CanStartRound &&
-                    PlayerPrefs.GetInt(LevelFiveSpecialistsTutorialCompletedKey, 0) == 0)
+                    ShouldShowTutorial(LevelFiveSpecialistsTutorialCompletedKey))
                 {
                     levelFiveSpecialistsTutorialActive = true;
                     levelFiveSpecialistsTutorialStep = 0;
@@ -823,7 +815,7 @@ namespace HayChoriYPaty
                     levelSelectActive = false;
                 }
                 else if (game.Sim.LevelIndex == 5 && game.CanStartRound &&
-                    PlayerPrefs.GetInt(LevelSixRacingTutorialCompletedKey, 0) == 0)
+                    ShouldShowTutorial(LevelSixRacingTutorialCompletedKey))
                 {
                     levelSixRacingTutorialActive = true;
                     levelSixRacingTutorialStep = 0;
@@ -832,7 +824,7 @@ namespace HayChoriYPaty
                     levelSelectActive = false;
                 }
                 else if (game.Sim.LevelIndex == 1 && game.CanStartRound &&
-                    PlayerPrefs.GetInt(LevelTwoCocacoleroTutorialCompletedKey, 0) == 0)
+                    ShouldShowTutorial(LevelTwoCocacoleroTutorialCompletedKey))
                 {
                     levelTwoCocacoleroTutorialActive = true;
                     levelTwoCocacoleroTutorialStep = 0;

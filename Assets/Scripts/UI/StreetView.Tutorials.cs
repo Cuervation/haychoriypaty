@@ -41,7 +41,7 @@ namespace HayChoriYPaty
             new GuideStep("¡ARRANCAMOS!", "Tu objetivo: entregar {meta} choris. Acá ves cuánto llevás.", 0, GuideTargetKind.HudQuota, 0),
             new GuideStep("¡LAS MONEDAS!", "Acá juntás las monedas para contratar y mejorar.", 10, GuideTargetKind.HudCoins, 0),
             new GuideStep("¡SUMÁ PARRILLEROS!", "Más Parrilleros cocinan más choris. Contratalos en esta tarjeta.", -1, GuideTargetKind.UpgradeCard, 2),
-            new GuideStep("¡MÁS RÁPIDO!", "En esta tarjeta mejorás la velocidad de trabajo.", -1, GuideTargetKind.UpgradeCard, 3),
+            new GuideStep("¡MÁS RÁPIDO!", "En esta tarjeta mejorás la velocidad de los trabajadores.", -1, GuideTargetKind.UpgradeCard, 3),
         };
         private static readonly GuideStep[] NuevaChicagoGuide =
         {
@@ -122,6 +122,20 @@ namespace HayChoriYPaty
             }
         }
 
+        // Temporary manual QA switch (Editor and player). Set false to restore once-only guides.
+        // Repeating must not write or erase any existing completion markers.
+        private static bool RepeatTutorialsForTesting = true;
+
+        private static bool ShouldShowTutorial(string completionKey) =>
+            completionKey != null && (RepeatTutorialsForTesting || PlayerPrefs.GetInt(completionKey, 0) == 0);
+
+        private static void MarkTutorialCompleted(string completionKey)
+        {
+            if (completionKey == null || RepeatTutorialsForTesting) return;
+            PlayerPrefs.SetInt(completionKey, 1);
+            PlayerPrefs.Save();
+        }
+
         // Guides added on 2026-12-10 for the normal levels that had none (Argentinos, Huracán, Boca) share one state machine.
         private const string ArgentinosGuideCompletedKey = "HayChoriYPaty.ArgentinosGuide.Completed.v1";
         private const string HuracanGuideCompletedKey = "HayChoriYPaty.HuracanGuide.Completed.v1";
@@ -147,7 +161,7 @@ namespace HayChoriYPaty
             if (game == null || game.Sim == null || !game.CanStartRound) return false;
             int level = game.Sim.LevelIndex;
             string key = NewLevelGuideCompletedKey(level);
-            if (key == null || PlayerPrefs.GetInt(key, 0) != 0 || GuideStepsForLevel(level).Length == 0) return false;
+            if (!ShouldShowTutorial(key) || GuideStepsForLevel(level).Length == 0) return false;
             marketMessage = "";
             marketActive = false;
             hubActive = false;
@@ -169,7 +183,7 @@ namespace HayChoriYPaty
                 {
                     levelGuideActive = false;
                     levelGuideStep = 0;
-                    if (key != null) { PlayerPrefs.SetInt(key, 1); PlayerPrefs.Save(); }
+                    MarkTutorialCompleted(key);
                     marketActive = false;
                     hubActive = false;
                     levelSelectActive = false;

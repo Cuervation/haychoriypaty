@@ -15,6 +15,7 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
@@ -80,7 +81,8 @@ public final class GoogleCredentialBridge {
                     }
 
                     @Override public void onError(@NonNull GetCredentialException error) {
-                        finishFailure(requestId, error.getClass().getSimpleName(), false);
+                        finishFailure(requestId, error instanceof GetCredentialCancellationException
+                            ? "CANCELED" : error.getClass().getSimpleName(), false);
                     }
                 });
         } catch (RuntimeException error) {

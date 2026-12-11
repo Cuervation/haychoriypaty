@@ -63,6 +63,8 @@ namespace HayChoriYPaty.Tests
         private readonly List<string> decisionSequence = new List<string>();
         private readonly List<CampaignObservation> observations = new List<CampaignObservation>();
 
+        private FieldInfo tutorialRepeatMode;
+        private bool previousTutorialRepeat;
         private readonly TutorialPrefsGuard tutorialPrefs = new TutorialPrefsGuard();
 
         [UnitySetUp]
@@ -141,9 +143,12 @@ namespace HayChoriYPaty.Tests
             view = root.AddComponent(ViewType);
             if (TestContext.CurrentContext.Test.Name.StartsWith("OperationalSmoke_", StringComparison.Ordinal))
             {
-                // Avoid the intro transition, which intentionally clears a real tutorial marker.
-                Assert.IsTrue((bool)ViewType.GetField("RepeatLevelOneTutorialForTesting", StaticPrivate).GetRawConstantValue(),
-                    "This isolated smoke requires the current no-write tutorial override.");
+                if (TestContext.CurrentContext.Test.Name.StartsWith("OperationalSmoke_AllBoys_", StringComparison.Ordinal))
+                {
+                    tutorialRepeatMode = ViewType.GetField("RepeatTutorialsForTesting", StaticPrivate);
+                    previousTutorialRepeat = (bool)tutorialRepeatMode.GetValue(null);
+                    tutorialRepeatMode.SetValue(null, true);
+                }
                 ViewType.GetField("introActive", PrivateInstance).SetValue(view, false);
                 ViewType.GetField("hubActive", PrivateInstance).SetValue(view, true);
             }
@@ -155,6 +160,8 @@ namespace HayChoriYPaty.Tests
         public IEnumerator TearDown()
         {
             tutorialPrefs.Restore();
+            tutorialRepeatMode?.SetValue(null, previousTutorialRepeat);
+            tutorialRepeatMode = null;
             // Keep the production PlayerPrefs boot gate off until this test owner is destroyed.
             GameType.GetField("AllowEditorTestInitialization", StaticField).SetValue(null, false);
             if (root != null) UnityEngine.Object.Destroy(root);

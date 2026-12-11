@@ -36,7 +36,8 @@ namespace HayChoriYPaty.Tests
         private Mouse mouse;
         private bool hadSavedProgress;
         private string previousSavedProgress;
-        private bool previousEditorTestInitialization;
+        private bool previousEditorTestInitialization, previousTutorialRepeat;
+        private FieldInfo tutorialRepeatMode;
         private bool hadTutorialCompletion;
         private int previousTutorialCompletion;
         private string tutorialCompletedKey;
@@ -107,6 +108,8 @@ namespace HayChoriYPaty.Tests
                     "The PlayMode fixture must explicitly initialize its isolated local player save.");
             }
             Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            tutorialRepeatMode = viewType.GetField("RepeatTutorialsForTesting", StaticPrivate);
+            previousTutorialRepeat = (bool)tutorialRepeatMode.GetValue(null);
             tutorialCompletedKey = (string)viewType.GetField("LevelOneTutorialCompletedKey", StaticPrivate).GetRawConstantValue();
             hadTutorialCompletion = PlayerPrefs.HasKey(tutorialCompletedKey);
             previousTutorialCompletion = hadTutorialCompletion ? PlayerPrefs.GetInt(tutorialCompletedKey) : 0;
@@ -156,6 +159,7 @@ namespace HayChoriYPaty.Tests
             string key = (string)gameType.GetField("ProgressKey", BindingFlags.Public | BindingFlags.Static).GetValue(null);
             if (hadSavedProgress) PlayerPrefs.SetString(key, previousSavedProgress);
             else PlayerPrefs.DeleteKey(key);
+            tutorialRepeatMode?.SetValue(null, previousTutorialRepeat);
             if (hadTutorialCompletion) PlayerPrefs.SetInt(tutorialCompletedKey, previousTutorialCompletion);
             else PlayerPrefs.DeleteKey(tutorialCompletedKey);
             if (hadLevelTwoTutorialCompletion) PlayerPrefs.SetInt(levelTwoTutorialCompletedKey, previousLevelTwoTutorialCompletion);
@@ -350,7 +354,7 @@ namespace HayChoriYPaty.Tests
             sb.Append(" level=").Append(Get("SelectedLevel"));
             return sb.ToString();
         }
-        // In the Editor the Level 1 tutorial repeats on every JUGAR (RepeatLevelOneTutorialForTesting): skip it, then step the price board.
+        // If the tutorial is showing, skip it before stepping the price board.
         private IEnumerator StartThroughReady()
         {
             Type t = view.GetType();
@@ -557,20 +561,21 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void QaStartupClearsOnlyTheTutorialCompletionMarker()
+        public void QaStartupKeepsTheTutorialCompletionMarker()
         {
             const string unrelatedKey = "HayChoriYPaty.Tests.TutorialMarkerUnrelatedSentinel";
             bool hadUnrelated = PlayerPrefs.HasKey(unrelatedKey);
             int previousUnrelated = hadUnrelated ? PlayerPrefs.GetInt(unrelatedKey) : 0;
             try
             {
+                tutorialRepeatMode.SetValue(null, true);
                 PlayerPrefs.SetInt(tutorialCompletedKey, 1);
                 PlayerPrefs.SetInt(unrelatedKey, 42);
                 view.GetType().GetField("introActive", PrivateInstance).SetValue(view, true);
                 view.GetType().GetMethod("OpenHubFromIntro", PrivateInstance).Invoke(view, null);
 
-                Assert.IsFalse(PlayerPrefs.HasKey(tutorialCompletedKey),
-                    "QA startup should remove the stale tutorial-only marker.");
+                Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                    "QA startup must not erase an existing completion marker.");
                 Assert.AreEqual(42, PlayerPrefs.GetInt(unrelatedKey),
                     "Unrelated preferences must be preserved.");
             }
@@ -627,8 +632,8 @@ namespace HayChoriYPaty.Tests
             AdvancePriceBoard();
             Assert.AreEqual("Playing", Phase);
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
-            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
-                "Temporary QA repetition must not persist the completion marker.");
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                "Once-only mode marks the tutorial after the actual round starts.");
         }
 
         [UnityTest]
@@ -1206,14 +1211,15 @@ namespace HayChoriYPaty.Tests
             viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { 3f });
             viewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance).Invoke(view, new object[] { .12f });
             Assert.AreEqual("Playing", Phase);
-            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
-                "Temporary QA repetition must not persist the completion marker.");
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                "Once-only mode marks the tutorial after the actual round starts.");
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator TemporaryTutorialOverrideReplaysDespiteCompletionFlag()
         {
+            tutorialRepeatMode.SetValue(null, true);
             PlayerPrefs.SetInt(tutorialCompletedKey, 1);
             Type viewType = view.GetType();
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, true);

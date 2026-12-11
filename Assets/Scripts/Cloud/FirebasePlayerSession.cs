@@ -11,6 +11,8 @@ using UnityEngine;
 namespace HayChoriYPaty.Cloud
 {
     public enum PlayerSessionState { Initializing, LoginRequired, Authenticating, Recovering, LegacyConsent, Ready, Conflict, Error }
+    public enum AccountEntry { General, Play, Profile }
+    internal enum AccountLoginNotice { None, Offline, Timeout, Failed, Expired }
     [Serializable] public sealed class PlayerFirebaseConfig { public string projectId, appId, apiKey, webClientId; }
 
     /// <summary>Auth is a hard lifecycle gate, not just a hidden play button. No guest path exists.</summary>
@@ -35,13 +37,20 @@ namespace HayChoriYPaty.Cloud
             get
             {
                 if (State != PlayerSessionState.Ready) return "Esperando sesión de Google";
-                if (offline) return "Sin conexión · progreso pendiente";
+                if (offline) return OfflineProfileStatus;
                 if (syncing || local == null || local.State.pending.Count > 0 || local.State.acknowledgedRevision < 1)
                     return "Pendiente de sincronizar con Firebase";
                 return "Sincronizado con Firebase";
             }
         }
-        private string message = "Inicializando…", root, legacyJson, legacyHash;
+        public string OfflineProfileStatus => State == PlayerSessionState.Ready && offline
+            ? local != null && local.State.pending.Count > 0 ? "Sin conexión · Progreso por sincronizar" : "Sin conexión"
+            : null;
+        private string message, errorTitle, root, legacyJson, legacyHash;
+        private AccountEntry accountEntry;
+        private AccountLoginNotice loginNotice;
+        private bool confirmAccountChange, confirmSignOut;
+        private string conflictLocalSummary, conflictCloudSummary;
         private PlayerFirebaseConfig config;
         private FirebaseApp app;
         private FirebaseAuth auth;
@@ -85,7 +94,8 @@ namespace HayChoriYPaty.Cloud
             if (local != null && (auth.CurrentUser == null || auth.CurrentUser.UserId != local.State.uid))
             {
                 generation++; game?.SuspendPlayer();
-                State = PlayerSessionState.LoginRequired; message = "Volvé a iniciar sesión con Google.";
+                State = PlayerSessionState.LoginRequired; loginNotice = AccountLoginNotice.Expired;
+                accountEntry = AccountEntry.General; confirmAccountChange = confirmSignOut = false;
                 accountOpen = true;
                 FindAnyObjectByType<StreetView>()?.ReturnToHubAfterAuthenticationRequired();
             }
@@ -94,7 +104,7 @@ namespace HayChoriYPaty.Cloud
         {
             int ticket = ++generation;
             initialSyncWaiting = false;
-            State = PlayerSessionState.Initializing; message = "Inicializando…";
+            State = PlayerSessionState.Initializing; loginNotice = AccountLoginNotice.None;
             try
             {
                 if (game != null && !game.SuspendPlayer()) throw new IOException("Previous account snapshot not durable");
@@ -115,8 +125,12 @@ namespace HayChoriYPaty.Cloud
                 if (app.Options.ProjectId != ProjectId) throw new InvalidOperationException("Firebase project mismatch");
                 if (auth == null) { auth = FirebaseAuth.GetAuth(app); auth.StateChanged += OnAuthChanged; }
                 firestore = FirebaseFirestore.GetInstance(app);
-                if (IsGoogleUser(auth.CurrentUser)) await ResolvePlayerAsync(ticket);
-                else { State = PlayerSessionState.LoginRequired; message = ""; }
+                if (IsGoogleUser(auth.CurrentUser))
+                {
+                    await ResolvePlayerAsync(ticket);
+                    if (ticket == generation && accountOpen) ContinueToGameAfterGoogleSignIn();
+                }
+                else State = PlayerSessionState.LoginRequired;
             }
             catch (Exception error)
             {
@@ -127,8 +141,15 @@ namespace HayChoriYPaty.Cloud
         private static bool IsGoogleUser(FirebaseUser user) => user != null && !user.IsAnonymous && user.ProviderData.Any(p => p.ProviderId == "google.com");
         public async void SignIn()
         {
-            if (auth == null || State == PlayerSessionState.Authenticating) return;
-            int ticket = ++generation; State = PlayerSessionState.Authenticating; message = "Iniciando sesión con Google…";
+            if (auth == null || State != PlayerSessionState.LoginRequired) return;
+            if (Application.internetReachability == NetworkReachability.NotReachable)
+            {
+                loginNotice = AccountLoginNotice.Offline;
+                return;
+            }
+            int ticket = ++generation;
+            State = PlayerSessionState.Authenticating;
+            loginNotice = AccountLoginNotice.None;
             try
             {
                 string idToken = await Within(google.SignInAsync(config.webClientId), 65);
@@ -138,18 +159,32 @@ namespace HayChoriYPaty.Cloud
                 if (ticket != generation) return;
                 if (!IsGoogleUser(auth.CurrentUser)) throw new InvalidOperationException("Google provider required");
                 await ResolvePlayerAsync(ticket);
-                if (ticket == generation && IsGoogleUser(auth.CurrentUser)) ContinueToGameAfterGoogleSignIn();
+                if (ticket == generation && accountOpen && IsGoogleUser(auth.CurrentUser)) ContinueToGameAfterGoogleSignIn();
             }
             catch (Exception error)
             {
-                LogFailure("google-sign-in", error);
+                if (ticket != generation || this == null) return;
+                if (State == PlayerSessionState.Recovering)
+                {
+                    LogFailure("player-recovery", error);
+                    Fail("No pudimos cargar tu progreso. Volvé a intentar.", "NO PUDIMOS CARGAR TU PROGRESO");
+                    return;
+                }
                 google.Cancel();
-                if (ticket == generation) { State = PlayerSessionState.LoginRequired; message = "No se pudo iniciar sesión. Podés volver a intentar."; }
+                loginNotice = ClassifyLoginFailure(error, Application.internetReachability == NetworkReachability.NotReachable);
+                if (loginNotice != AccountLoginNotice.None) LogFailure("google-sign-in", error);
+                State = PlayerSessionState.LoginRequired;
             }
+        }
+        private static AccountLoginNotice ClassifyLoginFailure(Exception error, bool unreachable)
+        {
+            if (error is OperationCanceledException) return AccountLoginNotice.None;
+            if (unreachable) return AccountLoginNotice.Offline;
+            return error is TimeoutException ? AccountLoginNotice.Timeout : AccountLoginNotice.Failed;
         }
         private async Task ResolvePlayerAsync(int ticket)
         {
-            State = PlayerSessionState.Recovering; message = "Recuperando tu progreso…";
+            State = PlayerSessionState.Recovering;
             string uid = auth.CurrentUser.UserId;
             local = new PlayerLocalRepository(root, uid); remote = new FirestorePlayerRepository(firestore, uid);
             leaderboardNickname = null; publishedPoints = -1; publishedWonLevels = -1;
@@ -182,11 +217,11 @@ namespace HayChoriYPaty.Cloud
             bool unownedLegacy = legacyJson != null && PlayerLocalRepository.CanClaimLegacy(root, uid);
             if (cloud != null)
             {
-                if (unownedLegacy) { conflictRemote = cloud; State = PlayerSessionState.Conflict; message = "Esta cuenta y este teléfono tienen progresos distintos. No los mezclamos. Podés usar la nube conservando una copia de este teléfono."; return; }
+                if (unownedLegacy) { ShowConflict(cloud, true); return; }
                 local.AdoptRemote(cloud.snapshot, cloud.revision, false); Activate(local.State.snapshot); return;
             }
             if (unownedLegacy)
-            { State = PlayerSessionState.LegacyConsent; message = "¿Vincular el progreso de este teléfono a la cuenta Google elegida? Conservaremos una copia de recuperación."; return; }
+            { State = PlayerSessionState.LegacyConsent; return; }
             Activate(null); // New profile only after a real authenticated server read proves cloud is empty.
             SyncPending();
         }
@@ -198,13 +233,11 @@ namespace HayChoriYPaty.Cloud
                 throw new InvalidOperationException("Cannot safely activate player data");
             initialSyncWaiting = ownerRepository.State.acknowledgedRevision == 0;
             State = initialSyncWaiting ? PlayerSessionState.Recovering : PlayerSessionState.Ready;
-            message = initialSyncWaiting ? "Confirmando la primera sincronización de tu progreso…" : "";
             offline = false; retryDelay = 2; retryAt = 0;
         }
         private void ContinueToGameAfterGoogleSignIn()
         {
-            if (game == null || !game.IsPlayerActive ||
-                (State != PlayerSessionState.Ready && State != PlayerSessionState.Recovering)) return;
+            if (game == null || !game.IsPlayerActive || State != PlayerSessionState.Ready) return;
             accountOpen = false;
             FindAnyObjectByType<StreetView>()?.ContinueToGameAfterGoogleSignIn();
         }
@@ -241,11 +274,36 @@ namespace HayChoriYPaty.Cloud
                 Fail("No pudimos cambiar de progreso con seguridad. Conservamos ambas copias.");
             }
         }
-        private void ShowConflict(RemotePlayerState cloud)
+        private void ShowConflict(RemotePlayerState cloud, bool fromLegacy = false)
         {
-            game?.SuspendPlayer(); conflictRemote = cloud;
+            if (State == PlayerSessionState.Ready)
+            {
+                OpenAccountMenu();
+                FindAnyObjectByType<StreetView>()?.ReturnToHubAfterAuthenticationRequired();
+            }
+            game?.SuspendPlayer();
+            conflictRemote = cloud;
+            conflictLocalSummary = AccountSaveSummary(fromLegacy ? legacyJson : local?.State.snapshot);
+            conflictCloudSummary = AccountSaveSummary(cloud?.snapshot);
             State = PlayerSessionState.Conflict;
-            message = "Se jugó en otro dispositivo. Guardamos tu progreso de este teléfono por separado; no sumamos monedas ni mercadería. Podés cargar el progreso de la nube conservando esta copia.";
+            if (cloud == null) Fail("No encontramos la copia de la nube. Conservamos tu progreso local.", "NO PUDIMOS CARGAR LA NUBE");
+        }
+        private static string AccountSaveSummary(string snapshot)
+        {
+            if (string.IsNullOrEmpty(snapshot) ||
+                snapshot.IndexOf("\"statistics\"", StringComparison.Ordinal) < 0) return "Sin resumen disponible";
+            try
+            {
+                // Use only the stored stats, never activate or repair a save just to render it.
+                var stats = JsonUtility.FromJson<StreetGame.SaveData>(snapshot)?.statistics;
+                if (stats != null)
+                {
+                    int levels = StreetLeague.WonLevels(stats);
+                    return $"{levels} {(levels == 1 ? "cancha" : "canchas")} · {StreetLeague.Points(stats):N0} pts";
+                }
+            }
+            catch (ArgumentException) { /* An unreadable summary must not block the safe conflict options. */ }
+            return "Sin resumen disponible";
         }
         private void Update()
         {
@@ -275,7 +333,11 @@ namespace HayChoriYPaty.Cloud
                     if (ticket != generation || this == null) return;
                     repository.Acknowledge(op.id, revision); offline = false; retryDelay = 2;
                     if (initialSyncWaiting && repository.State.acknowledgedRevision > 0)
-                    { initialSyncWaiting = false; State = PlayerSessionState.Ready; message = ""; }
+                    {
+                        initialSyncWaiting = false;
+                        State = PlayerSessionState.Ready;
+                        if (accountOpen) ContinueToGameAfterGoogleSignIn();
+                    }
                 }
                 retryAt = Time.unscaledTime + 1;
                 PublishLeaderboardInBackground();
@@ -297,7 +359,6 @@ namespace HayChoriYPaty.Cloud
                 else
                 {
                     offline = true; retryAt = Time.unscaledTime + retryDelay; retryDelay = Mathf.Min(120, retryDelay * 2);
-                    if (initialSyncWaiting) message = "Tu progreso local está protegido. Necesitás conexión para confirmar la primera sincronización antes de jugar.";
                 }
             }
             finally { syncing = false; }
@@ -307,9 +368,9 @@ namespace HayChoriYPaty.Cloud
             // A terminal commit can fail while StreetView is still on the round. Suspending
             // clears StreetGame.Sim; move to the account hub before that leaves a blank scene.
             game?.SuspendPlayer();
-            accountOpen = true;
+            OpenAccountMenu();
             FindAnyObjectByType<StreetView>()?.ReturnToHubAfterAuthenticationRequired();
-            Fail("No pudimos sincronizar con seguridad. Tus datos locales están protegidos.");
+            Fail("Tu progreso local está protegido. Volvé a intentar.", "NO PUDIMOS SINCRONIZAR");
         }
         private static bool ContainsConflict(Exception error) => error is CloudRevisionConflict ||
             (error.InnerException != null && ContainsConflict(error.InnerException));
@@ -559,127 +620,163 @@ namespace HayChoriYPaty.Cloud
             finally { publishingLeaderboard = false; }
         }
 
-        public void OpenAccountMenu()
+        public void OpenAccountMenu(AccountEntry entry = AccountEntry.General)
         {
-            // Login, recovery and conflict resolution all live inside the main hub account panel.
+            // Changing the entry point only changes the copy, never what the gate permits.
+            accountEntry = entry;
+            confirmAccountChange = confirmSignOut = false;
             accountOpen = true;
         }
         public void SignOut()
         {
-            if (game != null && !game.SuspendPlayer()) { Fail("No pudimos guardar. No cerramos tu sesión para proteger la partida."); return; }
+            confirmAccountChange = confirmSignOut = false;
+            if (game != null && !game.SuspendPlayer())
+            {
+                OpenAccountMenu();
+                Fail("No pudimos guardar. Tu cuenta sigue abierta para proteger la partida.", "NO CERRAMOS TU SESIÓN");
+                return;
+            }
             generation++; google.Cancel(); auth?.SignOut(); google.SignOut(); local = null; remote = null; conflictRemote = null;
             leaderboardNickname = null; publishedPoints = -1; publishedWonLevels = -1; // never carry one account's ranking row to the next
-            accountOpen = true; initialSyncWaiting = false; State = PlayerSessionState.LoginRequired; message = "Iniciá sesión con Google para continuar.";
+            accountOpen = true; initialSyncWaiting = false; State = PlayerSessionState.LoginRequired;
+            accountEntry = AccountEntry.General; loginNotice = AccountLoginNotice.None; confirmAccountChange = confirmSignOut = false;
             FindAnyObjectByType<StreetView>()?.ReturnToHubAfterAuthenticationRequired();
         }
-        private void Fail(string text) { State = PlayerSessionState.Error; message = text; }
+        private void Fail(string text, string heading = "NO PUDIMOS CONTINUAR")
+        {
+            State = PlayerSessionState.Error;
+            errorTitle = heading;
+            message = text;
+        }
         private static async Task<T> Within<T>(Task<T> task, int seconds = 20)
         {
             if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(seconds))) != task)
             { _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted); throw new TimeoutException(); }
             return await task;
         }
-        private void AccountButton(Rect rect, string caption, Action action, string tone = null)
+        private AccountDialog BuildAccountDialog()
         {
-            var view = FindAnyObjectByType<StreetView>();
-            if (view != null) view.DrawAccountButton(rect, caption, action, tone);
-            else if (GUI.Button(rect, caption)) action();
+            var dialog = new AccountDialog { BackLabel = "VOLVER AL BARRIO", Back = CloseAccountMenu };
+            if (confirmAccountChange || confirmSignOut)
+            {
+                dialog.Title = confirmSignOut ? "¿CERRAR SESIÓN?" : "¿CAMBIAR DE CUENTA?";
+                dialog.Body = "El progreso sigue asociado a esta cuenta. No se transfiere a otra.";
+                dialog.PrimaryLabel = confirmSignOut ? "CERRAR SESIÓN" : "CAMBIAR CUENTA";
+                dialog.ConfirmSignOut = confirmSignOut;
+                dialog.Primary = SignOut;
+                dialog.BackLabel = "CANCELAR";
+                dialog.Back = () => confirmAccountChange = confirmSignOut = false;
+                return dialog;
+            }
+            switch (State)
+            {
+                case PlayerSessionState.LoginRequired:
+                    dialog = LoginDialog(accountEntry, loginNotice);
+                    dialog.Back = CloseAccountMenu;
+                    dialog.Primary = SignIn;
+                    break;
+                case PlayerSessionState.Initializing:
+                    dialog.Title = "PREPARANDO TU CUENTA…";
+                    dialog.Waiting = true;
+                    break;
+                case PlayerSessionState.Authenticating:
+                    dialog.Title = "ABRIENDO GOOGLE…";
+                    dialog.Waiting = true;
+                    break;
+                case PlayerSessionState.Recovering:
+                    if (initialSyncWaiting && offline)
+                    {
+                        dialog.Title = "SINCRONIZACIÓN PENDIENTE";
+                        dialog.Body = "Tu progreso está guardado en este teléfono. Conectate para confirmar el primer guardado antes de jugar.";
+                        dialog.PrimaryLabel = "REINTENTAR SINCRONIZACIÓN";
+                        dialog.Primary = () => { retryAt = 0; SyncPending(); };
+                        dialog.Symbol = AccountSymbol.Offline;
+                    }
+                    else
+                    {
+                        dialog.Title = initialSyncWaiting ? "GUARDANDO TU PROGRESO…" : "BUSCANDO TU PROGRESO…";
+                        dialog.Body = "Un momento, ya casi.";
+                        dialog.Waiting = true;
+                    }
+                    break;
+                case PlayerSessionState.LegacyConsent:
+                    dialog.Title = "¿VINCULAR TU PARTIDA?";
+                    dialog.Body = "Podés vincular el progreso de este teléfono. Conservamos una copia de recuperación.";
+                    string email = auth?.CurrentUser?.Email;
+                    dialog.Detail = string.IsNullOrWhiteSpace(email) ? "Cuenta Google que elegiste" : email;
+                    dialog.Symbol = AccountSymbol.Profile;
+                    dialog.PrimaryLabel = "VINCULAR PROGRESO";
+                    dialog.Primary = ConfirmLegacyImport;
+                    break;
+                case PlayerSessionState.Conflict:
+                    dialog.Title = "DOS PROGRESOS DISTINTOS";
+                    dialog.Body = "No se van a mezclar.";
+                    dialog.PhoneSummary = conflictLocalSummary;
+                    dialog.CloudSummary = conflictCloudSummary;
+                    dialog.PrimaryLabel = "USAR NUBE Y CONSERVAR COPIA LOCAL";
+                    dialog.Primary = UseRemotePreservingLocal;
+                    break;
+                case PlayerSessionState.Error:
+                    dialog.Title = errorTitle;
+                    dialog.Body = message;
+                    dialog.PrimaryLabel = "REINTENTAR";
+                    dialog.Primary = () => { _ = BootstrapAsync(); };
+                    break;
+                case PlayerSessionState.Ready:
+                    dialog.Title = "TU CUENTA";
+                    dialog.Body = OfflineProfileStatus ?? "Tu progreso está vinculado con Google.";
+                    dialog.PrimaryLabel = "CERRAR SESIÓN";
+                    dialog.ConfirmSignOut = true;
+                    dialog.Primary = () => confirmSignOut = true;
+                    break;
+            }
+            if ((State == PlayerSessionState.LegacyConsent || State == PlayerSessionState.Conflict || State == PlayerSessionState.Error ||
+                (State == PlayerSessionState.Recovering && initialSyncWaiting && offline)) && IsGoogleUser(auth?.CurrentUser))
+                dialog.ChangeAccount = () => confirmAccountChange = true;
+            return dialog;
         }
-        private void OnGUI()
+
+        internal static AccountDialog LoginDialog(AccountEntry entry, AccountLoginNotice notice)
+        {
+            var dialog = new AccountDialog { BackLabel = "VOLVER AL BARRIO", Google = true, PrimaryLabel = "INICIAR SESIÓN CON GOOGLE" };
+            dialog.Title = entry == AccountEntry.Profile ? "TU FICHA DE JUGADOR" : entry == AccountEntry.Play ? "ENTRÁ A LA CANCHA" : "INICIÁ SESIÓN";
+            dialog.Body = entry == AccountEntry.Profile ? "Iniciá sesión para ver tu perfil." : "Iniciá sesión con Google para jugar y guardar tu progreso.";
+            dialog.Symbol = entry == AccountEntry.Profile ? AccountSymbol.Profile : AccountSymbol.Ticket;
+            switch (notice)
+            {
+                case AccountLoginNotice.Offline:
+                    dialog.Title = "SIN CONEXIÓN";
+                    dialog.Body = "Necesitás internet para entrar con Google.";
+                    dialog.Symbol = AccountSymbol.Offline;
+                    break;
+                case AccountLoginNotice.Timeout:
+                    dialog.Title = "GOOGLE ESTÁ TARDANDO";
+                    dialog.Body = "No se completó el inicio de sesión. Volvé a intentar.";
+                    break;
+                case AccountLoginNotice.Failed:
+                    dialog.Title = "NO PUDIMOS INICIAR SESIÓN";
+                    dialog.Body = "Volvé a intentar con Google.";
+                    break;
+                case AccountLoginNotice.Expired:
+                    dialog.Title = "VOLVÉ A INICIAR SESIÓN";
+                    dialog.Body = "Entrá con Google para seguir con tu progreso.";
+                    return dialog;
+                default: return dialog;
+            }
+            dialog.Google = false;
+            dialog.PrimaryLabel = "REINTENTAR";
+            return dialog;
+        }
+
+        private void CloseAccountMenu() { accountOpen = false; confirmAccountChange = confirmSignOut = false; }
+
+        internal void DrawAccountMenu(StreetView view)
         {
 #if UNITY_EDITOR
             if (StreetGame.AllowEditorTestInitialization) return;
 #endif
-            var view = FindAnyObjectByType<StreetView>();
-            // 2026-11-24 (a pedido): the top-right "CUENTA" button is no longer drawn on the hub, badges, ranking or market.
-            // The account panel still opens when a game destination is pressed without a session (StreetView.Input).
-            if (State == PlayerSessionState.Ready && !accountOpen) return;
-
-            // Never put a second full-screen Firebase cover in front of the three-phrase
-            // startup presentation or the hub. The account panel is opened from the hub hotspot.
-            if (!accountOpen || (view != null && !view.AccountMenuVisible)) return;
-
-            Matrix4x4 oldMatrix = GUI.matrix;
-            Color oldColor = GUI.color;
-            int oldDepth = GUI.depth;
-            GUI.depth = -1000;
-            GUI.color = new Color(0f, 0f, 0f, .48f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            float scale = Mathf.Min(Screen.width / 540f, Screen.height / 960f);
-            GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 540f * scale) * .5f,
-                (Screen.height - 960f * scale) * .5f), Quaternion.identity, Vector3.one * scale);
-
-            Rect card = new Rect(34, 245, 472, 470);
-            GUI.color = new Color(.025f, .16f, .31f, .98f);
-            GUI.DrawTexture(card, Texture2D.whiteTexture);
-            GUI.color = new Color(.16f, .77f, 1f, 1f);
-            GUI.DrawTexture(new Rect(card.x, card.y, card.width, 4), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(card.x, card.yMax - 4, card.width, 4), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(card.x, card.y, 4, card.height), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(card.xMax - 4, card.y, 4, card.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            var title = new GUIStyle(GUI.skin.label) { fontSize = 29, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            title.normal.textColor = Color.white;
-            GUI.Label(new Rect(card.x + 20, card.y + 20, card.width - 40, 48), "CUENTA", title);
-
-            string shown;
-            if (State == PlayerSessionState.Ready)
-                shown = offline ? "Sesión de Google guardada. Progreso local pendiente de sincronizar."
-                    : "Tu progreso está vinculado con Google.";
-            else if (State == PlayerSessionState.LoginRequired && string.IsNullOrWhiteSpace(message))
-                shown = "Iniciá sesión con Google para jugar y guardar tu progreso.";
-            else
-                shown = string.IsNullOrWhiteSpace(message) ? "Preparando tu cuenta…" : message;
-            var text = new GUIStyle(GUI.skin.label) { fontSize = 21, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            text.normal.textColor = Color.white;
-            GUI.Label(new Rect(card.x + 36, card.y + 82, card.width - 72, 132), shown, text);
-
-            float buttonY = card.y + 278;
-            if (State == PlayerSessionState.Ready)
-            {
-                AccountButton(new Rect(74, buttonY, 392, 52), "CERRAR SESIÓN", SignOut, "red");
-                buttonY += 60;
-            }
-            else if (State == PlayerSessionState.LoginRequired)
-            {
-                if (view != null) view.DrawGoogleAccountButton(new Rect(70, buttonY, 400, 54),
-                    "INICIAR SESIÓN CON GOOGLE", googleButton, SignIn);
-                else if (GUI.Button(new Rect(70, buttonY, 400, 54), "INICIAR SESIÓN CON GOOGLE")) SignIn();
-                buttonY += 60;
-            }
-            else if (State == PlayerSessionState.LegacyConsent)
-            {
-                AccountButton(new Rect(58, buttonY, 424, 54), "VINCULAR PROGRESO DE ESTE TELÉFONO", ConfirmLegacyImport, "orange");
-                buttonY += 60;
-            }
-            else if (State == PlayerSessionState.Conflict && conflictRemote != null)
-            {
-                AccountButton(new Rect(58, buttonY, 424, 54), "USAR NUBE Y CONSERVAR COPIA LOCAL", UseRemotePreservingLocal, "orange");
-                buttonY += 60;
-            }
-            else if (State == PlayerSessionState.Error)
-            {
-                AccountButton(new Rect(74, buttonY, 392, 52), "REINTENTAR", () => { _ = BootstrapAsync(); }, "orange");
-                buttonY += 60;
-            }
-            else if (initialSyncWaiting && offline)
-            {
-                AccountButton(new Rect(58, buttonY, 424, 54), "REINTENTAR SINCRONIZACIÓN", () => { retryAt = 0; SyncPending(); }, "orange");
-                buttonY += 60;
-            }
-
-            if (auth?.CurrentUser != null && State != PlayerSessionState.Ready && State != PlayerSessionState.Authenticating)
-            {
-                AccountButton(new Rect(74, buttonY, 392, 52), "CAMBIAR CUENTA GOOGLE", SignOut);
-                buttonY += 60;
-            }
-            AccountButton(new Rect(74, buttonY, 392, 52), "VOLVER", () => accountOpen = false);
-
-            GUI.matrix = oldMatrix;
-            GUI.color = oldColor;
-            GUI.depth = oldDepth;
+            if (accountOpen && view.AccountMenuVisible)
+                view.DrawAccountBoleteria(BuildAccountDialog(), googleButton);
         }
     }
 }

@@ -32,8 +32,10 @@ namespace HayChoriYPaty
     }
 
     [Serializable]
-    public sealed class StreetBalance
+    public sealed class StreetBalance : ISerializationCallbackReceiver
     {
+        private const int ArgentinosHireBaseCost = 50;
+
         [Range(1, 21)] public int maxCustomers = 21;
         public int randomSeed = 1337;
         [Range(.1f,4f)] public float priceSensitivity=2.5f;
@@ -101,10 +103,24 @@ namespace HayChoriYPaty
                 // Argentinos is the fifth venue, not the old late-campaign Los Redondos shift.
                 // 2026-12-09 (a pedido): 195 s, metas Chori 190 / Paty 130 / Coca 150 / Cerveza 150 (sin Bondiola, Vacío ni Fernet) y speed ×3,00 (antes 315 s, 118/105/85/80/115/76/90 y ×21).
                 // 2026-12-10 (a pedido): primer hire pagado de Parrillero y Cocacolero $50 (antes $70, misma curva ×2,5/×5/…) y arranca con 1 Cocacolero gratis.
-                new StreetLevelBalance(new[] {190,130,0,0,150,0,150}, new[] {50,50,90,80,80}, 3.00f, 10),
+                new StreetLevelBalance(new[] {190,130,0,0,150,0,150}, new[] {ArgentinosHireBaseCost,ArgentinosHireBaseCost,90,80,80}, 3.00f, 10),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {60,60,60,60,60}, 1f, 1200)
             };
+        }
+
+        // Unity can materialize an older default array in Main even when the scene YAML
+        // omits it. Fix the legacy pair both in build serialization and on scene load.
+        public void OnBeforeSerialize() => RepairLegacyArgentinosHireCosts();
+        public void OnAfterDeserialize() => RepairLegacyArgentinosHireCosts();
+
+        private void RepairLegacyArgentinosHireCosts()
+        {
+            const int level = StreetSimulation.ArgentinosJuniorsLevelId;
+            if (levelBalances == null || levelBalances.Length <= level) return;
+            int[] costs = levelBalances[level]?.hireBaseCostsByRole;
+            if (costs == null || costs.Length < 2 || costs[0] != 70 || costs[1] != 70) return;
+            costs[0] = costs[1] = ArgentinosHireBaseCost;
         }
 
         public StreetLevelBalance GetLevelBalance(int levelIndex)

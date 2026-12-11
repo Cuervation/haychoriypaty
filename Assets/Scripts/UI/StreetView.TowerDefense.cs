@@ -171,12 +171,7 @@ namespace HayChoriYPaty
             towerDefenseTutorialActive = false;
             towerDefenseTutorialStep = 0;
             towerDefenseError = null;
-            string key = TowerDefenseGuideCompletedKey(towerDefenseGuideLevelId);
-            if (key != null)
-            {
-                PlayerPrefs.SetInt(key, 1);
-                PlayerPrefs.Save();
-            }
+            MarkTutorialCompleted(TowerDefenseGuideCompletedKey(towerDefenseGuideLevelId));
         }
 
         private bool TowerDefensePlacementInputAllowed => towerDefenseMode != null &&
@@ -343,9 +338,9 @@ namespace HayChoriYPaty
                 logicalCanvasHeight = CanvasLogicalHeight(draft.Viewport);
                 layoutVerticalScale = logicalCanvasHeight / H;
                 TowerDefenseGameMode.SetCampaignStepSuspended(true);
-                // First run of a Defense level that brings something new: the barrio guide explains it with the match paused.
+                // When a Defense guide is due, the barrio guide explains it with the match paused.
                 string guideKey = TowerDefenseGuideCompletedKey(campaignLevelId);
-                if (guideKey != null && GuideStepsForLevel(campaignLevelId).Length > 0 && PlayerPrefs.GetInt(guideKey, 0) == 0)
+                if (ShouldShowTutorial(guideKey) && GuideStepsForLevel(campaignLevelId).Length > 0)
                 {
                     towerDefenseTutorialActive = true;
                     towerDefenseTutorialStep = 0;

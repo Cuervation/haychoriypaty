@@ -32,7 +32,8 @@ namespace HayChoriYPaty.Tests
         Camera camera;
         Type gt, vt;
         object mode;
-        bool failSaves, previousGate;
+        bool failSaves, previousGate, previousTutorialRepeat;
+        FieldInfo tutorialRepeatMode;
         int savedCalls;
         int persistedMatches;
         object lastPersistedMatch;
@@ -121,7 +122,14 @@ namespace HayChoriYPaty.Tests
             previousCamionerosTutorialCompletion = hadCamionerosTutorialCompletion
                 ? PlayerPrefs.GetInt(camionerosTutorialCompletedKey) : 0;
             bool isTutorialCase = TestContext.CurrentContext.Test.Name.IndexOf("CamionerosTutorial", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (isTutorialCase) PlayerPrefs.DeleteKey(camionerosTutorialCompletedKey);
+            if (TestContext.CurrentContext.Test.Name == nameof(CamionerosTutorialReappearsInQaWithoutChangingCompletion))
+            {
+                tutorialRepeatMode = vt.GetField("RepeatTutorialsForTesting", S);
+                previousTutorialRepeat = (bool)tutorialRepeatMode.GetValue(null);
+                tutorialRepeatMode.SetValue(null, true);
+                PlayerPrefs.SetInt(camionerosTutorialCompletedKey, 7);
+            }
+            else if (isTutorialCase) PlayerPrefs.DeleteKey(camionerosTutorialCompletedKey);
             else PlayerPrefs.SetInt(camionerosTutorialCompletedKey, 1);
             editorGate = gt.GetField("AllowEditorTestInitialization", S);
             previousGate = (bool)editorGate.GetValue(null); editorGate.SetValue(null, false);
@@ -302,6 +310,17 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("Playing", Get(mode, "Phase").ToString());
             Assert.AreEqual(1, PlayerPrefs.GetInt(camionerosTutorialCompletedKey, 0));
             yield return null;
+        }
+
+        [Test]
+        public void CamionerosTutorialReappearsInQaWithoutChangingCompletion()
+        {
+            Assert.IsTrue((bool)Get(view, "towerDefenseTutorialActive"));
+            Assert.AreEqual("Paused", Get(mode, "Phase").ToString());
+            Call(view, "HandleTowerDefenseAction", 301);
+            Assert.IsFalse((bool)Get(view, "towerDefenseTutorialActive"));
+            Assert.AreEqual("Playing", Get(mode, "Phase").ToString());
+            Assert.AreEqual(7, PlayerPrefs.GetInt(camionerosTutorialCompletedKey, 0));
         }
 
         IEnumerator CaptureAtResolution(string name, int width, int height, bool restoreResolution = true)
@@ -3717,6 +3736,8 @@ namespace HayChoriYPaty.Tests
             else PlayerPrefs.DeleteKey(camionerosTutorialCompletedKey);
             tutorialPrefs.Restore();
             PlayerPrefs.Save();
+            tutorialRepeatMode?.SetValue(null, previousTutorialRepeat);
+            tutorialRepeatMode = null;
             if (editorGate != null) editorGate.SetValue(null, previousGate);
         }
 

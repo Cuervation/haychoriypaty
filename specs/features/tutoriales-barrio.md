@@ -1,6 +1,6 @@
 # Guía del barrio — tutoriales de primera partida (2026-12-10)
 
-Pedido del usuario (2026-12-10): rediseñar los tutoriales con el arte del barrio (eligió el diseño **B** entre cuatro maquetas) y agregar guía en cada nivel que trae algo nuevo. Este contrato **reemplaza** el aspecto (globo crema 320×140, CTA azul, SALTAR) y los textos de las secciones de tutoriales de [street-automation.md](street-automation.md) (Floresta, niveles 2–6) y el tutorial de Camioneros de [tower-defense.md](tower-defense.md). Se mantienen: el gate Mercado/stock, la fase Ready sin reloj, el bloqueo de los controles de fondo, que el último paso o «Saltar» inicien la ronda y que la marca de completado se guarde solo después del inicio. El override de QA de Floresta (repetirla siempre en el Editor) sigue igual.
+Pedido del usuario (2026-12-10): rediseñar los tutoriales con el arte del barrio (eligió el diseño **B** entre cuatro maquetas) y agregar guía en cada nivel que trae algo nuevo. Este contrato **reemplaza** el aspecto (globo crema 320×140, CTA azul, SALTAR) y los textos de las secciones de tutoriales de [street-automation.md](street-automation.md) (Floresta, niveles 2–6) y el tutorial de Camioneros de [tower-defense.md](tower-defense.md). Se mantienen: el gate Mercado/stock, la fase Ready sin reloj, el bloqueo de los controles de fondo, que el último paso o «Saltar» inicien la ronda y que la marca de completado se guarde solo después del inicio. El modo temporal de pruebas de abajo reemplaza el override de Floresta.
 
 ## Aspecto
 - El Parrillero (`street-parrillero-icon`) habla desde un globo blanco de historieta con contorno negro. El rabillo y el globo son **una sola silueta** (unión suave de distancias con signo): sin costura, sin hueco y con el mismo contorno. El rabillo nace del borde recto inferior del globo y su punta termina apenas sobre el pelo, inclinada hacia la cara.
@@ -18,7 +18,7 @@ Pedido del usuario (2026-12-10): rediseñar los tutoriales con el arte del barri
 | 1 / 0 All Boys | 1 | ¡ARRANCAMOS! | Tu objetivo: entregar {meta} choris. Acá ves cuánto llevás. | Cuota de Chori |
 | | 2 | ¡LAS MONEDAS! | Acá juntás las monedas para contratar y mejorar. | Monedas |
 | | 3 | ¡SUMÁ PARRILLEROS! | Más Parrilleros cocinan más choris. Contratalos en esta tarjeta. | Tarjeta Parrillero |
-| | 4 | ¡MÁS RÁPIDO! | En esta tarjeta mejorás la velocidad de trabajo. | Tarjeta Velocidad |
+| | 4 | ¡MÁS RÁPIDO! | En esta tarjeta mejorás la velocidad de los trabajadores. | Tarjeta Velocidad |
 | 2 / 1 Nueva Chicago | 1 | ¡LLEGÓ LA COCA! | En Nueva Chicago la Coca tiene su propia meta: {meta}. | Cuota de Coca |
 | | 2 | ¡EL COCACOLERO! | Él entrega la Coca. Contratalo en esta tarjeta apenas empieces. | Tarjeta Cocacolero |
 | 3 / 9 Camioneros (TD) | 1 | ¡A DEFENDER EL PUESTO! | Los hinchas avanzan por la valla: atendelos antes de que lleguen a la salida. Sumá Parrilleros en esta tarjeta. | Tarjeta Parrillero |
@@ -38,10 +38,12 @@ Pedido del usuario (2026-12-10): rediseñar los tutoriales con el arte del barri
 San Lorenzo (pos. 12) y River (pos. 13) no traen nada nuevo: sin guía. La cerveza se explica en Argentinos (antes estaba en Ferro) y el Vacío en Huracán (antes en Independiente), porque ahí aparecen por primera vez en el orden actual.
 
 ## Comportamiento
+- **Modo temporal de pruebas (2026-12-11):** con `RepeatTutorialsForTesting = true` en `StreetView.Tutorials.cs`, los 13 niveles con guía la muestran al iniciar cada partida elegible, tanto en el Editor como en un build generado con esta versión. No se leen, borran ni escriben marcas de completado en este modo. No se agregan guías a niveles que no las tienen ni se omite el requisito de stock/permisos. «Saltar» y «¡DALE!» mantienen su efecto de siempre. Cambiar el valor a `false` recupera el modo de una vez por nivel, incluidas las marcas ya existentes, sin migrar ni borrar datos.
 - Niveles tradicionales: se muestra en Ready al pulsar JUGAR PARTIDO (o el botón Ready) con stock suficiente; durante la guía se ven las tarjetas del footer aunque el nivel tenga más de tres. Marcas: las existentes de Floresta (v2) y niveles 2–6 (v1), más `HayChoriYPaty.ArgentinosGuide.Completed.v1`, `HayChoriYPaty.HuracanGuide.Completed.v1` y `HayChoriYPaty.BocaGuide.Completed.v1`.
-- Tower Defense: al empezar la primera corrida, con la partida en pausa (ningún hincha entra); las tarjetas se dibujan normales y sin el cartel «PARTIDA EN PAUSA». El último paso o «Saltar» reanudan la misma corrida. Marcas: Camioneros `HayChoriYPaty.TowerDefense.Camioneros.Tutorial.Completed.v3` (sube de v2 porque la guía anterior no se mostraba en la cocina de un toque) y `HayChoriYPaty.TowerDefense.{LaRenga,LosRedondos,Lujan}.Guide.Completed.v1`.
+- Tower Defense: al empezar una corrida que muestra la guía, con la partida en pausa (ningún hincha entra); las tarjetas se dibujan normales y sin el cartel «PARTIDA EN PAUSA». El último paso o «Saltar» reanudan la misma corrida. Marcas: Camioneros `HayChoriYPaty.TowerDefense.Camioneros.Tutorial.Completed.v3` (sube de v2 porque la guía anterior no se mostraba en la cocina de un toque) y `HayChoriYPaty.TowerDefense.{LaRenga,LosRedondos,Lujan}.Guide.Completed.v1`.
 
 ## Validación
+- Modo temporal (2026-12-11): 4 pruebas PlayMode aprobadas en All Boys y Camioneros (reaparición con marca existente, marcas intactas y reanudación; también se preserva el camino de una sola vez). Auditoría estática de las 13 guías y sus entradas. No se probó una APK.
 - PlayMode `StreetPointerTests.FirstMatchTutorialBubblesStayCompactAndAttachToTargetsAcrossPortraitRatios` (geometría en lienzos de 600 a 1200 de alto) y `FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody` (rabillo sin hueco ni costura, contorno, flecha amarilla continua).
 - `TowerDefensePlacementViewTests.CamionerosTutorial*` (pausa, botones, reanudación y marca).
 - `VisualQaAuditTests.G_BarrioGuidesOnCoreSizes`: captura cada paso de cada guía a 720×1280, 1080×2400, 768×1024 y 600×600 (`Logs/VisualQA/<fecha>/G-guides`).
