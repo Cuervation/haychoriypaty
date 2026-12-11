@@ -1,3 +1,10 @@
+# Android — 2026-12-11: APK de `66a91ce` (Argentinos $50/$50, Boletería y tutoriales de prueba)
+
+- **Build PASS:** copia aislada, Unity 6000.6.3f1, escena Main, Android no Development, IL2CPP ARM64, `com.haychoriypaty.game`, 0.2.83/código 85. Incluye los cambios de producto publicados: Boletería, cancelación Google, texto del tutorial y repetición temporal de guías, además de la normalización de precios de ID12. No empaqueta configuraciones locales ni artefactos de auditoría.
+- **APK verificada:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-66a91ce-argentinos50-verificada-20261211.apk`, 219.506.984 bytes, SHA-256 `7ff4566767c7c3bb529193a2b53ae942712dca3d8e35eb46005bd3b4f8911893`. `zipalign -c -P 16 4` y firma **PASS**; mismo certificado que la APK anterior.
+- **Balance empaquetado PASS:** Unity validó ambas rutas de serialización y el arranque de Main. La escena `assets/bin/Data/level0` dentro de la APK firmada tiene $50/$50 en ID12. Ningún otro campo de la fila ni las otras 14 filas difieren de la APK anterior. Se confirmó por metadata la presencia de Boletería, el interruptor de tutoriales y el texto nuevo. Otra APK de nombre similar (`66a91ce-cuenta-precios-argentinos`) todavía empaqueta $70/$70 y no es este artefacto.
+- **Instalación BLOCKED:** se perdió la conexión USB del Motorola antes de actualizar. No se ejecutó instalación ni se tocaron datos. **NOT_RUN** arranque y partida en el teléfono.
+
 # Android — 2026-12-05: APK de `b337ba0` (economía Plan C, partido trabado, parrilleros en espera, All Boys con una vereda y relojito de cocción en Los Redondos y Luján) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE PASS; PARTIDA EN DISPOSITIVO NOT_RUN**)
 
 **Build:** a pedido del usuario. Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, solo `Assets/Scenes/Main.unity`, mediante `BuildAndroid.Build` en batch sobre una copia limpia de `b337ba0` (`Assets`, `Packages`, `ProjectSettings`; solo se cambió la ruta de salida). `Library` clonada de la build anterior sin `Library/Bee/Android/Prj`. No incluye los cambios locales de `ProjectSettings.asset` ni `PC_RPAsset.asset`. **Build Finished, Result: Success.**
