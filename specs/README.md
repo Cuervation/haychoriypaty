@@ -19,6 +19,7 @@
 | Peregrinación a Luján ID14 / Moreno (posición 14 desde 2026-12-03, antes de Boca; TD horizontal, única valla y construcción libre) | [peregrinacion-lujan.md](features/peregrinacion-lujan.md) |
 | Cinemática final «El Último Choripán» (primera victoria de Boca ID8, último nivel desde 2026-12-03; guion «La última brasa» desde 2026-12-04; arte de Codex y sonido por código) | [ultimo-choripan.md](features/ultimo-choripan.md) |
 | Firebase/Google obligatorio, perfiles UID, outbox y estado de integración | [firebase-player.md](features/firebase-player.md) (implementación local, aceptación real pendiente) |
+| Tutoriales de primera partida: guía del barrio (Parrillero, globo, flecha y foco; 13 niveles) | [tutoriales-barrio.md](features/tutoriales-barrio.md) |
 | Workers, gait y agarre físico | [worker-animation.md](features/worker-animation.md) |
 | Arte/UI y composición | [visual-reference.md](visual-reference.md) (solo si se modifica presentación) |
 | Portada y hub de día de partido | [home-hub.md](features/home-hub.md) |

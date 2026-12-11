@@ -39,6 +39,7 @@ namespace HayChoriYPaty.Tests
         bool hadCamionerosTutorialCompletion;
         int previousCamionerosTutorialCompletion;
         string camionerosTutorialCompletedKey;
+        readonly TutorialPrefsGuard tutorialPrefs = new TutorialPrefsGuard();
         readonly ArrayList receipts = new ArrayList();
         float previousTime;
         FieldInfo editorGate;
@@ -115,6 +116,7 @@ namespace HayChoriYPaty.Tests
             previousTime = Time.timeScale;
             gt = T("StreetGame"); vt = T("StreetView");
             camionerosTutorialCompletedKey = (string)vt.GetField("CamionerosTutorialCompletedKey", S).GetRawConstantValue();
+            tutorialPrefs.Suppress();
             hadCamionerosTutorialCompletion = PlayerPrefs.HasKey(camionerosTutorialCompletedKey);
             previousCamionerosTutorialCompletion = hadCamionerosTutorialCompletion
                 ? PlayerPrefs.GetInt(camionerosTutorialCompletedKey) : 0;
@@ -264,50 +266,26 @@ namespace HayChoriYPaty.Tests
             yield return CaptureCamionerosTutorialStep("outfit-profiles-live");
         }
 
+        // 2026-12-10: the barrio guide (Parrillero + bubble + arrow) opens on the first Camioneros run with the match paused.
         [UnityTest]
-        [Ignore("Camioneros (ID9) is now a horizontal Nueva Chicago kitchen level; this test covered its former two-area serpentine design.")]
         public IEnumerator CamionerosTutorialExplainsExistingHireCardsAndKeepsDefensePausedUntilContinue()
         {
             Assert.IsTrue((bool)Get(view, "towerDefenseTutorialActive"));
             Assert.AreEqual("Paused", Get(mode, "Phase").ToString(),
-                "The Defense route must not advance while the first-time tutorial is open.");
-            Assert.AreEqual(0, ((ICollection)Get(mode, "Fans")).Count,
-                "No fan can enter before the tutorial is continued.");
-
-            Rect[] cards = Cards();
-            string[] headlines = (string[])vt.GetField("CamionerosTutorialHeadlines", S).GetValue(null);
-            string[] explanations = (string[])vt.GetField("CamionerosTutorialExplanations", S).GetValue(null);
-            CollectionAssert.AreEqual(new[] {"Para el chori,\ncontratá al Parrillero.", "Para la Coca,\ncontratá al Cocacolero."}, new[] { headlines[0], headlines[1] });
-            CollectionAssert.AreEqual(new[]
-            {
-                "Tocá Parrillero y elegí\ncualquiera de las dos áreas.",
-                "Tocá Cocacolero y elegí\ncualquiera de las dos áreas."
-            }, new[] { explanations[0], explanations[1] });
-            Assert.AreEqual(5, headlines.Length);
-            Assert.AreEqual(5, explanations.Length);
-            Rect firstTarget = (Rect)Call(view, "CamionerosTutorialTargetBounds");
-            Assert.AreEqual(cards[0], firstTarget, "The first callout targets the existing Parrillero card.");
-            Assert.AreEqual(300, (int)Call(view, "HitTowerDefenseAction",
-                ((Rect)Call(view, "CamionerosTutorialPrimaryBounds")).center));
-            yield return CaptureCamionerosTutorialStep("parrillero");
+                "The Defense route must not advance while the first-time guide is open.");
+            Assert.AreEqual(0, ((ICollection)Get(mode, "Fans")).Count, "No fan can enter before the guide is continued.");
+            Rect primary = (Rect)Call(view, "CamionerosTutorialPrimaryBounds");
+            Assert.Greater(primary.width, 0f);
+            Assert.AreEqual(300, (int)Call(view, "HitTowerDefenseAction", primary.center));
+            Assert.AreEqual(301, (int)Call(view, "HitTowerDefenseAction", ((Rect)Call(view, "CamionerosTutorialSkipBounds")).center));
+            yield return CaptureCamionerosTutorialStep("guide-0");
 
             Call(view, "HandleTowerDefenseAction", 300);
             Assert.AreEqual(1, Get(view, "towerDefenseTutorialStep"));
             Assert.AreEqual("Paused", Get(mode, "Phase").ToString());
-            Rect secondTarget = (Rect)Call(view, "CamionerosTutorialTargetBounds");
-            Assert.AreEqual(cards[1], secondTarget, "The second callout targets the existing Cocacolero card.");
-            yield return CaptureCamionerosTutorialStep("cocacolero");
+            yield return CaptureCamionerosTutorialStep("guide-1");
 
             Call(view, "HandleTowerDefenseAction", 300);
-            for (int step = 2; step < 5; step++)
-            {
-                Assert.AreEqual(step, Get(view, "towerDefenseTutorialStep"));
-                Assert.AreEqual("Paused", Get(mode, "Phase").ToString());
-                Assert.AreEqual(0, ((ICollection)Get(mode, "Fans")).Count);
-                StringAssert.Contains(step == 2 ? "10 px" : step == 3 ? "20 px" : "30 px", explanations[step]);
-                yield return CaptureCamionerosTutorialStep("profile-" + step);
-                Call(view, "HandleTowerDefenseAction", 300);
-            }
             Assert.IsFalse((bool)Get(view, "towerDefenseTutorialActive"));
             Assert.AreEqual("Playing", Get(mode, "Phase").ToString());
             Assert.AreEqual(1, PlayerPrefs.GetInt(camionerosTutorialCompletedKey, 0),
@@ -315,7 +293,6 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest]
-        [Ignore("Camioneros (ID9) is now a horizontal Nueva Chicago kitchen level; it no longer shows the two-area tutorial.")]
         public IEnumerator CamionerosTutorialCanBeSkippedIntoTheSameDefenseRun()
         {
             Assert.IsTrue((bool)Get(view, "towerDefenseTutorialActive"));
@@ -3738,6 +3715,7 @@ namespace HayChoriYPaty.Tests
             if (sizeGroup != null && addedSize >= 0) sizeGroup.GetType().GetMethod("RemoveCustomSize", I).Invoke(sizeGroup, new object[] {addedSize});
             if (hadCamionerosTutorialCompletion) PlayerPrefs.SetInt(camionerosTutorialCompletedKey, previousCamionerosTutorialCompletion);
             else PlayerPrefs.DeleteKey(camionerosTutorialCompletedKey);
+            tutorialPrefs.Restore();
             PlayerPrefs.Save();
             if (editorGate != null) editorGate.SetValue(null, previousGate);
         }

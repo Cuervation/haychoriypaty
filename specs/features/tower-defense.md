@@ -387,6 +387,8 @@ Los globos de pedido siguen anclados al hincha y arriba de él durante la entrad
 
 ## Tutorial de la tercera cancha — Camioneros / Plaza de Mayo (posición 3, ID 9) — 2026-11-09
 
+> **2026-12-10:** reemplazado por la [guía del barrio](tutoriales-barrio.md), que ahora sí se muestra en la cocina de un toque (marca v3) y suma guías propias para La Renga, Los Redondos y Luján.
+
 La primera apertura de Camioneros muestra una guía de dos pasos antes de que avance la partida. Reutiliza el globo crema continuo, el oscurecido de pantalla al 50%, `SIGUIENTE` y `SALTAR` del tutorial existente; cada paso apunta a una tarjeta de contratación que ya forma parte del footer. El paso de Parrillero indica `Tocá Parrillero y elegí cualquiera de las dos áreas`; el de Coca indica `Tocá Cocacolero y elegí cualquiera de las dos áreas`. No se agregan botones, áreas, costos ni reglas. `SIGUIENTE` avanza entre tarjetas y el último paso o `SALTAR` reanuda la misma partida; el tutorial se recuerda con una clave local solo tras persistir correctamente la reanudación. Los Redondos ID 10 y los tutoriales tradicionales no cambian.
 
 | Criterio | Estado | Evidencia |

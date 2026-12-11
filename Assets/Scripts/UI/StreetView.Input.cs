@@ -217,36 +217,7 @@ namespace HayChoriYPaty
             }
             if (marketActive) { p.y *= layoutVerticalScale; return HitMarketAction(p); }
             if (introActive) return 0;
-            if (levelOneTutorialActive)
-            {
-                if (LevelOneTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelOneTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
-            if (levelTwoCocacoleroTutorialActive)
-            {
-                if (LevelTwoCocacoleroTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelTwoCocacoleroTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
-            if (levelThreePatyTutorialActive)
-            {
-                if (LevelThreePatyTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelThreePatyTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
-            if (levelFourSpecialistsTutorialActive)
-            {
-                if (LevelFourSpecialistsTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelFourSpecialistsTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
-            if (levelFiveSpecialistsTutorialActive)
-            {
-                if (LevelFiveSpecialistsTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelFiveSpecialistsTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
-            if (levelSixRacingTutorialActive)
-            {
-                if (LevelSixRacingTutorialSkipBounds().Contains(p)) return LevelOneTutorialSkipAction;
-                return LevelSixRacingTutorialPrimaryBounds().Contains(p) ? LevelOneTutorialPrimaryAction : 0;
-            }
+            if (TraditionalGuideActive) return HitTraditionalGuide(p);
             if (profileActive) { p.y *= layoutVerticalScale; return HitProfileAction(p); }
             if (badgesActive) { p.y *= layoutVerticalScale; return BadgeBackBounds(logicalCanvasHeight).Contains(p) ? BadgeBackAction : 0; }
             if (rankingActive) { p.y *= layoutVerticalScale; return HitRankingAction(p); }
@@ -445,6 +416,7 @@ namespace HayChoriYPaty
                 levelTwoCocacoleroTutorialStep = 0;
                 return;
             }
+            if (TryShowLevelGuide()) return;
             StartAfterRoundPriceBoard(StartTraditionalMarketRound);
         }
 
@@ -588,7 +560,7 @@ namespace HayChoriYPaty
             if (levelFourSpecialistsTutorialActive)
             {
                 if (a == LevelOneTutorialSkipAction ||
-                    (a == LevelOneTutorialPrimaryAction && levelFourSpecialistsTutorialStep == 1))
+                    (a == LevelOneTutorialPrimaryAction && levelFourSpecialistsTutorialStep >= LastLevelGuideStep(3)))
                 {
                     StartTraditionalWithPriceBoard(() =>
                     {
@@ -601,14 +573,14 @@ namespace HayChoriYPaty
                         levelSelectActive = false;
                     });
                 }
-                else if (a == LevelOneTutorialPrimaryAction && levelFourSpecialistsTutorialStep == 0)
+                else if (a == LevelOneTutorialPrimaryAction && levelFourSpecialistsTutorialStep < LastLevelGuideStep(3))
                     levelFourSpecialistsTutorialStep++;
                 return;
             }
             if (levelFiveSpecialistsTutorialActive)
             {
                 if (a == LevelOneTutorialSkipAction ||
-                    (a == LevelOneTutorialPrimaryAction && levelFiveSpecialistsTutorialStep == 1))
+                    (a == LevelOneTutorialPrimaryAction && levelFiveSpecialistsTutorialStep >= LastLevelGuideStep(4)))
                 {
                     StartTraditionalWithPriceBoard(() =>
                     {
@@ -621,7 +593,7 @@ namespace HayChoriYPaty
                         levelSelectActive = false;
                     });
                 }
-                else if (a == LevelOneTutorialPrimaryAction && levelFiveSpecialistsTutorialStep == 0)
+                else if (a == LevelOneTutorialPrimaryAction && levelFiveSpecialistsTutorialStep < LastLevelGuideStep(4))
                     levelFiveSpecialistsTutorialStep++;
                 return;
             }
@@ -645,6 +617,7 @@ namespace HayChoriYPaty
                     levelSixRacingTutorialStep++;
                 return;
             }
+            if (HandleLevelGuideAction(a)) return;
             if (hubActive && !marketActive)
             {
                 if (a == HubSettingsAction)
@@ -867,7 +840,7 @@ namespace HayChoriYPaty
                     hubActive = false;
                     levelSelectActive = false;
                 }
-                else StartTraditionalWithPriceBoard();
+                else if (!TryShowLevelGuide()) StartTraditionalWithPriceBoard();
             }
             else if(a==2) ok=game.TryHireParrillero(); else if(a==3) ok=game.TryUpgradeSpeed(); else if (a==HireCocacoleroAction || a==HirePremiumAction || a==HireFerneteroAction) ok=game.TryHire(RoleForAction(a)); else if (a==HireMozoAction) ok=game.TryHireMozo();
             else if (a == RiotReturnAction && game.Sim.Phase == RoundPhase.Lost)

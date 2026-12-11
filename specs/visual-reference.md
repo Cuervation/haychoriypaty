@@ -730,3 +730,6 @@ Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFla
 
 ## Textos del tutorial con color fijo bajo el puntero — 2026-12-10 (auditoría visual P-01)
 - Los estilos del titular, el cuerpo y SALTAR del tutorial usan el mismo color en normal, hover, active y focused. Antes heredaban del título un hover blanco, así que donde quedaba el puntero o el dedo el titular se volvía casi invisible sobre el globo crema (visto en Independiente a 768×1024). Mismo criterio que las etiquetas del Mercado (2026-11-26). Sin cambios de texto, tamaño ni posición.
+
+## Guía del barrio — 2026-12-10 (reemplaza el globo crema de los tutoriales)
+- El Parrillero habla desde un globo blanco de historieta con contorno negro, título Luckiest Guy rojo inclinado, flecha amarilla curva con contorno negro hasta el elemento nuevo, foco con aro amarillo y el resto oscurecido; CTA naranja de `DrawStandardButton` (SIGUIENTE / ¡DALE!) y «Saltar» en texto. Reemplaza el globo crema 320×140, el CTA azul y SALTAR de las secciones de 2026-10-25 y P-01 (los colores de texto siguen fijos bajo el puntero). Detalle, textos y niveles: [tutoriales-barrio.md](features/tutoriales-barrio.md).

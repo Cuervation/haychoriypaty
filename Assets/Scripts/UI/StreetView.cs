@@ -313,8 +313,7 @@ namespace HayChoriYPaty
             bool play = VictoryTransitionActive || (!levelSelectActive && sim.Phase == RoundPhase.Playing);
             // Bonus Track uses its lower footer for pending, directly tappable choice cards;
             // regular catalog upgrades remain exclusive to the campaign levels.
-            bool showCards = !sim.IsBonusTrack && (play || (ready && (CatalogUpgradeActions(sim).Length <= 3 ||
-                levelFourSpecialistsTutorialActive || levelFiveSpecialistsTutorialActive || levelSixRacingTutorialActive)));
+            bool showCards = !sim.IsBonusTrack && (play || (ready && (CatalogUpgradeActions(sim).Length <= 3 || TraditionalGuideActive)));
             return bottomBleed > 0f
                 ? BuildResponsiveFooterLayoutWithBottomBleed(sim, canvasHeight, showCards, ready, bottomBleed)
                 : BuildResponsiveFooterLayout(sim, canvasHeight, showCards, ready);
@@ -378,57 +377,9 @@ namespace HayChoriYPaty
         private const bool RepeatLevelOneTutorialForTesting = false;
 #endif
         private const int LevelOneTutorialPrimaryAction = 300, LevelOneTutorialSkipAction = 301;
-        private const float LevelOneTutorialBubbleWidth = 320f;
-        private const float LevelOneTutorialBubbleHeight = 140f;
         private const float LevelOneTutorialBackdropDimAlpha = .50f;
         private static Color LevelOneTutorialBackdropDimColor() =>
             new Color(0f, 0f, 0f, LevelOneTutorialBackdropDimAlpha);
-        private static readonly string[] LevelOneTutorialHeadlines = {
-            "Tu objetivo: entregar\n200 choris.",
-            "Cada chori entregado\nsuma monedas.",
-            "Contratá más Parrilleros\npara cocinar más choris.",
-            "Mejorá la velocidad\nde trabajo."
-        };
-        private static readonly string[] LevelOneTutorialExplanations = {
-            "Acá ves cuánto llevás.",
-            "",
-            "El costo aparece en esta tarjeta.",
-            "El próximo costo aparece\nen esta tarjeta."
-        };
-        private static readonly string[] LevelTwoCocacoleroTutorialHeadlines = {
-            "En Nueva Chicago,\nla Coca tiene su meta.",
-            "Para entregar Coca,\ncontratá al Cocacolero."
-        };
-        private static readonly string[] LevelTwoCocacoleroTutorialExplanations = {
-            "Completá 200 entregas\ndurante el partido.",
-            "El costo aparece en esta tarjeta.\nContratalo al empezar."
-        };
-        private const string LevelThreePatyTutorialHeadline = "En Vélez también\nvendés Patys.";
-        private const string LevelThreePatyTutorialExplanation = "Meta: 120 entregas.\nCada Paty suma $5.";
-        private static readonly string[] LevelFourSpecialistsTutorialHeadlines = {
-            "La Bondiola la entrega\nel Parrillero Premium.",
-            "La cerveza la entrega\nel Cocacolero."
-        };
-        private static readonly string[] LevelFourSpecialistsTutorialExplanations = {
-            "Meta: 60 Bondiolas.\nContratalo en esta tarjeta.",
-            "Meta: 75 cervezas.\nContratalo en esta tarjeta."
-        };
-        private static readonly string[] LevelFiveSpecialistsTutorialHeadlines = {
-            "El Vacío lo entrega\nel Parrillero Premium.",
-            "El Fernet lo entrega\nel Fernetero."
-        };
-        private static readonly string[] LevelFiveSpecialistsTutorialExplanations = {
-            "Meta: 65 Vacíos.\nContratalo en esta tarjeta.",
-            "Meta: 65 Fernets.\nContratalo en esta tarjeta."
-        };
-        private static readonly string[] LevelSixRacingTutorialHeadlines = {
-            "En Racing, la cocina\npasa a ser activa.",
-            "El Mozo recoge y entrega\ncada sándwich."
-        };
-        private static readonly string[] LevelSixRacingTutorialExplanations = {
-            "Normal y Premium cocinan\nun sándwich y lo dejan en mesa.",
-            "Enojo: su sándwich no está\nlisto. Al retirarlo, se calma."
-        };
         private const float LevelSelectorCardHeight = 184f, LevelSelectorCardGap = 12f;
         private static readonly Rect LevelSelectorViewport = new Rect(14f, 154f, W - 28f, 706f);
         private float levelSelectScroll, levelSelectPointerDownY, levelSelectPointerDownScroll;
@@ -563,13 +514,6 @@ namespace HayChoriYPaty
         private bool SplashComplete { get { return splashClockStarted && Time.unscaledTime - introStarted >= IntroDuration; } }
         private const string ParrilleroLabel = "Parrillero";
         private GUIStyle tiny, small, text, title, header, amount, invisible, hudNumber, upgradeTitle, upgradePercent, upgradePrice, riotCue;
-        private GUIStyle levelOneTutorialTitleStyle, levelOneTutorialBodyStyle, levelOneTutorialSkipStyle;
-        private Texture2D levelOneTutorialBubbleTexture;
-        private int levelOneTutorialBubbleTextureStep = -1;
-        private Rect levelOneTutorialBubbleTexturePanel;
-        private Vector2 levelOneTutorialBubbleTextureTip;
-        private float levelOneTutorialBubbleTextureTailWidth;
-        private bool levelOneTutorialBubbleTextureTailAbove;
         private int pressedAction, lastAction;
         private float feedbackUntil, feedbackScale;
         private float layoutVerticalScale = 1f;
@@ -1026,13 +970,14 @@ namespace HayChoriYPaty
             levelFiveSpecialistsTutorialStep = 0;
             levelSixRacingTutorialActive = false;
             levelSixRacingTutorialStep = 0;
+            levelGuideActive = false;
+            levelGuideStep = 0;
             introStarted = Time.unscaledTime;
             splashClockStarted = false;
             tiny = small = text = title = header = amount = invisible = menuTitle = levelTitle = marketLabelStyle = null;
             upgradeTitle = upgradePercent = upgradePrice = riotCue = null;
-            levelOneTutorialTitleStyle = levelOneTutorialBodyStyle = levelOneTutorialSkipStyle = null;
-            levelOneTutorialBubbleTexture = null;
-            levelOneTutorialBubbleTextureStep = -1;
+            guideTitleStyle = guideBodyStyle = guideSkipStyle = null;
+            guideBubbleTexture = guideArrowTexture = guideSpotTexture = guideIconTexture = null;
             pressedAction = lastAction = 0;
             startupResourceRoutine = StartCoroutine(LoadViewResourcesAsync());
         }
@@ -1111,9 +1056,7 @@ namespace HayChoriYPaty
             hudQuotaCardOutlineTexture = null;
             if (gameplayFooterTexture != null) Destroy(gameplayFooterTexture);
             gameplayFooterTexture = null;
-            if (levelOneTutorialBubbleTexture != null) Destroy(levelOneTutorialBubbleTexture);
-            levelOneTutorialBubbleTexture = null;
-            levelOneTutorialBubbleTextureStep = -1;
+            DestroyGuideTextures();
             foreach (Texture2D texture in glossyUpgradeCardTextures.Values)
                 if (texture != null) Destroy(texture);
             glossyUpgradeCardTextures.Clear();
@@ -1479,8 +1422,7 @@ namespace HayChoriYPaty
             else DrawCounters(sim);
             // The same footer geometry drives rendering, touch targets and the decorative pennant gap.
             int[] catalogActions = CatalogUpgradeActions(sim);
-            if (!sim.IsBonusTrack && (VictoryTransitionActive || levelFourSpecialistsTutorialActive || levelFiveSpecialistsTutorialActive ||
-                levelSixRacingTutorialActive ||
+            if (!sim.IsBonusTrack && (VictoryTransitionActive || (sim.Phase == RoundPhase.Ready && TraditionalGuideActive) ||
                 ShouldDrawUpgradeCards(sim.Phase, catalogActions.Length)))
                 for (int i = 0; i < catalogActions.Length; i++)
                 {
@@ -1494,19 +1436,13 @@ namespace HayChoriYPaty
                 }
             if (sim.Phase == RoundPhase.Ready)
             {
-                if (levelOneTutorialActive || levelTwoCocacoleroTutorialActive || levelThreePatyTutorialActive ||
-                    levelFourSpecialistsTutorialActive || levelFiveSpecialistsTutorialActive || levelSixRacingTutorialActive) DrawLevelBadge(game.SelectedLevel, footer.LevelBadge);
+                if (TraditionalGuideActive) DrawLevelBadge(game.SelectedLevel, footer.LevelBadge);
                 else ReadyPanel(footer);
             }
             else if (VictoryTransitionActive) DrawVictoryTransition();
             else if(sim.Phase==RoundPhase.Won||sim.Phase==RoundPhase.Lost) ResultPanel();
             else DrawLevelBadge(sim.LevelIndex, footer.LevelBadge);
-            if (levelOneTutorialActive) DrawLevelOneTutorial();
-            else if (levelTwoCocacoleroTutorialActive) DrawLevelTwoCocacoleroTutorial();
-            else if (levelThreePatyTutorialActive) DrawLevelThreePatyTutorial();
-            else if (levelFourSpecialistsTutorialActive) DrawLevelFourSpecialistsTutorial();
-            else if (levelFiveSpecialistsTutorialActive) DrawLevelFiveSpecialistsTutorial();
-            else if (levelSixRacingTutorialActive) DrawLevelSixRacingTutorial();
+            if (TraditionalGuideActive) DrawTraditionalGuide();
             GUI.color=old;GUI.matrix=m;
         }
 
@@ -1746,6 +1682,8 @@ namespace HayChoriYPaty
             levelThreePatyTutorialActive = false;
             levelFourSpecialistsTutorialActive = false; levelFourSpecialistsTutorialStep = 0;
             levelFiveSpecialistsTutorialActive = false; levelFiveSpecialistsTutorialStep = 0;
+            levelSixRacingTutorialActive = false; levelSixRacingTutorialStep = 0;
+            levelGuideActive = false; levelGuideStep = 0;
             marketActive = false; badgesActive = false; rankingActive = false; hubActive = true;
             CloseProfile();
             marketFromSelector = false; pressedAction = 0;
@@ -1823,19 +1761,9 @@ namespace HayChoriYPaty
             menuTitle = Style(38);
             if (menuFont != null) { menuTitle.font = menuFont; menuTitle.fontStyle = FontStyle.Normal; }
             menuTitle.wordWrap = false;
-            Font tutorialFont = googleSansFont;
-            levelOneTutorialTitleStyle = new GUIStyle(menuTitle) { fontSize = 25, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            if (tutorialFont != null) { levelOneTutorialTitleStyle.font = tutorialFont; levelOneTutorialTitleStyle.fontStyle = FontStyle.Bold; }
-            levelOneTutorialTitleStyle.normal.textColor = new Color(.20f, .045f, .015f);
-            levelOneTutorialBodyStyle = new GUIStyle(menuTitle) { fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            if (tutorialFont != null) { levelOneTutorialBodyStyle.font = tutorialFont; levelOneTutorialBodyStyle.fontStyle = FontStyle.Bold; }
-            levelOneTutorialBodyStyle.normal.textColor = new Color(.24f, .085f, .03f);
-            levelOneTutorialSkipStyle = new GUIStyle(menuTitle) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            levelOneTutorialSkipStyle.normal.textColor = new Color(.045f, .14f, .29f);
-            // P-01 (2026-12-10): the copied title style turns text white under the pointer (IMGUI hover), which left the tutorial
-            // headline nearly invisible on the cream bubble wherever the mouse or a finger rested. Keep each tutorial colour fixed.
-            foreach (GUIStyle tutorialStyle in new[] { levelOneTutorialTitleStyle, levelOneTutorialBodyStyle, levelOneTutorialSkipStyle })
-                tutorialStyle.hover.textColor = tutorialStyle.active.textColor = tutorialStyle.focused.textColor = tutorialStyle.normal.textColor;
+            // Guía del barrio: Luckiest Guy title, Google Sans body; colours stay fixed under the pointer (P-01).
+            guideTitleStyle = guideBodyStyle = guideSkipStyle = null;
+            EnsureGuideStyles();
         }
         private static GUIStyle Style(int size){var s=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};s.normal.textColor=new Color(.16f,.10f,.08f);return s;}
         private const float SaleFeedbackDuration = 2.2f;

@@ -25,23 +25,8 @@ namespace HayChoriYPaty
             TowerDefenseResponsiveLayout.FanFrameWidthLogical * .5f;
         private const float TowerDefenseOrderBubbleHeadClearanceLogical = 6f;
         private readonly List<Rect> laRengaOrderBubbles = new List<Rect>();
-        private const string CamionerosTutorialCompletedKey = "HayChoriYPaty.TowerDefense.Camioneros.Tutorial.Completed.v2";
-        private static readonly string[] CamionerosTutorialHeadlines =
-        {
-            "Para el chori,\ncontratá al Parrillero.",
-            "Para la Coca,\ncontratá al Cocacolero.",
-            "Deportivos:\nrápidos, pedidos chicos.",
-            "Casuales:\nritmo intermedio.",
-            "Abrigados:\ntranquilos, piden más."
-        };
-        private static readonly string[] CamionerosTutorialExplanations =
-        {
-            "Tocá Parrillero y elegí\ncualquiera de las dos áreas.",
-            "Tocá Cocacolero y elegí\ncualquiera de las dos áreas.",
-            "Van más juntos (10 px).\nPiden 1 por producto.",
-            "Separación de 20 px.\nPiden de 1 a 3 por producto.",
-            "Separación de 30 px.\nPiden de 2 a 4 por producto."
-        };
+        // v3 (2026-12-10): the barrio guide replaces the old Camioneros callouts, which no longer showed on the one-tap kitchen.
+        private const string CamionerosTutorialCompletedKey = "HayChoriYPaty.TowerDefense.Camioneros.Tutorial.Completed.v3";
         private static readonly StreetWorkerRole[] TowerDefenseHireRoles =
         {
             StreetWorkerRole.Parrillero, StreetWorkerRole.Cocacolero
@@ -50,6 +35,7 @@ namespace HayChoriYPaty
         private bool towerDefenseActive;
         private bool towerDefenseTutorialActive;
         private int towerDefenseTutorialStep;
+        private int towerDefenseGuideLevelId = -1;
         private int towerDefenseSelectedRole = -1;
         private string towerDefenseError;
         private TowerDefenseLevelConfig towerDefenseSourceConfig;
@@ -104,17 +90,18 @@ namespace HayChoriYPaty
             if (!towerDefenseActive) return false;
 
             if (towerDefenseMode == null) return true;
-            if (IsPilgrimConstruction && HandlePilgrimAction(action)) return true;
-            if (game != null && game.Sim != null && game.Sim.IsExternalCampaignRuntime && !game.IsPlayerActive) return true;
             if (towerDefenseTutorialActive)
             {
+                int last = LastLevelGuideStep(towerDefenseGuideLevelId);
                 if (action == LevelOneTutorialSkipAction ||
-                    (action == LevelOneTutorialPrimaryAction && towerDefenseTutorialStep == CamionerosTutorialHeadlines.Length - 1))
+                    (action == LevelOneTutorialPrimaryAction && towerDefenseTutorialStep >= last))
                     CompleteCamionerosTutorial();
-                else if (action == LevelOneTutorialPrimaryAction && towerDefenseTutorialStep < CamionerosTutorialHeadlines.Length - 1)
+                else if (action == LevelOneTutorialPrimaryAction && towerDefenseTutorialStep < last)
                     towerDefenseTutorialStep++;
                 return true;
             }
+            if (IsPilgrimConstruction && HandlePilgrimAction(action)) return true;
+            if (game != null && game.Sim != null && game.Sim.IsExternalCampaignRuntime && !game.IsPlayerActive) return true;
             if (action == TowerDefensePauseAction)
             {
                 if (towerDefenseMode.Phase == TowerDefenseRunPhase.Paused) towerDefenseMode.Resume();
@@ -184,8 +171,12 @@ namespace HayChoriYPaty
             towerDefenseTutorialActive = false;
             towerDefenseTutorialStep = 0;
             towerDefenseError = null;
-            PlayerPrefs.SetInt(CamionerosTutorialCompletedKey, 1);
-            PlayerPrefs.Save();
+            string key = TowerDefenseGuideCompletedKey(towerDefenseGuideLevelId);
+            if (key != null)
+            {
+                PlayerPrefs.SetInt(key, 1);
+                PlayerPrefs.Save();
+            }
         }
 
         private bool TowerDefensePlacementInputAllowed => towerDefenseMode != null &&
@@ -211,12 +202,8 @@ namespace HayChoriYPaty
                 if (point.x < 0f || point.x >= W || point.y < 0f || point.y >= H) return 0;
             }
             point.y *= layoutVerticalScale;
+            if (towerDefenseTutorialActive) return HitTowerDefenseGuide(point);
             if (IsPilgrimConstruction) return HitPilgrimAction(point);
-            if (towerDefenseTutorialActive)
-            {
-                if (CamionerosTutorialSkipBounds().Contains(point)) return LevelOneTutorialSkipAction;
-                return CamionerosTutorialPrimaryBounds().Contains(point) ? LevelOneTutorialPrimaryAction : 0;
-            }
             if (!TowerDefensePlacementInputAllowed) return 0;
             Rect[] roleBounds = TowerDefenseHireBounds(logicalCanvasHeight);
             for (int i = 0; i < roleBounds.Length; i++)
@@ -356,12 +343,13 @@ namespace HayChoriYPaty
                 logicalCanvasHeight = CanvasLogicalHeight(draft.Viewport);
                 layoutVerticalScale = logicalCanvasHeight / H;
                 TowerDefenseGameMode.SetCampaignStepSuspended(true);
-                // The old tutorial explains choosing one of two shared areas; the horizontal kitchen version hires with one tap.
-                if (campaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId && !towerDefenseMode.FreeConstruction &&
-                    PlayerPrefs.GetInt(CamionerosTutorialCompletedKey, 0) == 0)
+                // First run of a Defense level that brings something new: the barrio guide explains it with the match paused.
+                string guideKey = TowerDefenseGuideCompletedKey(campaignLevelId);
+                if (guideKey != null && GuideStepsForLevel(campaignLevelId).Length > 0 && PlayerPrefs.GetInt(guideKey, 0) == 0)
                 {
                     towerDefenseTutorialActive = true;
                     towerDefenseTutorialStep = 0;
+                    towerDefenseGuideLevelId = campaignLevelId;
                     towerDefenseMode.Pause();
                 }
                 return true;
@@ -522,7 +510,7 @@ namespace HayChoriYPaty
                     DrawTowerDefenseCrewChants(viewport);
                 }
                 DrawTowerDefenseHud(logicalHeight);
-                if (towerDefenseTutorialActive) DrawCamionerosTutorial();
+                if (towerDefenseTutorialActive) DrawTowerDefenseGuide();
                 if (towerDefenseCompactViewport.HasValue) MaskTowerDefenseViewport(viewport, screenSize);
             }
             finally
@@ -1091,78 +1079,8 @@ namespace HayChoriYPaty
                 new Rect(left + width + gap, height - 170f, width, cardHeight) };
         }
 
-        private Rect CamionerosTutorialTargetBounds()
-        {
-            if (towerDefenseTutorialStep >= 2)
-                return new Rect((W - 78f) * .5f, logicalCanvasHeight - 360f, 78f, 76f);
-            Rect[] cards = TowerDefenseHireBounds(logicalCanvasHeight);
-            return cards.Length > towerDefenseTutorialStep
-                ? cards[towerDefenseTutorialStep]
-                : Rect.zero;
-        }
-
-        private Rect CamionerosTutorialPanelBounds()
-        {
-            Rect target = CamionerosTutorialTargetBounds();
-            float width = Mathf.Min(LevelOneTutorialBubbleWidth, W - 28f);
-            float x = Mathf.Clamp(target.center.x - width * .5f, 14f, W - width - 14f);
-            return new Rect(x, target.yMin - 260f, width, LevelOneTutorialBubbleHeight);
-        }
-
-        private Rect CamionerosTutorialPrimaryBounds() =>
-            LevelOneTutorialPrimaryBounds(CamionerosTutorialPanelBounds(), 1f);
-
-        private Rect CamionerosTutorialSkipBounds() =>
-            LevelOneTutorialSkipBounds(CamionerosTutorialPanelBounds(), 1f);
-
-        private void DrawCamionerosTutorial()
-        {
-            if (towerDefenseMode == null || towerDefenseTutorialStep < 0 ||
-                towerDefenseTutorialStep >= CamionerosTutorialHeadlines.Length) return;
-
-            DrawIntroScreen(Texture2D.whiteTexture, LevelOneTutorialBackdropDimColor(), ScaleMode.StretchToFill);
-            Rect panel = CamionerosTutorialPanelBounds();
-            Rect target = CamionerosTutorialTargetBounds();
-            if (towerDefenseTutorialStep >= 2)
-            {
-                int appearance = towerDefenseTutorialStep == 2 ? 0 : towerDefenseTutorialStep == 3 ? 3 : 7;
-                DrawFan(target, CamionerosFanProfile.AtlasIdForAppearance(appearance), false, false,
-                    ClubVisualTheme.ForLevel(TowerDefenseLevelConfig.CamionerosCampaignLevelId).Fans);
-            }
-            const bool targetAbove = false;
-            const float tailWidth = 42f;
-            float baseX = Mathf.Clamp(target.center.x, panel.x + tailWidth * .5f, panel.xMax - tailWidth * .5f);
-            Vector2 tip = new Vector2(target.center.x, target.yMin);
-            Rect bubbleBounds = LevelOneTutorialBubbleDrawBounds(panel, tip, baseX, tailWidth, targetAbove);
-            if (levelOneTutorialBubbleTexture == null || levelOneTutorialBubbleTextureStep != towerDefenseTutorialStep ||
-                !levelOneTutorialBubbleTexturePanel.Equals(panel) || !levelOneTutorialBubbleTextureTip.Equals(tip) ||
-                !Mathf.Approximately(levelOneTutorialBubbleTextureTailWidth, tailWidth) ||
-                levelOneTutorialBubbleTextureTailAbove != targetAbove)
-            {
-                if (levelOneTutorialBubbleTexture != null) Destroy(levelOneTutorialBubbleTexture);
-                levelOneTutorialBubbleTexture = CreateLevelOneTutorialBubbleTexture(panel, tip, baseX, tailWidth, targetAbove);
-                levelOneTutorialBubbleTextureStep = towerDefenseTutorialStep;
-                levelOneTutorialBubbleTexturePanel = panel;
-                levelOneTutorialBubbleTextureTip = tip;
-                levelOneTutorialBubbleTextureTailWidth = tailWidth;
-                levelOneTutorialBubbleTextureTailAbove = targetAbove;
-            }
-
-            GUI.DrawTexture(bubbleBounds, levelOneTutorialBubbleTexture, ScaleMode.StretchToFill, true);
-            Rect headline = new Rect(panel.x + 18f, panel.y + 12f, panel.width - 36f, 58f);
-            DrawTutorialText(headline, CamionerosTutorialHeadlines[towerDefenseTutorialStep],
-                levelOneTutorialTitleStyle, 25, 20);
-            Rect explanation = new Rect(panel.x + 18f, panel.y + 72f, panel.width - 36f, 40f);
-            DrawTutorialText(explanation, CamionerosTutorialExplanations[towerDefenseTutorialStep],
-                levelOneTutorialBodyStyle, 19, 16);
-            DrawStandardButton(CamionerosTutorialPrimaryBounds(), LevelOneTutorialPrimaryAction, "SIGUIENTE", true, null, null, null, buttonOrange);
-            Rect skipBounds = CamionerosTutorialSkipBounds();
-            FillRect(skipBounds, new Color(1f, .98f, .94f, .94f));
-            GUI.Label(skipBounds, "SALTAR", levelOneTutorialSkipStyle);
-#if !(ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER)
-            if (GUI.Button(skipBounds, "", invisible)) NativeAction(LevelOneTutorialSkipAction);
-#endif
-        }
+        private Rect CamionerosTutorialPrimaryBounds() => ActiveTowerDefenseGuideLayout().Primary;
+        private Rect CamionerosTutorialSkipBounds() => ActiveTowerDefenseGuideLayout().Skip;
 
         private void DrawTowerDefenseHireCard(Rect bounds, int action, StreetWorkerRole role,
             int cost, int count, bool available, bool selected)

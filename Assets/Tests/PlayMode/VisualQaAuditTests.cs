@@ -42,6 +42,13 @@ namespace HayChoriYPaty.Tests
             "HayChoriYPaty.LevelFourSpecialistsTutorial.Completed.v1",
             "HayChoriYPaty.LevelFiveSpecialistsTutorial.Completed.v1",
             "HayChoriYPaty.LevelSixRacingTutorial.Completed.v1",
+            "HayChoriYPaty.ArgentinosGuide.Completed.v1",
+            "HayChoriYPaty.HuracanGuide.Completed.v1",
+            "HayChoriYPaty.BocaGuide.Completed.v1",
+            "HayChoriYPaty.TowerDefense.Camioneros.Tutorial.Completed.v3",
+            "HayChoriYPaty.TowerDefense.LaRenga.Guide.Completed.v1",
+            "HayChoriYPaty.TowerDefense.LosRedondos.Guide.Completed.v1",
+            "HayChoriYPaty.TowerDefense.Lujan.Guide.Completed.v1",
         };
 
         /// <summary>Representative portrait sizes requested by the audit (phones 16:9 to 20:9 and two tablets).</summary>
@@ -172,7 +179,7 @@ namespace HayChoriYPaty.Tests
             foreach (string flag in new[] { "introActive", "hubActive", "levelSelectActive", "rankingActive", "badgesActive",
                          "settingsActive", "marketActive", "profileActive", "levelOneTutorialActive", "levelTwoCocacoleroTutorialActive",
                          "levelThreePatyTutorialActive", "levelFourSpecialistsTutorialActive", "levelFiveSpecialistsTutorialActive",
-                         "levelSixRacingTutorialActive", "towerDefenseTutorialActive" })
+                         "levelSixRacingTutorialActive", "towerDefenseTutorialActive", "levelGuideActive" })
                 Set(view, flag, false);
         }
 
@@ -455,6 +462,80 @@ namespace HayChoriYPaty.Tests
         }
 
         // ---------------------------------------------------------------- suites
+        static readonly string[] TraditionalGuideFlags =
+        {
+            "levelOneTutorialActive", "levelTwoCocacoleroTutorialActive", "levelThreePatyTutorialActive",
+            "levelFourSpecialistsTutorialActive", "levelFiveSpecialistsTutorialActive", "levelSixRacingTutorialActive", "levelGuideActive",
+        };
+
+        /// <summary>Every step of every barrio guide (Parrillero + bubble + arrow + spotlight), on the core sizes and a square one.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator G_BarrioGuidesOnCoreSizes()
+        {
+            Begin("G-guides");
+            var stepsFor = ViewType.GetMethod("GuideStepsForLevel", S);
+            int primary = Const("LevelOneTutorialPrimaryAction");
+            foreach (var (w, h) in CoreSizes.Concat(new[] { (600, 600) }))
+            {
+                yield return Size(w, h);
+                SetTutorials(false);
+                foreach (int level in Order)
+                {
+                    int steps = ((Array)stepsFor.Invoke(null, new object[] { level })).Length;
+                    if (steps == 0) continue;
+                    bool towerDefense = TowerDefenseIds.Contains(level);
+                    object mode = null;
+                    if (towerDefense)
+                    {
+                        mode = EnterTowerDefense(level);
+                        if (mode == null) { failures.Add("TD did not start " + level); continue; }
+                    }
+                    else
+                    {
+                        // All Boys starts straight from the selector, so its stock is prepared beforehand.
+                        ClearScreens();
+                        Assert.IsTrue((bool)Call(game, "SelectLevel", level));
+                        Fund();
+                        if (!(bool)Get(game, "CanStartRound")) Call(game, "TryBuyMissingIngredients");
+                        MarketPermitFixture.Provide(game);
+                        Set(view, "levelSelectActive", true);
+                        yield return null; yield return null;   // the selector draws once before it accepts a card
+                        Dispatch(Const("LevelSelectFirstAction") + Array.IndexOf(Order, level));
+                        SettleShutter();
+                        if ((bool)Get(view, "marketActive"))
+                        {
+                            Fund();
+                            if (!(bool)Get(game, "CanStartRound")) Call(game, "TryBuyMissingIngredients");
+                            MarketPermitFixture.Provide(game);
+                            Dispatch(Const("MarketPlayAction"));
+                            SettleShutter();
+                        }
+                    }
+                    yield return new WaitForSecondsRealtime(.8f);
+                    for (int step = 0; step < steps; step++)
+                    {
+                        bool shown = towerDefense ? (bool)Get(view, "towerDefenseTutorialActive")
+                            : TraditionalGuideFlags.Any(f => (bool)Get(view, f));
+                        if (!shown)
+                        {
+                            failures.Add("guide not shown: level " + level + " step " + step + " at " + w + "x" + h + " state:" +
+                                string.Join(",", new[] { "levelSelectActive", "marketActive", "hubActive", "introActive", "towerDefenseActive" }
+                                    .Select(n => n + "=" + Get(view, n))) + " phase=" + Phase + " canStart=" + Get(game, "CanStartRound") +
+                                " msg=" + Get(view, "marketMessage") + " selected=" + Get(game, "SelectedLevel"));
+                            break;
+                        }
+                        yield return Capture("guide", "step" + step, level);
+                        if (step < steps - 1) Dispatch(primary);
+                    }
+                    if (towerDefense) { Set(view, "towerDefenseTutorialActive", false); LeaveTowerDefense(mode); ClearScreens(); }
+                    else Leave();
+                    SetTutorials(false);
+                }
+                SetTutorials(true);
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
         /// <summary>Static screens (portada, barrio, ajustes, selector, mercado, ranking, vitrina, perfil) at every size.</summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator A_ScreensAtEverySize()

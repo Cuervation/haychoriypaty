@@ -393,112 +393,159 @@ namespace HayChoriYPaty.Tests
             Assert.That(color.a, Is.EqualTo(.50f).Within(.001f));
         }
 
+        // 2026-12-10 barrio guide: the bubble, the Parrillero, the arrow and the spotlight never cover the target or leave the
+        // canvas; the buttons sit inside the bubble; the arrow ends just outside the yellow ring; the tail reaches the head.
+        private static readonly Type GuideViewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+        private static readonly Type GuideLayoutType = GuideViewType.GetNestedType("GuideLayout", BindingFlags.NonPublic);
+        private static T GuideField<T>(object layout, string name) => (T)GuideLayoutType.GetField(name).GetValue(layout);
+
+        private static object ComputeGuide(Rect target, float canvasHeight, bool hasIcon, float bodyHeight)
+        {
+            MethodInfo compute = GuideViewType.GetMethod("ComputeGuideLayout", StaticPrivate);
+            Assert.NotNull(compute);
+            return compute.Invoke(null, new object[] { target, canvasHeight, hasIcon, (Func<float, float>)(width => bodyHeight) });
+        }
+
         [Test]
         public void FirstMatchTutorialBubblesStayCompactAndAttachToTargetsAcrossPortraitRatios()
         {
-            Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-            MethodInfo panelBounds = viewType.GetMethod("LevelOneTutorialPanelBounds", StaticPrivate,
-                null, new[] { typeof(int), typeof(Rect), typeof(float) }, null);
-            MethodInfo primaryBounds = viewType.GetMethod("LevelOneTutorialPrimaryBounds", StaticPrivate,
-                null, new[] { typeof(Rect), typeof(float) }, null);
-            MethodInfo skipBounds = viewType.GetMethod("LevelOneTutorialSkipBounds", StaticPrivate,
-                null, new[] { typeof(Rect), typeof(float) }, null);
-            MethodInfo coinBounds = viewType.GetMethod("HudCoinIconBounds", StaticPrivate);
-            MethodInfo statusBounds = viewType.GetMethod("HudStatusCellBounds", StaticPrivate);
-            Assert.NotNull(panelBounds);
-            Assert.NotNull(primaryBounds);
-            Assert.NotNull(skipBounds);
-
-            int[,] portraitSizes = { { 540, 960 }, { 575, 1280 }, { 1080, 1920 }, { 1080, 2400 }, { 1220, 2712 } };
-            for (int size = 0; size < portraitSizes.GetLength(0); size++)
+            float[] canvasHeights = { 600f, 703f, 960f, 1080f, 1200f };
+            foreach (float height in canvasHeights)
             {
-                float verticalScale = portraitSizes[size, 1] / (float)portraitSizes[size, 0] * .5625f;
-                Rect[] targets = {
-                    new Rect(8f, 52f / verticalScale, 524f, 30f / verticalScale),
-                    new Rect(16f, 12f / verticalScale, 30f, 30f / verticalScale),
-                    new Rect(270f, (verticalScale > 1f ? 820f : 786f), 232f, 120f),
-                    new Rect(28f, (verticalScale > 1f ? 820f : 786f), 232f, 120f)
-                };
-                for (int step = 0; step < targets.Length; step++)
+                Rect[] targets =
                 {
-                    Rect panel = (Rect)panelBounds.Invoke(null, new object[] { step, targets[step], verticalScale });
-                    Rect primary = (Rect)primaryBounds.Invoke(null, new object[] { panel, verticalScale });
-                    Rect skip = (Rect)skipBounds.Invoke(null, new object[] { panel, verticalScale });
-                    Assert.That(panel.xMin, Is.GreaterThanOrEqualTo(14f), $"step {step}, {portraitSizes[size,0]}x{portraitSizes[size,1]}");
-                    Assert.That(panel.xMax, Is.LessThanOrEqualTo(526f));
-                    Assert.That(panel.width, Is.EqualTo(320f));
-                    Assert.That(panel.height, Is.EqualTo(140f));
-                    Assert.That(primary.xMin, Is.GreaterThanOrEqualTo(panel.xMin));
-                    Assert.That(primary.xMax, Is.LessThanOrEqualTo(panel.xMax));
-                    Assert.That(skip.xMin, Is.GreaterThanOrEqualTo(panel.xMin));
-                    Assert.That(skip.xMax, Is.LessThanOrEqualTo(panel.xMax));
-                    Assert.That(primary.yMax, Is.LessThan(skip.yMax));
-                    if (step < 2)
-                        Assert.That((panel.y - targets[step].yMax) * verticalScale, Is.EqualTo(56f).Within(.05f));
-                    else
-                        Assert.That((targets[step].yMin - panel.y) * verticalScale, Is.EqualTo(310f).Within(.05f));
-                    Assert.That((primary.y - panel.y) * verticalScale, Is.EqualTo(126f).Within(.05f));
-                    Assert.That((skip.y - panel.y) * verticalScale, Is.EqualTo(188f).Within(.05f));
-                    if (step >= 2)
-                        Assert.That(skip.yMax, Is.LessThan(targets[step].yMin), "Skip must remain above the pointed-to footer card.");
+                    new Rect(150f, 70f, 120f, 46f),                 // HUD quota (top)
+                    new Rect(16f, 14f, 120f, 40f),                  // coins (top left)
+                    new Rect(8f, height - 160f, 126f, 140f),        // footer card, left
+                    new Rect(406f, height - 160f, 126f, 140f),      // footer card, right
+                    new Rect(207f, height - 170f, 126f, 150f),      // footer card, centre
+                };
+                foreach (Rect target in targets)
+                foreach (bool icon in new[] { true, false })
+                foreach (float body in new[] { 30f, 90f })
+                {
+                    string label = $"canvas 540x{height}, target {target}, icon {icon}, body {body}";
+                    object layout = ComputeGuide(target, height, icon, body);
+                    Assert.IsTrue(GuideField<bool>(layout, "Valid"), label);
+                    Rect bubble = GuideField<Rect>(layout, "Bubble"), hole = GuideField<Rect>(layout, "Hole");
+                    Rect parrillero = GuideField<Rect>(layout, "Parrillero");
+                    Rect primary = GuideField<Rect>(layout, "Primary"), skip = GuideField<Rect>(layout, "Skip");
+                    float unit = GuideField<float>(layout, "Unit"), ring = 4f * unit;
+                    Rect lit = new Rect(hole.x - ring, hole.y - ring, hole.width + ring * 2f, hole.height + ring * 2f);
+                    Assert.That(bubble.xMin, Is.GreaterThanOrEqualTo(0f), label);
+                    Assert.That(bubble.xMax, Is.LessThanOrEqualTo(540f), label);
+                    Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(0f), label);
+                    Assert.That(parrillero.yMax, Is.LessThanOrEqualTo(height + .5f), label);
+                    Assert.IsFalse(bubble.Overlaps(lit), "bubble covers the target: " + label);
+                    Assert.IsFalse(parrillero.Overlaps(lit), "Parrillero covers the target: " + label);
+                    foreach (Rect button in new[] { primary, skip })
+                    {
+                        Assert.That(button.xMin, Is.GreaterThanOrEqualTo(bubble.xMin), label);
+                        Assert.That(button.xMax, Is.LessThanOrEqualTo(bubble.xMax), label);
+                        Assert.That(button.yMin, Is.GreaterThanOrEqualTo(bubble.yMin), label);
+                        Assert.That(button.yMax, Is.LessThanOrEqualTo(bubble.yMax), label);
+                        Assert.That(button.height, Is.GreaterThanOrEqualTo(40f), "touch target: " + label);
+                    }
+                    Assert.IsFalse(primary.Overlaps(skip), label);
+
+                    // Arrow: leaves the bubble edge and stops 5u outside the ring, in front of the target's centre.
+                    bool up = GuideField<bool>(layout, "ArrowUp");
+                    Vector2 start = GuideField<Vector2>(layout, "ArrowStart"), end = GuideField<Vector2>(layout, "ArrowEnd");
+                    Assert.That(start.y, Is.EqualTo(up ? bubble.yMin + 3f * unit : bubble.yMax - 3f * unit).Within(.01f), label);
+                    Assert.That(end.x, Is.EqualTo(target.center.x).Within(.01f), label);
+                    Assert.That(up ? end.y - lit.yMax : lit.yMin - end.y, Is.EqualTo(5f * unit).Within(.01f), label);
+                    Assert.That(Mathf.Abs(end.y - start.y), Is.GreaterThanOrEqualTo(44f * unit), "arrow too short: " + label);
+                    MethodInfo bezier = GuideViewType.GetMethod("GuideBezier", StaticPrivate);
+                    for (int i = 1; i < 20; i++)
+                    {
+                        Vector2 point = (Vector2)bezier.Invoke(null, new object[] { layout, i / 20f });
+                        Assert.That(point.x, Is.InRange(0f, 540f), label);
+                        Assert.IsFalse(lit.Contains(point), "arrow crosses the target: " + label);
+                    }
+
+                    // Tail: its base sits on the bubble's straight bottom edge and its tip just above the Parrillero's head.
+                    Vector2 tip = GuideField<Vector2>(layout, "TailTip");
+                    float baseX = GuideField<float>(layout, "TailBaseX"), half = GuideField<float>(layout, "TailHalfWidth");
+                    Assert.That(baseX - half, Is.GreaterThan(bubble.xMin + 28f * unit), label);
+                    Assert.That(baseX + half, Is.LessThan(bubble.xMax - 28f * unit), label);
+                    Assert.That(tip.y, Is.InRange(bubble.yMax + 20f * unit, parrillero.yMin + 2f), label);
+                    Assert.That(tip.x, Is.InRange(parrillero.x + parrillero.width * .31f, parrillero.x + parrillero.width * .69f),
+                        "tail tip must point at the head: " + label);
                 }
             }
-
-            Rect status = (Rect)statusBounds.Invoke(null, new object[] { 0, Rect.zero });
-            Rect coin = (Rect)coinBounds.Invoke(null, new object[] { Rect.zero });
-            Assert.That(coin.width, Is.LessThan(status.width * .2f), "The second step points at the coin icon, not the whole HUD capsule.");
-            Assert.That(coin.xMin, Is.EqualTo(status.xMin + 8f).Within(.01f));
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody(bool tailAbove)
+        [Test]
+        public void GuideWithoutAVisibleTargetStillShowsItsButtons()
         {
-            Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-            MethodInfo create = viewType.GetMethod("CreateLevelOneTutorialBubbleTexture", StaticPrivate);
-            MethodInfo boundsMethod = viewType.GetMethod("LevelOneTutorialBubbleDrawBounds", StaticPrivate);
-            Assert.NotNull(create);
-            Assert.NotNull(boundsMethod);
+            object layout = ComputeGuide(Rect.zero, 960f, false, 40f);
+            Assert.IsTrue(GuideField<bool>(layout, "Valid"));
+            Assert.IsFalse(GuideField<bool>(layout, "HasTarget"));
+            Rect bubble = GuideField<Rect>(layout, "Bubble"), primary = GuideField<Rect>(layout, "Primary");
+            Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(0f));
+            Assert.IsTrue(bubble.Contains(primary.center) && bubble.Contains(GuideField<Rect>(layout, "Skip").center));
+        }
 
-            float baseX = 270f, tailWidth = tailAbove ? 52f : 36f;
-            foreach (float verticalScale in new[] { 1f, 1.25f })
+        [Test]
+        public void FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody()
+        {
+            MethodInfo bubbleTexture = GuideViewType.GetMethod("CreateGuideBubbleTexture", StaticPrivate);
+            MethodInfo arrowTexture = GuideViewType.GetMethod("CreateGuideArrowTexture", StaticPrivate);
+            MethodInfo bezier = GuideViewType.GetMethod("GuideBezier", StaticPrivate);
+            foreach (float height in new[] { 703f, 960f })
+            foreach (Rect target in new[] { new Rect(150f, 70f, 120f, 46f), new Rect(406f, height - 160f, 126f, 140f) })
+            foreach (float raster in new[] { 1f, 2f })
             {
-                // Match the rendered-space geometry used by StreetView: anchor positions scale
-                // vertically, while the bubble body keeps its authored 140-unit height.
-                Rect panel = new Rect(110f, 200f * verticalScale, 320f, 140f);
-                Vector2 tip = new Vector2(baseX, tailAbove ? panel.y - 56f : panel.yMax + 170f);
-                Rect drawBounds = (Rect)boundsMethod.Invoke(null, new object[] { panel, tip, baseX, tailWidth, tailAbove });
-                Texture2D texture = (Texture2D)create.Invoke(null, new object[] { panel, tip, baseX, tailWidth, tailAbove });
+                object layout = ComputeGuide(target, height, true, 60f);
+                string label = $"canvas {height}, target {target}, raster {raster}";
+                var args = new object[] { layout, raster, null };
+                var bubble = (Texture2D)bubbleTexture.Invoke(null, args);
+                Rect bounds = (Rect)args[2];
                 try
                 {
-                    Assert.That(drawBounds.yMin, Is.EqualTo(Mathf.Min(panel.y, tip.y)).Within(.01f));
-                    Assert.That(drawBounds.yMax, Is.EqualTo(Mathf.Max(panel.yMax, tip.y)).Within(.01f));
-                    Color bodyCenter = TutorialBubblePixel(texture, drawBounds, panel.center);
-                    Assert.That(bodyCenter.a, Is.GreaterThan(.95f), "Bubble body must render at its authored panel coordinates");
-                    Assert.That(bodyCenter.r, Is.GreaterThan(.95f), "Cream bubble face must stay behind the tutorial copy");
-
-                    Vector2 baseCenter = new Vector2(baseX, tailAbove ? panel.y : panel.yMax);
-                    for (int i = 0; i <= 32; i++)
+                    Rect body = GuideField<Rect>(layout, "Bubble");
+                    float unit = GuideField<float>(layout, "Unit");
+                    Vector2 tip = GuideField<Vector2>(layout, "TailTip");
+                    float baseX = GuideField<float>(layout, "TailBaseX");
+                    Color centre = TutorialBubblePixel(bubble, bounds, body.center);
+                    Assert.That(centre.a, Is.GreaterThan(.99f), label);
+                    Assert.That(centre.r, Is.GreaterThan(.99f), "white face: " + label);
+                    // From inside the bubble down through the joint: white with no seam while the tail is wider than its outline,
+                    // then solid ink to the tip; never a transparent gap.
+                    Vector2 inside = new Vector2(baseX, body.yMax - 14f * unit);
+                    for (int i = 0; i <= 50; i++)
                     {
-                        float t = Mathf.Lerp(.12f, .94f, i / 32f);
-                        Vector2 sample = Vector2.Lerp(tip, baseCenter, t);
-                        Color pixel = TutorialBubblePixel(texture, drawBounds, sample);
-                        Assert.That(pixel.a, Is.GreaterThan(.95f), $"Transparent gap along pointer at t={t:F2}, tailAbove={tailAbove}, scale={verticalScale}");
-                        Assert.That(pixel.r, Is.GreaterThan(.95f), $"Dark seam along pointer at t={t:F2}, tailAbove={tailAbove}, scale={verticalScale}");
+                        float t = Mathf.Lerp(0f, .90f, i / 50f);
+                        Vector2 sample = Vector2.Lerp(inside, tip, t);
+                        Color pixel = TutorialBubblePixel(bubble, bounds, sample);
+                        Assert.That(pixel.a, Is.GreaterThan(.98f), $"gap along the tail at {sample}: " + label);
+                        if (t <= .5f) Assert.That(pixel.r, Is.GreaterThan(.9f), $"seam along the tail at {sample}: " + label);
                     }
-
-                    for (float offset = -4f; offset <= 9f; offset += .5f)
-                    {
-                        Vector2 join = new Vector2(baseX, tailAbove ? panel.y + offset : panel.yMax - offset);
-                        Color joinedBody = TutorialBubblePixel(texture, drawBounds, join);
-                        Assert.That(joinedBody.a, Is.GreaterThan(.95f), $"Transparent gap at the tail/body join, offset={offset:F1}, tailAbove={tailAbove}, scale={verticalScale}");
-                        Assert.That(joinedBody.r, Is.GreaterThan(.95f), $"Outline seam at the tail/body join, offset={offset:F1}, tailAbove={tailAbove}, scale={verticalScale}");
-                    }
+                    // The tip itself is closed by the black outline, and the bubble edge keeps its outline beside the tail.
+                    Color tipPixel = TutorialBubblePixel(bubble, bounds, Vector2.MoveTowards(tip, new Vector2(baseX, body.yMax), 7f * unit));
+                    Assert.That(tipPixel.a, Is.GreaterThan(.5f), "tail tip must be drawn: " + label);
+                    Assert.That(tipPixel.r, Is.LessThan(.5f), "tail tip must be outlined: " + label);
+                    Color edge = TutorialBubblePixel(bubble, bounds, new Vector2(body.center.x, body.yMin + 2f * unit));
+                    Assert.That(edge.a, Is.GreaterThan(.98f), label);
+                    Assert.That(edge.r, Is.LessThan(.3f), "bubble outline: " + label);
                 }
-                finally
+                finally { UnityEngine.Object.DestroyImmediate(bubble); }
+
+                args = new object[] { layout, raster, null };
+                var arrow = (Texture2D)arrowTexture.Invoke(null, args);
+                bounds = (Rect)args[2];
+                try
                 {
-                    UnityEngine.Object.DestroyImmediate(texture);
+                    for (int i = 1; i <= 18; i++)
+                    {
+                        Vector2 point = (Vector2)bezier.Invoke(null, new object[] { layout, i / 20f * .85f });
+                        Color pixel = TutorialBubblePixel(arrow, bounds, point);
+                        Assert.That(pixel.a, Is.GreaterThan(.98f), $"arrow gap at {point}: " + label);
+                        Assert.That(pixel.r, Is.GreaterThan(.9f), $"arrow core must be yellow at {point}: " + label);
+                        Assert.That(pixel.b, Is.LessThan(.3f), $"arrow core must be yellow at {point}: " + label);
+                    }
                 }
+                finally { UnityEngine.Object.DestroyImmediate(arrow); }
             }
         }
 
@@ -508,7 +555,6 @@ namespace HayChoriYPaty.Tests
             int yFromTop = Mathf.Clamp(Mathf.FloorToInt((point.y - bounds.y) / bounds.height * texture.height), 0, texture.height - 1);
             return texture.GetPixel(x, texture.height - 1 - yFromTop);
         }
-
 
         [Test]
         public void QaStartupClearsOnlyTheTutorialCompletionMarker()
@@ -572,7 +618,7 @@ namespace HayChoriYPaty.Tests
             }
 
             string caption = (string)viewType.GetMethod("LevelOneTutorialPrimaryCaption", PrivateInstance).Invoke(view, null);
-            Assert.AreEqual("SIGUIENTE", caption, "The reference uses the same label on every tutorial step.");
+            Assert.AreEqual("¡DALE!", caption, "The last guide step starts the match with ¡DALE!.");
             Rect lastButton = (Rect)primaryBounds.Invoke(view, null);
             Assert.AreEqual(primaryAction, hit.Invoke(view, new object[] { lastButton.center }));
             dispatch.Invoke(view, new object[] { 1 });
@@ -857,9 +903,9 @@ namespace HayChoriYPaty.Tests
         public IEnumerator TutorialTextKeepsItsColourUnderThePointer()
         {
             Type viewType = view.GetType();
-            for (int frame = 0; frame < 3 && viewType.GetField("levelOneTutorialTitleStyle", PrivateInstance).GetValue(view) == null; frame++)
+            for (int frame = 0; frame < 3 && viewType.GetField("guideTitleStyle", PrivateInstance).GetValue(view) == null; frame++)
                 yield return new WaitForEndOfFrame();
-            foreach (string name in new[] { "levelOneTutorialTitleStyle", "levelOneTutorialBodyStyle", "levelOneTutorialSkipStyle" })
+            foreach (string name in new[] { "guideTitleStyle", "guideBodyStyle", "guideSkipStyle" })
             {
                 var style = (GUIStyle)viewType.GetField(name, PrivateInstance).GetValue(view);
                 Assert.IsNotNull(style, name + " is created by the first OnGUI pass.");

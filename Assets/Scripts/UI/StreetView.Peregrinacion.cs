@@ -159,7 +159,9 @@ namespace HayChoriYPaty
                 towerDefenseSmallLabel.fontSize = hintSize;
             }
 
-            bool active = TowerDefensePlacementInputAllowed;
+            // While the guide holds the match paused the cards keep their normal look, so the one it points at reads as available.
+            bool active = TowerDefensePlacementInputAllowed ||
+                (towerDefenseTutorialActive && towerDefenseMode.Phase == TowerDefenseRunPhase.Paused);
             for (int cardIndex = 0; cardIndex < PilgrimItemCount; cardIndex++)
             {
                 Rect card = PilgrimCardBounds(cardIndex);
@@ -177,7 +179,7 @@ namespace HayChoriYPaty
                     towerDefenseMode.WorkersCount(role), active && cost > 0 && cost <= towerDefenseMode.Coins);
             }
 
-            if (towerDefenseMode.Phase == TowerDefenseRunPhase.Paused)
+            if (towerDefenseMode.Phase == TowerDefenseRunPhase.Paused && !towerDefenseTutorialActive)
             {
                 DrawTowerDefensePanel(new Rect(75, height * .43f, W - 150, 80), new Color(.015f, .04f, .08f, .92f));
                 DrawTowerDefenseLabel(new Rect(85, height * .44f, W - 170, 55), "PARTIDA EN PAUSA", towerDefenseTitle);
