@@ -1,0 +1,332 @@
+{
+  "captureDateLocal": "2026-10-28",
+  "repository": "Cuervation/haychoriypaty",
+  "branch": "codex/street-automation",
+  "head": "cde6c8930b545f3b6b96c7cbe13f4bf58a09b422",
+  "activeCheckout": "/Users/celestino/HayChoriYPaty",
+  "testProject": "/private/tmp/hcyp-san-lorenzo-adaptive-20261028",
+  "unity": "6000.6.3f1",
+  "levelIndex": 6,
+  "club": "San Lorenzo / Boedo",
+  "goalsByProductId0To6": [
+    230,
+    175,
+    110,
+    95,
+    205,
+    90,
+    115
+  ],
+  "goalTotalInformational": 1020,
+  "durationSeconds": 270,
+  "startingCoins": 250,
+  "startingStaff": {
+    "parrillero": 1,
+    "mozo": 1,
+    "premium": 0,
+    "cocacolero": 0,
+    "fernetero": 0
+  },
+  "openingSpeedMultiplier": 1.0,
+  "paidHireBaseCostByRoleEnum0To4": [
+    45,
+    45,
+    55,
+    50,
+    55
+  ],
+  "firstPaidMozoCost": 55,
+  "speedUpgradeBaseCosts": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    45,
+    65,
+    90,
+    125
+  ],
+  "levelUpgradeCostProfileIds": "see StreetBalance/GetUpgradeCostProfile",
+  "productPrices": [
+    5,
+    5,
+    10,
+    12,
+    5,
+    12,
+    7
+  ],
+  "serializedScene": {
+    "file": "Assets/Scenes/Main.unity",
+    "durationArray": [
+      120,
+      150,
+      180,
+      210,
+      240,
+      260,
+      270,
+      295,
+      300,
+      300,
+      315
+    ],
+    "perLevelBalanceSerialized": false,
+    "legacyAggregateGoalsSerialized": true
+  },
+  "hashesSha256": {
+    "StreetSimulation.cs": "b62084f1f18bd0e61c430bb855eb5a32efdfcaeafab70f06d1c5c41b1860b029",
+    "StreetGame.cs": "3cff8cd655a96a07fe6619a7ea14b4aad6276f57fb9cb6ae9685f6479fa25227",
+    "Main.unity": "9dd59ff78336027dfbb3196711de8809533d8210594af800db450d939771d4c8",
+    "StreetAutonomousCampaignUiTests.cs": "7bf88c8bd641bfa17f81953f8de77bc22a634a70a30d870a9d4ddd3dc040256d",
+    "street-automation.md": "66cd187b5cdd8dd3a140c12540a5ba9df4f56b75a096be9bd290cefb3554a7a1"
+  },
+  "speedCostMultiplier": 8.0,
+  "allLevelBalanceRowsByIndex": [
+    {
+      "level": 0,
+      "goals": [
+        200,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hireBaseCosts": [
+        15,
+        0,
+        0,
+        0,
+        0
+      ],
+      "speedMultiplier": 1.0,
+      "startingCoins": 0
+    },
+    {
+      "level": 1,
+      "goals": [
+        200,
+        0,
+        0,
+        0,
+        200,
+        0,
+        0
+      ],
+      "hireBaseCosts": [
+        20,
+        20,
+        0,
+        0,
+        0
+      ],
+      "speedMultiplier": 1.5,
+      "startingCoins": 10
+    },
+    {
+      "level": 2,
+      "goals": [
+        180,
+        120,
+        0,
+        0,
+        150,
+        0,
+        0
+      ],
+      "hireBaseCosts": [
+        25,
+        25,
+        0,
+        0,
+        0
+      ],
+      "speedMultiplier": 2.25,
+      "startingCoins": 0
+    },
+    {
+      "level": 3,
+      "goals": [
+        185,
+        125,
+        60,
+        0,
+        155,
+        0,
+        75
+      ],
+      "hireBaseCosts": [
+        30,
+        30,
+        35,
+        0,
+        0
+      ],
+      "speedMultiplier": 3.25,
+      "startingCoins": 0
+    },
+    {
+      "level": 4,
+      "goals": [
+        190,
+        130,
+        70,
+        65,
+        160,
+        65,
+        80
+      ],
+      "hireBaseCosts": [
+        35,
+        35,
+        45,
+        40,
+        0
+      ],
+      "speedMultiplier": 4.5,
+      "startingCoins": 0
+    },
+    {
+      "level": 5,
+      "goals": [
+        210,
+        145,
+        80,
+        75,
+        175,
+        75,
+        90
+      ],
+      "hireBaseCosts": [
+        40,
+        40,
+        50,
+        200,
+        50
+      ],
+      "speedMultiplier": 6.0,
+      "startingCoins": 250
+    },
+    {
+      "level": 6,
+      "goals": [
+        230,
+        175,
+        110,
+        95,
+        205,
+        90,
+        115
+      ],
+      "hireBaseCosts": [
+        45,
+        45,
+        55,
+        50,
+        55
+      ],
+      "speedMultiplier": 8.0,
+      "startingCoins": 250
+    },
+    {
+      "level": 7,
+      "goals": [
+        250,
+        180,
+        110,
+        95,
+        210,
+        90,
+        115
+      ],
+      "hireBaseCosts": [
+        50,
+        50,
+        65,
+        55,
+        60
+      ],
+      "speedMultiplier": 10.5,
+      "startingCoins": 250
+    },
+    {
+      "level": 8,
+      "goals": [
+        275,
+        195,
+        120,
+        110,
+        225,
+        100,
+        125
+      ],
+      "hireBaseCosts": [
+        55,
+        55,
+        70,
+        65,
+        65
+      ],
+      "speedMultiplier": 13.5,
+      "startingCoins": 250
+    },
+    {
+      "level": 9,
+      "goals": [
+        310,
+        220,
+        135,
+        125,
+        255,
+        110,
+        145
+      ],
+      "hireBaseCosts": [
+        60,
+        60,
+        80,
+        70,
+        70
+      ],
+      "speedMultiplier": 17.0,
+      "startingCoins": 500
+    },
+    {
+      "level": 10,
+      "goals": [
+        345,
+        245,
+        150,
+        140,
+        285,
+        120,
+        165
+      ],
+      "hireBaseCosts": [
+        70,
+        70,
+        90,
+        80,
+        80
+      ],
+      "speedMultiplier": 21.0,
+      "startingCoins": 2000
+    }
+  ],
+  "allLevelDurationsSeconds": [
+    120,
+    150,
+    180,
+    210,
+    240,
+    260,
+    270,
+    295,
+    300,
+    300,
+    315
+  ]
+}

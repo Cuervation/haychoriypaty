@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 const base=dirname(fileURLToPath(import.meta.url));
 const require=createRequire(process.env.FIREBASE_TEST_PACKAGE || resolve(base,'package.json'));
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
+const {collection,doc,getDoc,getDocs,limit,orderBy,query,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8085') throw Error('Refusing tests without the isolated localhost Firestore emulator.');
-const env=await initializeTestEnvironment({projectId:'haychoriypaty',firestore:{host:'127.0.0.1',port:8085,rules:readFileSync(resolve(base,'../../firebase/firestore.rules'),'utf8')}});
+const env=await initializeTestEnvironment({projectId:'demo-haychori-security',firestore:{host:'127.0.0.1',port:8085,rules:readFileSync(resolve(base,'../../firebase/firestore.rules'),'utf8')}});
 const alice=env.authenticatedContext('alice',{firebase:{sign_in_provider:'google.com'}}).firestore();
 const bob=env.authenticatedContext('bob',{firebase:{sign_in_provider:'google.com'}}).firestore();
 const anonymous=env.authenticatedContext('alice',{firebase:{sign_in_provider:'anonymous'}}).firestore();
@@ -26,6 +26,28 @@ function commit(db,revision,id,options={}) {
 let passed=0; const names=new Set();
 async function check(name,action){assert(!names.has(name),'duplicate check name: '+name);names.add(name);await action();passed++;console.log('PASS '+name);}
 try {
+  const leagueRow=(db,uid)=>doc(db,'leaderboard/'+uid);
+  const setNickname=(db,uid,nickname)=>setDoc(leagueRow(db,uid),
+    {schemaVersion:1,uid,nickname,points:0,wonLevels:0,updatedAt:serverTimestamp()});
+  const levelRow=(db,uid='alice',board='v1-11')=>doc(db,'levelLeaderboards/'+board+'/scores/'+uid);
+  const score=(uid='alice',nickname='Hincha Alice',milliseconds=132340)=>({uid,nickname,milliseconds,achievedAt:serverTimestamp()});
+  await check('public Liga ranking is closed to reads, queries and client writes',async()=>{
+    await assertFails(getDoc(leagueRow(alice,'alice')));
+    await assertFails(getDocs(collection(alice,'leaderboard')));
+    await assertFails(setNickname(alice,'alice','Hincha Alice'));
+  });
+  await check('per-level ranking is closed to reads, queries and client writes',async()=>{
+    const board=collection(alice,'levelLeaderboards/v1-11/scores');
+    await assertFails(getDoc(levelRow(alice)));
+    await assertFails(getDocs(query(board,orderBy('milliseconds'),limit(10))));
+    await assertFails(setDoc(levelRow(alice),score()));
+  });
+  await check('all ranking versions and providers remain closed',async()=>{
+    await assertFails(getDoc(levelRow(alice,'alice','v2-9')));
+    await assertFails(setDoc(levelRow(alice,'alice','v2-9'),{...score(),customers:1}));
+    await assertFails(getDoc(leagueRow(unauth,'alice')));
+    await assertFails(setDoc(leagueRow(anonymous,'alice'),{schemaVersion:1,uid:'alice',nickname:'Hincha Alice',points:0,wonLevels:0,updatedAt:serverTimestamp()}));
+  });
   await check('anonymous/no session cannot read',()=>assertFails(getDoc(current(unauth))));
   await check('owner atomic create with receipt',()=>assertSucceeds(commit(alice,1,'a'.repeat(32))));
   await check('owner can read',()=>assertSucceeds(getDoc(current(alice))));
@@ -75,7 +97,7 @@ try {
   const deny=async(name,options)=>check(name,()=>assertFails(commit(alice,9,unique(),{matchId:unique(),state:{stockUnits:inventory},match:{stockRemaining:inventory},...options})));
   // Independent invalid field cases are evaluated from the same valid base revision.
   for(const [field,value] of Object.entries({schemaVersion:2,uid:'bob',id:'0'.repeat(32),attemptId:'0'.repeat(32),operationId:'bad',revision:1.5,
-    level:13,grossSalesCents:-1,rewardCents:-1,committedAt:new Date(0),utc:3,club:5,elapsedSeconds:-1,won:1,abandoned:1,
+    level:15,grossSalesCents:-1,rewardCents:-1,committedAt:new Date(0),utc:3,club:5,elapsedSeconds:-1,won:1,abandoned:1,
     result:'unknown',hireSpendCents:-1,speedSpendCents:-1,initialCoinsCents:-1,leftoverCents:-1,halfSalesRewardCents:-1,
     leftoverBonusCents:-1,progressionBonusCents:-1,customersAttended:-1,customersLost:-1,ordersCompleted:-1,recordsReached:4,
     bonusScore:-1,bonusStars:4,bonusDeliveries:-1,bonusCompletedOrders:-1,bonusTickets:3,bonusUpgrades:'x'.repeat(513)})) {
@@ -119,5 +141,38 @@ try {
   await check('receipt cannot be deleted',()=>assertFails(deleteDoc(doc(alice,'players/alice/operations/'+'c'.repeat(32)))));
   await check('current state cannot be deleted',()=>assertFails(deleteDoc(current(alice))));
   assert.equal((await getDoc(current(alice))).data().revision,8,'all malformed atomic batches must leave state untouched');
+  const commitRankingMatch=(revision,ranking)=>commit(alice,revision,unique(),{
+    matchId:unique(),state:{stockUnits:inventory},match:{stockRemaining:inventory,...ranking},
+  });
+  await check('new client unranked match writes both zero fields',()=>assertSucceeds(commitRankingMatch(9,{
+    result:'lost',won:false,levelRankingVersion:0,levelRankingMilliseconds:0,
+  })));
+  await check('new client ranked win writes both fields atomically',()=>assertSucceeds(commitRankingMatch(10,{
+    level:14,levelRankingVersion:1,levelRankingMilliseconds:12347,
+  })));
+  await check('older client can still omit both ranking fields',()=>assertSucceeds(commitRankingMatch(11,{})));
+  await check('TD v2 terminal loss can commit a partial mark',()=>assertSucceeds(commitRankingMatch(12,{
+    level:13,result:'lost',won:false,ordersCompleted:174,customersAttended:174,levelRankingVersion:2,levelRankingMilliseconds:192450,
+  })));
+  await check('TD v2 terminal win can commit the full mark',()=>assertSucceeds(commitRankingMatch(13,{
+    level:10,ordersCompleted:440,customersAttended:440,levelRankingVersion:2,levelRankingMilliseconds:372340,
+  })));
+  for (const [name,ranking] of [
+    ['version only',{levelRankingVersion:0}],
+    ['milliseconds only',{levelRankingMilliseconds:0}],
+    ['unknown version',{level:9,levelRankingVersion:3,levelRankingMilliseconds:1}],
+    ['TD v2 on normal level',{level:11,levelRankingVersion:2,levelRankingMilliseconds:1}],
+    ['TD v2 over customer limit',{level:9,ordersCompleted:121,levelRankingVersion:2,levelRankingMilliseconds:10}],
+    ['TD v2 abandoned',{level:14,result:'abandoned',won:false,abandoned:true,rewardCents:0,halfSalesRewardCents:0,
+      levelRankingVersion:2,levelRankingMilliseconds:10}],
+    ['zero ranked mark',{levelRankingVersion:1,levelRankingMilliseconds:0}],
+    ['mark without version',{levelRankingVersion:0,levelRankingMilliseconds:1}],
+    ['negative mark',{levelRankingVersion:1,levelRankingMilliseconds:-1}],
+    ['mark over limit',{levelRankingVersion:1,levelRankingMilliseconds:3600001}],
+    ['fractional mark',{levelRankingVersion:1,levelRankingMilliseconds:1.5}],
+    ['string mark',{levelRankingVersion:1,levelRankingMilliseconds:'1'}],
+    ['ranked loss',{result:'lost',won:false,levelRankingVersion:1,levelRankingMilliseconds:1}],
+  ]) await check('match ranking rejects '+name,()=>assertFails(commitRankingMatch(14,ranking)));
+  assert.equal((await getDoc(current(alice))).data().revision,13,'invalid ranking data must not partially commit');
   console.log(`RULES_RESULT ${passed}/${passed} passed — isolated emulator only, no production reads/writes.`);
 } finally {await env.cleanup();}

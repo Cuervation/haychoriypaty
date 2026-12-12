@@ -8,6 +8,7 @@ dependencies {
 // Android Resolver Dependencies Start
     implementation 'androidx.credentials:credentials:1.6.0' // Assets/Editor/GoogleCredentialDependencies.xml:3
     implementation 'androidx.credentials:credentials-play-services-auth:1.6.0' // Assets/Editor/GoogleCredentialDependencies.xml:4
+    implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0' // Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml:14
     implementation 'com.google.android.gms:play-services-base:18.11.0' // Packages/com.google.firebase.app/Firebase/Editor/AppDependencies.xml:16
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1' // Assets/Editor/GoogleCredentialDependencies.xml:5
     implementation 'com.google.firebase:firebase-analytics:24.0.0' // Packages/com.google.firebase.auth/Firebase/Editor/AuthDependencies.xml:14
@@ -17,6 +18,8 @@ dependencies {
     implementation 'com.google.firebase:firebase-common:23.0.0' // Packages/com.google.firebase.app/Firebase/Editor/AppDependencies.xml:12
     implementation 'com.google.firebase:firebase-firestore:26.6.0' // Packages/com.google.firebase.firestore/Firebase/Editor/FirestoreDependencies.xml:12
     implementation 'com.google.firebase:firebase-firestore-unity:14.0.0' // Packages/com.google.firebase.firestore/Firebase/Editor/FirestoreDependencies.xml:19
+    implementation 'com.unity3d.ads-mediation:mediation-sdk:9.7.0' // Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml:6
+    implementation 'com.unity3d.ads-mediation:unityads-adapter:5.17.0' // Assets/LevelPlay/Editor/ISUnityAdsAdapterDependencies.xml:5
 // Android Resolver Dependencies End
 **DEPS**}
 

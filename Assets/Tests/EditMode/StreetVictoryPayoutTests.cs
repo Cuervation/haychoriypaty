@@ -118,7 +118,7 @@ namespace HayChoriYPaty.Tests
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 2), "The phone save's unlocked level 3 remains accessible through normal navigation.");
                 object levelThree = Get(game, "Sim");
-                Assert.AreEqual(37500L, Call(market, "MinimumPurchaseCostCents", levelThree));
+                Assert.AreEqual(82500L, Call(market, "MinimumPurchaseCostCents", levelThree)); // 2026-12-09: Vélez's sandwich ingredients are required too
                 long purchaseUnitsBefore = (long)Get(recoveredData, "cumulativePurchaseUnits");
                 long purchaseSpendBefore = (long)Get(recoveredData, "cumulativePurchaseSpendCents");
                 long nextPurchaseIdBefore = (long)Get(recoveredData, "nextPurchaseId");
@@ -133,9 +133,9 @@ namespace HayChoriYPaty.Tests
                     if (missingPacks > 0) successfulPurchases++;
                 }
                 Assert.IsTrue((bool)Call(market, "HasRequiredStock", levelThree));
-                Assert.AreEqual(319500L, Get(market, "BalanceCents"), "Only the $375.00 non-sandwich Level 3 stock shortfall is spent.");
-                Assert.AreEqual(37500L, (long)Get(recoveredData, "cumulativePurchaseSpendCents") - purchaseSpendBefore);
-                Assert.AreEqual(150L, (long)Get(recoveredData, "cumulativePurchaseUnits") - purchaseUnitsBefore);
+                Assert.AreEqual(274500L, Get(market, "BalanceCents"), "Only the $825.00 Level 3 stock shortfall (sandwiches included, 2026-12-09) is spent.");
+                Assert.AreEqual(82500L, (long)Get(recoveredData, "cumulativePurchaseSpendCents") - purchaseSpendBefore);
+                Assert.AreEqual(510L, (long)Get(recoveredData, "cumulativePurchaseUnits") - purchaseUnitsBefore); // 180 Chorizo + 180 Pan + 150 Coca ($825)
                 Assert.AreEqual(nextPurchaseIdBefore + successfulPurchases, Get(recoveredData, "nextPurchaseId"));
                 Assert.AreEqual(lastPurchaseIdBefore + successfulPurchases, Get(recoveredData, "lastPurchaseId"));
                 long purchaseUnitsAfter = (long)Get(recoveredData, "cumulativePurchaseUnits");
@@ -150,7 +150,7 @@ namespace HayChoriYPaty.Tests
                 game.GetType().GetMethod("OnEnable", Private).Invoke(game, null);
                 DisablePresentationAudio(game);
                 market = Get(game, "Market"); object persisted = Get(market, "Data");
-                Assert.AreEqual(319500L, Get(market, "BalanceCents"), "The lifecycle must not grant the migrated receipt twice after stock purchases.");
+                Assert.AreEqual(274500L, Get(market, "BalanceCents"), "The lifecycle must not grant the migrated receipt twice after stock purchases.");
                 CollectionAssert.AreEqual(stockAfterLevelThree, (int[])Get(persisted, "stockUnits"));
                 Assert.AreEqual(purchaseUnitsAfter, Get(persisted, "cumulativePurchaseUnits"));
                 Assert.AreEqual(purchaseSpendAfter, Get(persisted, "cumulativePurchaseSpendCents"));
@@ -256,6 +256,7 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(cashAfterFirst, Get(market, "BalanceCents"));
 
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 0), "Unlocked Level 1 can be replayed without resetting the campaign save.");
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"));
                 long cashBeforeStaleSettlement = (long)Get(market, "BalanceCents");
                 Assert.IsNotNull(Call(market, "SettleAttempt", firstSim), "A stale completed simulation may only return the existing receipt.");
@@ -264,6 +265,8 @@ namespace HayChoriYPaty.Tests
                 long secondAttempt = RunLevelOneVictory(game, playerPolicy, applyPolicy);
                 Assert.Greater(secondAttempt, firstAttempt);
                 object secondResult = Get(Get(game, "Market"), "LastResult");
+                Assert.IsFalse((bool)Get(firstResult, "replay"));
+                Assert.IsTrue((bool)Get(secondResult, "replay"), "Replaying a won level is settled as a replay.");
                 AssertFullPayout(secondResult);
                 Assert.GreaterOrEqual((long)Get(Get(game, "Market"), "BalanceCents"), cashAfterFirst,
                     "A previously paid level's replay must still post its own per-attempt reward.");
@@ -279,7 +282,11 @@ namespace HayChoriYPaty.Tests
         private static long RunLevelOneVictory(object game, StreetSimulationTests strategy, MethodInfo applyPolicy)
         {
             object sim = Get(game, "Sim"), market = Get(game, "Market");
-            if (Get(sim, "Phase").ToString() == "Ready") Assert.IsTrue((bool)Call(game, "TryStartRound"));
+            if (Get(sim, "Phase").ToString() == "Ready")
+            {
+                MarketPermitFixture.Provide(game);
+                Assert.IsTrue((bool)Call(game, "TryStartRound"));
+            }
             long attempt = (long)Get(Get(market, "Data"), "attemptId");
             for (int tick = 0; tick < 1300 && Get(sim, "Phase").ToString() == "Playing"; tick++)
             {
@@ -305,13 +312,16 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        // Plan D (2026-12-06): first victory 50 % of sales, replay 35 %, plus 1 × the leftover cash.
         private static void AssertFullPayout(object result)
         {
-            long half = (long)Get(result, "grossSalesCents") / 2L;
-            long doubleLeftover = (long)Get(result, "leftoverCents") * 2L;
-            Assert.AreEqual(half, Get(result, "recognizedSalesCents"));
-            Assert.AreEqual(doubleLeftover, Get(result, "bonusCents"));
-            Assert.AreEqual(half + doubleLeftover + (long)Get(result, "progressionBonusCents"), Get(result, "earnedCents"));
+            long gross = (long)Get(result, "grossSalesCents");
+            int percent = (bool)Get(result, "replay") ? 35 : 50;
+            long share = gross / 100L * percent + gross % 100L * percent / 100L;
+            long leftover = (long)Get(result, "leftoverCents");
+            Assert.AreEqual(share, Get(result, "recognizedSalesCents"));
+            Assert.AreEqual(leftover, Get(result, "bonusCents"));
+            Assert.AreEqual(share + leftover + (long)Get(result, "progressionBonusCents"), Get(result, "earnedCents"));
         }
     }
 }

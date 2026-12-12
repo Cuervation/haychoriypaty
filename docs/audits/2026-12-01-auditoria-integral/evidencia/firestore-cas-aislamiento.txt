@@ -1,0 +1,30 @@
+Firestore local · demo efímero, solo loopback · 2026-12-01 ART
+cloud-firestore-emulator 1.19.8
+SHA-256 reglas: c84e5c541efe1007608c92acacc2f4be6772412285b04dbb10a70f33e7e185cd
+Modo: local-cas · datos sintéticos, sin acceso a producción.
+Snapshot del dueño (rev 1): ('commit', 200)
+Primer cierre v2 (rev 2): ('commit', 200)
+Recibo tras commit, lectura del dueño: 200
+Replay de la misma escritura (rev 2): ('commit', 403)
+Rama divergente en la misma revision, con otra operacion e intento: ('commit', 403)
+Recibo existente no puede reutilizarse como revision siguiente: ('commit', 403)
+Estado despues de los reenvios: 200
+Revision sigue en 2: 2
+Operacion del estado sigue siendo la primera: True
+Recibo original tras reenvio: 200
+Recibo original inalterado: True
+Match original: 200
+Match original intacto: True
+Sin recibo de la rama rechazada: 404
+Sin match de la rama rechazada: 404
+Snapshot separado del segundo usuario: ('commit', 200)
+Lectura cruzada rechazada del state: 403
+Lectura cruzada rechazada del operations: 403
+Lectura cruzada rechazada del matches: 403
+Operacion fresca con revision 3: ('commit', 200)
+Estado final: 200
+Revision final 3: 3
+fixture_exit=0
+
+Suite original modo local: exit 0 sobre el mismo emulador, con UIDs sintéticos separados de local-cas.
+Alcance: reglas REST; el replay fue posterior al commit, no concurrente. No simula el ACK/retry del SDK ni certifica logout, dos celulares o Firebase real.

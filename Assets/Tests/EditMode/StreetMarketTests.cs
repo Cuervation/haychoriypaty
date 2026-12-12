@@ -49,13 +49,13 @@ namespace HayChoriYPaty.Tests
         [Test] public void MunicipalPermitPurchaseChargesExactlyOnceAndIsNotAnIngredient()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,100000L);
-            dataType.GetField("preparationLevelId").SetValue(data,0);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
+            dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,0));
-            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,0),"A repeated tap must not charge twice.");
-            Assert.AreEqual(50000L,Get(market,"BalanceCents"));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
+            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,2),"A repeated tap must not charge twice.");
+            Assert.AreEqual(28000L,Get(market,"BalanceCents"));
             object saved=Get(market,"Data");
             Assert.IsTrue((bool)dataType.GetField("municipalPermitPurchased").GetValue(saved));
             Assert.IsFalse((bool)dataType.GetField("policeContributionPurchased").GetValue(saved));
@@ -64,58 +64,78 @@ namespace HayChoriYPaty.Tests
         [Test] public void PolicePermitAndBothPurchasesUseCentralPrice()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,100000L);
-            dataType.GetField("preparationLevelId").SetValue(data,0);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
+            dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",1,0));
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,0));
-            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",1,0));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",1,2));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
+            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",1,2));
             Assert.AreEqual(0L,Get(market,"BalanceCents"));
             object saved=Get(market,"Data");
             Assert.IsTrue((bool)dataType.GetField("municipalPermitPurchased").GetValue(saved));
             Assert.IsTrue((bool)dataType.GetField("policeContributionPurchased").GetValue(saved));
-            Type catalog=Type.GetType("HayChoriYPaty.StreetMarketPreparationCatalog, Assembly-CSharp",true);
-            Assert.AreEqual(50000L,(long)catalog.GetField("ItemPriceCents",BindingFlags.Public|BindingFlags.Static).GetRawConstantValue());
+        }
+        // Plan D (2026-12-06): habilitación + contribución = ceil5(quota sales × 25 %), Chicago included since 2026-12-09, All Boys and TD free.
+        [TestCase(0,0L,0L)] [TestCase(1,25000L,25000L)] [TestCase(9,0L,0L)] [TestCase(2,28500L,28000L)]
+        [TestCase(12,44500L,44000L)] [TestCase(3,43500L,43000L)] [TestCase(13,0L,0L)] [TestCase(11,54000L,53500L)]
+        [TestCase(4,79500L,79500L)] [TestCase(5,73500L,73500L)] [TestCase(10,0L,0L)] [TestCase(6,104000L,103500L)]
+        [TestCase(7,92000L,91500L)] [TestCase(14,0L,0L)] [TestCase(8,101000L,101000L)]
+        public void PermitPricesFollowEachLevelsExpectedSales(int level,long municipal,long police)
+        {
+            object market=Market(Activator.CreateInstance(dataType));
+            Assert.AreEqual(municipal,Call(market,"PreparationPermitPriceCents",0,level));
+            Assert.AreEqual(police,Call(market,"PreparationPermitPriceCents",1,level));
+            Assert.AreEqual(municipal==0L,Call(market,"PreparationPermitsExempt",level));
+            Assert.AreEqual(municipal==0L,Call(market,"HasRequiredPreparationPermits",level),"Free levels need no purchase.");
+        }
+        [Test] public void ExemptLevelsRefusePermitPurchases()
+        {
+            object data=Activator.CreateInstance(dataType);
+            dataType.GetField("balanceCents").SetValue(data,100000L);
+            dataType.GetField("preparationLevelId").SetValue(data,0);
+            object market=Market(data);
+            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,0));
+            Assert.AreEqual(100000L,Get(market,"BalanceCents"));
         }
         [Test] public void InsufficientBalanceRejectsPermitWithoutMutation()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,49999L);
-            dataType.GetField("preparationLevelId").SetValue(data,0);
+            dataType.GetField("balanceCents").SetValue(data,28499L);
+            dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
 
-            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,0));
-            Assert.AreEqual(49999L,Get(market,"BalanceCents"));
+            Assert.IsFalse((bool)Call(market,"TryBuyPreparationPermit",0,2));
+            Assert.AreEqual(28499L,Get(market,"BalanceCents"));
             Assert.IsFalse((bool)dataType.GetField("municipalPermitPurchased").GetValue(Get(market,"Data")));
         }
         [Test] public void PermitPurchasesSurviveSerializationAndClearOnlyForANewPreparation()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,100000L);
-            dataType.GetField("preparationLevelId").SetValue(data,0);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
+            dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,0));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
             object loadedData=JsonUtility.FromJson(JsonUtility.ToJson(Get(market,"Data")),dataType);
             object restored=Market(loadedData);
-            Assert.IsTrue((bool)Call(restored,"IsPreparationPermitPurchased",0,0));
-            Assert.IsFalse((bool)Call(restored,"SelectPreparationLevel",0));
-            Assert.IsTrue((bool)Call(restored,"IsPreparationPermitPurchased",0,0));
-            Assert.IsTrue((bool)Call(restored,"SelectPreparationLevel",1));
-            Assert.IsFalse((bool)Call(restored,"IsPreparationPermitPurchased",0,1));
-            Assert.AreEqual(50000L,Get(restored,"BalanceCents"),"Changing the preparation clears flags without refunding the purchase.");
+            Assert.IsTrue((bool)Call(restored,"IsPreparationPermitPurchased",0,2));
+            Assert.IsFalse((bool)Call(restored,"SelectPreparationLevel",2));
+            Assert.IsTrue((bool)Call(restored,"IsPreparationPermitPurchased",0,2));
+            Assert.IsTrue((bool)Call(restored,"SelectPreparationLevel",3));
+            Assert.IsFalse((bool)Call(restored,"IsPreparationPermitPurchased",0,3));
+            Assert.AreEqual(28000L,Get(restored,"BalanceCents"),"Changing the preparation clears flags without refunding the purchase.");
         }
         [Test] public void ConsumingSuccessfulPreparationClearsFlagsWithoutChangingEconomy()
         {
             object data=Activator.CreateInstance(dataType);
-            dataType.GetField("balanceCents").SetValue(data,100000L);
-            dataType.GetField("preparationLevelId").SetValue(data,0);
+            dataType.GetField("balanceCents").SetValue(data,56500L);
+            dataType.GetField("preparationLevelId").SetValue(data,2);
             object market=Market(data);
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,0));
-            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",1,0));
-            Call(market,"ConsumePreparationPermits",0);
-            Assert.IsFalse((bool)Call(market,"IsPreparationPermitPurchased",0,0));
-            Assert.IsFalse((bool)Call(market,"IsPreparationPermitPurchased",1,0));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",0,2));
+            Assert.IsTrue((bool)Call(market,"TryBuyPreparationPermit",1,2));
+            Call(market,"ConsumePreparationPermits",2);
+            Assert.IsFalse((bool)Call(market,"IsPreparationPermitPurchased",0,2));
+            Assert.IsFalse((bool)Call(market,"IsPreparationPermitPurchased",1,2));
             Assert.AreEqual(0L,Get(market,"BalanceCents"));
         }
         [Test] public void LegacyMarketSaveWithoutPreparationFieldsLoadsWithoutPermits()
@@ -163,10 +183,12 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual((int)Call(sim,"GetProductGoal",0)+(int)Call(sim,"GetProductGoal",2)+(int)Call(sim,"GetProductGoal",3),req[1]);
             Assert.AreEqual(Call(sim,"GetProductGoal",1),req[3]);
             Assert.AreEqual(req[1],Call(market,"MissingUnits",sim,1));
-            Assert.AreEqual(0,req[8],"Fernet ingredients are optional and never required to begin a round.");
-            Assert.AreEqual(0,req[9],"Large Coca ingredients are optional and never required to begin a round.");
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,8));
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,9));
+            int fernetGoal=(int)Call(sim,"GetProductGoal",5);
+            Assert.Greater(fernetGoal,0,"This level sells Fernet.");
+            Assert.AreEqual(fernetGoal,req[8],"Fernet ingredients are required to begin a round (2026-12-09).");
+            Assert.AreEqual(fernetGoal,req[9],"Large Coca ingredients are required to begin a round (2026-12-09).");
+            Assert.AreEqual((fernetGoal+3)/4,Call(market,"MissingPacks",sim,8));
+            Assert.AreEqual((fernetGoal+3)/4,Call(market,"MissingPacks",sim,9));
             Assert.IsFalse((bool)Call(market,"IsIngredientUnlocked",8,0));
             Assert.IsTrue((bool)Call(market,"IsIngredientUnlocked",8,4));
         }
@@ -179,8 +201,12 @@ namespace HayChoriYPaty.Tests
                 "A high legacy frontier must not unlock Fernet ingredients after campaign reorder.");
             Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 2, unlocked, 10));
             unlocked[12] = true;
-            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 8, unlocked, 0),
-                "An explicitly unlocked Argentinos ID exposes only its configured catalog.");
+            Assert.IsTrue((bool)Call(market, "IsIngredientUnlocked", 7, unlocked, 0),
+                "An explicitly unlocked Argentinos ID exposes its configured catalog (Cerveza).");
+            Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 4, unlocked, 0),
+                "Argentinos (2026-12-09, Chori/Paty/Coca/Cerveza) does not sell Bondiola.");
+            Assert.IsFalse((bool)Call(market, "IsIngredientUnlocked", 8, unlocked, 0),
+                "Argentinos (2026-12-09) no longer sells Fernet, so it must not expose that ingredient.");
         }
         [Test] public void BothDefenseLevelsStartWithoutLegacyQuotaStockWhileTraditionalGateStaysIntact()
         {
@@ -193,8 +219,10 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(0, Call(defense, "GetProductGoal", 0));
                 Assert.AreEqual(0, Call(defense, "GetProductGoal", 4));
                 Assert.AreEqual(0f, Get(defense, "TimeRemaining"));
-                Assert.AreEqual(2, Get(defense, "ProductCount"));
-                Assert.AreEqual(500, CallStatic(simType, "GetStartingCoinsForLevel", Activator.CreateInstance(balanceType), level));
+                // Los Redondos serves its authored five-product Defense menu; Camioneros keeps the Chori/Coca pair.
+                Assert.AreEqual(level == 10 ? 7 : 2, Get(defense, "ProductCount")); // Los Redondos sells Racing's seven products (2026-11-24)
+                // 2026-11-24 (a pedido): Camioneros opens with 20 coins (50 until 2026-11-24) and Los Redondos (La Renga's C) with 40.
+                Assert.AreEqual(level == 10 ? 40 : 20, CallStatic(simType, "GetStartingCoinsForLevel", Activator.CreateInstance(balanceType), level));
             }
             object ordinaryMarket = Market(), ordinary = Sim(8);
             Assert.IsFalse((bool)Call(ordinaryMarket, "HasRequiredStock", ordinary));
@@ -202,33 +230,44 @@ namespace HayChoriYPaty.Tests
             Assert.Greater((int)Call(ordinary, "GetProductGoal", 0), 0);
         }
 
-        [Test] public void VelezDoesNotRequireSandwichIngredientsBeforeStarting()
+        // 2026-12-09: the old Vélez exception (inexhaustible Chori/Paty, no Mercado gate) was removed; every level works the same.
+        [Test] public void VelezRequiresSandwichIngredientsBeforeStartingLikeEveryOtherLevel()
         {
             object sim = Sim(2), data = Activator.CreateInstance(dataType), market = Market(data);
             int[] required = (int[])Call(market, "RequiredUnits", sim);
             for (int ingredient = 0; ingredient <= 3; ingredient++)
-                Assert.AreEqual(0, required[ingredient], "Vélez's inexhaustible Chori/Paty do not need Market stock.");
-            Assert.Greater(required[6], 0, "The exception is limited to sandwiches; the other unlocked drink retains its existing gate.");
+                Assert.Greater(required[ingredient], 0, "Vélez's Chori/Paty need Mercado stock, ingredient " + ingredient + ".");
+            Assert.Greater(required[6], 0, "Vélez's Coca keeps its gate.");
+            Assert.IsFalse((bool)Call(market, "HasRequiredStock", sim), "An empty Mercado cannot start Vélez.");
             dataType.GetField("stockUnits").SetValue(data, (int[])required.Clone());
             market = Market(data);
-            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "No sandwich ingredient stock is required to start Vélez.");
+            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Buying the required stock lets Vélez start.");
             Assert.IsTrue((bool)Call(market, "BeginAttempt", sim));
         }
-        [Test] public void FernetIngredientsAreNotRequiredWhenItsProductIsUnlocked()
+        // 2026-12-09 (user): Fernet is gated like every other product; one serving costs the same as a Vacío sandwich.
+        [Test] public void FernetIngredientsAreRequiredWhenItsProductIsAvailableAndCostLikeVacio()
         {
             object sim = Sim(4), data = Activator.CreateInstance(dataType), market = Market(data);
             for (int level = 0; level < 11; level++)
             {
-                int[] levelRequirements = (int[])Call(market, "RequiredUnits", Sim(level));
-                Assert.AreEqual(0, levelRequirements[8], "Fernet ingredient is never required at level " + (level + 1) + ".");
-                Assert.AreEqual(0, levelRequirements[9], "Large Coca ingredient is never required at level " + (level + 1) + ".");
+                object levelSim = Sim(level);
+                int goal = (int)Call(levelSim, "GetProductGoal", 5);
+                int[] levelRequirements = (int[])Call(market, "RequiredUnits", levelSim);
+                Assert.AreEqual(goal, levelRequirements[8], "Fernet ingredient follows the Fernet goal at level " + (level + 1) + ".");
+                Assert.AreEqual(goal, levelRequirements[9], "Large Coca ingredient follows the Fernet goal at level " + (level + 1) + ".");
             }
             int[] required = (int[])Call(market, "RequiredUnits", sim);
-            Assert.Greater(required[6], 0, "Other available catalog products retain their ingredient requirements.");
+            Assert.Greater(required[8], 0);
             dataType.GetField("stockUnits").SetValue(data, (int[])required.Clone());
             market = Market(data);
-            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Zero Fernet ingredients do not block the market gate.");
-            Assert.IsTrue((bool)Call(market, "BeginAttempt", sim));
+            Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "Full stock lets the round start.");
+            var short8 = (int[])required.Clone(); short8[8]--;
+            dataType.GetField("stockUnits").SetValue(data, short8);
+            market = Market(data);
+            Assert.IsFalse((bool)Call(market, "HasRequiredStock", sim), "One missing Fernet unit blocks the market gate.");
+            int[] cents = { (int)Call(market, "PackPriceCents", 8), (int)Call(market, "PackPriceCents", 9),
+                (int)Call(market, "PackPriceCents", 5), (int)Call(market, "PackPriceCents", 1) };
+            Assert.AreEqual(cents[2] + cents[3], cents[0] / 4 + cents[1] / 4, "A Fernet serving (4-portion packs) costs the same as a Vacío serving (Vacío + bread).");
         }
         [Test] public void NewGameKitUsesExactLevelOneRecipeGoalsAndAddsOnlyRequiredIngredients()
         {
@@ -286,30 +325,79 @@ namespace HayChoriYPaty.Tests
             FieldInfo backing=target.GetType().GetField("<"+field+">k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic);
             Assert.IsNotNull(backing,field+" backing field"); backing.SetValue(target,value);
         }
-        [Test] public void LossKeepsIncrementalSalesAndEveryVictoryPaysFullFormula()
+        // 2026-12-09 (a pedido): finishing a normal-level attempt, won or lost, discards ALL the purchased stock; a free replay of an
+        // already-won level leaves the stock alone. Abandoning mid-round is a defeat and discards it too.
+        [Test] public void FinishingOrAbandoningANormalAttemptDiscardsAllPurchasedStock()
         {
+            Type phase=Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true);
+            int[] Stock(object market)=>(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data"));
             object market=Market(), sim=Sim(); Call(market,"Initialize",0);
+            Assert.Greater(Stock(market)[0],0,"The starter kit leaves stock to discard.");
             Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
-            Set(sim,"CoinsEarned",40); Set(sim,"Coins",3); Set(sim,"Phase",Enum.Parse(Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true),"Lost"));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Lost"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(new int[10],Stock(market),"A defeat discards every purchased unit, not only the delivered ones.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Won"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(new int[10],Stock(market),"A victory discards the leftover stock too.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Call(market,"AbandonAttempt");
+            CollectionAssert.AreEqual(new int[10],Stock(market),"Abandoning a normal level is a defeat: the stock is not returned.");
+
+            market=Market(); sim=Sim(); Call(market,"Initialize",0);
+            int[] before=(int[])Stock(market).Clone();
+            Assert.IsTrue((bool)marketType.GetMethod("BeginReplayAttempt",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(market,new[]{sim}));
+            Set(sim,"CoinsEarned",40); Set(sim,"Phase",Enum.Parse(phase,"Won"));
+            Call(market,"SettleAttempt",sim);
+            CollectionAssert.AreEqual(before,Stock(market),"A free replay of a won level never touches the stock.");
+        }
+        // Plan D (2026-12-06): defeat pays nothing; first victory 50 % + 1 × leftover; replay 35 % + 1 × leftover;
+        // Tower Defense pays no coins, won or lost (its reward is tickets).
+        [Test] public void SettlementPaysPlanDSharesForLossFirstWinReplayAndTowerDefense()
+        {
+            Type phase=Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true);
+            object market=Market(), sim=Sim(); Call(market,"Initialize",0);
+            int[] before=(int[])((int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data"))).Clone();
+            Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
+            Assert.IsTrue((bool)Call(market,"TryReserveFood",11,0)); Assert.IsTrue((bool)Call(market,"ConsumeReservedFood",11,0));
+            Set(sim,"CoinsEarned",40); Set(sim,"Coins",3); Set(sim,"Phase",Enum.Parse(phase,"Lost"));
             object result=Call(market,"SettleAttempt",sim);
-            Assert.AreEqual(2000L,result.GetType().GetField("recognizedSalesCents",Public).GetValue(result));
+            Assert.AreEqual(0L,result.GetType().GetField("recognizedSalesCents",Public).GetValue(result));
             Assert.AreEqual(0L,result.GetType().GetField("bonusCents",Public).GetValue(result));
+            Assert.AreEqual(0L,result.GetType().GetField("earnedCents",Public).GetValue(result));
+            Assert.AreEqual(0,Call(market,"Units",0),"2026-12-09: a defeat discards all the purchased stock.");
             Assert.AreSame(result,Call(market,"SettleAttempt",sim));
             object persisted=JsonUtility.FromJson(JsonUtility.ToJson(Get(market,"Data")),dataType);
             Assert.IsNotNull(dataType.GetField("lastResult").GetValue(persisted));
-            object replay=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",replay));
-            Set(replay,"CoinsEarned",60); Set(replay,"Coins",4);
-            Set(replay,"Phase",Enum.Parse(Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true),"Won"));
-            object win=Call(market,"SettleAttempt",replay);
+            Array.Copy(before,(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data")),before.Length); // the player re-buys the whole stock the defeat discarded
+            object first=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",first));
+            Set(first,"CoinsEarned",60); Set(first,"Coins",4); Set(first,"Phase",Enum.Parse(phase,"Won"));
+            object win=Call(market,"SettleAttempt",first);
             Assert.AreEqual(3000L,win.GetType().GetField("recognizedSalesCents",Public).GetValue(win));
-            Assert.AreEqual(800L,win.GetType().GetField("bonusCents",Public).GetValue(win));
-            Assert.AreSame(win,Call(market,"SettleAttempt",replay));
-            object later=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",later));
-            Set(later,"CoinsEarned",80); Set(later,"Coins",9);
-            Set(later,"Phase",Enum.Parse(Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true),"Won"));
-            object nextWin=Call(market,"SettleAttempt",later);
-            Assert.AreEqual(4000L,nextWin.GetType().GetField("recognizedSalesCents",Public).GetValue(nextWin));
-            Assert.AreEqual(1800L,nextWin.GetType().GetField("bonusCents",Public).GetValue(nextWin));
+            Assert.AreEqual(400L,win.GetType().GetField("bonusCents",Public).GetValue(win));
+            Assert.IsFalse((bool)win.GetType().GetField("replay",Public).GetValue(win));
+            Assert.AreSame(win,Call(market,"SettleAttempt",first));
+            object replay=Sim();
+            Assert.IsTrue((bool)marketType.GetMethod("BeginReplayAttempt",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(market,new[]{replay}));
+            Set(replay,"CoinsEarned",80); Set(replay,"Coins",9); Set(replay,"Phase",Enum.Parse(phase,"Won"));
+            object replayWin=Call(market,"SettleAttempt",replay);
+            Assert.AreEqual(2800L,replayWin.GetType().GetField("recognizedSalesCents",Public).GetValue(replayWin));
+            Assert.AreEqual(900L,replayWin.GetType().GetField("bonusCents",Public).GetValue(replayWin));
+            Assert.IsTrue((bool)replayWin.GetType().GetField("replay",Public).GetValue(replayWin));
+            foreach (bool won in new[]{false,true})
+            {
+                object defense=Sim(9); Assert.IsTrue((bool)Call(market,"BeginAttempt",defense));
+                Set(defense,"CoinsEarned",101); Set(defense,"Coins",7); Set(defense,"Phase",Enum.Parse(phase,won?"Won":"Lost"));
+                object td=Call(market,"SettleAttempt",defense);
+                Assert.AreEqual(0L,td.GetType().GetField("recognizedSalesCents",Public).GetValue(td),"Tower Defense pays no share of sales.");
+                Assert.AreEqual(0L,td.GetType().GetField("bonusCents",Public).GetValue(td),"Tower Defense pays no leftover bonus.");
+                Assert.AreEqual(0L,td.GetType().GetField("earnedCents",Public).GetValue(td));
+            }
         }
         [Test] public void AttemptsRequireReadyAndAllElevenCostsStayFinite()
         {
@@ -359,35 +447,36 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(market,"TryReserveFood",53,0)); // Extra sales are allowed once other quotas are protected.
             Assert.IsFalse((bool)Call(market,"TryReserveFood",54,0));
         }
-        [Test] public void FernetIngredientsAreOptionalPurchasableSurplusAndAbortRestoresFiniteStock()
+        [Test] public void FernetIngredientsArePurchasableFiniteStockAndAbortRestoresIt()
         {
             object sim=Sim(4), market=Market(); Call(market,"Initialize",4);
             object data=Get(market,"Data"); dataType.GetField("balanceCents").SetValue(data,800L);
             int[] stock=(int[])dataType.GetField("stockUnits").GetValue(data);
             int[] required=(int[])Call(market,"RequiredUnits",sim);
-            Assert.AreEqual(0,required[8]); Assert.AreEqual(0,required[9]);
+            Assert.Greater(required[8],3); Assert.AreEqual(required[8],required[9]);
             stock[8]=3; stock[9]=2;
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,8));
-            Assert.AreEqual(0,Call(market,"MissingUnits",sim,9));
-            Assert.AreEqual(0,Call(market,"MissingPacks",sim,9));
+            Assert.AreEqual((required[8]-3+3)/4,Call(market,"MissingPacks",sim,8));
+            Assert.AreEqual(required[9]-2,Call(market,"MissingUnits",sim,9));
+            Assert.AreEqual((required[9]-2+3)/4,Call(market,"MissingPacks",sim,9));
             Assert.IsTrue((bool)Call(market,"TryBuy",sim,9,1,4,1L));
-            Assert.AreEqual(6,Call(market,"Units",9),"Manual surplus purchases still work even though Fernet does not use these ingredients.");
+            Assert.AreEqual(6,Call(market,"Units",9),"Buying a pack of large Coca adds its four portions.");
             stock=(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data"));
             stock[0]++; stock[1]++; // one actual finite Chori serving beyond its protected minimum
+            stock[8]=required[8]; stock[9]=required[9]; // the gate now needs the full Fernet requirement
             int stock0Before=stock[0], stock1Before=stock[1];
             Assert.IsTrue((bool)Call(market,"BeginAttempt",sim));
             Assert.IsTrue((bool)Call(market,"TryReserveFood",91,0));
             Assert.IsTrue((bool)Call(market,"ConsumeReservedFood",91,0));
             Assert.AreEqual(stock0Before-1,Call(market,"Units",0));
             Assert.AreEqual(stock1Before-1,Call(market,"Units",1));
-            Assert.AreEqual(3,Call(market,"Units",8));
-            Assert.AreEqual(6,Call(market,"Units",9));
+            Assert.AreEqual(required[8],Call(market,"Units",8));
+            Assert.AreEqual(required[9],Call(market,"Units",9));
             object restored=Market(JsonUtility.FromJson(JsonUtility.ToJson(Get(market,"Data")),dataType));
             Assert.IsTrue((bool)Call(restored,"RecoverAbandonedAttempt"));
             Assert.AreEqual(stock0Before,Call(restored,"Units",0));
             Assert.AreEqual(stock1Before,Call(restored,"Units",1));
-            Assert.AreEqual(3,Call(restored,"Units",8));
-            Assert.AreEqual(6,Call(restored,"Units",9));
+            Assert.AreEqual(required[8],Call(restored,"Units",8));
+            Assert.AreEqual(required[9],Call(restored,"Units",9));
             Assert.IsFalse((bool)Call(restored,"RecoverAbandonedAttempt"));
         }
 

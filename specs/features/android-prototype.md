@@ -1,4 +1,387 @@
-# Android — 2026-11-13: humo Chulengo, APK del commit `dab10dd` (**BUILD/ARTEFACT PASS; DEVICE NOT_RUN**)
+# Android — 2026-12-12: preflight de beta cerrada (sin build)
+
+El Motorola queda para después, a pedido. El objetivo de esta etapa es preparar un **AAB sin anuncios ni rankings activos**, no publicarlo ni probar con el progreso de un jugador.
+
+| Control | Estado y evidencia |
+|---|---|
+| Destino | **PASS local:** `com.haychoriypaty.game` corresponde al proyecto Firebase `haychoriypaty`; reglas activas respaldadas en Git por `81f3128`. Target API 36 en el proyecto. |
+| Unity | **PASS en copia aislada:** Unity Hub instaló `6000.6.8f1` (parche de 6.6) en paralelo, con Android Build Support, API 36, NDK r27c y OpenJDK. La importación y EditMode pasaron en la copia con Android activo. El checkout principal y su Editor `6000.6.3f1` quedaron intactos. [Versión parcheada](https://unity.com/releases/editor/whats-new/6000.6.8f1). |
+| Fuente del candidato | **BLOCKED:** el commit de Firestore no incluye el cliente que muestra ranking pausado, el apagado de anuncios ni el guard Android. Seleccionar y revisar esos cambios locales y quitar de la copia de entrega trabajo ajeno, preferencias locales y archivos generados. No usar `81f3128` limpio como si incluyera todo el endurecimiento. |
+| Firma y código | **BLOCKED:** código local 85 y firma personalizada no configurada. No reservar un código definitivo hasta contrastar el mayor de todos los canales en Play Console. Verificar si ya existe clave de carga, sin pedir contraseñas por chat ni rotar claves. La firma de la app distribuida por Play es distinta de la de carga si se usan claves separadas; registrar la huella correcta para Google Sign-In solo con autorización. [Play App Signing](https://developer.android.com/studio/publish/app-signing). |
+| Compatibilidad nativa | **PASS en APK histórico** `HayChoriYPaty-9e10537-20261211.apk`: ZIP alineado a 16 KB y 11/11 bibliotecas ELF arm64 con segmentos de carga compatibles. **NOT_RUN** para el AAB candidato y APK generado por Play; repetir ambas comprobaciones. [Android: páginas de 16 KB](https://developer.android.com/guide/practices/page-sizes). |
+| Artefacto y Play | **NOT_RUN:** generar y validar AAB tras autorización y firma; verificar paquete, versión y manifiesto, y reclutar solo personas de prueba para el canal cerrado. Confirmar inicio de sesión y guardado en una instalación de Play cuando se retome la prueba de campo. No publicar a producción ni tocar Firebase en esta fase por defecto. |
+
+**Validación focal del parche (2026-12-12):** copia temporal de `81f3128` más 19 cambios locales de seguridad y tests, sin ajustes ajenos. Unity `6000.6.8f1`, Android activo, importación/compilación **PASS** y **84/84 EditMode**: guard de escena (3), anuncios (12), ranking (20), diagnósticos Firebase (7) y tickets (42). El XML y log de esta corrida están en `/private/tmp/hcyp-unity-668-validation.f7mK72/`. **NOT_RUN:** PlayMode, AAB firmado, Play Console y Motorola. No se cambió el `ProjectVersion.txt` del checkout principal.
+
+# Android — 2026-12-11: controles previos a publicar (local, sin APK nueva)
+
+- Las APK de prueba del 11-dic con certificado **Android Debug** no son artefactos de distribución. El nuevo guard de Android no-Development exige Editor en una línea con los parches de eMudhra/Brotli reconocidos por el proyecto, AAB y almacén de firma personalizado explícito. No sustituye la comprobación del certificado que usa Play para el APK final. Development solo para QA autorizado, nunca distribuirlo como release.
+- La configuración generada deshabilita el backup del sistema y declara exclusiones de backup/transferencia para la app. Se conserva la recuperación por Firebase; el progreso pendiente que nunca se sincronizó no se promete al reinstalar. No se migran ni borran archivos existentes. La configuración desactiva tráfico claro y elimina permisos publicitarios propios del modo sin anuncios; confirmar el manifiesto **final** porque el artefacto combina manifiestos de terceros.
+- Validar el APK distribuido por el canal de Play con `python3 tools/security/check-android-release.py APK --play-cert-sha256 HUELLA --previous-version-code CODIGO`. Usar la huella de **firma de aplicación** de Play, no la de carga, e incrementar `versionCode`. Adjuntar commit, hash, manifiesto, canal y versión. Confirmar además Google Sign-In, restauración segura y que no haya SDK publicitario activo ni menús QA en el artefacto/celular. El verificador estático no garantiza lo anterior.
+- Paquete del SDK publicitario retenido; el juego no inicializa su proveedor fuera del Editor. Pendientes autorización para usar un Unity parcheado y configurar Play/Firebase, revisión de artefacto nuevo e instalación autorizada. **APK/AAB nuevos y pruebas de dispositivo: NOT_RUN.**
+
+# Android — 2026-12-11: APK de `66a91ce` (Argentinos $50/$50, Boletería y tutoriales de prueba)
+
+- **Build PASS:** copia aislada, Unity 6000.6.3f1, escena Main, Android no Development, IL2CPP ARM64, `com.haychoriypaty.game`, 0.2.83/código 85. Incluye los cambios de producto publicados: Boletería, cancelación Google, texto del tutorial y repetición temporal de guías, además de la normalización de precios de ID12. No empaqueta configuraciones locales ni artefactos de auditoría.
+- **APK verificada:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-66a91ce-argentinos50-verificada-20261211.apk`, 219.506.984 bytes, SHA-256 `7ff4566767c7c3bb529193a2b53ae942712dca3d8e35eb46005bd3b4f8911893`. `zipalign -c -P 16 4` y firma **PASS**; mismo certificado que la APK anterior.
+- **Balance empaquetado PASS:** Unity validó ambas rutas de serialización y el arranque de Main. La escena `assets/bin/Data/level0` dentro de la APK firmada tiene $50/$50 en ID12. Ningún otro campo de la fila ni las otras 14 filas difieren de la APK anterior. Se confirmó por metadata la presencia de Boletería, el interruptor de tutoriales y el texto nuevo. Otra APK de nombre similar (`66a91ce-cuenta-precios-argentinos`) todavía empaqueta $70/$70 y no es este artefacto.
+- **Instalación BLOCKED:** se perdió la conexión USB del Motorola antes de actualizar. No se ejecutó instalación ni se tocaron datos. **NOT_RUN** arranque y partida en el teléfono.
+
+# Android — 2026-12-05: APK de `b337ba0` (economía Plan C, partido trabado, parrilleros en espera, All Boys con una vereda y relojito de cocción en Los Redondos y Luján) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE PASS; PARTIDA EN DISPOSITIVO NOT_RUN**)
+
+**Build:** a pedido del usuario. Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, solo `Assets/Scenes/Main.unity`, mediante `BuildAndroid.Build` en batch sobre una copia limpia de `b337ba0` (`Assets`, `Packages`, `ProjectSettings`; solo se cambió la ruta de salida). `Library` clonada de la build anterior sin `Library/Bee/Android/Prj`. No incluye los cambios locales de `ProjectSettings.asset` ni `PC_RPAsset.asset`. **Build Finished, Result: Success.**
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-b337ba0-relojtd-planc-20261205.apk`, **216.840.938 bytes**, SHA-256 `863d1b667648a3c069553e66c6ac6611570c720fcd85609db70aede003c321e3`. `zipalign -c -p 4` OK; firma v2 con el certificado SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`; `com.haychoriypaty.game` 0.2.83/código 85, target API 36, `arm64-v8a`, sin `debuggable`.
+
+**Pruebas previas:** EditMode completo en batch sobre la copia: 1585 casos, 1557 PASS, 4 FAIL, 24 omitidas. Tres fallas son preexistentes (`LujanStartsWithAllSevenStations…`, `RacingCapacitySeed501…`, `BothDefenseConfigsShareGameplay…`); `HudQuotaCountersShareOneFitFontSize…` lanza `NullReferenceException` solo sin ventana del Editor (ni la prueba ni su código cambiaron) y no se pudo repetir en el Editor abierto. PlayMode focalizado del reloj 5/5 PASS; PlayMode completo NOT_RUN.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`); `lastUpdateTime=2026-12-05 22:26:47`, conserva `firstInstallTime=2026-10-03 18:49:24` (sin borrar datos) y el SHA-256 del `base.apk` instalado coincide con el archivo local. **Arranque PASS:** abrió y llegó al hub con el progreso intacto (1.905 puntos, 14/14 canchas); sin excepciones de Unity ni caídas en `logcat`. **NOT_RUN:** jugar una ronda en el teléfono. ⚠️ Sigue incluyendo el atajo temporal de Los Redondos que muestra la cinemática final.
+
+# Android — 2026-12-05: APK de `d392ea4` + cambios locales sin commitear (economía Plan C; clientes sin especialista y partido trabado) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE PASS; PARTIDA EN DISPOSITIVO NOT_RUN**)
+
+**Build:** a pedido del usuario. Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, solo `Assets/Scenes/Main.unity`, mediante `BuildAndroid.Build` en batch sobre una copia limpia: `git archive` de `d392ea4` (`Assets`, `Packages`, `ProjectSettings`) más los 22 archivos de `Assets/Scripts` y `Assets/Tests` modificados por el Plan C y la regla de partido trabado (sin commitear). Quedan afuera los cambios locales de `ProjectSettings.asset`, `PC_RPAsset.asset` y `Build Profiles.meta`. `Library` clonada de la copia de `1636026` con `Library/Bee/Android/Prj` borrada; solo se cambió la ruta de salida. **Build Finished, Result: Success.**
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-d392ea4-planc-trabado-20261205.apk`, **216.841.154 bytes**, SHA-256 `e04cfcbe24dfc160fefce52e6aab7ab7ebdbf6ac2180ed0d50a21477b6a02384`. `zipalign -c -p 4` OK; firma v2 con el certificado SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`; `com.haychoriypaty.game` 0.2.83/código 85, target API 36, `arm64-v8a`.
+
+**Pruebas previas:** EditMode completo en el editor del checkout: 1553 PASS, 3 FAIL, 24 omitidas. Las 3 fallas (`LujanStartsWithAllSevenStations…`, `RacingCapacitySeed501…`, `BothDefenseConfigsShareGameplay…`) son preexistentes, con los mismos valores. Incluye los 16 casos nuevos de `StreetUnstaffedOrderTests`. PlayMode NOT_RUN.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`); `lastUpdateTime=2026-12-05 17:21:17`, conserva `firstInstallTime=2026-10-03 18:49:24` (sin borrar datos) y el SHA-256 del `base.apk` instalado coincide con el archivo local. **Arranque PASS:** abrió y llegó al hub con el progreso intacto (1.905 puntos, 14/14 canchas); en `logcat` solo aparece el aviso habitual por `AssetPackManager` ausente. **NOT_RUN:** jugar una ronda en el teléfono para ver el cliente que se va, el parpadeo del globo, la derrota por partido trabado y la economía Plan C. Sigue incluyendo el atajo temporal de Los Redondos para ver la cinemática.
+
+# Android — 2026-12-04: APK de `1636026` (música del barrio «Dale dale San Lorenzo», bandoneón y cuaderno de la cinemática, `Resources` sin archivos sin uso) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, solo `Assets/Scenes/Main.unity`, mediante `BuildAndroid.Build` en batch sobre una exportación limpia de `1636026` (`git archive` de `Assets`, `Packages` y `ProjectSettings`; solo se cambió la ruta de salida). **Build Finished, Result: Success.** No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-1636026-dale-dale-20261204.apk`, **216.837.302 bytes** (la de `f73b80f` pesaba 227.284.768), SHA-256 `3f515c05cc58d7d41b299a98d04361537b0af7273b3bde8638418a4b734c18c4`. `zipalign -c -p 4` OK; firma v2 con el certificado SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`; `com.haychoriypaty.game` 0.2.83/código 85, target API 36, `arm64-v8a`.
+
+**Contenido de la APK (pedido del usuario: que no entre ningún archivo sin uso):** todo lo que está en una carpeta `Resources` entra a la APK aunque no se cargue. Se cruzaron los 274 archivos de `Resources` con el código de juego (nombres literales y nombres armados, como los estados de la carne) y con las referencias por GUID: 16 no se usaban y se movieron con su `.meta` (mismos GUID) a `Assets/Archive/` y `Assets/Art/Notices/` (commit `1636026`). Queda a propósito `LICENSE-LuckiestGuy.txt` junto a la fuente (Apache 2.0). `StreamingAssets/google-services-desktop.json` (1,3 KB) lo regenera el SDK de Firebase. `SampleScene.unity` figura en la lista de escenas del editor, pero el build solo empaqueta `Main.unity`.
+
+**Restos de builds anteriores:** el build con la `Library` clonada de otra exportación mantenía en `Library/Bee/Android/Prj` los datos viejos, que se empaquetaban aunque el asset ya no existiera: la APK de `f73b80f` traía 16 archivos de assets borrados (por ejemplo, las imágenes de la fiesta) y el primer intento de esta APK, los 16 movidos. Se borró esa carpeta en la copia temporal de build y se recompiló. Verificación por GUID de los 262 archivos de datos de la APK final: ninguno de los movidos ni de los borrados; dos fuera de `Resources` son el shader y el material de sprites de URP, y otros dos (3,6 KB) los genera en cada build `com.unity.test-framework.performance`, que llega como dependencia transitiva y no lo usa ninguna prueba (sacarlo implica cambiar dependencias: NOT_RUN, sin autorización). **Para próximos builds con `Library` clonada: borrar antes `Library/Bee/Android/Prj` de la copia.**
+
+**Pruebas:** EditMode completo en copia aislada: 1516 PASS, 8 FAIL, 24 omitidas. Dos fallas eran de la copia (le faltaban `firebase/` y `ConceptArt/`; con esas carpetas, PASS). Las otras 6 (`SecurityGuardAtlas…`, `LujanStartsWithAllSevenStations…`, `RacingCapacitySeed501…`, `HudQuotaCountersShareOneFitFontSize…`, `FirstUnlockRestockReward…`, `BothDefenseConfigsShareGameplay…`) fallan igual en `5168b59`, antes de estos cambios: preexistentes, no tocadas.
+
+**Instalación PASS:** a pedido del usuario, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`); `lastUpdateTime=2026-12-04 20:29:30`, conserva `firstInstallTime=2026-10-03 18:49:24` (sin borrar datos) y el SHA-256 del `base.apk` instalado coincide con el archivo local. **Smoke NOT_RUN:** el teléfono se desconectó de `adb` justo después de instalar, antes de abrir el juego. Sigue incluyendo el atajo temporal de Los Redondos para ver la cinemática.
+
+# Android — 2026-12-04: APK de `f73b80f` («El Último Choripán» con el guion «La última brasa») (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE PASS; CINEMÁTICA EN DISPOSITIVO NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit `f73b80f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de la copia aislada de `8207e7f`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f73b80f-ultima-brasa-20261204.apk`, **227.284.768 bytes**, SHA-256 `19f900c46f45cea9d6651b2fcc415713f448e979b1859ab55c063644f6781851`.
+- `zipalign -c -P 16 4` OK; firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), target API 36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `DrawFinaleCaja`, `DrawFinalePhotos`, `PlayFinaleCue` y `StartUltimoChoripanTestHook`.
+- ⚠️ **Build de prueba:** sigue incluyendo el atajo temporal: terminar Los Redondos, ganando o perdiendo, muestra la cinemática final. No debe salir a producción así; ver [ultimo-choripan.md](ultimo-choripan.md).
+
+**Validación previa:** compila sin errores; EditMode `UltimoChoripanTests` 11/11 PASS y PlayMode `UltimoChoripanViewTests` 4/4 PASS (copia del proyecto con editor gráfico); video de 59 s revisado por el usuario.
+
+**Instalación PASS:** a pedido del usuario, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`). Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-04 17:20:28` y conserva `firstInstallTime=2026-10-03 18:49:24` (actualización en sitio, sin borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local.
+
+**Arranque PASS:** el juego abrió, pasó la carga y llegó al hub con el progreso intacto (1.905 puntos, 14/14 canchas), sin excepciones en `logcat` salvo el aviso habitual de Unity por `AssetPackManager` ausente. **NOT_RUN:** reproducir la cinemática en el teléfono (atajo de Los Redondos o victoria de Boca) y escuchar su audio.
+
+# Android — 2026-12-04: APK de `8207e7f` («El Último Choripán», Boca como último nivel y atajo temporal de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre una exportación limpia del commit publicado `8207e7f` (`git archive` de `Assets`, `Packages` y `ProjectSettings`, con `Library` clonada de una copia aislada anterior; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-8207e7f-ultimo-choripan-20261204.apk`, **221.201.451 bytes**, SHA-256 `d2f7b0b48b585865b467a06e8accf10b86dbaa2d8eb8a43d3f26d2ab5027be6a`.
+- `zipalign -c -P 16 4` OK; firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), target API 36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ShouldPlayUltimoChoripan`, `DrawUltimoChoripan` y `StartUltimoChoripanTestHook`.
+- ⚠️ **Build de prueba:** incluye el atajo temporal: terminar Los Redondos, ganando o perdiendo, muestra la cinemática final. No debe salir a producción así; ver [ultimo-choripan.md](ultimo-choripan.md).
+
+**Validación previa en Unity:** EditMode completo con 1544 de 1548 PASS (las 4 fallas no dependen del orden de campaña); EditMode y PlayMode de la cinemática PASS, y video revisado.
+
+**Instalación PASS (a pedido, 2026-12-04):** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-04 08:07:39`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
+# Android — 2026-12-03: APK de `28bb223` (monedas del Chulengo + resultado sin rótulos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `28bb223` (`git archive`; solo se cambió la ruta de salida). El código es el de `43ca6e7`: [monedas al frenar la aguja y resultado sin rótulos](../visual-reference.md). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-28bb223-chulengo-monedas-20261203.apk`, **217.016.523 bytes**, SHA-256 `6a5f02d4f99b36b890a6a0053619280a4c712c8c497b08e427218e2f9649c213`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `StartChulengoCoinBurst` y `DrawChulengoCoinBurst`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 20:08:54`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+Validación previa en Unity: EditMode del Chulengo, cobro y victoria 57/57 PASS; capturas PlayMode de la animación y del resultado fijado sin rótulos.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
+# Android — 2026-12-03: APK de `c7e3e9b` (apoyo del sándwich frente a su producto + vereda de Los Redondos en River) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación limpia del commit `c7e3e9b` (`git archive`; solo se cambió la ruta de salida). No incluye los cambios locales sin commitear (`ProjectSettings.asset`, `PC_RPAsset.asset`).
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-c7e3e9b-apoyo-producto-vereda-river-20261203.apk`, **217.010.539 bytes**, SHA-256 `763345b0c35e6cf1cb57fcbd515dc2230e0232baff96666418714e426917dcfc`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ProductDepositPosition`, `TryProductHandoffPosition` y `MuralFootSidewalkTexture`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`).
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 18:55:32`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+La APK anterior de este día (`…-618a74e-apoyo-por-producto-…`) nunca se instaló; esta la reemplaza.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
+# Android — 2026-12-03: APK de `618a74e` + cada sándwich apoyado frente a su producto (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la misma exportación aislada de `618a74e`. Tiene los archivos de la APK anterior y además `StreetSimulation.cs`, con el [apoyo por producto](worker-animation.md). No se incluyeron los cambios locales de `ProjectSettings.asset` ni de `PC_RPAsset.asset`.
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-apoyo-por-producto-20261203.apk`, **217.009.131 bytes**, SHA-256 `2edfbe8a689214013afb13f00a6b7663862862b805c9bc8abbe5eb35f3d3081d`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene `ProductDepositPosition`, `CookDepositPosition`, `IsCookDepositTaken` y `TryProductHandoffPosition`.
+
+**Instalación NOT_RUN:** al terminar el build, `adb devices` no listaba el Motorola (`ZY22MBNWRB`).
+
+**Smoke NOT_RUN.**
+
+# Android — 2026-12-03: APK de `618a74e` + apoyo del sándwich mirando a la mesa en todos los niveles y entrega en una sola fila (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+**Build:** Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch, sobre la exportación aislada de `618a74e`. A esa exportación se le sumaron los archivos del cambio:
+- `StreetWorkerProjection.cs`
+- `StreetKitchenLayout.cs`
+- `TowerDefenseGameMode.Peregrinacion.cs`
+- `TowerDefenseWorldPresentation.cs`
+- `TowerDefenseWorldPresentation.CampaignCrew.cs`
+- `StreetSimulationTests.cs`
+
+No se incluyeron los cambios locales de `ProjectSettings.asset` ni de `PC_RPAsset.asset`.
+
+**APK local:** `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-apoyo-mesa-todos-20261203.apk`, **217.007.091 bytes**, SHA-256 `31de126ef7392a66c7ed2a8f3eb4417af6506cf125a48e03e38587300740a809`.
+- `zipalign -c -P 16 4` OK y firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`).
+- 0.2.83/código 85 (sin cambio de versión), API 26/36, `arm64-v8a`, sin `debuggable`.
+- La metadata IL2CPP contiene los símbolos nuevos.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`), reemplazando la APK del apoyo en Racing.
+- Package Manager: 0.2.83/85, `lastUpdateTime=2026-12-03 16:42:02`.
+- `firstInstallTime=2026-10-03 18:49:24` se conserva: datos no borrados.
+- El `base.apk` instalado tiene el mismo SHA-256.
+
+**Smoke NOT_RUN:** no se abrió el juego.
+
+# Android — 2026-12-03: APK de `618a74e` + apoyo del sándwich mirando a la mesa en Racing (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre la misma exportación aislada de `618a74e`, a la que solo se agregaron los dos archivos sin commitear de la [prueba de Racing](worker-animation.md#apoyo-del-sándwich-mirando-a-la-mesa--racing-prueba--2026-12-03): `Assets/Scripts/UI/StreetWorkerProjection.cs` y su prueba EditMode. No incluye los otros cambios locales del checkout (`ProjectSettings.asset`, que quitaba los íconos de Android, ni `PC_RPAsset.asset`).
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-racing-apoyo-mesa-20261203.apk`, **217.005.471 bytes**, SHA-256 `5a38cefb3d5a65fd7d370b41a2f2d2f7930f349e9375b3881f40b5a889c57032`. ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión 0.2.83/código 85 (sin cambio de versión), min API 26/target API 36, `arm64-v8a`, sin `debuggable`. La metadata IL2CPP contiene `IsTableFacingDeposit` y `UsesTableFacingDeposit`.
+
+**Instalación PASS:** `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`), reemplazando la APK de bloques de pantalla. Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-03 11:53:31` y conserva `firstInstallTime=2026-10-03 18:49:24` (sin desinstalar ni borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local. El juego no se abrió en el teléfono: smoke y revisión visual en el dispositivo **NOT_RUN**.
+
+# Android — 2026-12-03: APK del commit `618a74e` (bloques de pantalla, fase 3) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre una exportación aislada de `618a74e` (`git archive` de `Assets`, `Packages` y `ProjectSettings`); la única adaptación fue la ruta de salida del método del Editor en la copia. No incluye los cambios locales sin commitear del checkout (entre ellos `ProjectSettings.asset`, que quitaba los íconos de Android).
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-618a74e-bloques-pantalla-20261203.apk`, **217.006.155 bytes**, SHA-256 `72101c5237bf6439e5c86e43b25ad8b115632fa98387a34a8445a8fc7f8223a0`. ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`, el mismo de siempre), paquete `com.haychoriypaty.game`, versión 0.2.83/código 85, min API 26/target API 36, `arm64-v8a`, sin `debuggable`.
+
+**Instalación PASS:** tras reconectar el USB, `adb install -r` devolvió **Success** en el Motorola Edge 60 Fusion (`ZY22MBNWRB`). Package Manager confirma 0.2.83/código 85, `lastUpdateTime=2026-12-03 08:49:22` y conserva `firstInstallTime=2026-10-03 18:49:24` (actualización en sitio; sin desinstalar ni borrar datos). El SHA-256 del `base.apk` instalado coincide con el archivo local. El juego no se abrió en el teléfono: smoke y pruebas en el dispositivo **NOT_RUN**.
+
+# Android — 2026-12-02: APK del commit `9afd705` (campaña e insignias) (**BUILD/ARTEFACTO/INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`. **Build Finished, Result: Success** mediante `BuildAndroid.Build` en batch sobre una exportación aislada de `9afd705` (el commit posterior de auditoría no cambia los archivos del juego). Se verificaron 968 archivos de `Assets`, `Packages` y `ProjectSettings` tras la build; la única adaptación fue la ruta de salida del método del Editor en la copia. Log local: `Logs/AndroidBuild-9afd705-20261201.log`.
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-9afd705-campana.apk`, **216.396.133 bytes**, SHA-256 `df582d45bbe3864e03df1aadffb8ff40beaf10c4cc1a12420706c77f3f1a63b0`. ZIP íntegro, alineación de 16 KiB, firma v2 con el certificado Android Debug ya usado, paquete `com.haychoriypaty.game`, versión 0.2.83/código 85, min API 26/target API 36, `arm64-v8a`, sin `debuggable`.
+
+**Instalación:** `adb install -r` devolvió `Success` en el Motorola Edge 60 Fusion el 2026-12-02 a las 00:49. Se conservó `firstInstallTime` y se verificó que el SHA-256 de `base.apk` coincide con el artefacto local. No se desinstaló, no se borraron datos y no se abrió el juego; smoke, Firebase real y pruebas de juego no se ejecutaron en esta entrega.
+
+# Android — 2026-11-30: APK del commit `f38d115` (servicio simultáneo por especialidad en Tower Defense) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `Assets/Scenes/Main.unity`; build por el método existente `BuildAndroid.Build` en Batchmode porque Unity MCP no recuperó sesión tras reiniciar el Editor. **Build Finished, Result: Success, 384,3 s** desde el commit publicado `f38d115`; no hubo cambios rastreados durante la build. El `BuildReport` no imprimió conteos de warnings/errores en esta ruta. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk`, **218.836.953 bytes**, SHA-256 `b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma APK v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión `0.2.83`/código `85`, min API 26/target API 36, `arm64-v8a`, sin `debuggable`. No se instaló ni abrió en el dispositivo. Las pruebas registradas en [tower-defense.md](tower-defense.md#atención-simultánea-por-especialidad) son del trabajo previo; no se repitieron esta sesión: EditMode **14/14 PASS**, PlayMode **6 PASS** y dos geometrías históricas ignoradas. Validación del Editor por MCP **BLOCKED** durante esta sesión; smoke físico **NOT_RUN**.
+
+# Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+# Android — 2026-11-30: APK del commit `46e0588` (ranking TD por clientes y tiempo) (**BUILD/ARTEFACTO PASS; DEVICE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, escena `Assets/Scenes/Main.unity`, job `build-f50336b2df`: **Build Succeeded en 423,0 s, 0 errores / 7 advertencias** desde el commit publicado `46e0588`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-46e0588-td-ranking-20261130.apk`, **218.828.977 bytes**, SHA-256 `207fd657ff3433113d20d6791a5161de3eb120be02e2b0f5f3dbd65887f801d0`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), paquete `com.haychoriypaty.game`, versión `0.2.83`/código `85`, min API 26/target API 36, `arm64-v8a`, sin `debuggable`. El artefacto no se instaló en el teléfono ni se abrió.
+
+**Pruebas focalizadas:** EditMode `StreetLevelRankingTests`, `StreetTicketsTests` y `LosRedondosRightLayoutTests`: **64 PASS / 73 ejecutadas / 9 ignoradas / 0 FAIL**. PlayMode `LosRedondosServingCrewWaitsFacingTheUpperFence`: **1/1 PASS**. La suite PlayMode `StreetMarketViewTests` tuvo **17 PASS / 1 FAIL** en `BuyingAllMissingIngredientsIsOneAtomicSaveAndDoesNotChargeAgain` (esperaba segunda escritura; obtuvo una), ajena a los cambios de texto del mercado de este commit y no corregida aquí. Firebase emulador/operación cliente v2, smoke de dispositivo e instalación: **NOT_RUN**. No se volvió a desplegar Firebase en esta tarea.
+
+# Android — 2026-11-30: APK del commit `017fcf5` (ranking por cancha y Bonus Track) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-670f70af64`: **Build Succeeded en 710,3 s, 0 errores, 7 advertencias** desde `017fcf5`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-017fcf5-ranking-canchas-20261130.apk`, **218.826.205 bytes**, SHA-256 `7742cc1cde258dc05f4ba672c868781d7d0095601ac2964509f8a2aa8b108722`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity y ranking online no repetidos en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 16:53:08`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-30: APK del commit `8d1ee30` (Tower Defense y segundo Fernetero) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-dec201ab75`: **Build Succeeded en 355,5 s, 0 errores, 7 advertencias** desde `8d1ee30`, sin cambios rastreados al terminar. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-8d1ee30-fernet-tower-defense-20261130.apk`, **218.800.445 bytes**, SHA-256 `2902afb66a4f33845516d8e43b6008c7a53699d8487cbbac9c87b3e33d1cf249`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 12:29:25`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-30: APK basada en `37643ca` (Tower Defense y contador; árbol cambió durante build) (**BUILD/ARTEFACTO PASS; CONTENIDO EXACTO NO CERTIFICADO; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-5f8c487489`: **Build Succeeded en 558,3 s** según `Logs/Editor.log`; MCP se desconectó durante la compilación. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-37643ca-tower-defense-20261130.apk`, **218.802.785 bytes**, SHA-256 `10374eacd03667d18fa5252f0207ff93be8edaee3b3aa757528ba32797d0b158`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. **Contenido exacto no certificado:** `TowerDefenseGameMode.Peregrinacion.cs` y pruebas fueron modificados por otra actividad durante la build; no se puede asegurar si el cambio de código quedó incluido. No instalada ni probada en teléfono.
+
+# Android — 2026-11-30: APK del commit `7b158dd` (permisos y repetición) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, escena única `Assets/Scenes/Main.unity`: **Build Succeeded en 596,1 s, 0 errores, 7 advertencias**. Snapshot del commit publicado `7b158dd`, sin los cambios pendientes del checkout. Se verificaron los hashes de los 962 archivos originales de la exportación después del build.
+
+APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-7b158dd-permisos-repeticion-20261130.apk`, **216.350.949 bytes**, SHA-256 `95163da0c3157c472b27c048f15e29d559f3bb2739e12bd90492ed258ae6394a`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que `e184429`); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`.
+
+**Instalación PASS:** `adb install -r` devolvió `Success` en Motorola Edge 60 Fusion, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85; `firstInstallTime=2026-10-03 18:49:24` se conservó y `lastUpdateTime=2026-11-30 10:31:49`. El SHA-256 de `base.apk` coincide con el de la APK local. No se abrió el juego.
+
+# Android — 2026-11-29: APK del commit `e184429` (Luján, Huracán y monedas) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-05de2caac1`: **Build Succeeded en 459,6 s, 0 errores, 7 advertencias** desde `e184429`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-e184429-lujan-huracan-monedas-20261129.apk`, **218.802.349 bytes**, SHA-256 `d89e78674d39cf6139d45c94fd7a0d4f69e4137ff2989a48636082f8e70df85d`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-30 00:10:10`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-29: APK del commit `0f81782` (campaña, pregones y Chulengo) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-7652f847f2`: **Build Succeeded en 406,5 s, 0 errores, 7 advertencias** desde `0f81782`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-0f81782-campana-chulengo-20261129.apk`, **218.777.041 bytes**, SHA-256 `f8d964a89e79b6cb63f8b5b0b45f6d87ce7b422303c9555c4cd9f50fc7d2efad`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-29 22:47:29`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-29: APK del commit `103fe46` (pizarra, Mercado y Chulengo) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-6e7b47861e`: **Build Succeeded en 287,0 s, 0 errores, 7 advertencias** desde `103fe46`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-103fe46-mercado-chulengo-20261129.apk`, **218.545.428 bytes**, SHA-256 `c77f67bdc6c265c43dcdbb40608993fd4cce2694c2260f21b1331e853c2aa4a3`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas en esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-29 17:18:02`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-29: APK del commit `4907422` (sonido del contador) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, build incremental `build-301ea2c547`: **Build Succeeded en 24,8 s, 0 errores, 1 advertencia** desde `4907422`. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-4907422-contador-sonido-20261129.apk`, **218.536.315 bytes**, SHA-256 `285a450686c88ebfa904535c0c9794aa7682784df904ae909e93f373b599977d` (idéntica a la compilación previa del mismo contenido Unity).
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug; paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-29 15:17:54`. SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-28: APK con sonido del contador (árbol local sobre `6617183`) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-c8479efa65`: **Build Succeeded en 267,2 s, 0 errores, 7 advertencias**, sobre `6617183` más cambios locales sin commit del sonido del contador. APK: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-6617183-contador-sonido-20261128.apk`, **218.536.315 bytes**, SHA-256 `285a450686c88ebfa904535c0c9794aa7682784df904ae909e93f373b599977d`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que la APK anterior); paquete `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. No instalada ni probada en teléfono; sonido sin escuchar en dispositivo.
+
+# Android — 2026-11-28: APK del commit `6617183` (pizarra de precios) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1, Android no-Development, IL2CPP/ARM64, `build-4a9f260511`: **Build Succeeded en 416,8 s** según `Logs/Editor.log`. MCP se desconectó durante la compilación; la finalización se confirmó en el log y el artefacto. APK local: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-6617183-pizarra-precios-20261128.apk`, **218.530.443 bytes**, SHA-256 `446bca108cf7142bea17bdb850d01d04742f0b1bf0eeb25e075df89877995a50`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (mismo certificado que la APK previa), `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`. Pruebas Unity no repetidas durante esta entrega.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-28 17:42:45`. SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió ni probó el juego en el teléfono.
+
+# Android — 2026-11-28: APK del commit `2d63a2d` (ajustes de campaña, objetivos de producto y presentación de trabajadores) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `build-53503812e4`): **Build Succeeded en 443,9 s, 0 errores, 11 advertencias** del commit local `2d63a2d`. APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-2d63a2d-campaign-tuning-20261128.apk`, **217.989.861 bytes**, SHA-256 `a30a9fe6e71edb9418ada200dd8080c27d38a3f61c52a1fb2834827c6e756af7`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 Android Debug (SHA-1 `bf9858166f755aac91a33da7409032b1daf1fc61`), `aapt`: `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, no `debuggable`; contiene `libil2cpp.so`. EditMode/PlayMode no ejecutados en esta tarea.
+
+**Instalación PASS:** `adb install -r` en Motorola Edge 60 Fusion: `Success`, sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-28 15:45:28`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió el juego en el teléfono.
+
+# Android — 2026-11-28: APK del commit `4da798a` (pregones de campaña y regreso a la parrilla de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, compilación incremental, `build-38b91c7738`): **Build Succeeded en 434,1 s, 0 errores, 7 advertencias**, del commit local `4da798a`, sin cambios rastreados durante la compilación. APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-4da798a-pregones-campana-redondos-20261128.apk`, **218.013.114 bytes**, SHA-256 `ce9c041ece292ecf95aad075ece95d373a48cdd76b874cef7e831c29ca76ac58`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 con el mismo certificado Android Debug que la APK anterior, `aapt`: `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, sin `debuggable`; contiene `libil2cpp.so`. Unity EditMode **20/20** (pregones tradicional y TD) y PlayMode **2/2** (Floresta/Boca y Los Redondos/Luján) con captura Game View de Boca. La prueba PlayMode anterior del retorno de los dos parrilleros es **PASS 1/1**.
+
+**Instalación PASS:** `adb install -r` en el Motorola Edge 60 Fusion: `Success`. Reemplazó `60b8789` sin desinstalar ni borrar datos. Package Manager confirma 0.2.83/código 85, `firstInstallTime=2026-10-03 18:49:24` conservado y `lastUpdateTime=2026-11-28 11:13:15`. El SHA-256 del `base.apk` instalado coincide con la APK local. No se abrió el juego en el teléfono.
+
+# Android — 2026-11-27: APK del commit `60b8789` (audio de entrega compartido, diálogos y miradas de trabajadores TD, señal del Mozo y valla de Los Redondos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-5d283bd00c`): **Build Succeeded en 804,6 s, 0 errores, 9 advertencias** desde `60b8789` (sin cambios rastreados; publicado en `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-60b8789-audio-mozos-valla-20261127.apk`, **218.010.438 bytes**, SHA-256 `b8dcc225107f6e79486607111b86e1b3edf8fdabf59be8befe7ba556bdb25864`.
+
+**Artefacto PASS:** ZIP íntegro, `zipalign -c -P 16 4`, firma v2 verificada con el mismo certificado Android Debug que la APK anterior, `aapt`: `com.haychoriypaty.game`, 0.2.83/código 85, API 26/36, `arm64-v8a`, sin `debuggable`; contiene `libil2cpp.so`. **Pruebas focalizadas:** EditMode 11/11 (audio, frases y valla), PlayMode 3/3 (diálogos y el Mozo); la prueba independiente de la valla pasó 1/1 en PlayMode y dejó captura real 575×1280. Instalada a pedido con `adb install -r` en el Motorola Edge 60 Fusion: **Success**, 0.2.83/código 85. El SHA-256 del `base.apk` instalado coincide con el archivo local, `firstInstallTime=2026-10-03 18:49:24` se conservó y `lastUpdateTime=2026-11-27 15:36:58`. Reemplaza a `3857bdb`, sin borrar datos ni abrir el juego en el teléfono.
+
+# Android — 2026-11-27: APK del commit `3857bdb` (Huracán nivel normal, limpieza de assets y código sin uso) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-b342f59ba2`): **Build Succeeded en 551,0 s, 0 errores, 12 warnings**, sobre el árbol sin cambios rastreados del commit `3857bdb` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-3857bdb-huracan-normal-cleanup-20261127.apk`, **217.547.004 bytes** (2,5 MB menos que la anterior por la limpieza), SHA-256 `300aeb1e0dc8a005befe6f7875362a0cf61080567df7b766d22c95b8f9358ae4`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-27 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-27 10:20:47 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `a4127c2`. No se abrió el juego en el celu. Sin probar en dispositivo: Huracán como nivel normal.
+
+# Android — 2026-11-27: APK del commit `a4127c2` (rampa de Los Redondos ×1,10 + 0,10 con pedidos de 5 unidades y 4 productos, parrillero trabado y mozos quietos corregidos, cocineros pegados a la parrilla, arreglos de la revisión de resoluciones) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-de9946a17d`): **Build Succeeded en 676,1 s, 0 errores, 5 warnings**, sobre el árbol sin cambios rastreados del commit `a4127c2` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-a4127c2-redondos-ramp-resolutions-20261127.apk`, **220.076.663 bytes**, SHA-256 `33ba33e0f2009ab117c0f53db3e557976bedef7a854cd7070aeb0351ec320be0`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-27 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-27 00:49:50 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `5e3de02`. No se abrió el juego en el celu. Sin probar en dispositivo: la rampa y los pedidos grandes de Los Redondos, los arreglos de cocineros y mozos, y los ajustes visuales.
+
+# Android — 2026-11-26: APK del commit `5e3de02` (tarjeta de perfil en el barrio y ficha con apodo editable, estadísticas, mail y cerrar sesión) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-c6f6280a5a`): **Build Succeeded en 570,3 s, 0 errores, 6 warnings**, sobre el árbol sin cambios rastreados del commit `5e3de02` (sin subir a `origin`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-5e3de02-hub-profile-20261126.apk`, **220.071.327 bytes**, SHA-256 `e87b12c746b5707e1023b848070ef8a5fb53cb801853164710d9d044427e2cb3`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-26 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-26 16:59:19 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `f39b876`. No se abrió el juego en el celu. Sin probar en dispositivo: la tarjeta del barrio, la ficha del perfil, el teclado nativo del apodo, guardar un apodo real y cerrar sesión.
+
+# Android — 2026-11-26: APK del commit `f39b876` (insignias como vitrina de trofeos de bronce, plata y oro) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-245a8bb611`): **Build Succeeded en 616,2 s, 0 errores, 6 warnings**, sobre el árbol sin cambios rastreados del commit `f39b876` (sin subir a `origin`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f39b876-badges-vitrina-20261126.apk`, **220.031.515 bytes**, SHA-256 `8ff6ea7f1b7c61c7c1f391390d42d6c2e5b2bfa8d96c7621bf5f87374b0dcdf9`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-26 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-26 15:33:22 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `7e3bc2e`. No se abrió el juego en el celu. Sin probar en dispositivo: la vitrina de insignias, su scroll táctil y el arte de los trofeos.
+
+# Android — 2026-11-26: APK del commit `7e3bc2e` (ranking precargado al arrancar, Camioneros con pedidos de 4 y 5 unidades y velocidad ×1,20 + 0,10, Fernetero de Los Redondos a 120 y Premium con su ropa, tiempo en segundo plano recuperado) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-5255dafbf3`): **Build Succeeded en 564,1 s, 0 errores, 5 warnings**, sobre el árbol sin cambios rastreados del commit `7e3bc2e` (sin subir a `origin`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-7e3bc2e-ranking-prefetch-camioneros-background-20261126.apk`, **220.045.411 bytes**, SHA-256 `4a3a2cdc2da1ebf2c3f9aff33c7a6e62042f03471bc8c24c445780d4e5fc54cd`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-26 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-26 14:12:18 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `3b9e5d3`. No se abrió el juego en el celu. Sin probar en dispositivo: precarga del ranking, recuperación del tiempo en segundo plano, pedidos de 4 y 5 unidades, Premium cocinando y precio del Fernetero.
+
+# Android — 2026-11-26: APK del commit `3b9e5d3` (ranking rediseñado con 20 hinchas de relleno en el servidor, hinchas que mueven las piernas en todos los Tower Defense, parrilleros de Los Redondos junto a sus parrillas, Camioneros +25 % de velocidad y MAX al tope de 3 por rol, Boca 315 s, "¡Hay Bondio!" centrado) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-6a7a4a4fac`): **Build Succeeded en 630,3 s, 0 errores, 8 warnings**, sobre el árbol sin cambios rastreados del commit `3b9e5d3` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-3b9e5d3-ranking-td-legs-boca315-20261126.apk`, **220.026.323 bytes**, SHA-256 `69996f40ecb9282841a60b7ff349a1c2f6b9740ff030fb4b424cb6df272ee8fc`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-26 a pedido con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto), `lastUpdateTime` 2026-11-26 09:48:31 y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `03cdd74`. No se abrió el juego en el celu. Sin probar en dispositivo: ranking nuevo contra Firestore real con el relleno, caminata de los hinchas, Camioneros con la velocidad nueva y el MAX; el balance de Boca 315 s y Camioneros +25 % no se midió.
+
+# Android — 2026-11-25: APK del commit `03cdd74` (cocina de Los Redondos contra el margen derecho con los barriles a la izquierda, parrilleros que caminan hasta la mesa, hinchas de Los Redondos +50 %) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-3b64e61cc6`): **Build Succeeded en 608,1 s, 0 errores, 10 warnings**, sobre el árbol sin cambios rastreados del commit `03cdd74` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-03cdd74-redondos-kitchen-fans-20261125.apk`, **219.713.573 bytes**, SHA-256 `98363d9741393c5dbdc3e3a0a6a4efa7aa2c540741e0aa9ec731d24d8eac8421`. Verificado con build-tools 36.0.0 y el JDK de Unity: `unzip -t` sin errores, `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (esquema v2; certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, minSdk 26, targetSdk 36, `arm64-v8a`. Instalada el 2026-11-25 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `c8670c8`. No se abrió el juego en el celu. Sin probar en dispositivo: orden de la cocina de Los Redondos, caminata y pausa de los parrilleros (ciclo 2,65 s), velocidad nueva de los hinchas y el balance de Redondos, que no se midió.
+
+# Android — 2026-11-25: APK del commit `c8670c8` (parrillas llenas y simétricas, cocina de Los Redondos en el orden de La Renga, Cocacolero sin corte en la cintura, ranking) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-446c7de08c`): **Build Succeeded en 538,6 s, 0 errores, 6 warnings**, sobre el árbol sin cambios rastreados del commit `c8670c8` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-c8670c8-grills-ranking-20261125.apk`, **219.687.585 bytes**, SHA-256 `af5b962766779a59f38946ee9890fab55506ea8e1251b5437e26a61304ff3418`. Verificado con build-tools 36.0.0 y el JDK de Unity: `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, `arm64-v8a`. Instalada el 2026-11-25 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local; reemplaza a la de `c476cd1`. No se abrió el juego en el celu. Sin probar en dispositivo: ranking contra Firestore real, teclado del apodo, orden de la cocina de Los Redondos y balance de Redondos con la capacidad de parrilla nueva.
+
+# Android — 2026-11-25: APK del commit `c476cd1` (ranking de la hinchada, Los Redondos con mesas/parrillas/barriles de La Renga, Fernetero arreglado) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-c01fa3e167`): **Build Succeeded en 608,5 s, 0 errores, 6 warnings**, sobre el árbol sin cambios rastreados del commit `c476cd1` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-c476cd1-ranking-redondos-20261125.apk`, **219.686.565 bytes**, SHA-256 `5b3a9bdfc1483a0a3e12b7ab522aed5a5787947ae515e4232db03c49c5e7c665`. Verificado con build-tools 36.0.0: `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (certificado debug, mismo SHA-1 `bf98…1fc61` que las APK anteriores, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, `arm64-v8a`. Instalada el 2026-11-25 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local. No se abrió el juego en el celu. El ranking solo se probó con datos de ejemplo; la primera lectura/escritura real de Firestore y el teclado del apodo siguen sin probar.
+
+# Android — 2026-11-25: APK del commit `f28bec1` (Los Redondos con la cocina activa de Racing, tirón del final del nivel corregido, Camioneros con 20 monedas y velocidad desde ×1,16) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-ffa1004275`): **Build Succeeded en 523 s, 0 errores, 5 warnings**, sobre el árbol limpio del commit `f28bec1` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-f28bec1-redondos-racing-20261125.apk`, **219.677.857 bytes**, SHA-256 `2561e8dbd99036e8e4c5046ca6752f15af389bd37b6e9253fa18b612194dc641`. Verificado con build-tools 36.0.0: `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (certificado debug, mismo SHA-1 `bf98…1fc61`, actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, `arm64-v8a`. Instalada el 2026-11-25 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local. No se abrió el juego en el celu. Aviso: Los Redondos con la cocina de Racing funciona pero **no está equilibrado** (ver tower-defense.md).
+
+# Android — 2026-11-24: APK del commit `cf5ac1f` (Los Redondos en la C invertida, La Renga 240 hinchas, Camioneros con 50 monedas, arreglos de trabajador trabado, sin botón CUENTA ni cartel PEDIDOS) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-e1065ba7af`): **Build Succeeded en 479 s, 0 errores, 5 warnings**, sobre el árbol limpio del commit `cf5ac1f` (subido a `origin/docs/post-cleanup-state`). APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-cf5ac1f-redondos-c-invertida-20261124.apk`, **219.623.189 bytes**, SHA-256 `296922d2364a322fc4f057f35b7ee7ff68362a9e443225fdd15c560556571d17`. Verificado con build-tools 36.0.0: `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (certificado debug, mismo SHA-1 `bf98…1fc61` que la APK instalada, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, `arm64-v8a`. Instalada el 2026-11-24 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local. No se abrió el juego en el celu: la inversión del mundo, los sonidos y el botón CUENTA retirado sin ver en dispositivo.
+
+# Android — 2026-11-24: APK del árbol sin commit sobre `64210ef` (La Renga con 40 monedas y sin Cocacolero, "ba-dum-tss" en San Lorenzo, botón CUENTA retirado) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline desde el Editor activo (`manage_build`, Android no-Development, IL2CPP/ARM64, `clean_build`, `build-1c1bfd8bfe`): **Build Succeeded en 504 s, 0 errores, 5 warnings**. APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-64210ef-wip-renga40-sin-cuenta-20261124.apk`, **219.627.317 bytes**, SHA-256 `1193f020586fe2e979a7bc01c49f1c8c0bdc0945de6e3d1acf1becc77a810976`. Verificado con build-tools 36.0.0: `zipalign -c -P 16 4` PASS, `apksigner verify` PASS (certificado debug Android, mismo SHA-1 `bf98…1fc61` que la APK anterior, por lo que actualiza encima), `aapt`: `com.haychoriypaty.game`, versionName 0.2.83 / versionCode 85, `arm64-v8a`. Se construyó con cambios locales sin commit (La Renga `startingCoins 40` y `startingWorkersByRole [1,0,0,0,0]`; `order-complete-ba-dum-tss.wav` en San Lorenzo; `FirebasePlayerSession.OnGUI` sin el botón CUENTA), por eso el nombre dice `wip` sobre `64210ef`. Instalada el 2026-11-24 con `adb install -r` en el Motorola Edge 60 Fusion (`ZY22MBNWRB`): Success, versionName 0.2.83 / código 85, `firstInstallTime` 2026-10-03 conservado (progreso intacto) y SHA-256 del `base.apk` del dispositivo idéntico al del archivo local. No se abrió el juego: audio y botón sin ver en dispositivo.
+
+# Android — 2026-11-24: APK del commit `64210ef` (Camioneros con rampa de doce tramos, La Renga con economía de Ferro, diálogos del equipo, moneda de San Lorenzo, Boca 310 s) (**BUILD/ARTEFACT PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-ea8cc7d815`, `clean_build` + `detailed_report`; Android no-Development, IL2CPP/ARM64, escenas `Main` y `SampleScene`: **Succeeded en 639,1 s, 0 errores / 5 advertencias**. Se compiló **después de publicar `64210ef` en `origin/docs/post-cleanup-state`** (`9d34f40..64210ef`), sin cambios locales en `ProjectSettings` (0.2.83 / código 85). Incluye además de lo descrito en la entrada anterior: rampa de Camioneros de doce tramos (×1,00..×1,66), frases «¡Hay Bondio!» y «¡Hay coca y birra!» al acomodarse el equipo, y el intercambio de sonidos de San Lorenzo (pop al entregar, moneda al completar el pedido).
+APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-64210ef-camioneros-ramp-20261123.apk`, **219.617.316 bytes**, SHA-256 `217af2c1faafeb27cf56b5d49d4444b2e97fc96097b14f9603140d1f0e920872`. **PASS:** ZIP íntegro, `zipalign -c 4`, `apksigner` (APK Signature Scheme v2) y `aapt`: `com.haychoriypaty.game`, `0.2.83`/code`85`, min API 26 / target API 36, ABI `arm64-v8a`, sin `debuggable`. Instalación en Motorola Edge 60 Fusion (`ZY22MBNWRB`) con `adb install -r` a pedido del usuario: **PASS**; `firstInstallTime=2026-10-03 18:49:24` preservado, `lastUpdateTime=2026-11-24 00:35:35` y el SHA-256 del `base.apk` instalado coincide con el archivo local. No se limpiaron datos ni progreso. **NOT_RUN:** apertura/smoke y audio en el dispositivo.
+
+# Android — 2026-11-23 (3): APK con Camioneros en C con rampa y precios de Nueva Chicago, espera y diálogo del equipo, moneda de San Lorenzo y Boca a 310 s (**BUILD/ARTEFACT PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-b5b015b41f`, `clean_build` + `detailed_report`; Android no-Development, IL2CPP/ARM64, escenas `Main` y `SampleScene`: **Succeeded en 535,1 s, 0 errores / 5 advertencias**. Se compiló sobre `9d34f40` **con cambios locales sin commit**: La Renga con 110 monedas y precios de Ferro (también la mejora de velocidad), Camioneros en C con la rampa de La Renga y precios de Nueva Chicago (20/20, mismo crecimiento), espera del equipo entre la valla y las mesas con globo «¡Hay chori y Paty!», ruido de moneda en San Lorenzo (el pop pasa a completar el pedido) y Boca a 310 s; sin cambios en `ProjectSettings` (0.2.83 / código 85).
+APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-9d34f40wip-camioneros-renga-20261123.apk`, **219.644.580 bytes**, SHA-256 `198f5f22b5403ece91deb9fc0990c549d95ef59dfb8aafb2ade61452b5a8dbba`. **PASS:** ZIP íntegro, `zipalign -c 4`, `apksigner` (APK Signature Scheme v2, con el OpenJDK que trae Unity) y `aapt`: `com.haychoriypaty.game`, `0.2.83`/code`85`, min API 26 / target API 36, ABI `arm64-v8a`. Instalación en Motorola Edge 60 Fusion (`ZY22MBNWRB`) con `adb install -r` a pedido del usuario: **PASS**; `firstInstallTime=2026-10-03 18:49:24` preservado, `lastUpdateTime=2026-11-23 23:02:46` y el SHA-256 del `base.apk` instalado coincide con el archivo local. No se limpiaron datos ni progreso. **NOT_RUN:** apertura/smoke en el dispositivo, audio de la moneda y partidas de La Renga, Camioneros y San Lorenzo en el teléfono.
+
+# Android — 2026-11-23 (2): APK de La Renga con 200 hinchas, 4 guardias y entrega como en los niveles normales (**BUILD/ARTEFACT PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-ce234136e9`, `clean_build` + `detailed_report`; Android no-Development, IL2CPP/ARM64: **Succeeded en 482,1 s, 0 errores / 5 advertencias**. Se compiló sobre `9d34f40` **con cambios locales sin commit** (La Renga: 200 hinchas y rampa hasta ×1,72, cuatro guardias en la vereda, sin sprite de entrega volando); sin cambios en `ProjectSettings` (0.2.83 / código 85).
+APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-9d34f40wip-200hinchas-guardias-entrega-20261123.apk`, **219.625.963 bytes**, SHA-256 `6a1dca6607eb3f9ba5a49ef7bff3c04bd82de47a8ae2e5b6dc99054a0e1849ac`. **PASS:** ZIP íntegro, `zipalign -c 4`, `apksigner` (APK Signature Scheme v2) y `aapt`: `com.haychoriypaty.game`, `0.2.83`/code`85`, min API 26 / target API 36, ABI `arm64-v8a`. Instalación en Motorola Edge 60 Fusion (`ZY22MBNWRB`) con `adb install -r` (el primer intento falló porque `adb` no veía el dispositivo; tras reconectarlo): **PASS**; `firstInstallTime=2026-10-03 18:49:24` preservado, `lastUpdateTime=2026-11-23 17:21:28` y el SHA-256 del `base.apk` instalado coincide con el archivo local. No se limpiaron datos ni progreso. **NOT_RUN:** apertura/humo en el teléfono; balance de La Renga sin certificar con personas.
+
+# Android — 2026-11-23: APK de La Renga con rampa de dificultad, guardia y valla (**BUILD/ARTEFACT PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-47f19ea7af`, `clean_build` + `detailed_report`; Android no-Development, IL2CPP/ARM64, escenas `Main` y `SampleScene`: **Succeeded en 533,1 s, 0 errores / 6 advertencias**. Se compiló sobre `9d34f40` **con cambios locales sin commit** (rampa de dificultad y sin tope de trabajadores en La Renga, separación de entrada 70 px, valla derecha invertida, guardia de seguridad, globos de entrada y sin cartel de pedidos); sin cambios en `ProjectSettings` (0.2.83 / código 85).
+APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-9d34f40wip-guardia-ramp-20261123.apk`, **219.610.335 bytes**, SHA-256 `cf0a5842605b43876d6fb4f9546f5ad8931d55b33a1eddcc69070770dfda72c1`. **PASS:** ZIP íntegro, `zipalign -c 4`, `apksigner` (APK Signature Scheme v2) y `aapt`: `com.haychoriypaty.game`, `0.2.83`/code`85`, min API 26 / target API 36, ABI `arm64-v8a`. Instalación en Motorola Edge 60 Fusion (`ZY22MBNWRB`) con `adb install -r`: **PASS**; `firstInstallTime=2026-10-03 18:49:24` preservado, `lastUpdateTime=2026-11-23 14:25:44` y el SHA-256 del `base.apk` instalado coincide con el archivo local. No se limpiaron datos ni progreso. **NOT_RUN:** apertura/humo en el teléfono y partidas de La Renga con la rampa; balance sin barrer.
+
+# Android — 2026-11-23: cuadrilla de campaña en Defense, APK del commit `7c30b2a` (**BUILD/ARTEFACT PASS; INSTALACIÓN PASS; SMOKE NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-6f88b2c58f`, `clean_build` + `detailed_report`; Android no-Development, IL2CPP/ARM64, escenas `Assets/Scenes/Main.unity` y `Assets/Scenes/SampleScene.unity`: **Succeeded en 464,7 s, 0 errores / 5 advertencias**. Se compiló después de publicar `7c30b2a` en `origin/docs/post-cleanup-state`, sin cambios locales en `ProjectSettings`; el log no contiene `uncompiled code changes`. Console sin errores.
+
+APK local ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-7c30b2a-campaign-crew-20261123.apk`, **219.548.353 bytes**, SHA-256 `d675f650a6a58e4328e35ec81909219473432aa18254faec9e2e99a0205029f2`. **PASS:** ZIP íntegro, `zipalign -c 4`, `apksigner` (APK Signature Scheme v2) y `aapt`: `com.haychoriypaty.game`, `0.2.83`/code`85`, min API26/target API36, ABI `arm64-v8a`, sin `debuggable`. Firma Android Debug; no es firma Play Store.
+
+Instalación en Motorola Edge 60 Fusion (`ZY22MBNWRB`) con `adb install -r`: **PASS**; `firstInstallTime=2026-10-03 18:49:24` preservado, `lastUpdateTime=2026-11-23 12:36:10`, y el SHA-256 del `base.apk` instalado coincide con el archivo local. No se limpiaron datos ni progreso. **NOT_RUN:** apertura/smoke en el dispositivo y partidas de La Renga, Camioneros y Los Redondos en el teléfono.
+
+## Android — 2026-11-13: humo Chulengo, APK del commit `dab10dd` (**BUILD/ARTEFACT PASS; DEVICE NOT_RUN**)
 
 Unity 6000.6.3f1, Build Profiles → Android; `Development Build` desactivado, IL2CPP/ARM64, escenas `Assets/Scenes/Main.unity` y `Assets/Scenes/SampleScene.unity`. El Editor reportó **Succeeded en 509 s**; Console al terminar: **0 errores / 5 warnings** (diagnóstico que recomienda símbolos y cuatro advertencias existentes `UAC0009` por `DEVELOPMENT_BUILD`). No apareció la advertencia `uncompiled code changes`. Se creó un perfil Android temporal para usar Build Profiles; se eliminó al acabar. `ProjectSettings.asset`, `GvhProjectSettings.xml` y `EditorBuildSettings.asset` conservaron sus hashes del inicio de la compilación.
 

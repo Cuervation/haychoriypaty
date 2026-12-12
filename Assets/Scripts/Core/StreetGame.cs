@@ -13,12 +13,27 @@ namespace HayChoriYPaty
         public bool migrationApplied;
         public string lastAwardedAttemptId, lastRedeemOperationId;
         public int lastRedeemRole = -1;
+        // Plan D (2026-12-06): Tower Defense pays tickets for active play time. The remainder below one
+        // ticket is kept here for the next finished TD; the last award is kept for its closing screen.
+        public long towerDefenseCarryMilliseconds;
+        public string lastTowerDefenseAttemptId;
+        public int lastTowerDefenseLevel = -1;
+        public bool lastTowerDefenseWon;
+        public long lastTowerDefenseActiveMilliseconds, lastTowerDefenseCarryBeforeMilliseconds;
+        public long lastTowerDefenseBaseTickets, lastTowerDefenseAwardedTickets;
+        public int lastTowerDefenseMultiplierNumerator;
+        /// <summary>False until MULTIPLICAR was pressed on the closing screen; before that only the base tickets are credited.</summary>
+        public bool lastTowerDefenseMultiplied;
 
         public bool IsValid()
         {
             if (schemaVersion != 1 || balance < 0 || totalEarned < 0 || totalSpent < 0 ||
                 totalSpent > totalEarned || balance != totalEarned - totalSpent || totalSpent % 3 != 0 ||
-                pendingWorkersByRole == null || pendingWorkersByRole.Length != 5) return false;
+                pendingWorkersByRole == null || pendingWorkersByRole.Length != 5 ||
+                towerDefenseCarryMilliseconds < 0 || towerDefenseCarryMilliseconds >= StreetTowerDefenseTickets.MillisecondsPerTicket ||
+                lastTowerDefenseActiveMilliseconds < 0 || lastTowerDefenseCarryBeforeMilliseconds < 0 ||
+                lastTowerDefenseBaseTickets < 0 || lastTowerDefenseAwardedTickets < 0 ||
+                (lastTowerDefenseMultiplierNumerator != 0 && !StreetTowerDefenseTickets.IsValidNumerator(lastTowerDefenseMultiplierNumerator))) return false;
             for (int i = 0; i < pendingWorkersByRole.Length; i++) if (pendingWorkersByRole[i] < 0) return false;
             return true;
         }
@@ -45,8 +60,6 @@ namespace HayChoriYPaty
         private string activeAttemptId;
         private long attemptHireSpendCents, attemptSpeedSpendCents, attemptEquipmentSpendCents;
         private readonly long[] attemptHiresByRole = new long[5];
-        private const long TemporaryStartupTicketGrant = 30L;
-        private static bool temporaryStartupTicketGrantAppliedThisProcess;
 #if UNITY_EDITOR
         /// <summary>Test-only opt-in to the pre-cloud PlayerPrefs boot path.</summary>
         public static bool AllowEditorTestInitialization;
@@ -127,11 +140,29 @@ namespace HayChoriYPaty
         }
         public bool IsIngredientUnlocked(int ingredientId) => playerActive && market != null && save != null &&
             market.IsIngredientUnlocked(ingredientId, save.unlockedLevelIds, save.unlockedLevel);
+        /// <summary>Statistics of the active profile (read-only use: Liga points for the ranking); null without a player.</summary>
+        public StreetPlayerStatistics PlayerStatistics => playerActive ? save?.statistics : null;
+        public int LevelRankingBestMilliseconds(int levelId) => StreetLevelRanking.BestMilliseconds(PlayerStatistics, levelId);
         public bool HasWonLevel(int levelIndex)
         {
             if (save == null || save.statistics == null || levelIndex < 0 || levelIndex >= StreetSimulation.LevelNames.Length ||
                 save.statistics.winsByLevel == null || levelIndex >= save.statistics.winsByLevel.Length) return false;
             return save.statistics.winsByLevel[levelIndex] > 0;
+        }
+        /// <summary>
+        /// A profile that already started an attempt (whose permits were consumed) but has no victory and
+        /// only the first campaign level open: it has no won level to replay for money, so the permit
+        /// bridge must repeat. Interrupted attempts count too, since they also consume the permits.
+        /// </summary>
+        internal bool IsBeforeFirstVictory
+        {
+            get
+            {
+                long[] wins = save?.statistics?.winsByLevel;
+                if (save == null || wins == null || market == null || market.Data.nextAttemptId <= 1) return false;
+                foreach (long count in wins) if (count > 0) return false;
+                return !IsLevelUnlocked(StreetSimulation.CampaignLevelAt(1));
+            }
         }
         /// <summary>Consolidated real deliveries, already persisted in the UID's v4 cloud snapshot.
         /// Pending Chulengo/live-attempt metrics are not added a second time.</summary>
@@ -148,6 +179,11 @@ namespace HayChoriYPaty
             int index = product * StreetSalesBadges.TierCount + tier;
             return index < badges.Length && badges[index];
         }
+        internal int CampaignBadgeProgress(bool withoutExtras) =>
+            PlayerStatistics?.CampaignBadgeProgress(withoutExtras) ?? 0;
+        internal bool HasCampaignBadge(bool withoutExtras) =>
+            CampaignBadgeProgress(withoutExtras) == StreetSimulation.CampaignOrder.Length;
+
         public bool HasIncompleteSalesHistory => playerActive && save?.statistics != null && save.statistics.legacyCoverageIncomplete;
         public StreetMarket Market => playerActive ? market : null;
         public StreetBonusTrackProfile BonusTrackProgress => playerActive ? save?.bonusTrack : null;
@@ -177,6 +213,8 @@ namespace HayChoriYPaty
             (sim != null && sim.Phase == RoundPhase.Won && market?.LastResult != null && market.LastResult.chulengoManaged)));
         public bool ChulengoChoiceLocked => market?.LastResult != null && market.LastResult.chulengoChoiceLocked;
         public int ChulengoSelectedSector => market?.LastResult == null ? -1 : market.LastResult.chulengoSector;
+        public int ChulengoSelectedMultiplierNumerator => ChulengoChoiceLocked
+            ? market.LastResult.chulengoMultiplierNumerator : StreetChulengo.BaseMultiplierNumerator;
         public float ChulengoSelectedPosition => market?.LastResult != null && market.LastResult.chulengoHasNeedlePosition
             ? market.LastResult.chulengoNeedlePosition : (ChulengoSelectedSector + .5f) / StreetChulengo.SectorCount;
         public long ChulengoBaseRewardCents => market?.LastResult == null ? 0L : market.LastResult.chulengoBaseRewardCents;
@@ -191,8 +229,14 @@ namespace HayChoriYPaty
                 return result.earnedCents;
             }
         }
-        public bool CanStartRound => !HasPendingChulengo && !resumedChulengoResult && playerActive && sim != null && sim.Phase == RoundPhase.Ready &&
-            (sim.IsBonusTrack || (market != null && !market.Data.attemptActive && market.CanMeetRequiredStockWithLevelOneFloor(sim)));
+        public bool HasRequiredPreparationPermits => playerActive && sim != null &&
+            market != null && market.HasRequiredPreparationPermits(sim.LevelIndex);
+        public bool IsReplayingCompletedLevel => playerActive && sim != null && HasWonLevel(sim.LevelIndex);
+        internal bool NeedsPreparationPermits => !IsReplayingCompletedLevel && !HasRequiredPreparationPermits;
+        public bool CanStartRound => !HasPendingChulengo && !resumedChulengoResult && playerActive &&
+            sim != null && sim.Phase == RoundPhase.Ready && market != null && !market.Data.attemptActive &&
+            (IsReplayingCompletedLevel || (HasRequiredPreparationPermits &&
+                (sim.IsBonusTrack || market.CanMeetRequiredStockWithLevelOneFloor(sim))));
 
         private void OnEnable()
         {
@@ -237,14 +281,13 @@ namespace HayChoriYPaty
                 }
             }
             activeAttemptId = save.activeAttemptId;
-            towerDefenseMode = null;
+            SetTowerDefenseRuntime(null);
             bool hasPersistedMarket = save.market != null;
             market = new StreetMarket(save.market, balance);
             save.market = market.Data;
             if (!hasPriorSave) market.InitializeNewGameKit();
             else if (hasPersistedMarket) market.InitializeExistingSave(save.unlockedLevel);
             else market.Initialize(save.unlockedLevel); // One-time compatibility migration for pre-Mercado saves.
-            if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             bool hadInterruptedAttempt = market.Data.attemptActive;
             market.RecoverAbandonedAttempt();
             StreetMatchRecord recoveredAttempt = null;
@@ -287,49 +330,64 @@ namespace HayChoriYPaty
                 save.legacyProgressionRepairLevel = -1;
             }
             if (!market.Data.attemptActive && !resumedChulengoResult) market.SelectPreparationLevel(selectedLevel);
+            if (!HasWonLevel(selectedLevel)) market.EnsureInitialRequiredPermitsCredit(selectedLevel, IsBeforeFirstVictory);
+            if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             InitializeDeliverySound();
-            bool startupTicketGrantApplied = ShouldGrantTemporaryStartupTickets() &&
-                TryApplyTemporaryStartupTicketGrant(save.tickets);
             resultSaved = false;
             playerActive = true;
             if (!Save())
             {
-                if (startupTicketGrantApplied) UndoTemporaryStartupTicketGrant(save.tickets);
                 playerActive = false; sim = null; market = null; return false;
             }
             return true;
         }
 
-        private static bool ShouldGrantTemporaryStartupTickets() => !Application.isEditor && Debug.isDebugBuild;
+        // ---- Time away in the background (2026-11-26, a pedido: "que cuando la app esté en segundo plano continúe andando") ----
+        // Android freezes the player while the app is in the background, so nothing can run there. Instead, the round that was being
+        // played when the app left catches up on return: the clock, fans and workers advance by the time it was away, a few seconds
+        // of simulation per frame (normal levels in StreetGame, Defense levels in StreetView). A player pause or the hub drops it.
+        public const float MaxBackgroundCatchUpSeconds = 3600f;
+        private DateTime? backgroundSinceUtc;
+        private float backgroundCatchUpSeconds;
+        public float PendingBackgroundCatchUpSeconds => backgroundCatchUpSeconds;
 
-        private static bool TryApplyTemporaryStartupTicketGrant(StreetTicketData tickets)
+        /// <summary>Takes up to maxSeconds of the time still owed to the round after coming back from the background.</summary>
+        public float TakeBackgroundCatchUp(float maxSeconds)
         {
-            if (temporaryStartupTicketGrantAppliedThisProcess || tickets == null || !tickets.IsValid() ||
-                tickets.balance > long.MaxValue - TemporaryStartupTicketGrant ||
-                tickets.totalEarned > long.MaxValue - TemporaryStartupTicketGrant) return false;
-
-            tickets.balance += TemporaryStartupTicketGrant;
-            tickets.totalEarned += TemporaryStartupTicketGrant;
-            temporaryStartupTicketGrantAppliedThisProcess = true;
-            return true;
+            float taken = Mathf.Clamp(backgroundCatchUpSeconds, 0f, Mathf.Max(0f, maxSeconds));
+            backgroundCatchUpSeconds -= taken;
+            return taken;
         }
 
-        private static void UndoTemporaryStartupTicketGrant(StreetTicketData tickets)
+        private bool RoundIsRunning => playerActive && sim != null && (sim.IsExternalCampaignRuntime
+            ? towerDefenseMode != null && towerDefenseMode.Phase == TowerDefenseRunPhase.Playing
+            : sim.Phase == RoundPhase.Playing);
+
+        private void RecordBackgroundTime(bool paused)
         {
-            if (tickets == null || !temporaryStartupTicketGrantAppliedThisProcess) return;
-            tickets.balance -= TemporaryStartupTicketGrant;
-            tickets.totalEarned -= TemporaryStartupTicketGrant;
-            temporaryStartupTicketGrantAppliedThisProcess = false;
+            if (paused) { backgroundSinceUtc = DateTime.UtcNow; return; }
+            if (!backgroundSinceUtc.HasValue) return;
+            double away = (DateTime.UtcNow - backgroundSinceUtc.Value).TotalSeconds;
+            backgroundSinceUtc = null;
+            // A clock moved backwards gives nothing; a very long absence is capped.
+            if (away > 0d && RoundIsRunning)
+                backgroundCatchUpSeconds = Mathf.Min(MaxBackgroundCatchUpSeconds, backgroundCatchUpSeconds + (float)Math.Min(away, MaxBackgroundCatchUpSeconds));
         }
 
         private void Update()
         {
+            // Owed time only belongs to the round that was running; paused, finished or left rounds drop it.
+            if (backgroundCatchUpSeconds > 0f && !RoundIsRunning) backgroundCatchUpSeconds = 0f;
             if (!playerActive || sim == null || TowerDefenseGameMode.CampaignStepSuspended) return;
             sim.Step(Time.deltaTime);
+            // Normal levels: up to 30 s of the time away per frame, in the simulation's own 10 s calls.
+            for (int i = 0; i < 3 && backgroundCatchUpSeconds > 0f && !sim.IsExternalCampaignRuntime && sim.Phase == RoundPhase.Playing; i++)
+                sim.Step(TakeBackgroundCatchUp(10f));
             ProcessRoundResult();
         }
         private void OnApplicationPause(bool paused)
         {
+            RecordBackgroundTime(paused);
             if (!paused || (!playerActive && !suspensionRequested)) return;
             if (playerActive && sim != null && sim.IsExternalCampaignRuntime)
             {
@@ -400,16 +458,12 @@ namespace HayChoriYPaty
             if (sim.Phase == RoundPhase.Won)
             {
                 int nextLevel = StreetSimulation.NextCampaignLevelId(sim.LevelIndex);
-                bool firstTimeUnlock = nextLevel >= 0 && !IsLevelUnlocked(nextLevel);
                 if (nextLevel >= 0) SetCampaignLevelUnlocked(nextLevel);
                 save.unlockedLevel = Mathf.Max(save.unlockedLevel, Mathf.Min(10, sim.LevelIndex + 1));
-                if (market != null && nextLevel >= 0 && nextLevel != StreetSimulation.HuracanBonusLevelId)
-                {
-                    var nextLevelSimulation = new StreetSimulation(balance, nextLevel, sim.Price);
-                    market.GrantFirstUnlockStockBonus(nextLevelSimulation, firstTimeUnlock);
-                }
+                // Plan C (2026-12-05): no unlock allowance; replaying a won level refills the wallet.
             }
-            if (receipt.won && !receipt.chulengoManaged)
+            // Plan D (2026-12-06): Tower Defense pays no coins, so it never opens the Chulengo.
+            if (receipt.won && !receipt.chulengoManaged && !StreetSimulation.IsTowerDefenseLevel(receipt.level))
             {
                 StreetMatchRecord victoryMatch = BuildMatchRecord(receipt);
                 if (!market.PrepareChulengo())
@@ -428,8 +482,13 @@ namespace HayChoriYPaty
                 }
                 return resultSaved;
             }
+            // Plan D (2026-12-06): a finished Tower Defense, won or not, pays tickets for its active play
+            // time in the same snapshot as its match; a victory also opens the next level.
             if (save.pendingMatch == null) save.pendingMatch = BuildMatchRecord(receipt);
-            if (save.pendingMatch.won && !EnsureVictoryTicketAwarded(save.pendingMatch))
+            bool ticketsReady = StreetSimulation.IsTowerDefenseLevel(save.pendingMatch.level)
+                ? EnsureTowerDefenseTicketsAwarded(save.pendingMatch)
+                : !save.pendingMatch.won || !VictoryEarnsTicket(save.pendingMatch) || EnsureVictoryTicketAwarded(save.pendingMatch);
+            if (!ticketsReady)
             {
                 RestoreCampaignProgress(previousUnlocked, previousCampaignUnlocks, previousHuracanUnlocked,
                     previousArgentinosUnlocked, previousLegacyRacingUnlocked);
@@ -611,7 +670,7 @@ namespace HayChoriYPaty
             record.progressionBonusCents = receipt.progressionBonusCents;
             record.rewardCents = receipt.earnedCents;
             save.pendingMatch = record;
-            if (!EnsureVictoryTicketAwarded(record)) return false;
+            if (VictoryEarnsTicket(record) && !EnsureVictoryTicketAwarded(record)) return false;
             ApplyCampaignMatchStatistics(record);
             save.pendingVictoryMatch = null;
             resultSaved = SaveWithMatch(record);
@@ -636,6 +695,8 @@ namespace HayChoriYPaty
             resumedChulengoResult = false;
             selectedLevel = level;
             if (!market.Data.attemptActive) market.SelectPreparationLevel(level);
+            // The one-time permit credit lands on the first paid level selected (All Boys and TD are free).
+            if (!HasWonLevel(level)) market.EnsureInitialRequiredPermitsCredit(level, IsBeforeFirstVictory);
             ResetAttemptMetrics();
             sim = NewReadySimulation(level); resultSaved = false;
             InitializeDeliverySound();
@@ -662,37 +723,46 @@ namespace HayChoriYPaty
         }
         public void SetProductPrice(int product,float value) { if(playerActive && sim!=null && sim.Phase==RoundPhase.Ready)sim.SetProductPrice(product,value); }
         public void StartRound() { TryStartRound(); }
-        public bool TryStartRound()
+        public bool TryStartRound() => TryStartRoundWithSaveFeedback(out _);
+
+        // This reports only a rejected initial write, whose existing rollback makes a retry safe.
+        internal bool TryStartRoundWithSaveFeedback(out bool initialSaveRejected)
         {
+            initialSaveRejected = false;
             // Both stable TD IDs are owned by the external mode, never the traditional simulation.
             if (sim == null || StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex)) return false;
-            return TryStartRoundCore(false);
+            return TryStartRoundCore(false, out initialSaveRejected);
         }
 
-        public bool TryStartTowerDefenseRound()
+        public bool TryStartTowerDefenseRound() => TryStartTowerDefenseRoundWithSaveFeedback(out _);
+
+        internal bool TryStartTowerDefenseRoundWithSaveFeedback(out bool initialSaveRejected)
         {
+            initialSaveRejected = false;
             return sim != null && StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex) &&
-                IsLevelUnlocked(sim.LevelIndex) && TryStartRoundCore(true);
+                IsLevelUnlocked(sim.LevelIndex) && TryStartRoundCore(true, out initialSaveRejected);
         }
 
-        private bool TryStartRoundCore(bool externalTowerDefense)
+        private bool TryStartRoundCore(bool externalTowerDefense, out bool initialSaveRejected)
         {
+            initialSaveRejected = false;
             if (!playerActive || !CanStartRound) return false;
             if (sim.IsBonusTrack) return TryStartBonusRound();
             long[] ticketGrants = new long[5];
-            bool eligibleLevel = sim.LevelIndex >= 5 && !externalTowerDefense;
+            bool eligibleLevel = StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex) && !externalTowerDefense;
             if (eligibleLevel) Array.Copy(save.tickets.pendingWorkersByRole, ticketGrants, ticketGrants.Length);
             if (!sim.CanStartRoundWithTicketWorkers(ticketGrants)) return false;
 
             string previousMarket = JsonUtility.ToJson(market.Data);
             string previousTickets = JsonUtility.ToJson(save.tickets);
-            market.EnsureLevelOneStartingStock(sim);
-            if (!market.BeginAttempt(sim))
+            bool replay = IsReplayingCompletedLevel;
+            if (!replay) market.EnsureLevelOneStartingStock(sim);
+            if (!(replay ? market.BeginReplayAttempt(sim) : market.BeginAttempt(sim)))
             {
                 RestoreMarketAfterFailedStart(previousMarket);
                 return false;
             }
-            market.ConsumePreparationPermits(sim.LevelIndex);
+            if (!replay) market.ConsumePreparationPermits(sim.LevelIndex);
             if (eligibleLevel)
                 for (int role = 0; role < ticketGrants.Length; role++)
                     save.tickets.pendingWorkersByRole[role] -= ticketGrants[role];
@@ -702,6 +772,7 @@ namespace HayChoriYPaty
             // The same durable snapshot confirms the attempt and consumes eligible reservations.
             if (!Save())
             {
+                initialSaveRejected = true;
                 save.statistics.attemptsStarted--;
                 save.activeAttemptId = null; activeAttemptId = null;
                 save.tickets = JsonUtility.FromJson<StreetTicketData>(previousTickets);
@@ -709,7 +780,7 @@ namespace HayChoriYPaty
                 RestoreMarketAfterFailedStart(previousMarket);
                 return false;
             }
-            sim.BindIngredientStock(market);
+            sim.BindIngredientStock(replay ? null : market);
             resultSaved = false;
             if (!sim.StartRound(ticketGrants) || (externalTowerDefense && !sim.BeginExternalCampaignRuntime()))
             {
@@ -722,6 +793,8 @@ namespace HayChoriYPaty
                 if (!Save()) FreezeAfterUnpersistedMutation();
                 return false;
             }
+            // The ranking compares every new victory on the same board, including first clears and ticket workers.
+            if (!externalTowerDefense) sim.EnableLevelRankingClock();
             if (!Save())
             {
                 FreezeAfterUnpersistedMutation();
@@ -733,13 +806,20 @@ namespace HayChoriYPaty
         public bool AttachTowerDefenseRuntime(TowerDefenseGameMode mode)
         {
             if (!playerActive || sim == null || !sim.IsExternalCampaignRuntime || mode == null) return false;
-            towerDefenseMode = mode;
+            mode.EnableLevelRankingClock();
+            SetTowerDefenseRuntime(mode);
             return PersistTowerDefenseProgress(mode);
         }
 
         public void DetachTowerDefenseRuntime(TowerDefenseGameMode mode)
         {
-            if (ReferenceEquals(towerDefenseMode, mode)) towerDefenseMode = null;
+            if (ReferenceEquals(towerDefenseMode, mode)) SetTowerDefenseRuntime(null);
+        }
+
+        private void SetTowerDefenseRuntime(TowerDefenseGameMode mode)
+        {
+            towerDefenseMode = mode;
+            if (deliverySound != null) deliverySound.BindTowerDefense(mode);
         }
 
         public bool PersistTowerDefenseProgress(TowerDefenseGameMode mode)
@@ -757,7 +837,7 @@ namespace HayChoriYPaty
                 mode.Phase != TowerDefenseRunPhase.Finished || (!mode.HasWon && !mode.HasLost)) return false;
             if (sim.Phase == RoundPhase.Playing && !ImportTowerDefenseState(mode, true, mode.HasWon)) return false;
             bool saved = ProcessRoundResult();
-            if (saved) towerDefenseMode = null;
+            if (saved) SetTowerDefenseRuntime(null);
             return saved;
         }
 
@@ -771,12 +851,12 @@ namespace HayChoriYPaty
             if (sim.Phase == RoundPhase.Won || sim.Phase == RoundPhase.Lost)
             {
                 bool resultSaved = ProcessRoundResult();
-                if (resultSaved) towerDefenseMode = null;
+                if (resultSaved) SetTowerDefenseRuntime(null);
                 return resultSaved;
             }
             if (sim.Phase != RoundPhase.Playing || !ImportTowerDefenseState(mode, false, false)) return false;
             bool saved = ReturnToLevels();
-            if (saved) towerDefenseMode = null;
+            if (saved) SetTowerDefenseRuntime(null);
             return saved;
         }
 
@@ -810,28 +890,17 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public bool TryHireTowerDefenseAt(TowerDefenseGameMode mode, StreetWorkerRole role, Vector2 position)
+        public bool TryHireTowerDefenseAtPost(TowerDefenseGameMode mode, StreetWorkerRole role)
         {
             int index = (int)role;
             if (!playerActive || sim == null || mode == null || !sim.IsExternalCampaignRuntime ||
-                mode != towerDefenseMode || index < 0 || index >= 5 || !mode.CanHireAt(role, position)) return false;
+                mode != towerDefenseMode || index < 0 || index >= 5 || !mode.CanHireAtPost(role)) return false;
             int cost = mode.HireCost(role);
-            if (cost <= 0 || !mode.TryHireAt(role, position)) return false;
+            if (cost <= 0 || !mode.TryHireAtPost(role)) return false;
             long cents = (long)cost * 100L;
             save.statistics.paidHiresByRole[index]++;
             save.statistics.hireSpendCentsByRole[index] += cents;
             save.statistics.hireSpendTotalCents += cents;
-            return PersistTowerDefenseProgress(mode);
-        }
-
-        public bool TryPlaceTowerDefenseStation(TowerDefenseGameMode mode, TowerDefenseStationKind kind, Vector2 position)
-        {
-            if (!playerActive || sim == null || mode == null || mode != towerDefenseMode || !sim.IsExternalCampaignRuntime ||
-                !mode.EquipmentPlacementAllowed) return false;
-            TowerDefensePlacedStation placed;
-            int cost = mode.StationCost(kind);
-            if (!mode.TryPlaceStation(kind, position, out placed)) return false;
-            save.statistics.equipmentSpendTotalCents += (long)cost * 100L;
             return PersistTowerDefenseProgress(mode);
         }
 
@@ -852,7 +921,7 @@ namespace HayChoriYPaty
         {
             if (!playerActive || sim == null || !sim.IsBonusTrack || !CanStartRound || save.bonusTrack == null) return false;
             string previousMarket = JsonUtility.ToJson(market.Data);
-            market.ConsumePreparationPermits(sim.LevelIndex);
+            if (!IsReplayingCompletedLevel) market.ConsumePreparationPermits(sim.LevelIndex);
             string previousAttempt = save.activeAttemptId;
             long previousStarted = save.statistics.attemptsStarted;
             long previousBonusStarted = save.bonusTrack.attemptsStarted;
@@ -887,14 +956,17 @@ namespace HayChoriYPaty
         public bool ChooseBonusEmergencyRole(StreetWorkerRole role) => playerActive && sim != null && sim.ChooseBonusEmergencyRole(role);
         public bool ActivateBonusAguante() => playerActive && sim != null && sim.ActivateBonusAguante();
 
+        // Eligibility for the current preparation, before checking the chosen role or available tickets.
+        internal bool CanPrepareTicketExtras =>
+            playerActive && save?.tickets != null && market != null && sim != null &&
+            IsLevelUnlocked(sim.LevelIndex) && StreetSimulation.IsRacingOrLaterLevel(sim.LevelIndex) && !sim.IsBonusTrack && sim.Phase == RoundPhase.Ready &&
+            !HasPendingChulengo && !resumedChulengoResult && !market.Data.attemptActive &&
+            !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex);
+
         public bool CanRedeemTicketWorker(StreetWorkerRole role)
         {
             int index = (int)role;
-            return playerActive && save?.tickets != null && market != null && sim != null &&
-                IsLevelUnlocked(sim.LevelIndex) && sim.LevelIndex >= 5 && !sim.IsBonusTrack && sim.Phase == RoundPhase.Ready &&
-                !HasPendingChulengo && !resumedChulengoResult && !market.Data.attemptActive &&
-                !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex) &&
-                index >= 0 && index < 5 && sim.HasRole(role) && save.tickets.balance >= 3 &&
+            return CanPrepareTicketExtras && index >= 0 && index < 5 && sim.HasRole(role) && save.tickets.balance >= 3 &&
                 save.tickets.totalSpent <= long.MaxValue - 3 && save.tickets.pendingWorkersByRole[index] < long.MaxValue;
         }
 
@@ -937,30 +1009,70 @@ namespace HayChoriYPaty
             market = new StreetMarket(JsonUtility.FromJson<StreetMarketData>(serializedMarket), balance);
             save.market = market.Data;
         }
-        public bool TryBuyIngredient(int ingredient, int packs, long operationId = 0)
+        private bool CanPurchaseIngredients() => playerActive && !HasPendingChulengo && !resumedChulengoResult &&
+            market != null && sim != null && sim.Phase == RoundPhase.Ready && UnlockedLevel > 0;
+
+        private void TrackIngredientPurchase(int ingredient, int packs)
         {
-            if (!playerActive || HasPendingChulengo || resumedChulengoResult || market == null || sim == null || sim.Phase != RoundPhase.Ready || UnlockedLevel == 0) return false;
-            string before = JsonUtility.ToJson(market.Data);
-            if (!market.TryBuy(sim, ingredient, packs, UnlockedLevel,
-                operationId == 0 ? market.NextPurchaseId : operationId)) return false;
             save.statistics.purchasedUnitsByIngredient[ingredient] += (long)packs * StreetIngredientCatalog.PackUnits[ingredient];
             long purchaseCost = (long)packs * market.PackPriceCents(ingredient);
             save.statistics.purchaseSpendCentsByIngredient[ingredient] += purchaseCost;
             save.statistics.ingredientSpendTotalCents += purchaseCost;
+        }
+
+        public bool TryBuyIngredient(int ingredient, int packs, long operationId = 0)
+        {
+            if (!CanPurchaseIngredients()) return false;
+            string before = JsonUtility.ToJson(market.Data);
+            if (!market.TryBuy(sim, ingredient, packs, UnlockedLevel,
+                operationId == 0 ? market.NextPurchaseId : operationId)) return false;
+            TrackIngredientPurchase(ingredient, packs);
             if (Save()) return true;
-            save.statistics.purchasedUnitsByIngredient[ingredient] -= (long)packs * StreetIngredientCatalog.PackUnits[ingredient];
-            save.statistics.purchaseSpendCentsByIngredient[ingredient] -= purchaseCost;
-            save.statistics.ingredientSpendTotalCents -= purchaseCost;
-            market = new StreetMarket(JsonUtility.FromJson<StreetMarketData>(before), balance);
-            save.market = market.Data;
+            TrackIngredientPurchase(ingredient, -packs);
+            RestoreMarketAfterFailedStart(before);
+            return false;
+        }
+
+        public bool TryBuyMissingIngredients()
+        {
+            if (IsReplayingCompletedLevel || !CanPurchaseIngredients() || market.Data.attemptActive ||
+                market.MinimumPurchaseCostCents(sim) > market.BalanceCents) return false;
+            var nextMarket = new StreetMarket(JsonUtility.FromJson<StreetMarketData>(JsonUtility.ToJson(market.Data)), balance);
+            var boughtPacks = new int[StreetIngredientCatalog.Names.Length];
+            bool hasPurchase = false;
+            for (int ingredient = 0; ingredient < boughtPacks.Length; ingredient++)
+            {
+                int packs = nextMarket.MissingPacks(sim, ingredient);
+                if (packs <= 0) continue;
+                if (!nextMarket.TryBuy(sim, ingredient, packs, UnlockedLevel, nextMarket.NextPurchaseId)) return false;
+                boughtPacks[ingredient] = packs;
+                hasPurchase = true;
+            }
+            if (!hasPurchase) return false;
+
+            // Preserve per-ingredient counters, but never persist a prefix of the batch.
+            StreetMarket previousMarket = market;
+            market = nextMarket;
+            for (int ingredient = 0; ingredient < boughtPacks.Length; ingredient++)
+                if (boughtPacks[ingredient] > 0) TrackIngredientPurchase(ingredient, boughtPacks[ingredient]);
+            if (Save()) return true;
+            for (int ingredient = 0; ingredient < boughtPacks.Length; ingredient++)
+                if (boughtPacks[ingredient] > 0) TrackIngredientPurchase(ingredient, -boughtPacks[ingredient]);
+            market = previousMarket;
+            save.market = previousMarket.Data;
             return false;
         }
         public bool IsPreparationPermitPurchased(int itemId) => playerActive && market != null && sim != null &&
             market.IsPreparationPermitPurchased(itemId, sim.LevelIndex);
+        /// <summary>Price of one permit for the level being prepared (Plan C, 2026-12-05).</summary>
+        public long PreparationPermitPriceCents(int itemId) => market != null && sim != null ?
+            market.PreparationPermitPriceCents(itemId, sim.LevelIndex) : 0L;
+        /// <summary>All Boys and the Tower Defense levels need no permits.</summary>
+        public bool PreparationPermitsExempt => market != null && sim != null && market.PreparationPermitsExempt(sim.LevelIndex);
 
         public bool TryBuyPreparationPermit(int itemId)
         {
-            if (!playerActive || HasPendingChulengo || resumedChulengoResult || market == null || sim == null ||
+            if (!playerActive || IsReplayingCompletedLevel || HasPendingChulengo || resumedChulengoResult || market == null || sim == null ||
                 sim.Phase != RoundPhase.Ready || market.Data.attemptActive ||
                 market.Data.preparationLevelId != sim.LevelIndex) return false;
             string before = JsonUtility.ToJson(market.Data);
@@ -970,7 +1082,7 @@ namespace HayChoriYPaty
             RestoreMarketAfterFailedStart(before);
             return false;
         }
-        public bool BuyMissingIngredient(int ingredient) => market != null &&
+        public bool BuyMissingIngredient(int ingredient) => !IsReplayingCompletedLevel && market != null &&
             TryBuyIngredient(ingredient, market.MissingPacks(sim, ingredient));
         public bool TryHire() { return TryHireParrillero(); }
         public bool TryHireParrillero() { return HireRole(StreetWorkerRole.Parrillero); }
@@ -1052,7 +1164,7 @@ namespace HayChoriYPaty
             if (sim.Phase == RoundPhase.Playing && market.Data.attemptActive)
             {
                 StreetMatchRecord abandoned = BuildAbandonedMatchRecord();
-                market.AbortAttempt(); // Keep the existing policy: restore the round's stock snapshot.
+                market.AbandonAttempt(); // Plan C (2026-12-05): quitting is a defeat; cooked stock is not returned.
                 for (int i = 0; i < 10; i++) abandoned.stockRemaining[i] = market.Units(i);
                 save.pendingMatch = abandoned;
                 save.statistics.ApplyMatch(abandoned);
@@ -1077,7 +1189,7 @@ namespace HayChoriYPaty
             playerActive = false; suspensionRequested = true;
             if (!Save()) return false;
             if (deliverySound != null) deliverySound.Initialize(null);
-            sim = null; market = null; persist = null; activeAttemptId = null; towerDefenseMode = null;
+            sim = null; market = null; persist = null; activeAttemptId = null; SetTowerDefenseRuntime(null);
             suspensionRequested = false;
             return true;
         }
@@ -1122,6 +1234,10 @@ namespace HayChoriYPaty
                     !data.unlockedLevelIds[0] ||
                     (data.tickets != null && !data.tickets.IsValid())) { data = null; return false; }
                 data.unlockedLevel = Mathf.Clamp(data.unlockedLevel, 0, 10);
+                // 2026-12-03 order (… River, Luján, Boca): River now opens Luján and Luján opens Boca.
+                // A profile that reached Boca under the old order (River → Boca) keeps it and also gets Luján, never a locked gap.
+                if (data.unlockedLevelIds[8] && !data.unlockedLevelIds[StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId])
+                    data.unlockedLevelIds[StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId] = true;
                 data.price = Mathf.Clamp(data.price, balance.minPrice, balance.maxPrice);
                 data.staff = Mathf.Max(1, data.staff);
                 data.speed = Mathf.Max(0, data.speed);
@@ -1237,7 +1353,6 @@ namespace HayChoriYPaty
             return data;
         }
 
-
         private bool InitializeTicketData(SaveData data)
         {
             if (data == null) return false;
@@ -1279,6 +1394,87 @@ namespace HayChoriYPaty
             return total;
         }
 
+        /// <summary>Plan D (2026-12-06): traditional levels pay only coins; tickets come from Tower Defense.</summary>
+        private static bool VictoryEarnsTicket(StreetMatchRecord record) => false;
+
+        /// <summary>Plan D (2026-12-06): no traditional victory shows a ticket on the Chulengo.</summary>
+        public bool CurrentVictoryEarnsTicket => false;
+
+        /// <summary>Plan D: credits a finished Tower Defense once per attempt, together with its match snapshot.</summary>
+        private bool EnsureTowerDefenseTicketsAwarded(StreetMatchRecord record)
+        {
+            if (record == null || record.abandoned || string.IsNullOrEmpty(record.attemptId) || save?.tickets == null) return false;
+            StreetTicketData tickets = save.tickets;
+            if (tickets.lastTowerDefenseAttemptId == record.attemptId) return true;
+            long carryBefore = tickets.towerDefenseCarryMilliseconds;
+            long active = StreetTowerDefenseTickets.ActiveMillisecondsFromSeconds(record.elapsedSeconds);
+            // 2026-12-07 (a pedido): the result credits the plain tickets (×1, "cobrar"); the figurita is drawn only if MULTIPLICAR is pressed.
+            int numerator = StreetTowerDefenseTickets.NoMultiplierNumerator;
+            if (!StreetTowerDefenseTickets.TryCompute(carryBefore, active, numerator,
+                    out long baseTickets, out long awarded, out long carryAfter) ||
+                tickets.balance > long.MaxValue - awarded || tickets.totalEarned > long.MaxValue - awarded) return false;
+            tickets.balance += awarded;
+            tickets.totalEarned += awarded;
+            tickets.towerDefenseCarryMilliseconds = carryAfter;
+            tickets.lastTowerDefenseAttemptId = record.attemptId;
+            tickets.lastTowerDefenseLevel = record.level;
+            tickets.lastTowerDefenseWon = record.won;
+            tickets.lastTowerDefenseActiveMilliseconds = active;
+            tickets.lastTowerDefenseCarryBeforeMilliseconds = carryBefore;
+            tickets.lastTowerDefenseBaseTickets = baseTickets;
+            tickets.lastTowerDefenseAwardedTickets = awarded;
+            tickets.lastTowerDefenseMultiplierNumerator = numerator;
+            tickets.lastTowerDefenseMultiplied = false;
+            return true;
+        }
+
+        /// <summary>
+        /// MULTIPLICAR on the Tower Defense closing screen: draws the figurita once, credits the difference over the
+        /// base tickets already collected and saves it. Pressing it again (or after a reload) never draws twice.
+        /// </summary>
+        public bool TryMultiplyCurrentTowerDefenseTickets(out StreetTowerDefenseTicketAward award)
+        {
+            if (!TryGetCurrentTowerDefenseTicketAward(out award)) return false;
+            StreetTicketData tickets = save.tickets;
+            if (tickets.lastTowerDefenseMultiplied) return true;
+            if (award.BaseTickets <= 0) return false;
+            int numerator = StreetTowerDefenseTickets.DrawFiguritaNumerator();
+            if (!StreetTowerDefenseTickets.TryCompute(tickets.lastTowerDefenseCarryBeforeMilliseconds, tickets.lastTowerDefenseActiveMilliseconds,
+                    numerator, out long baseTickets, out long awarded, out _) || baseTickets != tickets.lastTowerDefenseBaseTickets) return false;
+            long extra = awarded - tickets.lastTowerDefenseAwardedTickets;
+            if (extra < 0L || tickets.balance > long.MaxValue - extra || tickets.totalEarned > long.MaxValue - extra) return false;
+            long balance = tickets.balance, earned = tickets.totalEarned, previousAwarded = tickets.lastTowerDefenseAwardedTickets;
+            int previousNumerator = tickets.lastTowerDefenseMultiplierNumerator;
+            tickets.balance += extra;
+            tickets.totalEarned += extra;
+            tickets.lastTowerDefenseAwardedTickets = awarded;
+            tickets.lastTowerDefenseMultiplierNumerator = numerator;
+            tickets.lastTowerDefenseMultiplied = true;
+            if (!Save())
+            {
+                tickets.balance = balance; tickets.totalEarned = earned; tickets.lastTowerDefenseAwardedTickets = previousAwarded;
+                tickets.lastTowerDefenseMultiplierNumerator = previousNumerator; tickets.lastTowerDefenseMultiplied = false;
+                return false;
+            }
+            return TryGetCurrentTowerDefenseTicketAward(out award);
+        }
+
+        /// <summary>The Tower Defense result on screen and the tickets it already credited.</summary>
+        public bool TryGetCurrentTowerDefenseTicketAward(out StreetTowerDefenseTicketAward award)
+        {
+            award = default;
+            StreetTicketData tickets = save?.tickets;
+            if (!playerActive || sim == null || tickets == null || !resultSaved ||
+                (sim.Phase != RoundPhase.Won && sim.Phase != RoundPhase.Lost) ||
+                !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex) || tickets.lastTowerDefenseLevel != sim.LevelIndex ||
+                string.IsNullOrEmpty(tickets.lastTowerDefenseAttemptId)) return false;
+            award = new StreetTowerDefenseTicketAward(tickets.lastTowerDefenseAttemptId, tickets.lastTowerDefenseLevel,
+                tickets.lastTowerDefenseWon, tickets.lastTowerDefenseActiveMilliseconds, tickets.lastTowerDefenseCarryBeforeMilliseconds,
+                tickets.towerDefenseCarryMilliseconds, tickets.lastTowerDefenseBaseTickets, tickets.lastTowerDefenseAwardedTickets,
+                tickets.lastTowerDefenseMultiplierNumerator, tickets.lastTowerDefenseMultiplied);
+            return true;
+        }
+
         private bool EnsureVictoryTicketAwarded(StreetMatchRecord record)
         {
             if (record == null || !record.won || record.abandoned || string.IsNullOrEmpty(record.attemptId) || save?.tickets == null) return false;
@@ -1306,21 +1502,47 @@ namespace HayChoriYPaty
                 attemptId = Guid.NewGuid().ToString("N");
                 activeAttemptId = save.activeAttemptId = attemptId;
             }
+            bool towerDefense = sim.IsExternalCampaignRuntime && towerDefenseMode != null && StreetLevelRanking.IsTowerDefenseLevel(level);
             var record = new StreetMatchRecord {
                 id = attemptId, attemptId = attemptId,
                 utc = DateTime.UtcNow.ToString("o"), level = level, club = StreetSimulation.LevelDisplayNames[level],
                 won = receipt.won, result = receipt.won ? "won" : "lost", elapsedSeconds = sim.Elapsed, grossSalesCents = receipt.grossSalesCents,
+                WonWithoutTicketExtras = receipt.won && Array.TrueForAll(sim.TicketWorkerCountsByRole, count => count == 0L),
                 hireSpendCents = attemptHireSpendCents, speedSpendCents = attemptSpeedSpendCents, equipmentSpendCents = attemptEquipmentSpendCents,
                 initialCoinsCents = (long)StreetSimulation.GetStartingCoinsForLevel(balance, level) * 100L,
                 leftoverCents = receipt.leftoverCents, halfSalesRewardCents = receipt.recognizedSalesCents,
                 leftoverBonusCents = receipt.bonusCents, progressionBonusCents = receipt.progressionBonusCents,
                 rewardCents = receipt.earnedCents,
-                customersAttended = sim.CustomersAttended, customersLost = sim.CustomersLost, ordersCompleted = sim.OrdersCompleted
+                customersAttended = sim.CustomersAttended, customersLost = sim.CustomersLost,
+                ordersCompleted = towerDefense ? towerDefenseMode.OrdersCompleted : sim.OrdersCompleted
             };
+            if (towerDefense)
+            {
+                int milliseconds = towerDefenseMode.RankedElapsedMilliseconds;
+                if (StreetLevelRanking.IsValidTowerDefenseMark(level, towerDefenseMode.OrdersCompleted, milliseconds))
+                {
+                    record.levelRankingVersion = StreetLevelRanking.TowerDefenseRankingVersion;
+                    record.levelRankingMilliseconds = milliseconds;
+                }
+            }
+            else if (receipt.won)
+            {
+                int milliseconds = sim.RankedWinMilliseconds;
+                if (StreetLevelRanking.IsValidMark(milliseconds))
+                {
+                    record.levelRankingVersion = StreetLevelRanking.BalanceVersion;
+                    record.levelRankingMilliseconds = milliseconds;
+                }
+            }
             for (int i = 0; i < 7; i++) record.salesByProduct[i] = sim.GetProductDelivered(i);
             for (int i = 0; i < 10; i++) { record.stockConsumed[i] = At(receipt.consumedUnits, i); record.stockRemaining[i] = At(receipt.remainingUnits, i); }
             record.hiresByRole = (long[])attemptHiresByRole.Clone();
             return record;
+        }
+
+        public bool TryGetTowerDefenseRankingBest(int levelId, out int customers, out int milliseconds)
+        {
+            return StreetLevelRanking.TryGetTowerDefenseBest(PlayerStatistics, levelId, out customers, out milliseconds);
         }
 
         private StreetMatchRecord BuildBonusMatchRecord(StreetBonusTrackState attempt)
@@ -1362,7 +1584,7 @@ namespace HayChoriYPaty
             {
                 long delivered = sim.GetProductDelivered(product);
                 record.salesByProduct[product] = delivered;
-                if (!sim.IsExternalCampaignRuntime && !(sim.UsesActiveCooks && product < 4))
+                if (!IsReplayingCompletedLevel && !sim.IsExternalCampaignRuntime && !(sim.UsesActiveCooks && product < 4))
                     foreach (int ingredient in StreetIngredientCatalog.Recipe(product))
                         record.stockConsumed[ingredient] += delivered;
             }
@@ -1387,6 +1609,17 @@ namespace HayChoriYPaty
                 return ResolveVictoryChoice(market.LastResult.chulengoSector);
             }
             return SaveWithMatch(null);
+        }
+
+        private int FinishedTowerDefenseLossSuccessor(StreetMatchRecord match)
+        {
+            if (match == null || match.won || match.abandoned || match.result != "lost" ||
+                !StreetSimulation.IsTowerDefenseLevel(match.level) || IsLegacyTraditionalLosRedondosPending(match))
+                return -1;
+            bool currentDefenseLoss = sim.IsExternalCampaignRuntime && sim.LevelIndex == match.level && sim.Phase == RoundPhase.Lost;
+            if (!currentDefenseLoss && match.levelRankingVersion != StreetLevelRanking.TowerDefenseRankingVersion)
+                return -1;
+            return StreetSimulation.NextCampaignLevelId(match.level);
         }
 
         private bool SaveWithMatch(StreetMatchRecord match)
@@ -1418,9 +1651,17 @@ namespace HayChoriYPaty
             StreetMatchRecord pendingToRestore = null;
             StreetMatchRecord summaryToRestore = null;
             string activeAttemptToRestore = null;
+            StreetMatchRecord outputMatch = match ?? (HasPendingChulengo ? null : save.pendingMatch);
+            int bonusSuccessor = FinishedTowerDefenseLossSuccessor(outputMatch);
+            bool unlockOnBonusClose = bonusSuccessor >= 0 && !IsLevelUnlocked(bonusSuccessor);
+            bool bonusUnlockSaved = false;
+            bool previousHuracanUnlocked = save.huracanUnlocked;
+            bool previousArgentinosUnlocked = save.argentinosUnlocked;
+            bool previousLegacyRacingUnlocked = save.legacyRacingUnlocked;
             try
             {
-                StreetMatchRecord outputMatch = match ?? (HasPendingChulengo ? null : save.pendingMatch);
+                // Include the next level in the same durable write as the completed bonus.
+                if (unlockOnBonusClose) SetCampaignLevelUnlocked(bonusSuccessor);
                 if (outputMatch != null && ReferenceEquals(save.pendingMatch, outputMatch))
                 {
                     // Outbox owns the match separately; the committed v4 snapshot must not requeue it.
@@ -1449,6 +1690,7 @@ namespace HayChoriYPaty
                 if (persist == null && AllowEditorTestInitialization)
                 { PlayerPrefs.SetString(SaveKey, json); PlayerPrefs.Save(); ok = true; }
 #endif
+                bonusUnlockSaved = ok;
                 if (ok && outputMatch != null)
                 {
                     resultSaved = true;
@@ -1469,6 +1711,16 @@ namespace HayChoriYPaty
                 if (save.activeAttemptSummary == null && summaryToRestore != null) save.activeAttemptSummary = summaryToRestore;
                 Debug.LogError("No se pudo guardar Mercado y progreso: " + error.Message);
                 return false;
+            }
+            finally
+            {
+                if (unlockOnBonusClose && !bonusUnlockSaved)
+                {
+                    save.unlockedLevelIds[bonusSuccessor] = false;
+                    save.huracanUnlocked = previousHuracanUnlocked;
+                    save.argentinosUnlocked = previousArgentinosUnlocked;
+                    save.legacyRacingUnlocked = previousLegacyRacingUnlocked;
+                }
             }
         }
 

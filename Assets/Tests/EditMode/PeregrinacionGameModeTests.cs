@@ -24,6 +24,42 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void CShapedRouteIsOneFenceAroundAWorkPocketAndFansWalkItsOutside()
+        {
+            Type routeType = RuntimeType("TowerDefenseRouteGeometryConfig");
+            Type kindType = RuntimeType("TowerDefenseRouteKind");
+            Type geometryType = RuntimeType("TowerDefenseRouteGeometry");
+            MethodInfo generate = geometryType.GetMethod("Generate", BindingFlags.Public | BindingFlags.Static);
+            object c = Activator.CreateInstance(routeType);
+            Set(c, "RouteKind", Enum.ToObject(kindType, 2));
+            Set(c, "RowCount", 1);
+            Set(c, "SegmentLengths", new[] { 400f });
+            Set(c, "CorridorWidth", 24f);
+            Set(c, "HorizontalCorridorWidth", 24f);
+            Set(c, "RowSpacing", 500f);
+            Set(c, "PlayableBounds", new Rect(-250f, -300f, 520f, 600f));
+            Set(c, "WorkBounds", new Rect(-200f, -230f, 380f, 460f));
+            Set(c, "TurnSegments", 16);
+            object result = generate.Invoke(null, new[] { c });
+            Assert.IsTrue(Get<bool>(result, "IsValid"), string.Join("; ", Get<string[]>(Get<object>(result, "Validation"), "Errors")));
+            Vector2[] path = Get<Vector2[]>(result, "Centerline"), fence = Get<Vector2[]>(result, "RightBoundary");
+            // Top run to the right, the right connector down, the bottom run back to the left.
+            Assert.Greater(path[1].x, path[0].x);
+            Assert.That(path[1].y, Is.EqualTo(path[0].y).Within(.0001f));
+            Assert.Less(path[path.Length - 1].x, path[path.Length - 2].x);
+            Assert.Less(path[path.Length - 1].y, path[0].y);
+            // The single fence is the inner rail: below the top run, above the bottom run and left of the right connector.
+            Assert.Less(fence[0].y, path[0].y);
+            Assert.Greater(fence[fence.Length - 1].y, path[path.Length - 1].y);
+            Assert.Less(fence[1].x, path[1].x);
+            // A work pocket that pokes through the fence is rejected.
+            Set(c, "WorkBounds", new Rect(-200f, -230f, 380f, 520f));
+            Assert.IsFalse(Get<bool>(generate.Invoke(null, new[] { c }), "IsValid"), "WorkBounds above the top rail must be rejected.");
+            Set(c, "WorkBounds", new Rect(-200f, -230f, 480f, 460f));
+            Assert.IsFalse(Get<bool>(generate.Invoke(null, new[] { c }), "IsValid"), "WorkBounds right of the right rail must be rejected.");
+        }
+
+        [Test]
         public void HorizontalRouteIsOneStraightRowAndSerpentineLevelsKeepTheirOldRowRule()
         {
             Type routeType = RuntimeType("TowerDefenseRouteGeometryConfig");
@@ -67,7 +103,9 @@ namespace HayChoriYPaty.Tests
                 object priorRoute = Get<object>(level, "Route");
                 object priorGeometry = geometryType.GetMethod("Generate", BindingFlags.Public | BindingFlags.Static).Invoke(null, new[] { priorRoute });
                 Assert.IsTrue(Get<bool>(priorGeometry, "IsValid"), "Prior level route regressed: " + id);
-                Assert.AreEqual(0, Convert.ToInt32(Get<object>(priorRoute, "RouteKind")), "Prior level should remain serpentine: " + id);
+                // La Renga (13), Camioneros (9, since 2026-11-23) and Los Redondos (10, on La Renga's inverted C since cf5ac1f) all use the C-shaped single fence.
+                Assert.AreEqual(2, Convert.ToInt32(Get<object>(priorRoute, "RouteKind")),
+                    "La Renga, Camioneros and Los Redondos are the C-shaped single fence: " + id);
             }
         }
 
@@ -121,6 +159,22 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void HandOverCrossesStraightFromHandToHandWithoutAnArc()
+        {
+            MethodInfo handOver = RuntimeType("TowerDefenseWorldPresentation").GetMethod("HandOverPoint", BindingFlags.Static | BindingFlags.NonPublic);
+            Vector2 hand = new Vector2(1f, 2f), pilgrimHand = new Vector2(3f, 5f);
+            Assert.AreEqual(hand, (Vector2)handOver.Invoke(null, new object[] { hand, pilgrimHand, 0f }));
+            Assert.AreEqual(pilgrimHand, (Vector2)handOver.Invoke(null, new object[] { hand, pilgrimHand, 1f }));
+            Vector2 direction = pilgrimHand - hand;
+            for (float progress = .1f; progress < 1f; progress += .1f)
+            {
+                Vector2 point = (Vector2)handOver.Invoke(null, new object[] { hand, pilgrimHand, progress });
+                float cross = direction.x * (point.y - hand.y) - direction.y * (point.x - hand.x);
+                Assert.That(cross, Is.EqualTo(0f).Within(.0001f), "The product travels in a straight line: no throw arc.");
+            }
+        }
+
+        [Test]
         public void BocaPricingAndStarterRosterAreOptInAndKeepLujanIdentity()
         {
             BuildFreeConstructionMode();
@@ -131,7 +185,7 @@ namespace HayChoriYPaty.Tests
             Set(config, "sourceCampaignLevelId", 14);
             Set(config, "economicBalanceCampaignLevelId", 8);
             Set(config, "useCampaignEconomyPricing", true);
-            Set(config, "startingWorkersByRole", new[] { 1, 0, 0, 0, 0 });
+            Set(config, "startingWorkersByRole", new[] { 1, 0, 0, 0, 1 });
             Set(config, "hireCostsByRole", new[] { 55, 55, 70, 65, 65 });
             mode = Activator.CreateInstance(RuntimeType("TowerDefenseGameMode"), new object[]
             {
@@ -142,21 +196,193 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(14, Get<int>(config, "SourceCampaignLevelId"), "Economy-source ID must not replace Luján's campaign identity.");
             Assert.AreEqual(8, Get<int>(config, "EconomicBalanceCampaignLevelId"));
             Assert.AreEqual(1200, Get<int>(mode, "Coins"), "Luján's opening cash remains level-specific.");
-            CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 0 }, Get<int[]>(mode, "WorkerCountsByRole"));
+            CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 1 }, Get<int[]>(mode, "WorkerCountsByRole"));
             Type roleType = RuntimeType("StreetWorkerRole");
             Assert.AreEqual(55, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 0) }));
             Assert.AreEqual(55, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 1) }));
             Assert.AreEqual(70, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 2) }));
             Assert.AreEqual(65, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 3) }));
-            Assert.AreEqual(65, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 4) }));
+            Assert.AreEqual(65, Invoke(mode, "HireCost", new[] { Enum.ToObject(roleType, 4) }), "Like Boca, the starter Mozo is free and the first paid Mozo costs 65.");
             Assert.AreEqual(70, Get<int>(mode, "SpeedUpgradeCost"));
             IList workers = Get<IList>(mode, "Workers");
-            Assert.AreEqual(1, workers.Count, "Luján opens with exactly one Parrillero and no other worker.");
+            Assert.AreEqual(2, workers.Count, "Luján opens like Boca with one Parrillero and one Mozo.");
             Assert.AreEqual("Parrillero", Get<object>(workers[0], "Role").ToString());
+            Assert.AreEqual("Mozo", Get<object>(workers[1], "Role").ToString());
         }
 
         [Test]
-        public void LujanServiceTargetPredictsTheMovingPilgrimIntercept()
+        public void LujanUsesAllTwentyTwoAuthoredTiers()
+        {
+            var source = Resources.Load("TowerDefense/Peregrinacion-LujanMoreno");
+            Assert.IsNotNull(source);
+            Assert.AreEqual(440, Get<int>(source, "TotalFanCount"));
+            Assert.That(Get<float>(source, "FanSpeed"), Is.EqualTo(.102375f).Within(.000001f));
+            int[] thirds = { 0, 0, 0, 0, 0, 0, 5, 5, 10, 10, 15, 15, 20, 20, 25, 25, 30, 30, 35, 35, 40, 50 };
+            int[] thirdProducts = { 0, 0, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 25, 27, 30, 33, 36, 39, 45, 50, 60 };
+            for (int i = 0; i < 440; i++)
+            {
+                int step = i / 20;
+                object tier = Invoke(source, "DifficultyTierForFan", new object[] { i });
+                Assert.AreEqual(step * 20, Get<int>(tier, "FromFan"), "fan " + (i + 1));
+                float speed = step < 19 ? 1.1f + .05f * step : 2.1f + .1f * (step - 19);
+                Assert.That(Get<float>(tier, "SpeedMultiplier"), Is.EqualTo(speed).Within(.0001f));
+                Assert.AreEqual(Math.Min(100, step * 5), Get<int>(tier, "Quantity2Percent"));
+                Assert.AreEqual(thirds[step], Get<int>(tier, "Quantity3Percent"));
+                Assert.AreEqual(Math.Max(0, (step - 2) * 5), Get<int>(tier, "SecondProductPercent"));
+                Assert.AreEqual(thirdProducts[step], Get<int>(tier, "ThirdProductPercent"));
+            }
+        }
+
+        [TestCase(1, 0, 1, 1, 4)]
+        [TestCase(9, 0, 1, 1, 6)]
+        [TestCase(19, 0, 1, 1, -1)]
+        [TestCase(20, 4, 1, 2, -1)]
+        [TestCase(119, 0, 3, 2, -1)]
+        [TestCase(120, 0, 3, 3, -1)]
+        [TestCase(240, 55, 1, 2, -1)]
+        [TestCase(240, 60, 1, 1, -1)]
+        [TestCase(439, 49, 3, 3, -1)]
+        [TestCase(439, 59, 3, 2, -1)]
+        [TestCase(439, 60, 2, 2, -1)]
+        [TestCase(439, 95, 1, 2, -1)]
+        public void LujanSpawnsOrdersUsingCumulativeThresholds(int index, int roll, int products, int units, int openingProduct)
+        {
+            BuildLujanMode();
+            Set(mode, "spawnedFans", index);
+            Set(mode, "random", new RampRollRandom(roll));
+            MethodInfo spawn = mode.GetType().GetMethod("SpawnNextFan", PrivateInstance);
+            Assert.IsNotNull(spawn);
+            spawn.Invoke(mode, null);
+            IList fans = Get<IList>(mode, "Fans");
+            Assert.AreEqual(1, fans.Count);
+            object fan = fans[0];
+            object tier = Invoke(config, "DifficultyTierForFan", new object[] { index });
+            Assert.AreEqual(Get<float>(tier, "SpeedMultiplier"), Get<float>(fan, "SpeedMultiplier"));
+            IList order = Get<IList>(fan, "Order");
+            Assert.AreEqual(products, order.Count);
+            var seen = new HashSet<int>();
+            foreach (object line in order)
+            {
+                Assert.IsTrue(seen.Add(Get<int>(line, "Product")), "Each product has a distinct line.");
+                Assert.AreEqual(units, Get<int>(line, "Remaining"));
+            }
+            if (openingProduct >= 0) Assert.AreEqual(openingProduct, Get<int>(order[0], "Product"));
+            if (index == 439)
+            {
+                spawn.Invoke(mode, null);
+                Assert.AreEqual(1, fans.Count, "No fan can spawn after number 440.");
+            }
+        }
+
+        private sealed class RampRollRandom : System.Random
+        {
+            private readonly int roll;
+            private int product;
+            public RampRollRandom(int roll) => this.roll = roll;
+            public override int Next(int maxValue) => maxValue == 100 ? roll : product++ % maxValue;
+        }
+
+        [Test]
+        public void LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint()
+        {
+            BuildLujanMode();
+            IList workers = Get<IList>(mode, "Workers");
+            object mozo = workers.Cast<object>().Single(w => Get<object>(w, "Role").ToString() == "Mozo");
+            var role = Get<object>(mozo, "Role");
+            MethodInfo waitSpot = mode.GetType().GetMethod("WaitSpot", PrivateInstance);
+            MethodInfo isClear = mode.GetType().GetMethod("FreePositionClear", PrivateInstance);
+            Assert.IsNotNull(waitSpot);
+            Vector2 Spot(object worker) => (Vector2)waitSpot.Invoke(mode, new[] { worker });
+            FieldInfo postPosition = mozo.GetType().GetField("PostPosition", PrivateInstance);
+            Assert.IsNotNull(postPosition, "Expected the worker's internal post position.");
+            Vector2 Post(object worker) => (Vector2)postPosition.GetValue(worker);
+            float fence = Get<Vector2[]>(Get<object>(mode, "RouteGeometry"), "RightBoundary")[0].y;
+            float tables = Get<IList>(mode, "PlacedStations").Cast<object>()
+                .Where(item => new[] { "NormalTable", "PremiumTable" }.Contains(Get<object>(item, "Kind").ToString()))
+                .Max(item => Get<Rect>(item, "Bounds").yMax);
+            float distance = fence - tables, middle = (fence + tables) * .5f;
+            Assert.Greater(distance, 0f);
+
+            void AssertLegalBandSpot(object worker, Vector2 spot)
+            {
+                Assert.That(spot.y, Is.InRange(middle - .25f * distance - .0001f, middle + .25f * distance + .0001f));
+                Assert.IsTrue((bool)isClear.Invoke(mode, new[] { (object)spot, role, worker, Rect.zero, false }));
+            }
+
+            Assert.AreEqual(Spot(mozo), Get<Vector2>(mozo, "Position"), "The initial Mozo starts in the waiting band.");
+            Assert.AreNotEqual(Post(mozo), Spot(mozo), "Waiting does not use the table access.");
+            Vector2 first = Spot(mozo);
+            Set(mozo, "WaitJitter", -1f);
+            Vector2 lower = Spot(mozo);
+            Set(mozo, "WaitJitter", 1f);
+            Vector2 upper = Spot(mozo);
+            AssertLegalBandSpot(mozo, first);
+            AssertLegalBandSpot(mozo, lower);
+            AssertLegalBandSpot(mozo, upper);
+            Assert.That(upper.y, Is.GreaterThan(lower.y), "Changing the random factor changes the resting height.");
+            Assert.AreEqual(upper, Spot(mozo), "A rendered frame doesn't change the assignment.");
+
+            object cook = workers.Cast<object>().Single(w => Get<object>(w, "Role").ToString() == "Parrillero");
+            Assert.AreEqual(Post(cook), Spot(cook), "Other roles keep their posts.");
+
+            Set(mode, "coins", 1000000);
+            for (int i = 0; i < 4; i++) Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", new[] { role }));
+            foreach (object worker in workers.Cast<object>().Where(w => Equals(Get<object>(w, "Role"), role)))
+                AssertLegalBandSpot(worker, Spot(worker));
+        }
+
+        [Test]
+        public void LujanPaidSpeedUpgradesIncreaseWalkingForAllFiveRoles()
+        {
+            BuildLujanMode();
+            Set(mode, "coins", 100000);
+            Type roleType = RuntimeType("StreetWorkerRole");
+            foreach (string name in new[] { "ParrilleroPremium", "Cocacolero", "Fernetero" })
+                Assert.IsTrue((bool)Invoke(mode, "TryHireAtPost", new[] { Enum.Parse(roleType, name) }));
+
+            IList workers = Get<IList>(mode, "Workers");
+            Assert.AreEqual(5, workers.Count);
+            Rect area = Get<Rect>(mode, "WorkBounds");
+            float pixel = Get<float>(mode, "WorldUnitsPerLogicalPixel");
+            const float delta = .05f;
+            var type = mode.GetType();
+            var clear = type.GetMethod("FreeSegmentClear", PrivateInstance);
+            var path = type.GetMethod("QueueFreeWorkerPath", PrivateInstance);
+            var advance = type.GetMethod("AdvanceWorkers", PrivateInstance);
+            for (int level = 0; level <= 9; level++)
+            {
+                if (level > 0)
+                {
+                    int coins = Get<int>(mode, "Coins"), cost = Get<int>(mode, "SpeedUpgradeCost");
+                    Assert.IsTrue((bool)Invoke(mode, "TryUpgradeSpeed"));
+                    Assert.AreEqual(coins - cost, Get<int>(mode, "Coins"));
+                    Assert.AreEqual(level, Get<int>(mode, "SpeedLevel"));
+                }
+                if (level > 2 && level != 9) continue;
+                foreach (object worker in workers)
+                {
+                    object role = Get<object>(worker, "Role");
+                    Vector2 start = default, finish = default;
+                    bool canWalk = false;
+                    for (float y = 55f; y < 230f && !canWalk; y += 10f)
+                    {
+                        start = new Vector2(area.center.x - 35f * pixel, area.yMax - y * pixel);
+                        finish = start + Vector2.right * 70f * pixel;
+                        canWalk = (bool)clear.Invoke(mode, new object[] { start, finish, role, worker, Rect.zero, false });
+                    }
+                    Assert.IsTrue(canWalk, "Needs a clear stretch of the service area.");
+                    worker.GetType().GetProperty("Position", PublicInstance).SetValue(worker, start);
+                    Assert.IsTrue((bool)path.Invoke(mode, new object[] { worker, finish }));
+                    advance.Invoke(mode, new object[] { delta });
+                    float actual = Vector2.Distance(start, Get<Vector2>(worker, "Position")) / (delta * pixel);
+                    bool cook = role.ToString() == "Parrillero" || role.ToString() == "ParrilleroPremium";
+                    Assert.That(actual, Is.EqualTo(300f * (1f + level * (cook ? .06f : .10f))).Within(.01f),
+                        "Walking at speed level " + level + " for " + role);
+                }
+            }
+        }
+
+        private void BuildLujanMode()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             ScriptableObject source = Resources.Load("TowerDefense/Peregrinacion-LujanMoreno", configType) as ScriptableObject;
@@ -170,6 +396,12 @@ namespace HayChoriYPaty.Tests
                 config, balance, route, pixel, Vector2.zero, Vector2.zero, new int[5], new long[5], Get<int>(config, "StartingCoins")
             });
             Invoke(mode, "Begin");
+        }
+
+        [Test]
+        public void LujanServiceTargetPredictsTheMovingPilgrimIntercept()
+        {
+            BuildLujanMode();
             Assert.IsTrue((bool)Invoke(mode, "TrySpawnFan", new object[] { new[] { 4 }, new[] { 1 } }));
             object fan = ((IList)Get<object>(mode, "Fans"))[0];
             object follower = Get<object>(fan, "RouteFollower");
@@ -204,10 +436,11 @@ namespace HayChoriYPaty.Tests
                 new int[5], new long[5], Get<int>(config, "StartingCoins")
             });
 
-            CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 0 }, Get<int[]>(mode, "WorkerCountsByRole"));
+            CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 1 }, Get<int[]>(mode, "WorkerCountsByRole"));
             IList openingWorkers = Get<IList>(mode, "Workers");
-            Assert.AreEqual(1, openingWorkers.Count, "Exactly one Parrillero starts at Luján.");
+            Assert.AreEqual(2, openingWorkers.Count, "One Parrillero and one Mozo start at Luján, as in Boca.");
             Assert.AreEqual("Parrillero", Get<object>(openingWorkers[0], "Role").ToString());
+            Assert.AreEqual("Mozo", Get<object>(openingWorkers[1], "Role").ToString());
 
             object kitchen = Get<object>(mode, "Kitchen");
             int[] openingTableUnits = new int[7], openingGrillUnits = new int[7];
@@ -271,7 +504,8 @@ namespace HayChoriYPaty.Tests
                     workArea.center.x + (sourceBounds.center.x - bocaEnvelope.center.x) * fitScale * pixel,
                     workArea.min.y + (bocaEnvelope.yMax - sourceBounds.center.y) * fitScale * pixel);
                 Vector2 expectedSize = sourceBounds.size * fitScale * pixel;
-                if (kind >= 2) expectedSize.x -= 2.5f * pixel;
+                // Only Boca's own 1.2 px art overlap is trimmed so the collision bounds abut.
+                if (kind >= 2) expectedSize.x -= (1.2f * fitScale + .05f) * pixel;
                 Assert.That(Vector2.Distance(actual.center, expectedCenter), Is.LessThan(pixel * .2f),
                     "Station centers must follow Boca's shared kitchen layout, kind " + kind + ".");
                 Assert.That(Vector2.Distance(actual.size, expectedSize), Is.LessThan(pixel * .2f),
@@ -293,30 +527,51 @@ namespace HayChoriYPaty.Tests
                 "Boca's two grills share one horizontal row.");
             Assert.Less(normalGrill.center.x, premiumGrill.center.x);
             Assert.Less(normalGrill.yMax, rowBottom, "The grills sit below the tables and drink stations.");
-            Assert.AreEqual(Get<Vector2>(stations[2], "WorkPosition"), Get<Vector2>(stations[4], "WorkPosition"),
-                "Coca and beer use the same Cocacolero access point; a single hire handles both barrels.");
-            Assert.AreEqual(Get<Vector2>(stations[5], "WorkPosition"), Get<Vector2>(stations[6], "WorkPosition"),
-                "The Mozo uses one shared access point for both sandwich tables.");
-            var uniqueAccess = new List<(Vector2 position, int role, Rect bounds)>();
-            MethodInfo stationRole = RuntimeType("TowerDefenseGameMode").GetMethod("StationWorkerRole", BindingFlags.Static | BindingFlags.NonPublic);
-            MethodInfo workerBoundsForRole = RuntimeType("TowerDefenseGameMode").GetMethod("WorkerBounds", PrivateInstance);
-            for (int i = 0; i < stations.Count; i++)
+            // Each role works where Boca's StreetKitchenLayout puts it, mapped through the same fit as the furniture.
+            Vector2[] bocaPosts =
             {
-                object station = stations[i];
-                int role = Convert.ToInt32(stationRole.Invoke(null, new[] { Get<object>(station, "Kind") }));
-                Vector2 point = Get<Vector2>(station, "WorkPosition");
-                if (uniqueAccess.Any(item => item.role == role)) continue;
-                Rect worker = (Rect)workerBoundsForRole.Invoke(mode,
-                    new[] { (object)point, Enum.ToObject(RuntimeType("StreetWorkerRole"), role) });
-                Assert.IsTrue(Contains(Get<Rect>(mode, "WorkBounds"), worker), "Role access stays inside the play area.");
-                foreach (object otherStation in stations)
-                    Assert.IsFalse(Overlaps(worker, Get<Rect>(otherStation, "Bounds")), "Role access cannot collide with installed furniture.");
-                foreach (var previous in uniqueAccess)
-                    Assert.IsFalse(Overlaps(worker, previous.bounds), "Different role access points cannot overlap.");
-                uniqueAccess.Add((point, role, worker));
+                (Vector2)bocaLayout.GetType().GetMethod("GrillWorkPosition", new[] { typeof(int), typeof(int), typeof(int) }).Invoke(bocaLayout, new object[] { 0, 0, 1 }),
+                (Vector2)bocaLayout.GetType().GetMethod("GrillWorkPosition", new[] { typeof(int), typeof(int), typeof(int) }).Invoke(bocaLayout, new object[] { 2, 0, 1 }),
+                (Vector2)bocaLayout.GetType().GetMethod("PickupPosition", new[] { typeof(int) }).Invoke(bocaLayout, new object[] { 4 }),
+                (Vector2)bocaLayout.GetType().GetMethod("PickupPosition", new[] { typeof(int) }).Invoke(bocaLayout, new object[] { 5 }),
+                (Vector2)bocaLayout.GetType().GetMethod("PickupPosition", new[] { typeof(int) }).Invoke(bocaLayout, new object[] { 6 }),
+                (Vector2)bocaLayout.GetType().GetMethod("PickupPosition", new[] { typeof(int) }).Invoke(bocaLayout, new object[] { 0 }),
+                (Vector2)bocaLayout.GetType().GetMethod("PickupPosition", new[] { typeof(int) }).Invoke(bocaLayout, new object[] { 2 })
+            };
+            Type roleType = RuntimeType("StreetWorkerRole");
+            MethodInfo feetOf = RuntimeType("TowerDefenseGameMode").GetMethod("WorkerFeet", PrivateInstance);
+            for (int kind = 0; kind < stations.Count; kind++)
+            {
+                Rect actual = Get<Rect>(stations[kind], "Bounds");
+                Rect sourceBounds = bocaByKind[kind];
+                Vector2 expectedPost = new Vector2(
+                    actual.center.x + (bocaPosts[kind].x - sourceBounds.center.x) * fitScale * pixel,
+                    actual.yMin + (sourceBounds.yMax - bocaPosts[kind].y) * fitScale * pixel);
+                float half = (kind == 2 || kind == 4 ? 94f : 83f) * .5f * pixel;
+                expectedPost.x = Mathf.Clamp(expectedPost.x, workArea.xMin + half, workArea.xMax - half);
+                Vector2 actualPost = Get<Vector2>(stations[kind], "WorkPosition");
+                Assert.That(Vector2.Distance(actualPost, expectedPost), Is.LessThan(pixel * .2f),
+                    "Worker post for station " + kind + " must follow Boca's layout. expected=" + expected + " actual=" + actualPost);
+                Rect feet = (Rect)feetOf.Invoke(mode, new object[] { actualPost });
+                foreach (object other in stations)
+                {
+                    Rect solid = Get<Rect>(other, "Bounds");
+                    int otherKind = Convert.ToInt32(Get<object>(other, "Kind"));
+                    if (otherKind == 3 || otherKind == 5 || otherKind == 6)
+                        solid = new Rect(solid.xMin, solid.yMin, solid.width, Mathf.Min(solid.height, 20f * fitScale * pixel));
+                    Assert.IsFalse(Overlaps(feet, solid), "Feet at post " + kind + " cannot stand on a furniture base.");
+                }
             }
-            Assert.AreEqual(5, uniqueAccess.Count, "The seven physical stations use five collision-free role access points.");
-            Assert.AreEqual(1200, Get<int>(mode, "Coins"));
+            // Cooks work between their grill and their table; the Mozo/Fernetero/Cocacolero work from the fence side of theirs.
+            Rect normalTable = Get<Rect>(stations[5], "Bounds"), premiumTable = Get<Rect>(stations[6], "Bounds");
+            Assert.That(Get<Vector2>(stations[0], "WorkPosition").y, Is.InRange(normalGrill.yMax, normalTable.yMin),
+                "The Parrillero stands in the apron between its grill and its table.");
+            Assert.That(Get<Vector2>(stations[1], "WorkPosition").y, Is.InRange(premiumGrill.yMax, premiumTable.yMin),
+                "The Premium cook stands in the apron between its grill and its table.");
+            Assert.Greater(Get<Vector2>(stations[5], "WorkPosition").y, normalTable.yMin, "The Mozo works behind the table.");
+            Assert.AreNotEqual(Get<Vector2>(stations[5], "WorkPosition"), Get<Vector2>(stations[6], "WorkPosition"),
+                "Each sandwich table keeps its own Boca pickup.");
+            Assert.AreEqual(100, Get<int>(mode, "Coins"), "Luján opens with the 100 coins serialized in its config (2026-12-01).");
             Assert.AreEqual(0L, Get<long>(mode, "EquipmentSpendCents"), "Configured opening stations are free and do not charge the run.");
             Assert.IsFalse(Get<bool>(config, "EquipmentPlacementAllowed"));
             Invoke(mode, "Begin");
@@ -336,8 +591,9 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(openingCoins, Get<int>(mode, "Coins"));
             Assert.AreEqual(0L, Get<long>(mode, "EquipmentSpendCents"));
             openingWorkers = Get<IList>(mode, "Workers");
-            Assert.AreEqual(1, openingWorkers.Count, "Luján starts with only Boca's Parrillero, without a Mozo or other extra crew.");
+            Assert.AreEqual(2, openingWorkers.Count, "Luján starts with Boca's crew: one Parrillero and one Mozo, no extra crew.");
             Assert.AreEqual("Parrillero", Get<object>(openingWorkers[0], "Role").ToString());
+            Assert.AreEqual("Mozo", Get<object>(openingWorkers[1], "Role").ToString());
         }
 
         private void BuildFreeConstructionMode()

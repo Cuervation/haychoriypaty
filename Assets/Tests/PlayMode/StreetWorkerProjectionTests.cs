@@ -51,6 +51,13 @@ namespace HayChoriYPaty.Tests
                 BindingFlags.Static | BindingFlags.NonPublic);
             return (Vector2)method.Invoke(null, new[] { simulation, worker });
         }
+        private static string PresentedFacing(object simulation, object worker)
+        {
+            MethodInfo method = T("StreetWorkerProjection").GetMethod("SamplePresentationPose",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(method);
+            return Field(method.Invoke(null, new[] { simulation, worker, (object)false }), "Facing").ToString();
+        }
         [UnityTest]
         public IEnumerator RealCooksApproachTheirReservedFoodWithoutMovingItOrOverlappingPosts()
         {
@@ -89,8 +96,11 @@ namespace HayChoriYPaty.Tests
                         Vector2 food = (Vector2)Call(layout, "GrillSlotPosition", product, slot, companion, capacity);
                         Vector2 expectedPost = (Vector2)Call(layout, "GrillSlotWorkPosition", product, food);
                         Vector2 actualPost = (Vector2)Get(worker, "Position");
-                        Assert.That(Vector2.Distance(expectedPost, actualPost), Is.LessThan(.01f), "The cook should stand at the post aligned with its own reserved item.");
-                        Assert.That(Vector2.Distance(actualPost, food), Is.LessThan(40f), "The meat must be within the integrated pose's natural reach.");
+                        // 2026-12-07 (a pedido): the cook stays at his own centered post; the cut goes to the free slot nearest to it.
+                        Vector2 centeredPost = (Vector2)Field(worker, "CookingWorkPosition");
+                        Assert.That(Vector2.Distance(centeredPost, actualPost), Is.LessThan(.01f), "The cook should stand at his own centered post.");
+                        // 2026-12-07: the cook stays centered and cuts the nearest free slot, so the meat can be up to about half a grill away.
+                        Assert.That(Vector2.Distance(actualPost, food), Is.LessThan(120f), "The meat must stay within a grill's width of the cook.");
                         Assert.IsFalse((bool)Call(kitchen, "IsGrillSlotFree", product, slot), "The physical item stays reserved in its original grill slot.");
                         foreach (Vector2 otherPost in workingPosts)
                             Assert.That(Vector2.Distance(actualPost, otherPost), Is.GreaterThanOrEqualTo(84f), "Concurrent full-body cooking poses need a clear horizontal gap.");
@@ -138,7 +148,7 @@ namespace HayChoriYPaty.Tests
             try
             {
                 object sim = Activator.CreateInstance(T("StreetSimulation"), new object[]
-                    { Activator.CreateInstance(T("StreetBalance")), 8, 5f, 0, 1, 0 });
+                    { Activator.CreateInstance(T("StreetBalance")), 7, 5f, 0, 1, 0 }); // River: Boca caps Premium cooks at 3 (2026-12-08)
                 Call(sim, "StartRound");
                 Set(sim, "Coins", 100000);
                 foreach (string roleName in new[] { "Parrillero", "ParrilleroPremium" })
@@ -172,7 +182,15 @@ namespace HayChoriYPaty.Tests
                         Set(worker, "Position", point); Set(worker, "Target", point); Set(worker, "WaitPosition", point);
                         Set(worker, "VisualCooking", !queued); Set(worker, "VisualCookingProduct", queued ? -1 : product);
                         Set(worker, "CookingProgress", .5f); Set(worker, "CookingCycleProgress", .5f);
-                        if (queued) waiting.Add(worker);
+                        Set(worker, "FacingVector", Vector2.right);
+                        if (queued)
+                        {
+                            // Hiring records a static WaitPosition; an existing queue shifts as its members change.
+                            Set(worker, "WaitPosition", point + Vector2.right * 20f);
+                            waiting.Add(worker);
+                        }
+                        Assert.AreEqual("Down", PresentedFacing(sim, worker),
+                            queued ? "2026-12-05: watch the grill from the current queue point." : "Keep facing the grill while cooking.");
                         index++;
                     }
                 }
@@ -201,15 +219,19 @@ namespace HayChoriYPaty.Tests
                     Transform workerRoot = (Transform)Field(views[(int)Get(worker, "Id")], "Root");
                     float renderedX = workerRoot.localPosition.x / .01f + 270f;
                     Assert.AreEqual(((Vector2)Get(worker, "Position")).x, renderedX, .001f);
-                    Assert.GreaterOrEqual(renderedX - 30f, grill.xMin - .01f);
-                    Assert.LessOrEqual(renderedX + 30f, grill.xMax + .01f,
-                        "Each waiting cook must render at its own grill, not its specialty table or the other grill.");
                     if (product == 0)
                     {
+                        // 2026-12-05: normal waiters stand at their own table; the leftmost may be partly cut by the screen edge.
                         Rect table = (Rect)Call(layout, "BoundsForProduct", product);
-                        Assert.GreaterOrEqual(renderedX - 30f, table.xMin - .01f);
+                        Assert.GreaterOrEqual(renderedX, Mathf.Max(0f, table.xMin));
                         Assert.LessOrEqual(renderedX + 30f, table.xMax + .01f,
                             "Both normal waiters must be under the normal table, not the Premium table.");
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(renderedX - 30f, grill.xMin - .01f);
+                        Assert.LessOrEqual(renderedX + 30f, grill.xMax + .01f,
+                            "Each Premium waiting cook must render at its own grill, not the other grill.");
                     }
                 }
                 yield return null;
@@ -249,51 +271,56 @@ namespace HayChoriYPaty.Tests
                 Assert.IsNotNull(mozo);
                 Assert.That(Vector2.Distance((Vector2)Get(mozo, "Position"), (Vector2)Get(mozo, "WaitPosition")), Is.LessThan(.01f));
 
-                MethodInfo needsCue = T("StreetWorkerProjection").GetMethod("NeedsMozoWaitingForSandwichAngryCue",
+                MethodInfo waitingTable = T("StreetWorkerProjection").GetMethod("TryGetMozoWaitingSandwichTable",
                     BindingFlags.Static | BindingFlags.NonPublic);
-                MethodInfo grillFacing = T("StreetWorkerProjection").GetMethod("MozoWaitingGrillFacing",
-                    BindingFlags.Static | BindingFlags.NonPublic);
-                Assert.IsNotNull(needsCue);
-                Assert.IsNotNull(grillFacing);
+                Assert.IsNotNull(waitingTable);
+                Vector2? CueTarget(object worker)
+                {
+                    var args = new[] { sim, worker, (object)Vector2.zero };
+                    return (bool)waitingTable.Invoke(null, args) ? (Vector2)args[2] : (Vector2?)null;
+                }
                 object kitchen = Get(sim, "Kitchen");
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, mozo }),
+                Assert.IsFalse(CueTarget(mozo).HasValue,
                     "No angry cue is shown when no customer is waiting for a sandwich.");
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, normalCook }), "Cooks never get the Mozo's waiting cue.");
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, premiumCook }), "Premium cooks never get the Mozo's waiting cue.");
+                Assert.AreEqual("Up", PresentedFacing(sim, mozo));
+                Assert.IsFalse(CueTarget(normalCook).HasValue, "Cooks never get the Mozo's waiting cue.");
+                Assert.IsFalse(CueTarget(premiumCook).HasValue, "Premium cooks never get the Mozo's waiting cue.");
 
                 Assert.IsTrue((bool)Call(sim, "SpawnCustomer", 0, 1));
                 object customer = ((IList)Get(sim, "Customers"))[0];
                 Set(customer, "Position", Get(customer, "Target"));
                 Set(customer, "State", Enum.Parse(T("StreetCustomerState"), "Waiting"));
-                Assert.IsTrue((bool)needsCue.Invoke(null, new[] { sim, mozo }));
+                Assert.IsTrue(CueTarget(mozo).HasValue);
 
                 Call(kitchen, "Add", 1, Enum.Parse(T("StreetFoodState"), "Cooked"),
                     Enum.Parse(T("StreetFoodLocation"), "Table"), 0);
-                Assert.IsTrue((bool)needsCue.Invoke(null, new[] { sim, mozo }),
+                Assert.IsTrue(CueTarget(mozo).HasValue,
                     "A ready Paty does not satisfy a waiting Chori order or clear this Mozo's cue.");
 
                 Set(mozo, "State", Enum.Parse(T("StreetWorkerState"), "ToStation"));
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, mozo }), "The cue is hidden while the Mozo is working/transiting.");
+                Assert.IsFalse(CueTarget(mozo).HasValue, "The cue is hidden while the Mozo is working/transiting.");
                 Set(mozo, "State", Enum.Parse(T("StreetWorkerState"), "Idle"));
                 SetField(mozo, "ReturningToWaitPosition", true);
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, mozo }), "The cue is hidden on the return trip to the wait post.");
+                Assert.IsFalse(CueTarget(mozo).HasValue, "The cue is hidden on the return trip to the wait post.");
                 SetField(mozo, "ReturningToWaitPosition", false);
                 Set(mozo, "State", Enum.Parse(T("StreetWorkerState"), "ToCounter"));
                 Set(mozo, "CarriedItemId", 999);
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, mozo }), "A Mozo carrying a unit never shows the empty-supply cue.");
+                Assert.IsFalse(CueTarget(mozo).HasValue, "A Mozo carrying a unit never shows the empty-supply cue.");
                 Set(mozo, "State", Enum.Parse(T("StreetWorkerState"), "Idle"));
                 Set(mozo, "CarriedItemId", 0);
 
                 object layout = Get(sim, "KitchenLayout");
-                Vector2 normalGrill = ((Rect)Call(layout, "BoundsForProduct", 0)).center;
-                Vector2 premiumGrill = ((Rect)Call(layout, "BoundsForProduct", 2)).center;
-                Vector2 targetGrill = Vector2.Distance((Vector2)Get(mozo, "Position"), normalGrill) <=
-                    Vector2.Distance((Vector2)Get(mozo, "Position"), premiumGrill) ? normalGrill : premiumGrill;
-                MethodInfo resolveFacing = T("StreetWorkerAnimation").GetMethod("ResolveFacing", BindingFlags.Static | BindingFlags.Public);
-                object expectedFacing = resolveFacing.Invoke(null, new object[] { targetGrill - (Vector2)Get(mozo, "Position"),
-                    Enum.Parse(T("StreetFacing"), "Down") });
-                Assert.AreEqual(expectedFacing, grillFacing.Invoke(null, new[] { sim, mozo, Enum.Parse(T("StreetFacing"), "Down") }),
-                    "While frustrated, the Mozo's rendered idle pose looks toward the nearest grill.");
+                Vector2 normalTable = ((Rect)Call(layout, "BoundsForProduct", 0)).center;
+                Vector2 premiumTable = ((Rect)Call(layout, "BoundsForProduct", 2)).center;
+                Assert.AreEqual(normalTable, CueTarget(mozo), "Chori belongs to the normal table.");
+                Call(customer, "SetOrder", new[] { 3 }, new[] { 1 });
+                Assert.AreEqual(premiumTable, CueTarget(mozo), "Vacío targets the premium table without moving the Mozo.");
+                MethodInfo resolve = T("StreetWorkerAnimation").GetMethod("ResolveFacing");
+                object rear = Enum.Parse(T("StreetFacing"), "Up");
+                string Toward(Vector2 table) => resolve.Invoke(null, new[] { (object)(table - (Vector2)Get(mozo, "Position")), rear }).ToString();
+                Assert.AreEqual(Toward(premiumTable), PresentedFacing(sim, mozo));
+                Call(customer, "SetOrder", new[] { 0 }, new[] { 1 });
+                Assert.AreEqual(Toward(normalTable), PresentedFacing(sim, mozo));
 
                 Component renderer = root.AddComponent(T("StreetKitchenRenderer"));
                 Texture2D normal = Resources.Load<Texture2D>("street-parrillero");
@@ -320,8 +347,9 @@ namespace HayChoriYPaty.Tests
 
                 Call(kitchen, "Add", 0, Enum.Parse(T("StreetFoodState"), "Cooked"),
                     Enum.Parse(T("StreetFoodLocation"), "Table"), 0);
-                Assert.IsFalse((bool)needsCue.Invoke(null, new[] { sim, mozo }),
+                Assert.IsFalse(CueTarget(mozo).HasValue,
                     "A ready sandwich matching the waiting order can be picked up.");
+                Assert.AreEqual("Up", PresentedFacing(sim, mozo), "Once the cue clears, an idle Mozo looks back to the counter.");
                 Call(sim, "Step", .05f);
                 Assert.AreEqual("ToStation", Get(mozo, "State").ToString(),
                     "The available order unit dispatches this Mozo toward its table slot.");

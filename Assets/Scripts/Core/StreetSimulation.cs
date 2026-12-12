@@ -13,7 +13,6 @@ namespace HayChoriYPaty
         public int[] speedUpgradeCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
     }
 
-
     [Serializable]
     public sealed class StreetLevelBalance
     {
@@ -33,8 +32,12 @@ namespace HayChoriYPaty
     }
 
     [Serializable]
-    public sealed class StreetBalance
+    public sealed class StreetBalance : ISerializationCallbackReceiver
     {
+        private const int ArgentinosHireBaseCost = 50;
+        private const int ArgentinosPatyGoal = 140, ArgentinosCocaGoal = 160, ArgentinosBeerGoal = 155;
+        internal const float ArgentinosDurationSeconds = 180f;
+
         [Range(1, 21)] public int maxCustomers = 21;
         public int randomSeed = 1337;
         [Range(.1f,4f)] public float priceSensitivity=2.5f;
@@ -63,7 +66,7 @@ namespace HayChoriYPaty
         [Min(0.1f)] public float customerArrivalSeconds = 0.16f;
         [Min(0.1f)] public float workerSpeed = 300f;
         [Min(10f)] public float customerSpeed = 300f;
-        public float[] levelDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.65f, 2.6573415f, 2.6573415f, 1f };
+        public float[] levelDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.425f, 2.6573415f, 2.6573415f, 1f };
         [Min(0.01f)] public float pickupSeconds = 0.28f;
         [Min(0f)] public float minPrice = 0f;
         [Min(0f)] public float maxPrice = 60f;
@@ -73,12 +76,12 @@ namespace HayChoriYPaty
         [Min(1)] public int minOrderQuantity = 999;
         [Min(1)] public int maxOrderQuantity = 999;
         [Min(0f)] public float initialPrice = 5f;
-        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 3, 7, 2, 7 };
+        public int[] levelProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 4, 2, 7 };
         [Tooltip("Comma-separated stable product IDs, in each level's display/order priority.")]
-        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,4", "0,1,2,3,4,6,5", "0,4", "0,1,2,3,4,6,5" };
+        public string[] levelProductIds = { "0", "0,4", "0,1,4", "0,1,2,4,6", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6,5", "0,1,2,3,4,6", "0,1,4,6", "0,4", "0,1,2,3,4,6,5" };
         [HideInInspector, Tooltip("Legacy aggregate goals retained for serialized-scene compatibility; individual levelBalances are authoritative.")]
         public int[] levelGoals = { 200, 200, 65, 85, 110, 121, 133, 146, 161, 177, 195, 0, 195, 0, 0 };
-        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 300f, 340f, 340f, 380f, 315f, StreetBonusTrackState.DurationSeconds, 315f, 0f, 0f };
+        public float[] levelDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, ArgentinosDurationSeconds, 0f, 0f };
         [Tooltip("Official per-level goals, role hire base costs, speed-cost multiplier, and opening attempt balance.")]
         public StreetLevelBalance[] levelBalances = CreateOfficialLevelBalances();
 
@@ -90,18 +93,63 @@ namespace HayChoriYPaty
                 new StreetLevelBalance(new[] {200,0,0,0,200,0,0}, new[] {20,20,0,0}, 1.5f, 10),
                 new StreetLevelBalance(new[] {180,120,0,0,150,0,0}, new[] {25,25,0,0}, 2.25f),
                 new StreetLevelBalance(new[] {185,125,60,0,155,0,75}, new[] {30,30,35,0}, 3.25f),
-                new StreetLevelBalance(new[] {190,130,70,65,160,65,80}, new[] {35,35,45,40}, 4.50f, 20),
+                new StreetLevelBalance(new[] {190,150,105,100,160,75,100}, new[] {35,35,45,40}, 4.50f, 20),
                 new StreetLevelBalance(new[] {210,145,80,75,175,75,90}, new[] {40,40,50,200,50}, 6.00f, 250),
-                new StreetLevelBalance(new[] {230,175,110,95,205,90,115}, new[] {45,45,55,50,55}, 8.00f, 250),
+                new StreetLevelBalance(new[] {230,210,120,130,205,110,140}, new[] {45,45,55,50,55}, 8.00f, 250),
                 new StreetLevelBalance(new[] {250,180,110,95,210,90,115}, new[] {50,50,65,55,60}, 10.50f, 800),
                 new StreetLevelBalance(new[] {275,195,120,110,225,100,125}, new[] {55,55,70,65,65}, 13.50f, 800),
                 new StreetLevelBalance(new[] {310,220,135,125,255,110,145}, new[] {60,60,80,70,70}, 17.00f, 500),
                 new StreetLevelBalance(new[] {345,245,150,140,285,120,165}, new[] {70,70,90,80,80}, 21.00f, 500),
-                new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
-                new StreetLevelBalance(new[] {345,245,150,140,285,120,165}, new[] {70,70,90,80,80}, 21.00f, 500),
+                // Huracán (2026-11-27, a pedido): a normal level between Ferro and Independiente; Ferro's menu plus vacío (no new role).
+                new StreetLevelBalance(new[] {188,128,65,60,158,0,78}, new[] {30,30,40,0,0}, 3.875f, 10),
+                // Argentinos is the fifth venue, not the old late-campaign Los Redondos shift.
+                // 2026-12-09 (a pedido): 195 s, metas Chori 190 / Paty 130 / Coca 150 / Cerveza 150 (sin Bondiola, Vacío ni Fernet) y speed ×3,00 (antes 315 s, 118/105/85/80/115/76/90 y ×21).
+                // 2026-12-10 (a pedido): primer hire pagado de Parrillero y Cocacolero $50 (antes $70, misma curva ×2,5/×5/…) y arranca con 1 Cocacolero gratis.
+                // 2026-12-11 (a pedido): 180 s, Chori 190 / Paty 140 / Coca 160 / Cerveza 155, mismo factor de trabajo para todos.
+                new StreetLevelBalance(new[] {190,ArgentinosPatyGoal,0,0,ArgentinosCocaGoal,0,ArgentinosBeerGoal},
+                    new[] {ArgentinosHireBaseCost,ArgentinosHireBaseCost,90,80,80}, 3.00f, 10),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {0,0,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {0,0,0,0,0,0,0}, new[] {60,60,60,60,60}, 1f, 1200)
             };
+        }
+
+        // Unity can materialize an older default array in Main even when the scene YAML
+        // omits it. Migrate only the known legacy ID12 values when saving or loading.
+        public void OnBeforeSerialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
+        public void OnAfterDeserialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
+
+        private void RepairLegacyIndependienteGoals()
+        {
+            if (levelBalances == null || levelBalances.Length <= 4) return;
+            int[] goals = levelBalances[4]?.goalsByProductId;
+            if (goals != null && goals.Length == 7 &&
+                goals[0] == 190 && goals[1] == 130 && goals[2] == 70 && goals[3] == 65 &&
+                goals[4] == 160 && goals[5] == 65 && goals[6] == 80)
+            {
+                goals[1] = 150; goals[2] = 105; goals[3] = 100;
+                goals[5] = 75; goals[6] = 100;
+            }
+        }
+
+        private void RepairLegacyArgentinosBalance()
+        {
+            const int level = StreetSimulation.ArgentinosJuniorsLevelId;
+            if (levelDurations != null && levelDurations.Length > level && levelDurations[level] == 195f)
+                levelDurations[level] = ArgentinosDurationSeconds;
+            if (levelBalances == null || levelBalances.Length <= level) return;
+            var row = levelBalances[level];
+            int[] costs = row?.hireBaseCostsByRole;
+            if (costs != null && costs.Length >= 2 && costs[0] == 70 && costs[1] == 70)
+                costs[0] = costs[1] = ArgentinosHireBaseCost;
+            int[] goals = row?.goalsByProductId;
+            if (goals != null && goals.Length == 7 &&
+                goals[0] == 190 && goals[1] == 130 && goals[2] == 0 && goals[3] == 0 &&
+                goals[4] == 150 && goals[5] == 0 && goals[6] == 150)
+            {
+                goals[1] = ArgentinosPatyGoal;
+                goals[4] = ArgentinosCocaGoal;
+                goals[6] = ArgentinosBeerGoal;
+            }
         }
 
         public StreetLevelBalance GetLevelBalance(int levelIndex)
@@ -122,7 +170,7 @@ namespace HayChoriYPaty
         {
             int roleIndex = (int)role;
             if (roleIndex < 0 || roleIndex > 4) return 0;
-            if (role == StreetWorkerRole.Mozo && levelIndex < 5) return 0;
+            if (role == StreetWorkerRole.Mozo && !StreetSimulation.IsRacingOrLaterLevel(levelIndex)) return 0;
             StreetLevelBalance row = GetLevelBalance(levelIndex);
             return row.hireBaseCostsByRole != null && roleIndex >= 0 && roleIndex < row.hireBaseCostsByRole.Length
                 ? Mathf.Max(0, row.hireBaseCostsByRole[roleIndex])
@@ -134,30 +182,6 @@ namespace HayChoriYPaty
         }
         [Tooltip("Optional deadline-only Floresta trial. Default false: win immediately at the unit goal.")]
         public bool florestaFinishAtDeadline = false;
-        private static readonly StreetUpgradeCostProfile DefaultUpgradeCostProfile = new StreetUpgradeCostProfile();
-
-        public StreetUpgradeCostProfile GetUpgradeCostProfile(int levelIndex)
-        {
-            return GetProfile(levelUpgradeCostProfileIds != null && levelIndex >= 0 && levelIndex < levelUpgradeCostProfileIds.Length
-                ? levelUpgradeCostProfileIds[levelIndex] : 0);
-        }
-
-        public StreetUpgradeCostProfile GetHireCostProfile(int levelIndex, StreetWorkerRole role)
-        {
-            int roleIndex = (int)role;
-            int profileIndex = roleHireCostProfileIds != null && roleIndex >= 0 && roleIndex < roleHireCostProfileIds.Length
-                ? roleHireCostProfileIds[roleIndex] : -1;
-            return GetProfile(profileIndex >= 0 ? profileIndex :
-                levelUpgradeCostProfileIds != null && levelIndex >= 0 && levelIndex < levelUpgradeCostProfileIds.Length
-                    ? levelUpgradeCostProfileIds[levelIndex] : 0);
-        }
-
-        private StreetUpgradeCostProfile GetProfile(int profileIndex)
-        {
-            if (upgradeCostProfiles == null || upgradeCostProfiles.Length == 0) return DefaultUpgradeCostProfile;
-            if (profileIndex < 0 || profileIndex >= upgradeCostProfiles.Length) profileIndex = 0;
-            return upgradeCostProfiles[profileIndex] ?? DefaultUpgradeCostProfile;
-        }
     }
 
     public enum StreetCustomerState { Entering, Waiting, Receiving, Leaving, Advancing }
@@ -309,28 +333,32 @@ namespace HayChoriYPaty
         private const int QueueColumns = 7, QueueSlots = QueueColumns * QueueRowCount;
         public static readonly string[] ProductNames = { "Chori", "Paty", "Bondiola", "Vacío", "Coca 600 ml", "Fernet con Coca 1 L", "Cerveza en lata" };
         public const int HuracanBonusLevelId = 11;
+        /// <summary>Racing and later: active cooks, Mozos and ticket workers. Huracán (ID 11) plays before Racing as a normal level since 2026-11-27.</summary>
+        // Huracán (2026-11-27) and Argentinos (2026-12-09, a pedido: "como Vélez más la cerveza, sin que los parrileros cocinen") keep the passive kitchen of the early levels.
+        public static bool IsRacingOrLaterLevel(int levelIndex) => levelIndex >= 5 && levelIndex != HuracanBonusLevelId && levelIndex != ArgentinosJuniorsLevelId;
         public const int ArgentinosJuniorsLevelId = 12;
-        public static readonly int[] CampaignOrder = { 0, 1, TowerDefenseCampaignLevelId, 2, ArgentinosJuniorsLevelId, 3, HuracanBonusLevelId, LosRedondosTowerDefenseCampaignLevelId, LaRengaTowerDefenseCampaignLevelId, PeregrinacionTowerDefenseCampaignLevelId, 4, 5, 6, 7, 8 };
-        public static readonly string[] LevelNames = { "Floresta / All Boys", "Nueva Chicago", "Liniers - Velez Sarsfield", "Ferro Carril Oeste", "Independiente de Avellaneda", "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "Sindicato de Camioneros / Plaza de Mayo", "Los Redondos / Tandil", "Huracán / Parque Patricios", "Argentinos Juniors / La Paternal", "La Renga – Autódromo Bs. As.", "Peregrinación a Luján — Moreno" };
+        // 2026-12-03: Peregrinación a Luján is the second-to-last position and Boca (ID 8) closes the campaign.
+        public static readonly int[] CampaignOrder = { 0, 1, TowerDefenseCampaignLevelId, 2, ArgentinosJuniorsLevelId, 3, LaRengaTowerDefenseCampaignLevelId, HuracanBonusLevelId, 4, 5, LosRedondosTowerDefenseCampaignLevelId, 6, 7, PeregrinacionTowerDefenseCampaignLevelId, 8 };
+        public static readonly string[] LevelNames = { "Floresta / All Boys", "Nueva Chicago", "Liniers - Velez Sarsfield", "Ferro Carril Oeste", "Independiente de Avellaneda", "Racing Club / Avellaneda", "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca", "CGT - Plaza de Mayo", "Los Redondos / Tandil", "Huracán / Parque Patricios", "Argentinos Juniors / La Paternal", "La Renga – Autódromo Bs. As.", "Peregrinación a Luján — Moreno" };
         // Player-facing captions consistently show the club/team first and its neighborhood second.
         // LevelNames remain stable theme keys consumed by ClubVisualTheme.
         public static readonly string[] LevelDisplayNames = {
             "All Boys / Floresta", "Nueva Chicago / Mataderos", "Vélez Sarsfield / Liniers",
             "Ferro / Caballito", "Independiente / Avellaneda", "Racing Club / Avellaneda",
             "San Lorenzo / Boedo", "River Plate / Núñez", "Boca Juniors / La Boca",
-            "Sindicato de Camioneros / Plaza de Mayo", "Los Redondos / Tandil", "Huracán / Parque Patricios",
-            "Argentinos Juniors / La Paternal", "La Renga – Autódromo Bs. As.", "Peregrinación a Luján — Moreno"
+            "CGT - Plaza de Mayo", "Los Redondos / Tandil", "Huracán / Parque Patricios",
+            "Argentinos Juniors / La Paternal", "La Renga – Autódromo Bs. As.", "Peregrinación - Luján"
         };
-        private static readonly int[] DefaultProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 3, 7, 2, 7 };
+        private static readonly int[] DefaultProductCounts = { 1, 2, 3, 5, 7, 7, 7, 7, 7, 7, 7, 6, 4, 2, 7 };
         private static readonly int[][] DefaultLevelProducts = {
             new[] { 0 }, new[] { 0, 4 }, new[] { 0, 1, 4 },
             new[] { 0, 1, 2, 4, 6 }, new[] { 0, 1, 2, 3, 4, 6, 5 },
             new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 },
-            new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 4 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 4 }, new[] {0,1,2,3,4,6,5}
+            new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6, 5 }, new[] { 0, 1, 2, 3, 4, 6 }, new[] { 0, 1, 4, 6 }, new[] { 0, 4 }, new[] {0,1,2,3,4,6,5}
         };
-        private static readonly float[] DefaultDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.65f, 2.6573415f, 2.6573415f, 1f };
+        private static readonly float[] DefaultDemandMultipliers = { 1f, 1.1f, 1.2f, 1.35f, 1.5f, 1.65f, 1.815f, 1.9965f, 2.19615f, 2.415765f, 2.6573415f, 1.425f, 2.6573415f, 2.6573415f, 1f };
         private static readonly int[] DefaultSpeedCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 300f, 340f, 340f, 380f, 315f, StreetBonusTrackState.DurationSeconds, 315f, 0f, 0f };
+        private static readonly float[] DefaultDurations = { 120f, 150f, 180f, 210f, 240f, 260f, 295f, 340f, 315f, 380f, 315f, 225f, StreetBalance.ArgentinosDurationSeconds, 0f, 0f };
         private const int MaxHireCost = int.MaxValue - int.MaxValue % 5;
         private readonly StreetBalance balance;
         private readonly int[][] availableProductsByLevel;
@@ -339,6 +367,14 @@ namespace HayChoriYPaty
         private readonly int[] ticketWorkersByRole = new int[5];
         private readonly List<StreetSale> sales = new List<StreetSale>();
         private float arrival;
+        private float stalledSeconds;
+        /// <summary>A front customer leaves after waiting this long with no line any hired worker can serve.</summary>
+        /// <summary>A round with no possible income and no affordable missing hire ends after this long.</summary>
+        public const float StalledRoundConfirmSeconds = 3f;
+        /// <summary>The round ended early because no income was possible and the missing role was unaffordable.</summary>
+        public bool EndedStalled { get; private set; }
+        /// <summary>The missing role that blocked a pending quota when <see cref="EndedStalled"/> is true.</summary>
+        public StreetWorkerRole StalledRole { get; private set; }
         private int nextCustomer = 1, nextWorker = 1, nextSale = 1;
         private readonly int[] deliveredByProduct = new int[7];
         private int customersAttended, ordersCompleted;
@@ -347,6 +383,12 @@ namespace HayChoriYPaty
         private IStreetKitchenStock ingredientStock;
         private StreetBonusTrackState bonusTrack;
         private bool externalCampaignRuntime;
+        private StreetLevelRankingClock levelRankingClock;
+        private int rankedWinningMilliseconds;
+
+        internal int RankedWinMilliseconds => Phase == RoundPhase.Won && levelRankingClock != null
+            ? rankedWinningMilliseconds : 0;
+        internal void EnableLevelRankingClock() => levelRankingClock = new StreetLevelRankingClock();
 
         public static int CampaignLevelAt(int position) => position >= 0 && position < CampaignOrder.Length ? CampaignOrder[position] : -1;
         public static bool IsTowerDefenseLevel(int levelId) =>
@@ -372,12 +414,15 @@ namespace HayChoriYPaty
 
         /// <summary>Fires once for each item unit successfully handed to a customer.</summary>
         public event Action ProductUnitDelivered;
+        /// <summary>Fires on the first delivery that completes a product's quota in the current round.</summary>
+        public event Action<int> ProductGoalCompleted;
         /// <summary>Fires once after every line and quantity in a customer's ticket is delivered.</summary>
         public event Action OrderCompleted;
 
         public RoundPhase Phase { get; private set; } = RoundPhase.Ready;
         public int LevelIndex { get; private set; }
-        public bool IsBonusTrack => LevelIndex == HuracanBonusLevelId;
+        // Huracán stopped being a Bonus Track on 2026-11-27 (a pedido): it plays as a normal quota level. The bonus code stays dormant.
+        public bool IsBonusTrack => false;
         /// <summary>True only while campaign level 9 is being driven by its Tower Defense runtime.</summary>
         public bool IsExternalCampaignRuntime => externalCampaignRuntime;
         public StreetBonusTrackState BonusTrack => IsBonusTrack ? bonusTrack : null;
@@ -447,7 +492,7 @@ namespace HayChoriYPaty
         public bool CanHireCocacolero { get { return CanHireRole(StreetWorkerRole.Cocacolero); } }
         public bool CanHireParrilleroPremium { get { return CanHireRole(StreetWorkerRole.ParrilleroPremium); } }
         public bool CanHireFernetero { get { return CanHireRole(StreetWorkerRole.Fernetero); } }
-        public bool UsesActiveCooks => LevelIndex >= 5;
+        public bool UsesActiveCooks => IsRacingOrLaterLevel(LevelIndex);
         public int MozoCount => WorkerCount(StreetWorkerRole.Mozo);
         public int[] WorkerCountsByRole
         {
@@ -479,12 +524,17 @@ namespace HayChoriYPaty
             return HasRole(role) ? int.MaxValue : 0;
         }
         private int StartingParrilleroCount => LevelIndex == 6 || IsBonusTrack ? 2 : 1;
-        private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack ? 1 : 0;
-        private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || LevelIndex == ArgentinosJuniorsLevelId || IsBonusTrack;
+        private int StartingCocacoleroCount => LevelIndex == 9 || LevelIndex == 10 || LevelIndex == 12 || IsBonusTrack ? 1 : 0;
+        private bool StartsWithFreeMozo => LevelIndex == 5 || LevelIndex == 6 || LevelIndex == 8 || LevelIndex == 9 || LevelIndex == 10 || IsBonusTrack;
 
+        /// <summary>Boca (ID 8, a pedido 2026-12-08) admite como máximo 3 Parrilleros Premium; el resto de roles/niveles no tiene tope.</summary>
+        public const int BocaLevelId = 8, BocaMaxPremiumParrilleros = 3;
+        public int HireCapForRole(StreetWorkerRole role) =>
+            LevelIndex == BocaLevelId && !IsBonusTrack && role == StreetWorkerRole.ParrilleroPremium ? BocaMaxPremiumParrilleros : int.MaxValue;
         public int HireCostForRole(StreetWorkerRole role)
         {
             if (!HasRole(role)) return 0;
+            if (WorkerCount(role) >= HireCapForRole(role)) return 0; // La tarjeta muestra MAX y no se puede comprar.
             int roleIndex = (int)role;
             long ticketWorkers = roleIndex >= 0 && roleIndex < ticketWorkersByRole.Length ? ticketWorkersByRole[roleIndex] : 0;
             return CalculateHireCost(balance, LevelIndex, role, WorkerCount(role), ticketWorkers);
@@ -495,15 +545,16 @@ namespace HayChoriYPaty
             int roleWorkerCount, long ticketWorkers = 0)
         {
             if (sourceBalance == null || roleWorkerCount < 0) return 0;
-            long freeBaseline = role == StreetWorkerRole.Parrillero ? (levelIndex == 6 || levelIndex == HuracanBonusLevelId ? 2 : 1)
-                : role == StreetWorkerRole.Cocacolero && (levelIndex == 9 || levelIndex == 10 || levelIndex == ArgentinosJuniorsLevelId || levelIndex == HuracanBonusLevelId) ? 1
+            long freeBaseline = role == StreetWorkerRole.Parrillero ? (levelIndex == 6 ? 2 : 1)
+                : role == StreetWorkerRole.Cocacolero && (levelIndex == 9 || levelIndex == 10 || levelIndex == ArgentinosJuniorsLevelId) ? 1
                 : role == StreetWorkerRole.ParrilleroPremium && levelIndex == 5 ? 1
-                : role == StreetWorkerRole.Mozo && (levelIndex == 5 || levelIndex == 6 || levelIndex == 8 || levelIndex == 9 || levelIndex == 10 || levelIndex == ArgentinosJuniorsLevelId || levelIndex == HuracanBonusLevelId) ? 1
+                : role == StreetWorkerRole.Mozo && (levelIndex == 5 || levelIndex == 6 || levelIndex == 8 || levelIndex == 9 || levelIndex == 10) ? 1
                 : 0;
             long paidNumber = Math.Max(1L, (long)roleWorkerCount - freeBaseline - Math.Max(0L, ticketWorkers) + 1);
             return ComputeHireCost(sourceBalance.GetHireBaseCost(levelIndex, role), paidNumber);
         }
-        private static int ComputeHireCost(int baseCost, long paidNumber)
+        /// <summary>Price of the paidNumber-th paid worker from a base price: x1, x2.5, x5, then n(n+1)/2 - 1 (capped).</summary>
+        public static int ComputeHireCost(int baseCost, long paidNumber)
         {
             if (baseCost <= 0 || paidNumber <= 0) return 0;
             long factorNumerator;
@@ -551,25 +602,28 @@ namespace HayChoriYPaty
         {
             if (sourceBalance == null || speedLevel < 0 || speedLevel >= DefaultSpeedCosts.Length) return 0;
             float multiplier = sourceBalance.GetLevelBalance(levelIndex).speedCostMultiplier;
-            int raw = Mathf.CeilToInt(DefaultSpeedCosts[speedLevel] * Mathf.Max(0.1f, multiplier));
-            return Mathf.CeilToInt(raw / 5f) * 5;
+            // Argentinos keeps its first speed price ($5 × 3) and uses the hire
+            // progression for later upgrades instead of scaling every standard tier.
+            bool usesHireCurve = levelIndex == ArgentinosJuniorsLevelId;
+            int raw = Mathf.CeilToInt(DefaultSpeedCosts[usesHireCurve ? 0 : speedLevel] * Mathf.Max(0.1f, multiplier));
+            int cost = Mathf.CeilToInt(raw / 5f) * 5;
+            return usesHireCurve ? ComputeHireCost(cost, speedLevel + 1) : cost;
         }
         public bool CanHire { get { return CanHireParrillero; } }
         public bool CanUpgradeSpeed { get { return (Phase == RoundPhase.Ready || Phase == RoundPhase.Playing) && SpeedLevel < MaxSpeedLevel && Coins >= SpeedCost; } }
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
-        public float CookWorkRate { get { return (1f + SpeedLevel * 0.06f) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
-        private float WorkRateFor(StreetWorkerRole role)
-        {
-            float rate = role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? 1f + SpeedLevel * 0.06f : 1f + SpeedLevel * balance.speedIncrease;
-            return rate * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
-        }
-        private float MovementRateFor(StreetWorkerRole role)
-        {
-            float rate = role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? 1f + SpeedLevel * 0.06f : 1f + SpeedLevel * balance.speedIncrease;
-            return rate * (IsBonusTrack && bonusTrack != null ? bonusTrack.MovementMultiplier(role) : 1f);
-        }
+        // Argentinos uses the same speed improvement for sandwiches and drinks, including
+        // passive prep, walking, pickup and handoff. Other levels keep their cook scaling.
+        private float ParrilleroSpeedIncrease => LevelIndex == ArgentinosJuniorsLevelId ? balance.speedIncrease : .06f;
+        public float CookWorkRate { get { return (1f + SpeedLevel * ParrilleroSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
+        private float BaseRateFor(StreetWorkerRole role) =>
+            1f + SpeedLevel * (role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
+                ? ParrilleroSpeedIncrease : balance.speedIncrease);
+
+        private float WorkRateFor(StreetWorkerRole role) =>
+            BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
+        private float MovementRateFor(StreetWorkerRole role) =>
+            BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.MovementMultiplier(role) : 1f);
         private float PickupDelayFor(StreetWorkerRole role, float workRate)
         {
             float delay = balance.pickupSeconds / Mathf.Max(.01f, workRate);
@@ -604,6 +658,18 @@ namespace HayChoriYPaty
             var result = new int[LevelNames.Length][];
             for (int level = 0; level < result.Length; level++)
             {
+                if (level == TowerDefenseLevelConfig.LosRedondosCampaignLevelId || level == TowerDefenseLevelConfig.LaRengaCampaignLevelId)
+                {
+                    // The round serves its authored Defense menu, not the legacy Chori/Coca pair (a delivery outside the menu makes the
+                    // progress save fail and freezes the match).
+                    string path = TowerDefenseLevelConfig.ResourcesPathForCampaignLevel(level);
+                    int[] menu = Resources.Load<TowerDefenseLevelConfig>(path)?.AvailableProducts;
+                    if (menu != null && menu.Length > 0)
+                    {
+                        result[level] = menu;
+                        continue;
+                    }
+                }
                 int[] parsed = ParseProductIds(value.levelProductIds != null && level < value.levelProductIds.Length
                     ? value.levelProductIds[level] : null);
                 if (parsed == null) parsed = (int[])DefaultLevelProducts[level].Clone();
@@ -616,7 +682,8 @@ namespace HayChoriYPaty
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             string[] tokens = value.Split(',');
-            if (tokens.Length < 1 || tokens.Length > StreetCustomer.MaxOrderProducts && tokens.Length != 7) return null;
+            // A venue can sell more products than a single customer can order.
+            if (tokens.Length > ProductNames.Length) return null;
             var products = new int[tokens.Length];
             for (int i = 0; i < tokens.Length; i++)
             {
@@ -680,6 +747,8 @@ namespace HayChoriYPaty
             customers.Clear(); sales.Clear();
             Coins = GetStartingCoinsForLevel(balance, LevelIndex); CoinsEarned = 0; // Opening balance is a configured attempt grant, not earned revenue.
             Elapsed = 0f; Delivered = 0; customersAttended = ordersCompleted = 0;
+            levelRankingClock = null;
+            rankedWinningMilliseconds = 0;
             Array.Clear(deliveredByProduct, 0, deliveredByProduct.Length);
             // Every round entry is a fresh attempt; ticket workers augment, never replace, its baseline.
             ResetTeamAndSpeed();
@@ -690,7 +759,7 @@ namespace HayChoriYPaty
                     ticketWorkersByRole[role]++;
                 }
             foreach (StreetWorker worker in workers) ResetWorker(worker);
-            arrival = 0f; externalCampaignRuntime = false; Phase = RoundPhase.Playing;
+            arrival = 0f; stalledSeconds = 0f; EndedStalled = false; externalCampaignRuntime = false; Phase = RoundPhase.Playing;
             return true;
         }
 
@@ -840,6 +909,7 @@ namespace HayChoriYPaty
             Coins = GetStartingCoinsForLevel(balance, LevelIndex); CoinsEarned = 0;
             customersAttended = ordersCompleted = 0;
             Array.Clear(deliveredByProduct, 0, deliveredByProduct.Length); Delivered = 0;
+            stalledSeconds = 0f; EndedStalled = false;
             Phase = RoundPhase.Ready; return true;
         }
 
@@ -848,6 +918,13 @@ namespace HayChoriYPaty
             if (externalCampaignRuntime || Phase != RoundPhase.Playing || delta <= 0f) return;
             if (IsBonusTrack && bonusTrack != null && bonusTrack.SelectionPending) return;
             float remaining = Mathf.Min(delta, 10f);
+            if (levelRankingClock != null)
+            {
+                levelRankingClock.Accumulate(remaining);
+                while (Phase == RoundPhase.Playing && levelRankingClock.TakeStep())
+                    StepSlice(StreetLevelRankingClock.StepSeconds);
+                return;
+            }
             while (remaining > 0f && Phase == RoundPhase.Playing)
             {
                 float dt = Mathf.Min(0.05f, remaining);
@@ -914,7 +991,6 @@ namespace HayChoriYPaty
         public static Vector2 StationPosition(int product) => StreetWorkstationLayout.PickupPosition(Mathf.Clamp(product, 0, 6));
         public static Vector2 StationPositionForLevel(int product, int levelIndex, int productCount) => StationPosition(product);
         public static Vector2 StationApproachPoint() => StreetWorkstationLayout.ApproachPosition(0);
-        public static Vector2 StationApproachPointForLevel(int product, int levelIndex) => StreetWorkstationLayout.ApproachPosition(product);
         public static Vector2 StationPositionForProductCount(int product, int productCount) => StationPosition(product);
         public static float CounterHandoffYForLevel(int levelIndex) => Mathf.Lerp(FrontQueueY, StreetSceneLayout.WorkerServiceY, .5f);
         private Vector2 WorkerWaitPosition(int workerId)
@@ -945,6 +1021,34 @@ namespace HayChoriYPaty
             if (worker == null || worker.Customer == null) return;
             Vector2 towardCustomer = worker.Customer.Target - worker.Position;
             if (towardCustomer.sqrMagnitude > .0001f) worker.FacingVector = towardCustomer;
+        }
+
+        /// <summary>Where a cook puts the sandwich down. Since 2026-12-03 each product goes in front of its own half of the
+        /// table when both of the table's sandwiches are on sale (first free slot of that half, then the other half);
+        /// otherwise the original one-row index rule.</summary>
+        private Vector2 CookDepositPosition(StreetWorker worker)
+        {
+            int count = StreetKitchenLayout.MaxCookStationsPerGrill;
+            if (!IsProductAvailable(worker.Product ^ 1))
+                return KitchenLayout.DepositPosition(worker.Product, WorkerAccessIndex(worker, count), count);
+            for (int preference = 0; preference < count; preference++)
+            {
+                Vector2 slot = KitchenLayout.ProductDepositPosition(worker.Product, preference, true);
+                if (!IsCookDepositTaken(worker, slot)) return slot;
+            }
+            return KitchenLayout.ProductDepositPosition(worker.Product, 0, true);
+        }
+
+        private bool IsCookDepositTaken(StreetWorker worker, Vector2 slot)
+        {
+            foreach (StreetWorker other in workers)
+            {
+                if (other == worker || other.Role != worker.Role || other.CarriedItemId <= 0 ||
+                    (other.State != StreetWorkerState.ToTable && other.State != StreetWorkerState.Deposit)) continue;
+                Vector2 destination = other.Route != null && other.Route.Length > 0 ? other.Route[other.Route.Length - 1] : other.Target;
+                if ((destination - slot).sqrMagnitude < 1f) return true;
+            }
+            return false;
         }
 
         private int WorkerAccessIndex(StreetWorker worker, int accessCount)
@@ -985,12 +1089,15 @@ namespace HayChoriYPaty
             }
             return KitchenLayout.PickupPosition(worker.Product, WorkerAccessIndex(worker, 3), 3);
         }
+        // These passive kitchens stock both sandwich tables with their starting Parrillero.
+        // A Premium worker is still required to deliver Bondiola and Vacío.
+        private bool StarterCookStocksPremiumTable => !UsesActiveCooks &&
+            (LevelIndex == 4 || LevelIndex == HuracanBonusLevelId);
+
         private void StepSlice(float dt)
         {
-            // Independiente's traditional kitchen lets its existing Parrillero keep the Premium grill replenishing too.
-            bool independentAutomaticPremiumCook = !UsesActiveCooks && LevelIndex == 4 && ParrilleroCount > 0;
             Kitchen.Advance(dt, CookWorkRate, WorkRate, ParrilleroCount > 0,
-                ParrilleroPremiumCount > 0 || independentAutomaticPremiumCook,
+                ParrilleroPremiumCount > 0 || (StarterCookStocksPremiumTable && ParrilleroCount > 0),
                 CocacoleroCount > 0, FerneteroCount > 0);
             float duration = LevelDuration;
             Elapsed = Mathf.Min(duration, Elapsed + dt);
@@ -1009,7 +1116,67 @@ namespace HayChoriYPaty
             AdvanceCustomers(dt);
             AdvanceWorkers(dt);
             for (int i = sales.Count - 1; i >= 0; i--) { sales[i].Age += dt; if (sales[i].Age > 3f) sales.RemoveAt(i); }
-            if (!IsBonusTrack && GoalReached) Phase = RoundPhase.Won;
+            if (!IsBonusTrack && GoalReached) { Phase = RoundPhase.Won; return; }
+            if (!IsBonusTrack) UpdateStalledRound(dt);
+        }
+
+        private void UpdateStalledRound(float dt)
+        {
+            if (!TryFindStalledRole(out StreetWorkerRole missingRole)) { stalledSeconds = 0f; return; }
+            stalledSeconds += dt;
+            if (stalledSeconds + .0001f < StalledRoundConfirmSeconds) return;
+            StalledRole = missingRole;
+            EndedStalled = true;
+            Phase = RoundPhase.Lost; // Settles exactly like a timed-out loss; only the wait is skipped.
+        }
+
+        /// <summary>
+        /// A round is stalled when no hired worker can ever earn another coin, no missing role is affordable,
+        /// and an unmet quota still needs one of those missing roles: coins can never grow, so it cannot be won.
+        /// </summary>
+        internal bool TryFindStalledRole(out StreetWorkerRole missingRole)
+        {
+            missingRole = StreetWorkerRole.Parrillero;
+            if (GoalReached || !HasSpecialtyWorkers || Kitchen == null) return false;
+            for (int i = 0; i < workers.Count; i++)
+            {
+                StreetWorker worker = workers[i];
+                if (worker.Customer != null && (worker.CarriedItemId > 0 || Kitchen.CanStillProvide(worker.Product))) return false;
+            }
+            for (int product = 0; product < OfficialProductPrices.Length; product++)
+            {
+                if (!IsProductAvailable(product)) continue;
+                if (CanStaffServe(product) && Kitchen.CanStillProvide(product)) return false; // Income is still possible.
+                for (int r = 0; r < 2; r++)
+                {
+                    StreetWorkerRole role = r == 0 ? StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks)
+                        : StreetSpecialties.GetProductionRole(product);
+                    if (WorkerCount(role) == 0 && CanHireRole(role)) return false; // The player can still fix it.
+                }
+            }
+            for (int product = 0; product < OfficialProductPrices.Length; product++)
+            {
+                if (!IsProductAvailable(product) || GetProductRemaining(product) <= 0) continue;
+                StreetWorkerRole delivery = StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks);
+                if (WorkerCount(delivery) == 0) { missingRole = delivery; return true; }
+                if (!CanStaffServe(product)) { missingRole = StreetSpecialties.GetProductionRole(product); return true; }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether hired staff can hand this product to a customer: its delivery role is hired and, when another
+        /// role produces it, that cook is hired, the starter cook stocks it, or a cooked unit already waits on the table.
+        /// </summary>
+        public bool CanStaffServe(int product)
+        {
+            if (product < 0 || product >= OfficialProductPrices.Length || !IsProductAvailable(product)) return false;
+            if (!HasSpecialtyWorkers) return workers.Count > 0;
+            if (WorkerCount(StreetSpecialties.GetDeliveryRole(product, UsesActiveCooks)) == 0) return false;
+            StreetWorkerRole production = StreetSpecialties.GetProductionRole(product);
+            if (WorkerCount(production) > 0) return true;
+            if ((product == 2 || product == 3) && StarterCookStocksPremiumTable && ParrilleroCount > 0) return true;
+            return Kitchen != null && Kitchen.TableCount(product) > 0;
         }
 
         private int DemandCapacity()
@@ -1132,11 +1299,6 @@ namespace HayChoriYPaty
             if (worker.StepDistance > .0001f) worker.FacingVector = delta;
         }
 
-        private static bool IsWorkerTravelling(StreetWorker worker) => worker.ReturningToWaitPosition ||
-            worker.State == StreetWorkerState.ToStation || worker.State == StreetWorkerState.ToCounter ||
-            worker.State == StreetWorkerState.ToGrill || worker.State == StreetWorkerState.ToTable ||
-            worker.State == StreetWorkerState.ToCookQueue;
-
         private void AdvanceIdleWorker(StreetWorker worker, float dt)
         {
             if (worker.Position == worker.WaitPosition)
@@ -1163,6 +1325,7 @@ namespace HayChoriYPaty
         private void AdvanceWorkers(float dt)
         {
             if (UsesActiveCooks) AssignAvailableCookStations();
+            float lastRankedQuotaHandoff = 0f;
             foreach (StreetWorker w in workers)
             {
                 w.AnimationTime += dt;
@@ -1222,13 +1385,22 @@ namespace HayChoriYPaty
                 }
                 else if (w.State == StreetWorkerState.Handoff)
                 {
+                    float untilHandoff = w.Delay;
                     w.Delay -= dt;
                     if (w.Delay <= 0f)
                     {
+                        int product = w.Product;
+                        int before = levelRankingClock != null ? GetProductDelivered(product) : 0;
                         Deliver(w);
+                        // Worker iteration order can differ from timer expiry inside the same step.
+                        // Record the latest contributing expiry, not the end of the render frame or the step.
+                        if (levelRankingClock != null && GetProductDelivered(product) > before && before < GetProductGoal(product))
+                            lastRankedQuotaHandoff = Mathf.Max(lastRankedQuotaHandoff, untilHandoff);
                         // Stop at the goal handoff, before another worker can sell in this slice.
                         if (GoalReached)
                         {
+                            if (levelRankingClock != null)
+                                rankedWinningMilliseconds = levelRankingClock.MarkWithinStep(lastRankedQuotaHandoff);
                             Phase = RoundPhase.Won;
                             return;
                         }
@@ -1293,6 +1465,12 @@ namespace HayChoriYPaty
         {
             worker.CookStationIndex = -1;
             worker.CookQueueTicket = nextCookQueueTicket++;
+        }
+
+        internal Vector2 CookQueueWaitPosition(StreetWorker worker)
+        {
+            int queueIndex = CookQueueIndex(worker, out int queueCount);
+            return KitchenLayout.CookQueuePosition(worker.Role == StreetWorkerRole.Parrillero ? 0 : 2, queueIndex, queueCount);
         }
 
         private void ReleaseCookStation(StreetWorker worker)
@@ -1372,9 +1550,7 @@ namespace HayChoriYPaty
             {
                 if (worker.CookStationIndex < 0)
                 {
-                    int queueIndex = CookQueueIndex(worker, out int queueCount);
-                    Vector2 waitingPoint = KitchenLayout.CookQueuePosition(worker.Role == StreetWorkerRole.Parrillero ? 0 : 2,
-                        queueIndex, queueCount);
+                    Vector2 waitingPoint = CookQueueWaitPosition(worker);
                     if (worker.Position != waitingPoint && SetWorkerRoute(worker, waitingPoint))
                         worker.State = StreetWorkerState.ToCookQueue;
                     return;
@@ -1438,8 +1614,7 @@ namespace HayChoriYPaty
                 if (!complete) return;
                 if (!Kitchen.TakeCooked(worker.CookingItemId, worker.Id)) return;
                 worker.CarriedItemId = worker.CookingItemId;
-                if (!SetWorkerRoute(worker, KitchenLayout.DepositPosition(worker.Product,
-                    WorkerAccessIndex(worker, StreetKitchenLayout.MaxCookStationsPerGrill), StreetKitchenLayout.MaxCookStationsPerGrill)))
+                if (!SetWorkerRoute(worker, CookDepositPosition(worker)))
                 { Kitchen.CancelCook(worker.Id); EnqueueCookWorker(worker); ResetWorker(worker); return; }
                 // A post becomes available as soon as the cook leaves to deliver the unit.
                 ReleaseCookStation(worker);
@@ -1530,9 +1705,8 @@ namespace HayChoriYPaty
             worker.CookingProgress = 0f;
             worker.VisualCooking = false;
             worker.VisualCookingProduct = -1;
-            Vector2 foodPosition = KitchenLayout.GrillSlotPosition(product, unit.Slot,
-                IsProductAvailable(product ^ 1), Kitchen.GrillCapacity(product));
-            Vector2 cookingPosition = KitchenLayout.GrillSlotWorkPosition(product, foodPosition);
+            // 2026-12-07 (a pedido): the cook stays at his own centered post; the cut goes to the free slot nearest to it.
+            Vector2 cookingPosition = stationPoint;
             worker.CookingWorkPosition = cookingPosition;
             worker.GrillContactBlendStart = wasVisuallyCooking || worker.Position == stationPoint ? 1f : 0f;
             if (!SetWorkerRoute(worker, cookingPosition))
@@ -1619,12 +1793,12 @@ namespace HayChoriYPaty
             return StreetSpecialties.IsDeliveryResponsible(worker.Role, product, UsesActiveCooks);
         }
 
-        internal bool HasUnservedMozoSandwichDemandWithoutReadyPickup(StreetWorker worker)
+        internal int MissingMozoSandwichProduct(StreetWorker worker)
         {
             if (worker == null || worker.Role != StreetWorkerRole.Mozo || !UsesActiveCooks || Kitchen == null)
-                return false;
+                return -1;
 
-            bool hasDemandWithoutPickup = false;
+            int missingProduct = -1;
             for (int customerIndex = 0; customerIndex < customers.Count; customerIndex++)
             {
                 StreetCustomer customer = customers[customerIndex];
@@ -1650,14 +1824,14 @@ namespace HayChoriYPaty
                     if (!IsWorkerResponsibleFor(worker, line.Product) || line.Remaining <= line.Reserved ||
                         (line.OwnerWorkerId != 0 && line.OwnerWorkerId != worker.Id)) continue;
 
-                    hasDemandWithoutPickup = true;
+                    if (missingProduct < 0) missingProduct = line.Product;
                     // Only stock matching an outstanding sandwich order can give this Mozo work.
                     // An unrelated ready product must not hide the empty-pickup cue.
-                    if (Kitchen.AvailableTableCount(line.Product, worker.Id) > 0) return false;
+                    if (Kitchen.AvailableTableCount(line.Product, worker.Id) > 0) return -1;
                 }
             }
 
-            return hasDemandWithoutPickup;
+            return missingProduct;
         }
 
         private void ClaimAndDispatch(StreetWorker worker, StreetCustomer customer, StreetOrderLine line)
@@ -1787,7 +1961,8 @@ namespace HayChoriYPaty
                 line.Remaining--;
                 customer.State = StreetCustomerState.Receiving; customer.ReceiveRemaining = .3f;
                 Delivered++;
-                deliveredByProduct[worker.Product]++;
+                int deliveredProduct = worker.Product;
+                int productTotal = ++deliveredByProduct[deliveredProduct];
                 if (!customer.WasServed) { customer.WasServed = true; customersAttended++; }
                 if (IsBonusTrack && bonusTrack != null) bonusTrack.RecordDeliveredUnit();
                 else
@@ -1797,6 +1972,8 @@ namespace HayChoriYPaty
                     if (sales.Count > 40) sales.RemoveAt(0);
                 }
                 ProductUnitDelivered?.Invoke();
+                int productGoal = GetProductGoal(deliveredProduct);
+                if (productGoal > 0 && productTotal == productGoal) ProductGoalCompleted?.Invoke(deliveredProduct);
 
                 if (line.Remaining > 0 && Kitchen.HasSupply(worker.Product))
                 {
@@ -1937,9 +2114,8 @@ namespace HayChoriYPaty
             nextNormalCookProduct = 0;
             nextPremiumCookProduct = 2;
             nextCookQueueTicket = 0;
-            bool independentPremiumTableMatchesNormal = !UsesActiveCooks && LevelIndex == 4;
             Kitchen = new StreetKitchenProduction(balance.kitchen, availableProductsByLevel[LevelIndex], ingredientStock,
-                UsesActiveCooks, !UsesActiveCooks && LevelIndex == 2, false, independentPremiumTableMatchesNormal);
+                UsesActiveCooks, false, false, StarterCookStocksPremiumTable); // 2026-12-09: no normal level has unlimited sandwiches (the Vélez exception is gone).
             workers.Clear();
             Array.Clear(ticketWorkersByRole, 0, ticketWorkersByRole.Length);
             nextWorker = 1;

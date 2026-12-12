@@ -25,24 +25,32 @@ namespace HayChoriYPaty
         public static Texture2D CreateVariant(Texture2D source, StreetWorkerRole role, Rect[] poses, Vector2 authoredSize)
         {
             if (source == null) return null;
+            // Texture.width/height are native calls: reading them per pixel cost ~7 million calls per variant (about a
+            // second and a half frozen on a phone when a round starts), so read them once.
+            int width = source.width, height = source.height;
             RenderTexture previous = RenderTexture.active;
-            RenderTexture staging = RenderTexture.GetTemporary(source.width,source.height,0,RenderTextureFormat.ARGB32);
-            var result = new Texture2D(source.width,source.height,TextureFormat.RGBA32,false);
+            RenderTexture staging = RenderTexture.GetTemporary(width,height,0,RenderTextureFormat.ARGB32);
+            var result = new Texture2D(width,height,TextureFormat.RGBA32,false);
             try
             {
                 Graphics.Blit(source,staging);
                 RenderTexture.active = staging;
-                result.ReadPixels(new Rect(0,0,source.width,source.height),0,0);
+                result.ReadPixels(new Rect(0,0,width,height),0,0);
                 Color[] pixels = result.GetPixels();
                 foreach (Rect original in poses)
                 {
-                    Rect pose = new Rect(original.x*source.width/authoredSize.x,original.y*source.height/authoredSize.y,
-                        original.width*source.width/authoredSize.x,original.height*source.height/authoredSize.y);
-                    for (int topY=Mathf.Max(0,Mathf.FloorToInt(pose.y)); topY<Mathf.Min(source.height,Mathf.CeilToInt(pose.yMax)); topY++)
-                    for (int x=Mathf.Max(0,Mathf.FloorToInt(pose.x)); x<Mathf.Min(source.width,Mathf.CeilToInt(pose.xMax)); x++)
+                    Rect pose = new Rect(original.x*width/authoredSize.x,original.y*height/authoredSize.y,
+                        original.width*width/authoredSize.x,original.height*height/authoredSize.y);
+                    int firstY = Mathf.Max(0,Mathf.FloorToInt(pose.y)), endY = Mathf.Min(height,Mathf.CeilToInt(pose.yMax));
+                    int firstX = Mathf.Max(0,Mathf.FloorToInt(pose.x)), endX = Mathf.Min(width,Mathf.CeilToInt(pose.xMax));
+                    for (int topY=firstY; topY<endY; topY++)
                     {
-                        int i=(source.height-1-topY)*source.width+x;
-                        pixels[i]=OutfitColor(pixels[i],role,(topY-pose.y)/pose.height);
+                        float bodyY = (topY-pose.y)/pose.height;
+                        // OutfitColor returns every pixel unchanged outside this body band: skip those rows entirely.
+                        if (bodyY < .36f || bodyY > .88f) continue;
+                        int row = (height-1-topY)*width;
+                        for (int x=firstX; x<endX; x++)
+                            pixels[row+x]=OutfitColor(pixels[row+x],role,bodyY);
                     }
                 }
                 result.SetPixels(pixels); result.Apply(false,true);

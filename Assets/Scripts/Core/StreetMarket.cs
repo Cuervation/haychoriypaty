@@ -12,7 +12,9 @@ namespace HayChoriYPaty
 
     public static class StreetMarketPreparationCatalog
     {
-        public const long ItemPriceCents = 50000L;
+        // Plan D (2026-12-06): both permits together cost a share of the level's expected quota sales,
+        // rounded up to $5. All Boys (tutorial) and every Tower Defense are free and exempt.
+        public const int PermitSharePercent = 25; // every paid level, Nueva Chicago included (its 10% exception was removed 2026-12-09)
         public static int ItemCount => 2;
         public static string Name(int id) => id == (int)StreetMarketPermitItem.MunicipalLicense ? "Habilitación Municipal"
             : id == (int)StreetMarketPermitItem.PoliceContribution ? "Contribución Policial" : string.Empty;
@@ -22,7 +24,8 @@ namespace HayChoriYPaty
     public sealed class StreetMarketBalance
     {
         public int[] packPricesCents = { 150, 100, 150, 100, 400, 500, 250, 350, 1600, 800 };
-        public long startingBalanceCents;
+        // Plan C (2026-12-05): a new profile opens the Mercado with $1.000 (All Boys has no permits).
+        public long startingBalanceCents = 100000L;
     }
 
     /// <summary>Stable ingredient and seven-product recipe authority.</summary>
@@ -37,13 +40,13 @@ namespace HayChoriYPaty
     [Serializable]
     public sealed class StreetMarketResult
     {
-        public bool won;
+        public bool won, replay;
         public int level;
         public long grossSalesCents, leftoverCents, halfSalesCents, recognizedSalesCents, bonusCents, progressionBonusCents, earnedCents, totalBalanceCents;
         public int[] consumedUnits, remainingUnits;
         // Additive v4 fields: absent on legacy receipts, which retain their original payout policy.
         public bool chulengoManaged, chulengoPending, chulengoChoiceLocked;
-        public int chulengoSector = -1, chulengoMultiplierNumerator = 2;
+        public int chulengoSector = -1, chulengoMultiplierNumerator = StreetChulengo.BaseMultiplierNumerator;
         public long chulengoBaseRewardCents;
         public bool chulengoHasNeedlePosition;
         public float chulengoNeedlePosition;
@@ -61,7 +64,9 @@ namespace HayChoriYPaty
         public bool attemptActive, kitGranted, legacyTransitionRepairApplied, legacyZeroBalanceRecoveryApplied;
         // Preparation-only permissions are isolated from merchandise, product stock and player statistics.
         public int preparationLevelId = -1;
-        public bool municipalPermitPurchased, policeContributionPurchased;
+        public bool municipalPermitPurchased, policeContributionPurchased, requiredPermitsCreditApplied;
+        // Plan C (2026-12-05): the active attempt replays a level already won (reduced payout, no ticket).
+        public bool attemptReplay;
         public int victoryPayoutVersion; // Additive v4 compatibility: latest receipt reconciled once.
         public StreetMarketResult lastResult;
     }
@@ -93,6 +98,12 @@ namespace HayChoriYPaty
         private StreetBalance unlockCacheBalance;
         private int unlockCacheLevel = -1;
         private bool[] unlockedIngredients = new bool[10];
+        // Cache for the explicit stable-ID overload of IsIngredientUnlocked (key = copy of the unlock set + balance).
+        private StreetBalance explicitUnlockCacheBalance;
+        private bool[] explicitUnlockCacheKey;
+        private readonly bool[] explicitUnlockedIngredients = new bool[10];
+        private StreetBalance permitTotalsCacheBalance;
+        private long[] permitTotalsCache;
         private static readonly int[] DefaultPackPrices = { 150, 100, 150, 100, 400, 500, 250, 350, 1600, 800 };
 
         public StreetMarket(StreetMarketData data, StreetBalance balance)
@@ -143,18 +154,82 @@ namespace HayChoriYPaty
             if (unlockedLevelIds == null || unlockedLevelIds.Length != StreetSimulation.LevelNames.Length)
                 return IsIngredientUnlocked(id, legacyUnlockedLevel);
 
-            for (int level = 0; level < unlockedLevelIds.Length; level++)
+            // The Market asks this hundreds of times per frame. The answer only depends on the explicit unlock set and the
+            // balance, so build it once per change: a full StreetSimulation per unlocked level costs ~200 ms/frame on phones.
+            if (!ExplicitUnlockCacheMatches(unlockedLevelIds))
             {
-                if (!unlockedLevelIds[level]) continue;
-                StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
-                for (int slot = 0; slot < simulation.ProductCount; slot++)
-                    foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
-                        if (ingredient == id) return true;
+                Array.Clear(explicitUnlockedIngredients, 0, explicitUnlockedIngredients.Length);
+                for (int level = 0; level < unlockedLevelIds.Length; level++)
+                {
+                    if (!unlockedLevelIds[level]) continue;
+                    StreetSimulation simulation = new StreetSimulation(Balance, level, 5f);
+                    for (int slot = 0; slot < simulation.ProductCount; slot++)
+                        foreach (int ingredient in StreetIngredientCatalog.Recipe(simulation.GetAvailableProduct(slot)))
+                            if (ingredient >= 0 && ingredient < explicitUnlockedIngredients.Length) explicitUnlockedIngredients[ingredient] = true;
+                }
+                explicitUnlockCacheBalance = Balance;
+                explicitUnlockCacheKey = (bool[])unlockedLevelIds.Clone();
             }
-            return false;
+            return explicitUnlockedIngredients[id];
+        }
+
+        private bool ExplicitUnlockCacheMatches(bool[] unlockedLevelIds)
+        {
+            if (explicitUnlockCacheKey == null || explicitUnlockCacheBalance != Balance ||
+                explicitUnlockCacheKey.Length != unlockedLevelIds.Length) return false;
+            for (int i = 0; i < unlockedLevelIds.Length; i++)
+                if (explicitUnlockCacheKey[i] != unlockedLevelIds[i]) return false;
+            return true;
         }
 
         public bool HasPreparationPermitPurchases => Data.municipalPermitPurchased || Data.policeContributionPurchased;
+
+        public bool HasRequiredPreparationPermits(int levelId) => PreparationPermitsExempt(levelId) ||
+            (Data.preparationLevelId == levelId && Data.municipalPermitPurchased && Data.policeContributionPurchased);
+
+        /// <summary>All Boys and the Tower Defense levels require no permits (Plan C 2026-12-05, kept by Plan D).</summary>
+        public bool PreparationPermitsExempt(int levelId) => PreparationPermitsTotalCents(levelId) <= 0;
+
+        /// <summary>Habilitación + contribución for a level: ceil5(expected quota sales × share).</summary>
+        public long PreparationPermitsTotalCents(int levelId)
+        {
+            if (levelId < 0 || levelId >= StreetSimulation.LevelNames.Length || levelId == 0 ||
+                StreetSimulation.IsTowerDefenseLevel(levelId)) return 0L;
+            if (permitTotalsCacheBalance != Balance || permitTotalsCache == null)
+            {
+                permitTotalsCache = new long[StreetSimulation.LevelNames.Length];
+                for (int i = 0; i < permitTotalsCache.Length; i++) permitTotalsCache[i] = -1L;
+                permitTotalsCacheBalance = Balance;
+            }
+            if (permitTotalsCache[levelId] >= 0L) return permitTotalsCache[levelId];
+            int percent = StreetMarketPreparationCatalog.PermitSharePercent;
+            long share = EstimatedGrossSales(new StreetSimulation(Balance, levelId, 5f)) * percent;
+            long total = (share + 50000L - 1L) / 50000L * 500L; // cents: ceil(gross × % / $5) × $5
+            return permitTotalsCache[levelId] = Math.Max(0L, total);
+        }
+
+        /// <summary>Habilitación takes the rounded-up half; contribución the rest.</summary>
+        public long PreparationPermitPriceCents(int itemId, int levelId)
+        {
+            long total = PreparationPermitsTotalCents(levelId);
+            long municipal = (total / 2L + 499L) / 500L * 500L;
+            return itemId == (int)StreetMarketPermitItem.MunicipalLicense ? municipal
+                : itemId == (int)StreetMarketPermitItem.PoliceContribution ? total - municipal : 0L;
+        }
+
+        // Once per save, bridge only the cost of unpaid permits when the mandatory rule is introduced.
+        // Before the profile's first victory (2026-12-05) the bridge repeats: a lost or abandoned first
+        // attempt consumes the permits and there is no won level to replay, so without it the save locks.
+        internal void EnsureInitialRequiredPermitsCredit(int levelId, bool beforeFirstVictory = false)
+        {
+            // A free level (All Boys, Tower Defense) has nothing to bridge: keep the one-time credit for a paid one.
+            if ((Data.requiredPermitsCreditApplied && !beforeFirstVictory) || Data.attemptActive || PreparationPermitsExempt(levelId)) return;
+            long missing = 0L;
+            for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
+                if (!IsPreparationPermitPurchased(item, levelId)) missing += PreparationPermitPriceCents(item, levelId);
+            Data.balanceCents = Math.Max(BalanceCents, missing);
+            Data.requiredPermitsCreditApplied = true;
+        }
 
         /// <summary>Bind preparation-only purchases to the explicitly selected stable level ID.</summary>
         public bool SelectPreparationLevel(int levelId)
@@ -179,10 +254,11 @@ namespace HayChoriYPaty
             if (itemId < 0 || itemId >= StreetMarketPreparationCatalog.ItemCount ||
                 levelId < 0 || levelId >= StreetSimulation.LevelNames.Length || Data.preparationLevelId != levelId ||
                 Data.attemptActive || (LastResult != null && LastResult.chulengoPending) ||
-                IsPreparationPermitPurchased(itemId, levelId) || Data.balanceCents < StreetMarketPreparationCatalog.ItemPriceCents)
+                PreparationPermitsExempt(levelId) || IsPreparationPermitPurchased(itemId, levelId) ||
+                Data.balanceCents < PreparationPermitPriceCents(itemId, levelId))
                 return false;
 
-            Data.balanceCents -= StreetMarketPreparationCatalog.ItemPriceCents;
+            Data.balanceCents -= PreparationPermitPriceCents(itemId, levelId);
             if (itemId == (int)StreetMarketPermitItem.MunicipalLicense) Data.municipalPermitPurchased = true;
             else Data.policeContributionPurchased = true;
             return true;
@@ -205,8 +281,8 @@ namespace HayChoriYPaty
             for (int slot = 0; slot < sim.ProductCount; slot++)
             {
                 int product = sim.GetAvailableProduct(slot);
-                // Vélez sandwiches and Fernet are inexhaustible sources, so their ingredients are not a pre-round requirement.
-                if (product == 5 || (sim.LevelIndex == 2 && product >= 0 && product < 4)) continue;
+                // 2026-12-09: every product with a recipe is gated by Mercado stock in every level: sandwiches (Vélez included)
+                // and Fernet (ingredients 8+9, the same cost per serving as a Vacío sandwich).
                 int goal = Math.Max(0, sim.GetProductGoal(product));
                 foreach (int ingredient in StreetIngredientCatalog.Recipe(product)) result[ingredient] = SafeUnitAdd(result[ingredient], goal);
             }
@@ -352,7 +428,10 @@ namespace HayChoriYPaty
             return missingCost;
         }
 
-        /// <summary>One-time reward on a first level unlock that ensures the next match's minimum stock is affordable.</summary>
+        /// <summary>
+        /// Legacy one-time reward on a first level unlock. Plan C (2026-12-05) removed it from progression:
+        /// StreetGame no longer calls it; replaying a won level is the way to refill the wallet.
+        /// </summary>
         public long GrantFirstUnlockStockBonus(StreetSimulation nextLevelSimulation, bool firstTimeUnlock)
         {
             if ((LastResult != null && LastResult.chulengoManaged) || !firstTimeUnlock || nextLevelSimulation == null || Data.attemptActive ||
@@ -378,9 +457,7 @@ namespace HayChoriYPaty
                 result.level < 0 || result.level >= Data.highestRecognizedSalesByLevel.Length ||
                 !Data.bonusPaidByLevel[result.level] || Data.highestRecognizedSalesByLevel[result.level] < result.halfSalesCents) return 0L;
 
-            int nextLevel = StreetSimulation.NextCampaignLevelId(result.level);
-            if (nextLevel == StreetSimulation.HuracanBonusLevelId)
-                nextLevel = StreetSimulation.NextCampaignLevelId(StreetSimulation.HuracanBonusLevelId);
+            int nextLevel = StreetSimulation.NextCampaignLevelId(result.level); // Huracán buys stock like any level since 2026-11-27
             if (nextLevel < 0 || nextLevel >= StreetSimulation.LevelNames.Length) return 0L;
             long missingCost = MinimumPurchaseCostCents(new StreetSimulation(Balance, nextLevel, 5f));
             if (missingCost <= 0 || missingCost == long.MaxValue) return 0L;
@@ -464,10 +541,15 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public bool BeginAttempt(StreetSimulation sim)
+        public bool BeginAttempt(StreetSimulation sim) => BeginAttemptCore(sim, true);
+        internal bool BeginReplayAttempt(StreetSimulation sim) => BeginAttemptCore(sim, false);
+
+        private bool BeginAttemptCore(StreetSimulation sim, bool needsStock)
         {
-            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready || Data.attemptActive || !HasRequiredStock(sim) || Data.nextAttemptId == long.MaxValue) return false;
+            if ((LastResult != null && LastResult.chulengoPending) || sim == null || sim.Phase != RoundPhase.Ready ||
+                Data.attemptActive || (needsStock && !HasRequiredStock(sim)) || Data.nextAttemptId == long.MaxValue) return false;
             Data.attemptId = Data.nextAttemptId++; Data.attemptLevel = sim.LevelIndex; Data.attemptStock = (int[])Data.stockUnits.Clone(); Data.attemptActive = true;
+            Data.attemptReplay = !needsStock;
             attemptSimulation = sim; Array.Clear(attemptConsumed, 0, 10); Array.Clear(consumedProducts, 0, 7); reservations.Clear(); return true;
         }
 
@@ -480,17 +562,23 @@ namespace HayChoriYPaty
             long gross = (long)Math.Max(0, sim.CoinsEarned) * 100L;
             long half = gross / 2L;
             long watermark = Data.highestRecognizedSalesByLevel[level];
-            // Every real victory earns its full reward. Only the persisted attempt ID deduplicates it.
-            // Keep the existing incremental-sales policy on defeats, which have no leftover bonus.
-            long recognized = won ? half : Math.Max(0L, half - watermark);
-            long bonus = won ? (long)Math.Max(0, sim.Coins) * 200L : 0L;
+            // Plan D (2026-12-06). Only the persisted attempt ID deduplicates a payout.
+            // Traditional: first victory 50 % of sales, replayed victory 35 %; defeat pays nothing and the
+            // cooked stock and permits stay spent; a victory adds 1 × the level's leftover coins.
+            // Tower Defense pays no coins at all (its reward is tickets, credited by StreetGame).
+            bool towerDefense = StreetSimulation.IsTowerDefenseLevel(level);
+            int salesPercent = SalesPayoutPercent(level, won, Data.attemptReplay);
+            long recognized = gross / 100L * salesPercent + gross % 100L * salesPercent / 100L;
+            long bonus = won && !towerDefense ? (long)Math.Max(0, sim.Coins) * 100L : 0L;
             long earned = recognized + bonus;
             if (Data.balanceCents > long.MaxValue - earned) return null;
-            if (!won) RestoreSnapshot();
+            // 2026-12-09 (a pedido): finishing a normal-level attempt, won or lost, discards ALL the purchased stock. A replay of an
+            // already-won level asked for no purchase, so it leaves the stock alone. Tower Defense never touches the Mercado stock.
+            if (!Data.attemptReplay && !towerDefense) Array.Clear(Data.stockUnits, 0, Data.stockUnits.Length);
             if (won) Data.bonusPaidByLevel[level] = true;
             Data.highestRecognizedSalesByLevel[level] = Math.Max(watermark, half);
             Data.balanceCents += earned;
-            Data.lastResult = new StreetMarketResult { won = won, level = level, grossSalesCents = gross, leftoverCents = (long)Math.Max(0, sim.Coins) * 100L,
+            Data.lastResult = new StreetMarketResult { won = won, replay = Data.attemptReplay, level = level, grossSalesCents = gross, leftoverCents = (long)Math.Max(0, sim.Coins) * 100L,
                 halfSalesCents = half, recognizedSalesCents = recognized, bonusCents = bonus, earnedCents = earned,
                 totalBalanceCents = Data.balanceCents, consumedUnits = (int[])attemptConsumed.Clone(), remainingUnits = (int[])Data.stockUnits.Clone() };
             Data.settledAttemptId = Data.attemptId; Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; return Data.lastResult;
@@ -519,7 +607,7 @@ namespace HayChoriYPaty
             if (r == null || !r.won || !r.chulengoManaged || !r.chulengoPending ||
                 sector < -1 || sector >= StreetChulengo.SectorCount) return false;
             if (r.chulengoChoiceLocked) return r.chulengoSector == sector;
-            int numerator = sector < 0 ? 2 : StreetChulengo.MultiplierNumerator(sector);
+            int numerator = sector < 0 ? StreetChulengo.BaseMultiplierNumerator : StreetChulengo.MultiplierNumerator(sector);
             try
             {
                 long amount = StreetChulengo.ScaleCents(r.chulengoBaseRewardCents, numerator);
@@ -555,7 +643,19 @@ namespace HayChoriYPaty
             catch (OverflowException) { return false; }
         }
 
+        /// <summary>Plan D (2026-12-06) share of gross sales credited by a settled attempt; Tower Defense pays none.</summary>
+        public static int SalesPayoutPercent(int levelId, bool won, bool replay) =>
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? 0 : !won ? 0 : replay ? 35 : 50;
+
         public void AbortAttempt() { if (Data.attemptActive) RestoreSnapshot(); Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; }
+        /// <summary>A voluntary exit counts as a defeat (Plan C, 2026-12-05): cooked stock is not returned.</summary>
+        public void AbandonAttempt()
+        {
+            // Quitting mid-round is a defeat: the purchased stock is discarded too (2026-12-09), except on a free replay.
+            if (Data.attemptActive && !Data.attemptReplay && !StreetSimulation.IsTowerDefenseLevel(Data.attemptLevel))
+                Array.Clear(Data.stockUnits, 0, Data.stockUnits.Length);
+            Data.attemptActive = false; reservations.Clear(); attemptSimulation = null;
+        }
 
         public bool TryReserveFood(int foodId, int product)
         {

@@ -1,0 +1,148 @@
+// Ejecutar como cuerpo C# de Unity MCP Execute Code, solo en EditMode sin Test Runner activo.
+// Instrumento independiente: abre escena de vista previa, no activa StreetGame, no usa cuenta ni PlayerPrefs.
+// auditFirst/auditLast son índices 0-based, inclusive/exclusivo; por omisión 0..15.
+// Una semilla serializada por posición, tres políticas fijas. 540×960 lógico sin recorte (TD).
+if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode || UnityEditor.EditorApplication.isCompiling)
+    throw new InvalidOperationException("Se requiere Editor inactivo.");
+const int auditFirst = 0, auditLast = 15;
+string output = System.IO.Path.GetFullPath(System.IO.Path.Combine(UnityEngine.Application.dataPath, "../docs/audits/2026-12-01-auditoria-integral/evidencia/unity-dominio-campana.csv"));
+string marker = output + ".estado.txt";
+if (System.IO.File.Exists(output)) throw new InvalidOperationException("Ya existe evidencia; renombrarla antes de repetir.");
+System.IO.File.WriteAllText(output,"posicion;id;politica;modo;fase;segundos_sim;generados_TD;atendidos;escapados_TD;ola_max_TD;unidades;pico_concurrentes;pico_workers;velocidad;ingresos;pico_pendiente_TD;muestras_ocio_con_pendiente_TD;ids_entrega_repetidos_TD;error\n");
+System.IO.File.WriteAllText(marker,"RUNNING");
+System.Collections.IEnumerator Audit() {
+var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/Main.unity");
+UnityEngine.RenderTexture rt = null;
+try
+{
+    HayChoriYPaty.StreetGame authored = null;
+    UnityEngine.Camera camera = null;
+    foreach (var root in scene.GetRootGameObjects())
+    {
+        if (authored == null) authored = root.GetComponentInChildren<HayChoriYPaty.StreetGame>(true);
+        if (camera == null) camera = root.GetComponentInChildren<UnityEngine.Camera>(true);
+    }
+    if (authored == null || camera == null) throw new InvalidOperationException("Main no tiene StreetGame/cámara.");
+    rt = new UnityEngine.RenderTexture(540, 960, 0);
+    camera.targetTexture = rt;
+    var balance = authored.Balance;
+    string[] policies = { "baseline", "roles-first", "speed-first" };
+    int[] order = HayChoriYPaty.StreetSimulation.CampaignOrder;
+    int[][] hiring = { new[]{4,0,1,2,3}, new[]{1,3,4,2,0} };
+    for (int pos = auditFirst; pos < auditLast && pos < order.Length; pos++)
+    {
+        int id = order[pos];
+        for (int i = 0; i < policies.Length; i++)
+        {
+            string prefix = (pos+1)+";"+id+";"+policies[i]+";";
+            string row;
+            try
+            {
+                int peak = 0, maxWorkers = 0, peakPending = 0, pendingWithIdle = 0, duplicate = 0;
+                if (HayChoriYPaty.StreetSimulation.IsTowerDefenseLevel(id))
+                {
+                    var s = UnityEngine.Resources.Load<HayChoriYPaty.TowerDefenseLevelConfig>(HayChoriYPaty.TowerDefenseLevelConfig.ResourcesPathForCampaignLevel(id));
+                    HayChoriYPaty.TowerDefenseLevelConfig derived = null;
+                    HayChoriYPaty.TowerDefenseGameMode run = null;
+                    try
+                    {
+                        var vp = new UnityEngine.Rect(0f,0f,540f,960f);
+                        if (!HayChoriYPaty.TowerDefenseResponsiveLayout.TryCreate(s,camera,vp,540f,960f,out derived,out var route,out float scale,out var a,out var b,out var error))
+                            throw new InvalidOperationException(error);
+                        run = new HayChoriYPaty.TowerDefenseGameMode(derived,balance,route,scale,a,b,null,null,HayChoriYPaty.StreetSimulation.GetStartingCoinsForLevel(balance,id));
+                        var seen = new System.Collections.Generic.HashSet<int>();
+                        run.DeliveryCompleted += d => { if (d.UnitId > 0 && !seen.Add(d.UnitId)) duplicate++; };
+                        run.Begin();
+                        for (int tick = 0; tick < 18000 && run.Phase == HayChoriYPaty.TowerDefenseRunPhase.Playing; tick++)
+                        {
+                            if (i > 0 && tick % 20 == 0)
+                            {
+                                bool bought = i == 2 && run.TryUpgradeSpeed();
+                                if (!bought) foreach (int ri in hiring[i-1])
+                                {
+                                    var role = (HayChoriYPaty.StreetWorkerRole)ri;
+                                    int z = run.WorkersInZone(role,0) <= run.WorkersInZone(role,1) ? 0 : 1;
+                                    if (run.FreeConstruction ? run.TryHireAtPost(role) : run.TryHire(role,z) || run.TryHire(role,1-z)) { bought = true; break; }
+                                }
+                                if (!bought && i == 1) run.TryUpgradeSpeed();
+                            }
+                            run.Step(.05f);
+                            peak = Math.Max(peak, run.ActiveFanCount);
+                            maxWorkers = Math.Max(maxWorkers, run.Workers.Count);
+                            if (tick % 20 == 0)
+                            {
+                                int pending = 0;
+                                foreach (var fan in run.Fans) if (!fan.IsDeparting) pending += fan.PendingUnits;
+                                peakPending = Math.Max(peakPending,pending);
+                                if (pending > 0)
+                                    foreach (var worker in run.Workers)
+                                        if (!worker.IsMoving && !worker.IsCooking && worker.CurrentFoodId <= 0 && worker.ServeAnimationSeconds <= 0f) { pendingWithIdle++; break; }
+                            }
+                        }
+                        row = prefix+"TD;"+(run.HasWon?"Won":run.HasLost?"Lost":run.Phase.ToString())+";"+run.Elapsed.ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+";"+run.SpawnedFans+";"+run.ServedFans+";"+run.EscapedFans+";"+run.TotalFanCount+";"+run.TotalDelivered+";"+peak+";"+maxWorkers+";"+run.SpeedLevel+";"+run.CoinsEarned+";"+peakPending+";"+pendingWithIdle+";"+duplicate+";";
+                    }
+                    finally
+                    {
+                        if (run != null) run.Stop();
+                        if (derived != null) UnityEngine.Object.DestroyImmediate(derived);
+                    }
+                }
+                else
+                {
+                    var sim = new HayChoriYPaty.StreetSimulation(balance,id);
+                    var data = new HayChoriYPaty.StreetMarketData { kitGranted=true, initializedUnlockedLevel=id };
+                    var estimate = new HayChoriYPaty.StreetMarket(data,balance);
+                    data.stockUnits = estimate.RequiredUnits(sim);
+                    var market = new HayChoriYPaty.StreetMarket(data,balance);
+                    if (!market.BeginAttempt(sim)) throw new InvalidOperationException("No se inició intento de mercado con stock de fixture.");
+                    sim.BindIngredientStock(market);
+                    sim.StartRound();
+                    for (int tick = 0; tick < 12000 && sim.Phase == HayChoriYPaty.RoundPhase.Playing; tick++)
+                    {
+                        if (i > 0 && tick % 20 == 0)
+                        {
+                            bool bought = i == 2 && sim.TryUpgradeSpeed();
+                            if (!bought) foreach (int ri in hiring[i-1])
+                                if (sim.TryHire((HayChoriYPaty.StreetWorkerRole)ri)) { bought = true; break; }
+                            if (!bought && i == 1) sim.TryUpgradeSpeed();
+                        }
+                        sim.Step(.05f);
+                        peak = Math.Max(peak,sim.Customers.Count);
+                        maxWorkers = Math.Max(maxWorkers,sim.StaffCount);
+                    }
+                    var result = market.SettleAttempt(sim);
+                    if (result == null) throw new InvalidOperationException("Sin resultado de liquidación.");
+                    row = prefix+"normal;"+sim.Phase+";"+sim.Elapsed.ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+";;"+sim.CustomersAttended+";;;"+sim.Delivered+";"+peak+";"+maxWorkers+";"+sim.SpeedLevel+";"+sim.CoinsEarned+";;;;";
+                }
+            }
+            catch (Exception e)
+            {
+                row = prefix+"error;;;;;;;;;;;;;;;"+e.GetType().Name+": "+e.Message.Replace("; ",", ").Replace("\n"," ");
+            }
+            System.IO.File.AppendAllText(output, row + "\n");
+            yield return null;
+        }
+    }
+}
+finally
+{
+    if (rt != null) UnityEngine.Object.DestroyImmediate(rt);
+    UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+}
+
+}
+var iterator = Audit();
+UnityEditor.EditorApplication.CallbackFunction callback = null;
+callback = () =>
+{
+    try
+    {
+        if (iterator.MoveNext()) return;
+        System.IO.File.WriteAllText(marker,"COMPLETE");
+    }
+    catch (Exception e) { System.IO.File.WriteAllText(marker,"ERROR: " + e.GetType().Name + ": " + e.Message); }
+    UnityEditor.EditorApplication.update -= callback;
+    (iterator as IDisposable)?.Dispose();
+};
+UnityEditor.EditorApplication.update += callback;
+return "Auditoría programada. Un escenario por actualización, sin PlayMode: " + output;

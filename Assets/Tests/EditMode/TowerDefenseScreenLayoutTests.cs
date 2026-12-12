@@ -32,6 +32,26 @@ namespace HayChoriYPaty.Tests
             Assert.That(visual.z, Is.EqualTo(opacity).Within(.001f));
         }
 
+        [TestCase("Parrillero", false, false, false, "¡Hay\nchori y Paty!")]
+        [TestCase("Parrillero", true, true, false, null)]
+        [TestCase("Mozo", true, true, false, "¡Hay\nchori y Paty!")]
+        [TestCase("Mozo", true, true, true, "¡Hay Bondio\ny Vacío!")]
+        [TestCase("Mozo", true, false, true, "¡Hay\nchori y Paty!")]
+        [TestCase("Mozo", false, true, false, null)]
+        [TestCase("ParrilleroPremium", false, false, false, "¡Hay Bondio!")]
+        [TestCase("ParrilleroPremium", false, true, false, "¡Hay Bondio\ny Vacío!")]
+        [TestCase("ParrilleroPremium", true, true, true, null)]
+        [TestCase("Cocacolero", true, true, false, null)]
+        [TestCase("Fernetero", true, true, true, null)]
+        [TestCase("Cocacolero", false, true, false, "¡Hay coca\ny birra!")]
+        [TestCase("Fernetero", false, true, false, "¡Hay Fernet!")]
+        public void CrewChantMatchesTheRoleAndKitchen(string roleName, bool activeCooks, bool sellsVacio, bool choosePremium, string expected)
+        {
+            MethodInfo chant = RuntimeType("StreetView").GetMethod("CrewChantTextFor", BindingFlags.NonPublic | BindingFlags.Static);
+            object role = Enum.Parse(RuntimeType("StreetWorkerRole"), roleName);
+            Assert.AreEqual(expected, chant.Invoke(null, new[] { role, (object)activeCooks, sellsVacio, true, true, choosePremium }));
+        }
+
         [Test]
         public void SerializedDefenseConfigOnlyRequestsChoriAndCocaAndStartsWithoutWorkers()
         {
@@ -41,7 +61,7 @@ namespace HayChoriYPaty.Tests
             CollectionAssert.AreEqual(new[] {0, 4}, (int[])type.GetProperty("AvailableProducts").GetValue(config));
             CollectionAssert.AreEqual(new int[5], (int[])type.GetProperty("StartingWorkersByRole").GetValue(config));
             Assert.AreEqual(120, type.GetProperty("TotalFanCount").GetValue(config));
-            Assert.That((float)type.GetProperty("FanSpeed").GetValue(config), Is.EqualTo(.20475f).Within(.00001f));
+            Assert.That((float)type.GetProperty("FanSpeed").GetValue(config), Is.EqualTo(.096875f).Within(.00001f));
         }
 
         [Test]
@@ -55,28 +75,39 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(10, Read(redondos, "SourceCampaignLevelId"));
             Assert.AreEqual("tower-defense.camioneros.plaza-de-mayo.level-1", Read(camioneros, "LevelId"));
             Assert.AreEqual("tower-defense.los-redondos.tandil.level-1", Read(redondos, "LevelId"));
-            Assert.AreEqual("Camioneros / Plaza de Mayo", Read(camioneros, "DisplayName"));
+            Assert.AreEqual("CGT - Plaza de Mayo", Read(camioneros, "DisplayName"));
             Assert.AreEqual("Los Redondos / Tandil", Read(redondos, "DisplayName"));
-            Assert.AreEqual("street-background-camioneros-v1", Read(camioneros, "BackgroundResource"));
-            Assert.AreEqual("street-background-losredondos-v1", Read(redondos, "BackgroundResource"));
+            Assert.AreEqual("street-background-cgt-mural-v1", Read(camioneros, "BackgroundResource"));
+            Assert.AreEqual("street-background-losredondos-mural-v1", Read(redondos, "BackgroundResource"));
             Assert.AreEqual(9, Read(redondos, "EconomicBalanceCampaignLevelId"));
 
             Assert.AreEqual(120, Read(camioneros, "TotalFanCount"));
-            Assert.AreEqual(60, Read(redondos, "TotalFanCount"));
-            Assert.That((float)Read(camioneros, "FanSpeed"), Is.EqualTo(.20475f).Within(0.00001f));
-            Assert.That((float)Read(redondos, "FanSpeed"), Is.EqualTo(.1575f).Within(0.00001f));
-            CollectionAssert.AreEqual((int[])Read(camioneros, "AvailableProducts"), (int[])Read(redondos, "AvailableProducts"));
-            CollectionAssert.AreEqual((int[])Read(camioneros, "StartingWorkersByRole"), (int[])Read(redondos, "StartingWorkersByRole"));
+            // 2026-11-24 (a pedido): Los Redondos copies La Renga (240 fans, same speed, ramp, economy and kitchen) on the inverted C.
+            Assert.AreEqual(560, Read(redondos, "TotalFanCount"));
+            // Camioneros' horizontal kitchen version slows its fans to keep the old on-screen time over a single fence.
+            Assert.That((float)Read(camioneros, "FanSpeed"), Is.EqualTo(.096875f).Within(0.00001f));
+            Assert.That((float)Read(redondos, "FanSpeed"), Is.EqualTo(.1535625f).Within(0.00001f), "Los Redondos: Luján's fan speed x1.5 (03cdd74, a pedido).");
+            CollectionAssert.AreEqual(new[] { 0, 4 }, (int[])Read(camioneros, "AvailableProducts"));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6 }, (int[])Read(redondos, "AvailableProducts"), "Los Redondos sells Racing's seven products.");
+            CollectionAssert.AreEqual(new[] { 1, 0, 1, 0, 1 }, (int[])Read(redondos, "StartingWorkersByRole"), "Los Redondos opens like Racing: a Parrillero, a Premium and a Mozo.");
+            Assert.AreEqual(true, Read(redondos, "MirrorHorizontally"), "Los Redondos draws La Renga's C inverted.");
             object camionerosRoute = Read(camioneros, "Route");
             object redondosRoute = Read(redondos, "Route");
-            Assert.AreEqual(3, Read(camionerosRoute, "RowCount"), "Camioneros retains its original three-row route.");
-            Assert.AreEqual(5, Read(redondosRoute, "RowCount"), "Los Redondos has five horizontal runs and four connectors.");
-            CollectionAssert.AreEqual(new[] { 3.8f, 3.8f, 3.8f }, (float[])Read(camionerosRoute, "SegmentLengths"));
-            CollectionAssert.AreEqual(new[] { 3.8f, 3.8f, 3.8f, 3.8f, 3.8f }, (float[])Read(redondosRoute, "SegmentLengths"));
-            Assert.AreEqual(Read(camionerosRoute, "CorridorWidth"), Read(redondosRoute, "CorridorWidth"));
-            Assert.AreEqual(Read(camionerosRoute, "RowSpacing"), Read(redondosRoute, "RowSpacing"));
+            // 2026-11-23 (a pedido): Camioneros plays on La Renga's C-shaped fence (same route, Nueva Chicago's kitchen); Los Redondos stays horizontal.
+            object renga = Resources.Load("TowerDefense/LaRenga-AutodromoBuenosAires");
+            Assert.IsNotNull(renga);
+            object rengaRoute = Read(renga, "Route");
+            Assert.AreEqual(2, Convert.ToInt32(Read(camionerosRoute, "RouteKind")), "Camioneros is now the C-shaped single fence of La Renga.");
+            Assert.AreEqual(1, Read(camionerosRoute, "RowCount"));
+            Assert.AreEqual(1, Read(redondosRoute, "RowCount"), "Los Redondos is one C-shaped fence like La Renga's.");
+            Assert.AreEqual(2, Convert.ToInt32(Read(redondosRoute, "RouteKind")), "Los Redondos is La Renga's C-shaped single fence (2026-11-24).");
+            CollectionAssert.AreEqual((float[])Read(rengaRoute, "SegmentLengths"), (float[])Read(camionerosRoute, "SegmentLengths"));
+            CollectionAssert.AreEqual((float[])Read(rengaRoute, "SegmentLengths"), (float[])Read(redondosRoute, "SegmentLengths"));
+            Assert.AreEqual(Read(rengaRoute, "CorridorWidth"), Read(camionerosRoute, "CorridorWidth"));
+            Assert.AreEqual(Read(rengaRoute, "RowSpacing"), Read(camionerosRoute, "RowSpacing"));
             Rect camionerosBounds = (Rect)Read(camionerosRoute, "PlayableBounds");
             Rect redondosBounds = (Rect)Read(redondosRoute, "PlayableBounds");
+            Assert.AreEqual(Read(rengaRoute, "PlayableBounds"), camionerosBounds, "Camioneros shares La Renga's authored route bounds.");
             Assert.AreEqual(9.4f, camionerosBounds.height, .001f, "Camioneros retains its original authored route bounds.");
             Assert.AreEqual(camionerosBounds, redondosBounds,
                 "Five authored 1.8-unit rows plus the 0.9-unit corridor fit the original route bounds.");
@@ -85,11 +116,11 @@ namespace HayChoriYPaty.Tests
             Type themeType = RuntimeType("ClubVisualTheme");
             object camionerosTheme = themeType.GetMethod("ForLevel", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] {9});
             object redondosTheme = themeType.GetMethod("ForLevel", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] {10});
-            Assert.AreEqual("street-background-camioneros-v1", Read(camionerosTheme, "MuralResource"));
-            Assert.AreEqual("street-background-losredondos-v1", Read(redondosTheme, "MuralResource"));
+            Assert.AreEqual("street-background-cgt-mural-v1", Read(camionerosTheme, "MuralResource"));
+            Assert.AreEqual("street-background-losredondos-mural-v1", Read(redondosTheme, "MuralResource"));
             object camionerosFans = Read(camionerosTheme, "Fans");
             object redondosFans = Read(redondosTheme, "Fans");
-            Assert.AreEqual("street-ferro-fans-front-v2", Read(camionerosFans, "FrontFans"));
+            Assert.AreEqual("street-cgt-fans-front-v1", Read(camionerosFans, "FrontFans"));
             Assert.AreEqual("street-losredondos-fans-front-v1", Read(redondosFans, "FrontFans"));
             Assert.IsNotNull(Resources.Load<Texture2D>((string)Read(camionerosFans, "FrontFans")));
             Assert.IsNotNull(Resources.Load<Texture2D>((string)Read(redondosFans, "FrontFans")));
@@ -113,6 +144,16 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("120 HINCHAS ATENDIDOS", summary.Invoke(null, new[] {defense, (object)false}));
             Assert.AreEqual("UN HINCHA LLEGÓ A LA SALIDA", summary.Invoke(null, new[] {defense, (object)true}));
             StringAssert.Contains("/", (string)summary.Invoke(null, new[] {traditional, (object)false}));
+        }
+
+        [Test]
+        public void LaRengaDynamicsBubblesRevealWithTheEnteringFanInsteadOfWaitingForItToBeFullyInside()
+        {
+            MethodInfo reveal = RuntimeType("StreetView").GetMethod("RevealsTowerDefenseBubbleWithFan", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(reveal);
+            Assert.IsFalse((bool)reveal.Invoke(null, new object[] {true, 10f}), "The balloon does not lead the first sliver of the fan.");
+            Assert.IsTrue((bool)reveal.Invoke(null, new object[] {true, 39f}), "From half the fan frame the clipped balloon appears with it, before the fan is fully inside.");
+            Assert.IsTrue((bool)reveal.Invoke(null, new object[] {false, 0f}), "Non-progressive entrances keep their behavior.");
         }
 
         [Test]
@@ -193,14 +234,15 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(0, pose(9, 0, logicalPixel * 54f, logicalPixel));
             Assert.AreEqual(1, pose(9, 1, 0f, logicalPixel), "Adjacent fans should not all freeze in the same gait pose.");
             Assert.AreEqual(2, pose(9, 2, 0f, logicalPixel), "Three starting poses should be staggered across the crowd.");
-            Assert.AreEqual(0, pose(10, 0, logicalPixel * 180f, logicalPixel), "Los Redondos retains its current single walk pose.");
+            Assert.AreEqual(1, pose(10, 0, logicalPixel * 18f, logicalPixel), "Los Redondos alternates its stride and passing poses (2026-11-26).");
+            Assert.AreEqual(0, pose(10, 0, logicalPixel * 36f, logicalPixel));
 
-            Texture2D baseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-v2");
-            Texture2D reverseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-reverse-v1");
-            Texture2D passingAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-passing-v1");
-            Texture2D downAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-v1");
-            Texture2D downReverseAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-reverse-v1");
-            Texture2D downPassingAtlas = Resources.Load<Texture2D>("street-ferro-fans-walk-down-passing-v1");
+            Texture2D baseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-v1");
+            Texture2D reverseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-reverse-v1");
+            Texture2D passingAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-passing-v1");
+            Texture2D downAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-v1");
+            Texture2D downReverseAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-reverse-v1");
+            Texture2D downPassingAtlas = Resources.Load<Texture2D>("street-cgt-fans-walk-down-passing-v1");
             Assert.IsNotNull(baseAtlas);
             Assert.IsNotNull(reverseAtlas);
             Assert.IsNotNull(passingAtlas);
@@ -281,6 +323,60 @@ namespace HayChoriYPaty.Tests
             Assert.IsNotNull(Resources.Load<GameObject>("ModularKitchen/Prefabs/Sandwich_Chori"));
             Assert.IsNotNull(Resources.Load<GameObject>("ModularKitchen/Prefabs/Drink_Coca"));
             Assert.IsNotNull(Resources.Load<GameObject>("ModularKitchen/Prefabs/Station_CocaBarrel"));
+        }
+
+        // VQA-10 (2026-12-09, a pedido): tablets use the whole width like the campaign levels instead of a narrower centred view.
+        [TestCase("Camioneros-PlazaDeMayo", 768, 1024)]
+        [TestCase("Camioneros-PlazaDeMayo", 1200, 1920)]
+        [TestCase("LaRenga-AutodromoBuenosAires", 768, 1024)]
+        [TestCase("LaRenga-AutodromoBuenosAires", 1200, 1920)]
+        [TestCase("LosRedondos-Tandil", 768, 1024)]
+        [TestCase("LosRedondos-Tandil", 1200, 1920)]
+        [TestCase("Peregrinacion-LujanMoreno", 768, 1024)]
+        [TestCase("Peregrinacion-LujanMoreno", 1200, 1920)]
+        public void EveryDefenseLevelFitsTheWholeTabletWidthWithConnectedStations(string resource, int width, int height)
+        {
+            Type layoutType = RuntimeType("TowerDefenseResponsiveLayout");
+            object source = Resources.Load("TowerDefense/" + resource);
+            Assert.IsNotNull(source);
+            var cameraObject = new GameObject("VQA-10 tablet layout camera");
+            var target = new RenderTexture(width, height, 24);
+            ScriptableObject runtime = null;
+            try
+            {
+                cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+                Camera camera = cameraObject.AddComponent<Camera>();
+                camera.orthographic = true;
+                camera.orthographicSize = 5f;
+                camera.targetTexture = target;
+                float logicalHeight = 540f * height / width;
+                var arguments = new object[] { source, camera, new Rect(0f, 0f, width, height),
+                    540f, logicalHeight, null, null, 0f, Vector2.zero, Vector2.zero, null };
+                Assert.IsTrue((bool)layoutType.GetMethod("TryCreate", BindingFlags.Public | BindingFlags.Static).Invoke(null, arguments),
+                    arguments[10] as string);
+                runtime = (ScriptableObject)arguments[5];
+                Assert.DoesNotThrow(() => Activator.CreateInstance(RuntimeType("TowerDefenseGameMode"), runtime,
+                    Activator.CreateInstance(RuntimeType("StreetBalance")), arguments[6], arguments[7], arguments[8], arguments[9],
+                    null, null, 0), "The kitchen keeps every starting station reachable at the full tablet width.");
+                float top = (float)layoutType.GetMethod("RouteTopFor").Invoke(null, new object[] { logicalHeight });
+                Assert.GreaterOrEqual(top - 48f, 88f, "The mural band never drops below the campaign mural minimum.");
+            }
+            finally
+            {
+                if (runtime != null) UnityEngine.Object.DestroyImmediate(runtime);
+                UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        [TestCase(960f)]
+        [TestCase(1200f)]
+        [TestCase(1418f)]
+        public void PhonesKeepTheirDefenseLayout(float logicalHeight)
+        {
+            Type layoutType = RuntimeType("TowerDefenseResponsiveLayout");
+            Assert.AreEqual(240f, (float)layoutType.GetMethod("RouteTopFor").Invoke(null, new object[] { logicalHeight }));
+            Assert.AreEqual(logicalHeight / 960f, (float)layoutType.GetMethod("KitchenVerticalScaleFor").Invoke(null, new object[] { logicalHeight }), 1e-5f);
         }
 
         [Test]

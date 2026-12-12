@@ -12,11 +12,12 @@ namespace HayChoriYPaty
         public readonly int UnitId, Product, WorkerId, FanId, Zone;
         public readonly Vector2 Source, Target;
         public readonly float Elapsed;
+        public readonly bool CompletesOrder;
         public TowerDefenseDelivery(int unitId, int product, int workerId, int fanId, int zone,
-            Vector2 source, Vector2 target, float elapsed)
+            Vector2 source, Vector2 target, float elapsed, bool completesOrder)
         {
             UnitId = unitId; Product = product; WorkerId = workerId; FanId = fanId; Zone = zone;
-            Source = source; Target = target; Elapsed = elapsed;
+            Source = source; Target = target; Elapsed = elapsed; CompletesOrder = completesOrder;
         }
     }
 
@@ -47,11 +48,27 @@ namespace HayChoriYPaty
     public sealed class TowerDefenseFanState
     {
         internal float ReceiveAnimationSeconds;
-        internal int ReservedByWorker;
+        private readonly Dictionary<StreetWorkerRole, int> ReservedWorkersByRole = new Dictionary<StreetWorkerRole, int>();
+        internal int GetReservation(StreetWorkerRole role) => ReservedWorkersByRole.TryGetValue(role, out int workerId) ? workerId : 0;
+        internal bool TryReserve(StreetWorkerRole role, int workerId)
+        {
+            int owner = GetReservation(role);
+            if (workerId <= 0 || (owner != 0 && owner != workerId)) return false;
+            ReservedWorkersByRole[role] = workerId;
+            return true;
+        }
+        internal bool ReleaseReservation(StreetWorkerRole role, int workerId)
+        {
+            if (workerId <= 0 || GetReservation(role) != workerId) return false;
+            ReservedWorkersByRole.Remove(role);
+            return true;
+        }
         public int Id { get; }
         public TowerDefenseFanRouteFollower RouteFollower { get; internal set; }
         public int AppearanceId { get; internal set; }
         public CamionerosFanProfile Profile { get; internal set; }
+        /// <summary>Difficulty-ramp speed multiplier fixed when the fan is born (1 when the level has no ramp).</summary>
+        public float SpeedMultiplier { get; internal set; } = 1f;
         public IReadOnlyList<TowerDefenseOrderLine> Order => order;
         public float AnimationTime { get; internal set; }
         public bool IsReceiving { get; internal set; }
@@ -112,12 +129,29 @@ namespace HayChoriYPaty
         internal int TransferIndex;
         public bool IsCooking { get; internal set; }
         public int CurrentFoodId => ServiceUnitId > 0 ? ServiceUnitId : CookUnitId;
+        internal bool IsIdle => !IsMoving && !IsCooking && CurrentFoodId <= 0 && PendingProduct < 0 &&
+            ServiceStage == 0 && !ServiceDwelling && ServeAnimationSeconds <= 0f;
         internal int CookUnitId;
+        // Los Redondos (2026-12-06): the grill post this cook holds (-1 = waiting in the queue), its place in that queue, and the table slot it hands over at.
+        internal int CookStation = -1;
+        internal long CookQueueTicket;
+        internal int CookDepositSlot = -1;
+        /// <summary>Seconds left standing at the table before putting the cooked sandwich down; negative while it has not started.</summary>
+        internal float CookHandoffSeconds = -1f;
+        /// <summary>Seconds a cook holding a cooked sandwich has found no walkable way to any handoff point (2026-11-26 stuck-cook fix).</summary>
+        internal float CookHandoffBlockedSeconds;
         internal int NextCookProduct;
         internal int ServiceUnitId;
         internal int PendingFanId;
         internal int PendingProduct = -1;
         internal int ServiceStage;
+        internal int ReservedPickupUnitId, ReservedPickupSlot = -1;
+        // Campaign-style pickup and hand-over dwell for the appropriate roles/modes.
+        internal bool ServiceDwelling;
+        internal float ServiceDwellSeconds;
+        internal Vector2 PostPosition;
+        internal float WaitJitter = float.NaN; // C levels: where in the waiting band this stop falls (-1..1), re-rolled after every job
+        internal bool ReturningToPost;
 
         internal TowerDefenseWorkerState(int id, StreetWorkerRole role, int zone, Vector2 position)
         {
@@ -126,6 +160,7 @@ namespace HayChoriYPaty
             ServiceZone = zone;
             TargetZone = zone;
             Position = position;
+            PostPosition = position;
             TransferRoute = Array.Empty<Vector2>();
         }
     }
@@ -178,7 +213,7 @@ namespace HayChoriYPaty
 
         private readonly TowerDefenseLevelConfig config;
         private readonly StreetBalance sourceBalance;
-        private readonly System.Random random;
+        private System.Random random;
         private readonly List<TowerDefenseFanState> fans = new List<TowerDefenseFanState>();
         private readonly List<TowerDefenseFanState> serviceOrder = new List<TowerDefenseFanState>();
         private readonly HashSet<int> servicedWorkers = new HashSet<int>();
@@ -186,11 +221,13 @@ namespace HayChoriYPaty
         private readonly int[] deliveredByProduct = new int[7];
         private readonly int[] availableProducts;
         private readonly int[] workerCounts = new int[5];
+        private int[] startingCrewCounts = new int[5];
         private readonly long[] ticketWorkersByRole = new long[5];
         private readonly long[] hiresByRole = new long[5];
         private readonly Vector2[] serviceZones = new Vector2[2];
         private float worldUnitsPerLogicalPixel;
         private float elapsed;
+        private StreetLevelRankingClock levelRankingClock;
         private float nextFanSpawnAt;
         private int nextFanId = 1, nextWorkerId = 1, speedLevel, spawnedFans, servedFans;
         private int coins;
@@ -248,6 +285,15 @@ namespace HayChoriYPaty
         public int TotalDelivered { get; private set; }
         public float WorldUnitsPerLogicalPixel => worldUnitsPerLogicalPixel;
         public event Action<TowerDefenseDelivery> DeliveryCompleted;
+
+        internal int RankedElapsedMilliseconds => Phase == TowerDefenseRunPhase.Finished && (HasWon || HasLost)
+            ? levelRankingClock?.Milliseconds ?? 0 : 0;
+
+        internal void EnableLevelRankingClock()
+        {
+            if (levelRankingClock != null || spawnedFans != 0) return;
+            levelRankingClock = new StreetLevelRankingClock();
+        }
 
         /// <summary>Returns the configured, passable service point for one of the first level's work areas.</summary>
         public Vector2 WorkZone(int zone) => zone >= 0 && zone < serviceZones.Length ? serviceZones[zone] : Vector2.zero;
@@ -328,7 +374,8 @@ namespace HayChoriYPaty
             return new Vector2(x, y);
         }
 
-        private bool IsLosRedondos => config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId;
+        // The five-run serpentine with right-hand bays; the horizontal kitchen version of the level has none of it.
+        private bool IsLosRedondos => config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId && !config.FreeConstruction;
 
         /// <summary>
         /// Los Redondos sector for a role/zone (P0, C0, P1, C1 from top to bottom), taken from
@@ -423,6 +470,17 @@ namespace HayChoriYPaty
                 bottom + LosRedondosStationHeightLogical(role) * .5f * worldUnitsPerLogicalPixel);
         }
 
+        /// <summary>
+        /// 2026-12-07 (a pedido): by default every run draws its orders from the same seed, so the same fans ask for the same things.
+        /// The view reseeds before the first fan so each attempt is different; tests keep the fixed seed. Only valid before spawning.
+        /// </summary>
+        public bool ReseedOrders(int seed)
+        {
+            if (spawnedFans != 0) return false;
+            random = new System.Random(seed);
+            return true;
+        }
+
         public TowerDefenseGameMode(TowerDefenseLevelConfig levelConfig, StreetBalance campaignBalance,
             TowerDefenseRouteGeometryConfig runtimeRoute, float logicalPixelScale, Vector2 firstServiceZone, Vector2 secondServiceZone)
             : this(levelConfig, campaignBalance, runtimeRoute, logicalPixelScale, firstServiceZone, secondServiceZone, null, null, -1)
@@ -458,11 +516,15 @@ namespace HayChoriYPaty
                     ? Mathf.Clamp(configuredStartingCrew[role], 0, config.MaximumWorkersPerRole) : 0;
                 ticketWorkersByRole[role] = 0L;
             }
+            startingCrewCounts = (int[])workerCounts.Clone();
             coins = startingCoins >= 0 ? startingCoins : TowerDefenseEconomyProfile.StartingCoins;
-            Kitchen = new StreetKitchenProduction(sourceBalance.kitchen, availableProducts, null, true, false, !config.FreeConstruction);
+            // Nueva Chicago's kitchen is the traditional one: nobody cooks, the table is always full of sandwiches and the
+            // Parrillero only serves them. Every other Tower Defense level (and Luján) keeps active cooks.
+            Kitchen = new StreetKitchenProduction(sourceBalance.kitchen, availableProducts, null, !IsPassiveKitchenLevel, IsPassiveKitchenLevel, !config.FreeConstruction, false, NarrowGrills);
             random = new System.Random(sourceBalance.randomSeed + sourceLevel * 97 + config.LevelId.GetHashCode());
             InitializeStartingStations();
             BuildWorkers();
+            WarmPathLattices();
         }
 
         public void Begin()
@@ -470,6 +532,7 @@ namespace HayChoriYPaty
             if (Phase != TowerDefenseRunPhase.Ready) return;
             activeInstance = this;
             campaignStepSuspended = true;
+            WarmPathLattices(); // a no-op when the screen layout did not change since construction
             Phase = TowerDefenseRunPhase.Playing;
         }
 
@@ -489,6 +552,7 @@ namespace HayChoriYPaty
             if (activeInstance == this) activeInstance = null;
             campaignStepSuspended = false;
             if (Phase != TowerDefenseRunPhase.Finished) Phase = TowerDefenseRunPhase.Finished;
+            CancelAllFreeService();
         }
 
         public bool IsRoleAvailable(StreetWorkerRole role)
@@ -502,14 +566,65 @@ namespace HayChoriYPaty
             return StreetSpecialties.CatalogHasRole(availableProducts, role);
         }
 
+        /// <summary>La Renga's worker prices (Ferro's) cost 10 % more and then 10 % more again (2026-12-06, a pedido), each step rounded up
+        /// to the next multiple of 5 (30 -> 35 -> 40), from the second purchase of a role on; the first purchase keeps Ferro's price.</summary>
+        internal static int WithLaRengaHireSurcharge(int ferroCost, int purchaseNumber)
+        {
+            if (ferroCost <= 0 || purchaseNumber <= 1) return Math.Max(0, ferroCost);
+            const long maxCost = int.MaxValue - int.MaxValue % 5;
+            long raised = ferroCost;
+            for (int pass = 0; pass < 2; pass++) raised = Math.Min(maxCost, (raised * 11 + 49) / 50 * 5);
+            return (int)raised;
+        }
+
+        /// <summary>Los Redondos (2026-12-06, a pedido: "a partir del segundo trabajador un 30 % cada actualización" y "la velocidad también un 30 %"):
+        /// a price goes up 30 %, rounded up to the next multiple of 5.</summary>
+        internal static int WithThirtyPercentSurcharge(int cost)
+        {
+            if (cost <= 0) return Math.Max(0, cost);
+            const long maxCost = int.MaxValue - int.MaxValue % 5;
+            return (int)Math.Min(maxCost, ((long)cost * 130 + 499) / 500 * 5);
+        }
+
+        private bool IsLosRedondosPricing => config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId;
+
+        // Los Redondos: every worker from the second one of its role on (the starting crew counts) costs 30 % more.
+        private int LosRedondosHireRaise(StreetWorkerRole role, int cost) =>
+            IsLosRedondosPricing && workerCounts[(int)role] >= 1 ? WithThirtyPercentSurcharge(cost) : cost;
+
+        /// <summary>CGT / Camioneros worker prices (2026-12-09, a pedido): 20, 150, 300 and 450 for the 1st to 4th purchase of a role
+        /// (Parrillero and Cocacolero, cap of four); replaces Nueva Chicago's 20/50/100/180 curve.</summary>
+        internal static int CamionerosHireCost(int purchasesAlreadyMade) =>
+            purchasesAlreadyMade <= 0 ? 20 : purchasesAlreadyMade == 1 ? 150 : purchasesAlreadyMade == 2 ? 300 : 450;
+
+        /// <summary>CGT speed upgrades (2026-12-09, a pedido): $5, then $100 to $800 in steps of $100 (nine purchases); 0 once MAX.</summary>
+        internal static int CamionerosSpeedCost(int purchasesAlreadyMade) =>
+            purchasesAlreadyMade >= 9 ? 0 : purchasesAlreadyMade <= 0 ? 5 : purchasesAlreadyMade * 100;
+
         public int HireCost(StreetWorkerRole role)
         {
             if (config.FreeConstruction)
             {
                 if (!IsPlaceableRole(role) || !IsRoleAvailable(role)) return 0;
+                // When a configured per-role cap is reached, cost 0 makes the card read "MAX"
+                // and stay unavailable instead of showing a price that can no longer be paid (2026-11-26, a pedido).
+                if (WorkersCount(role) >= config.MaximumWorkersPerRole) return 0;
                 if (config.UseCampaignEconomyPricing)
                     return StreetSimulation.CalculateHireCost(sourceBalance, config.EconomicBalanceCampaignLevelId,
                         role, workerCounts[(int)role], 0L);
+                if (config.HirePricingCampaignLevelId >= 0)
+                {
+                    // La Renga copies Ferro's worker prices and their growth (x1, x2.5, x5, ...): the crew it starts with is free and only
+                    // the workers bought count, plus the one Parrillero that Ferro itself starts with.
+                    int bought = Math.Max(0, workerCounts[(int)role] - startingCrewCounts[(int)role]);
+                    if (config.SourceCampaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId) return CamionerosHireCost(bought);
+                    // A role with its own first price (Los Redondos' Fernetero: 120, 2026-11-26) keeps the same growth from that price.
+                    int ownBase = config.HireBaseCostOverride(role);
+                    if (ownBase > 0) return LosRedondosHireRaise(role, StreetSimulation.ComputeHireCost(ownBase, bought + 1));
+                    int ferroStartingCrew = role == StreetWorkerRole.Parrillero ? 1 : 0;
+                    int ferroCost = StreetSimulation.CalculateHireCost(sourceBalance, config.HirePricingCampaignLevelId, role, bought + ferroStartingCrew, 0L);
+                    return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId ? WithLaRengaHireSurcharge(ferroCost, bought + 1) : LosRedondosHireRaise(role, ferroCost);
+                }
                 return config.HireCostForRole(role);
             }
             if (!IsPlaceableRole(role) || !IsRoleAvailable(role)) return 0;
@@ -555,10 +670,21 @@ namespace HayChoriYPaty
             return true;
         }
 
-        public int SpeedUpgradeCost => speedLevel >= MaximumSpeedLevel ? 0
-            : config.FreeConstruction && config.UseCampaignEconomyPricing
-                ? StreetSimulation.CalculateSpeedCost(sourceBalance, config.EconomicBalanceCampaignLevelId, speedLevel)
-                : TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+        // 2026-12-06 (a pedido, "la velocidad tiene que tener valores acordes a los últimos cambios"): La Renga's speed upgrade follows its worker
+        // prices: Ferro's cost +10 % twice (each rounded up to a multiple of 5), from the second purchase on; the first keeps Ferro's price.
+        public int SpeedUpgradeCost
+        {
+            get
+            {
+                if (speedLevel >= MaximumSpeedLevel) return 0;
+                if (!config.FreeConstruction || config.SpeedPricingCampaignLevelId < 0) return TowerDefenseEconomyProfile.CalculateSpeedCost(speedLevel);
+                if (config.SourceCampaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId) return CamionerosSpeedCost(speedLevel);
+                int ferroCost = StreetSimulation.CalculateSpeedCost(sourceBalance, config.SpeedPricingCampaignLevelId, speedLevel);
+                if (IsLosRedondosPricing) return WithThirtyPercentSurcharge(ferroCost);
+                return config.SourceCampaignLevelId == TowerDefenseLevelConfig.LaRengaCampaignLevelId
+                    ? WithLaRengaHireSurcharge(ferroCost, speedLevel + 1) : ferroCost;
+            }
+        }
 
         public bool TryUpgradeSpeed()
         {
@@ -574,6 +700,13 @@ namespace HayChoriYPaty
         {
             if (Phase != TowerDefenseRunPhase.Playing || !IsFinite(deltaTime) || deltaTime <= 0f) return;
             float remaining = Mathf.Min(deltaTime, 1f);
+            if (levelRankingClock != null)
+            {
+                levelRankingClock.Accumulate(remaining);
+                while (Phase == TowerDefenseRunPhase.Playing && levelRankingClock.TakeStep())
+                    StepSlice(StreetLevelRankingClock.StepSeconds);
+                return;
+            }
             while (remaining > 0f && Phase == TowerDefenseRunPhase.Playing)
             {
                 float step = Mathf.Min(CampaignStepSliceSeconds, remaining);
@@ -592,7 +725,7 @@ namespace HayChoriYPaty
             int[] safeQuantities = new int[products.Length];
             for (int i = 0; i < products.Length; i++)
             {
-                if (!ContainsProduct(products[i]) || quantities[i] < 1 || quantities[i] > 4) return false;
+                if (!ContainsProduct(products[i]) || quantities[i] < 1 || quantities[i] > 5) return false;
                 for (int prior = 0; prior < i; prior++) if (products[prior] == products[i]) return false;
                 safeProducts[i] = products[i];
                 safeQuantities[i] = quantities[i];
@@ -608,13 +741,14 @@ namespace HayChoriYPaty
             TowerDefenseRouteGeometryResult nextGeometry = TowerDefenseRouteGeometry.Generate(runtimeRoute);
             if (nextGeometry == null || !nextGeometry.IsValid) return;
             LastReflowSucceeded = false;
-            if (config.FreeConstruction && !FreeLayoutFitsReflow(runtimeRoute.WorkBounds, logicalPixelScale))
+            if (config.FreeConstruction && !IsBocaKitchenLevel && !FreeLayoutFitsReflow(runtimeRoute.WorkBounds, logicalPixelScale))
             { Pause(); return; }
             Rect previousWorkBounds = route.WorkBounds;
             float previousPixelScale = worldUnitsPerLogicalPixel;
             var oldStations = config.FreeConstruction ? new List<TowerDefensePlacedStation>(placedStations) : null;
             var oldWorkerPositions = new Vector2[workers.Count];
-            for (int i = 0; i < workers.Count; i++) oldWorkerPositions[i] = workers[i].Position;
+            var oldWorkerPosts = new Vector2[workers.Count];
+            for (int i = 0; i < workers.Count; i++) { oldWorkerPositions[i] = workers[i].Position; oldWorkerPosts[i] = workers[i].PostPosition; }
             float[] normalized = new float[fans.Count];
             for (int i = 0; i < fans.Count; i++) normalized[i] = fans[i].RouteFollower.TotalDistance <= 0f ? 0f :
                 fans[i].RouteFollower.Progress / fans[i].RouteFollower.TotalDistance;
@@ -643,21 +777,26 @@ namespace HayChoriYPaty
                     Vector2 pickup = new Vector2(center.x, bounds.yMin);
                     placedStations.Add(new TowerDefensePlacedStation(old.Id, old.Kind, bounds, work, pickup));
                 }
+                if (IsBocaKitchenLevel) ReflowBocaKitchen();
                 for (int i = 0; i < workers.Count; i++)
                 {
                     TowerDefenseWorkerState worker = workers[i];
                     Vector2 old = oldWorkerPositions[i];
-                    worker.Position = route.WorkBounds.min + (old - previousWorkBounds.min) * (logicalPixelScale / Mathf.Max(.001f,previousPixelScale));
+                    float workerRatio = logicalPixelScale / Mathf.Max(.001f, previousPixelScale);
+                    worker.Position = route.WorkBounds.min + (old - previousWorkBounds.min) * workerRatio;
+                    worker.PostPosition = route.WorkBounds.min + (oldWorkerPosts[i] - previousWorkBounds.min) * workerRatio;
+                    worker.ReturningToPost = false;
                     worker.TransferRoute = Array.Empty<Vector2>(); worker.TransferIndex = 0; worker.IsMoving = false;
                     worker.IsCooking = false;
                     // Existing carried/cooking units and service claims survive a purely visual resize.
                 }
+                if (IsBocaKitchenLevel) AssignAllRolePosts();
             }
             for (int i = 0; i < fans.Count; i++)
             {
                 TowerDefenseFanState fan = fans[i];
                 var follower = new TowerDefenseFanRouteFollower(fan.Id, fanRouteWaypoints,
-                    FanSpeedForProfile(fan.Profile, logicalPixelScale));
+                    FanSpeedForProfile(fan.Profile, logicalPixelScale) * fan.SpeedMultiplier);
                 float progress = profileProgress == null ? normalized[i] * follower.TotalDistance : profileProgress[i];
                 if (follower.Speed > 0f && progress > 0f)
                     follower.Advance(progress / follower.Speed);
@@ -688,7 +827,7 @@ namespace HayChoriYPaty
             bool premiumCook = workerCounts[(int)StreetWorkerRole.ParrilleroPremium] > 0 && (!freeBuild || HasStation(TowerDefenseStationKind.PremiumGrill));
             bool cocaWorker = workerCounts[(int)StreetWorkerRole.Cocacolero] > 0;
             bool fernetero = workerCounts[(int)StreetWorkerRole.Fernetero] > 0 && (!freeBuild || HasStation(TowerDefenseStationKind.FernetTable));
-            if (freeBuild) cocaWorker &= HasStation(TowerDefenseStationKind.CocaBarrel) && HasStation(TowerDefenseStationKind.BeerBarrel);
+            if (freeBuild) cocaWorker &= HasStation(TowerDefenseStationKind.CocaBarrel) && (HasStation(TowerDefenseStationKind.BeerBarrel) || !ContainsProduct(6));
             Kitchen.Advance(deltaTime, cookRate, beverageRate, normalCook, premiumCook, cocaWorker, fernetero);
             if (freeBuild) AdvanceFreeConstructionCooks(deltaTime, cookRate);
             else AdvanceActiveCooks(deltaTime, cookRate);
@@ -734,17 +873,60 @@ namespace HayChoriYPaty
         {
             if (stopSpawning || spawnedFans >= TotalFanCount || fans.Count >= TotalFanCount) return;
             if (UsesCamionerosProfiles) { SpawnCamionerosOrder(); return; }
+            if (config.FreeConstruction && config.HasDifficultyRamp)
+            {
+                // Quantities and extra products come from the tier of the spawn index; CreateFan applies its speed.
+                int index = spawnedFans;
+                TowerDefenseDifficultyTier tier = config.DifficultyTierForFan(index);
+                int[] pool = availableProducts;
+                int product = index >= 18 ? pool[random.Next(pool.Length)]
+                    : config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId
+                        ? SevenProductOpening(index)
+                        : index < 6 ? pool[index % 2 == 0 ? 0 : pool.Length - 1] : pool[(index - 6) % pool.Length];
+                int secondProductRoll = tier.SecondProductPercent > 0 && pool.Length > 1 ? random.Next(100) : 100;
+                if (secondProductRoll < tier.SecondProductPercent)
+                {
+                    int second = product;
+                    while (second == product) second = pool[random.Next(pool.Length)];
+                    var products = new List<int> { product, second };
+                    // Some ramps author the third product as a share of all orders, nested inside the second threshold.
+                    // Other levels retain their conditional roll; the fourth product is conditional in both modes.
+                    if (tier.ThirdProductPercent > 0 && pool.Length > 2 &&
+                        (config.ThirdProductChanceOfAllOrders ? secondProductRoll : random.Next(100)) < tier.ThirdProductPercent)
+                    {
+                        products.Add(RollDistinctProduct(pool, products));
+                        if (tier.FourthProductPercent > 0 && pool.Length > 3 && random.Next(100) < tier.FourthProductPercent)
+                            products.Add(RollDistinctProduct(pool, products));
+                    }
+                    var quantities = new int[products.Count];
+                    for (int i = 0; i < quantities.Length; i++) quantities[i] = RollTierQuantity(tier);
+                    CreateFan(products.ToArray(), quantities);
+                }
+                else CreateFan(new[] { product }, new[] { RollTierQuantity(tier) });
+                nextFanSpawnAt = elapsed + config.FanSpawnIntervalSeconds;
+                return;
+            }
+            if (config.FreeConstruction && availableProducts.Length < 7)
+            {
+                // A smaller menu (Camioneros: sandwich and Coca): single-unit orders drawn only from what the level sells.
+                int index = spawnedFans;
+                int[] pool = availableProducts;
+                int product = index < 6 ? pool[index % 2 == 0 ? 0 : pool.Length - 1]
+                    : index < 18 ? pool[(index - 6) % pool.Length] : pool[random.Next(pool.Length)];
+                if (index >= 18 && pool.Length > 1 && random.Next(4) == 0)
+                {
+                    int second = product;
+                    while (second == product) second = pool[random.Next(pool.Length)];
+                    CreateFan(new[] { product, second }, new[] { 1, 1 });
+                }
+                else CreateFan(new[] { product }, new[] { 1 });
+                nextFanSpawnAt = elapsed + config.FanSpawnIntervalSeconds;
+                return;
+            }
             if (config.FreeConstruction)
             {
                 int index = spawnedFans;
-                int product;
-                if (index < 6) product = index % 2 == 0 ? 0 : 4;
-                else if (index < 18)
-                {
-                    int[] early = { 0, 1, 4, 6 };
-                    product = early[(index - 6) % early.Length];
-                }
-                else product = random.Next(7);
+                int product = index < 18 ? SevenProductOpening(index) : random.Next(7);
                 if (index >= 18 && random.Next(4) == 0)
                 {
                     int second = product;
@@ -761,6 +943,36 @@ namespace HayChoriYPaty
                 CreateFan(new[] { random.Next(2) == 0 ? 0 : 4 }, new[] { random.Next(1, 5) });
         }
 
+        private static int SevenProductOpening(int spawnIndex)
+        {
+            if (spawnIndex < 6) return spawnIndex % 2 == 0 ? 0 : 4;
+            switch ((spawnIndex - 6) % 4)
+            {
+                case 0: return 0;
+                case 1: return 1;
+                case 2: return 4;
+                default: return 6;
+            }
+        }
+
+        private int RollDistinctProduct(int[] pool, List<int> taken)
+        {
+            int candidate = taken[0];
+            while (taken.Contains(candidate)) candidate = pool[random.Next(pool.Length)];
+            return candidate;
+        }
+
+        private int RollTierQuantity(TowerDefenseDifficultyTier tier)
+        {
+            // One roll over 5, 4, 3 and 2 units in that order (4 and 5 since 2026-11-26, Camioneros); the rest ask for 1.
+            int roll = random.Next(100), threshold = tier.Quantity5Percent;
+            if (roll < threshold) return 5;
+            if (roll < (threshold += tier.Quantity4Percent)) return 4;
+            if (roll < (threshold += tier.Quantity3Percent)) return 3;
+            int twoUnitThreshold = tier.Quantity2Percent + (config.Quantity2ChanceIncludesLargerOrders ? 0 : threshold);
+            return roll < twoUnitThreshold ? 2 : 1;
+        }
+
         private bool CreateFan(int[] products, int[] quantities)
         {
             if (stopSpawning || spawnedFans >= TotalFanCount || fans.Count >= TotalFanCount ||
@@ -768,9 +980,11 @@ namespace HayChoriYPaty
             int id = nextFanId++;
             int appearance = UsesCamionerosProfiles ? CamionerosFanProfile.AppearanceForSpawn(spawnedFans) : id;
             CamionerosFanProfile profile = UsesCamionerosProfiles ? CamionerosFanProfile.ForAppearance(appearance) : null;
+            float rampSpeed = config.HasDifficultyRamp ? config.DifficultyTierForFan(spawnedFans).SpeedMultiplier : 1f;
             var follower = new TowerDefenseFanRouteFollower(id, fanRouteWaypoints,
-                FanSpeedForProfile(profile, worldUnitsPerLogicalPixel));
-            fans.Add(new TowerDefenseFanState(id, follower, products, quantities) { AppearanceId = appearance, Profile = profile });
+                FanSpeedForProfile(profile, worldUnitsPerLogicalPixel) * rampSpeed);
+            fans.Add(new TowerDefenseFanState(id, follower, products, quantities)
+                { AppearanceId = appearance, Profile = profile, SpeedMultiplier = rampSpeed });
             spawnedFans++;
             if (spawnedFans >= TotalFanCount) stopSpawning = true;
             return true;
@@ -805,6 +1019,7 @@ namespace HayChoriYPaty
                     HasLost = true;
                     stopSpawning = true;
                     Phase = TowerDefenseRunPhase.Finished;
+                    CancelAllFreeService(fan);
                     return;
                 }
             }
@@ -879,7 +1094,8 @@ namespace HayChoriYPaty
                             int sale = Mathf.RoundToInt(StreetSimulation.OfficialProductPrice(order.Product));
                             coins = coins > int.MaxValue - sale ? int.MaxValue : coins + sale;
                             coinsEarned = coinsEarned > int.MaxValue - sale ? int.MaxValue : coinsEarned + sale;
-                        if (fan.OrderComplete && !fan.CompletionCounted)
+                            bool completesOrder = fan.OrderComplete && !fan.CompletionCounted;
+                            if (completesOrder)
                             {
                                 fan.CompletionCounted = true;
                                 if (ordersCompleted < int.MaxValue) ordersCompleted++;
@@ -895,7 +1111,7 @@ namespace HayChoriYPaty
                                     Vector2.up * StationRenderYOffsetLogical * worldUnitsPerLogicalPixel;
                             DeliveryCompleted?.Invoke(new TowerDefenseDelivery(unit.Id, order.Product, worker.Id, fan.Id,
                                 worker.ServiceZone, deliverySource,
-                                fan.RouteFollower.Position, elapsed));
+                                fan.RouteFollower.Position, elapsed, completesOrder));
                         }
                         servicedWorkers.Add(worker.Id); // Still one physical unit per worker per pass.
                         break;
@@ -916,7 +1132,7 @@ namespace HayChoriYPaty
 
         private bool IsAdjacentToRoleArea(TowerDefenseFanState fan, StreetWorkerRole role, int zone)
         {
-            if (config.FreeConstruction) return zone == 0 && !fan.RouteFollower.HasExited;
+            if (config.FreeConstruction) return zone == 0 && !fan.RouteFollower.HasExited && FanIsServiceable(fan);
             if (zone < 0 || zone >= serviceZones.Length || fan.RouteFollower.HasExited) return false;
             // Los Redondos has four right-side sectors; sector k serves runs k and k+1 and
             // their connector, exactly as a Camioneros area serves its two bordering runs.
@@ -958,19 +1174,22 @@ namespace HayChoriYPaty
                 worker.AnimationTime += deltaTime;
                 worker.ServeAnimationSeconds = Mathf.Max(0f, worker.ServeAnimationSeconds - deltaTime);
                 worker.DeliveryCooldownSeconds = Mathf.Max(0f, worker.DeliveryCooldownSeconds - deltaTime);
+                worker.ServiceDwellSeconds = Mathf.Max(0f, worker.ServiceDwellSeconds - deltaTime);
+                if (config.FreeConstruction && !RefreshCampaignMozoPickupRoute(worker)) continue;
                 if (!worker.IsMoving)
                 {
                     if (config.FreeConstruction && worker.ServiceStage > 0) AdvanceFreeConstructionServiceStage(worker);
+                    else if (config.FreeConstruction && worker.ServiceStage == 0 && worker.ServeAnimationSeconds <= 0f) QueueWorkerToPost(worker);
                     continue;
                 }
-                float movement = Mathf.Max(0f, sourceBalance.workerSpeed) * worldUnitsPerLogicalPixel * deltaTime;
+                float movement = (config.FreeConstruction ? FreeWorkerSpeed(worker.Role) : Mathf.Max(0f, sourceBalance.workerSpeed) * worldUnitsPerLogicalPixel) * deltaTime;
                 while (movement > 0f && worker.TransferIndex < worker.TransferRoute.Length)
                 {
                     Vector2 target = worker.TransferRoute[worker.TransferIndex];
                     float distance = Vector2.Distance(worker.Position, target);
                     if (distance <= movement || distance <= 0.0001f)
                     {
-                        if (config.FreeConstruction && !FreeSegmentClear(worker.Position, target, worker.Role, worker, Rect.zero)) { movement = 0f; break; }
+                        if (config.FreeConstruction && !FreeSegmentClear(worker.Position, target, worker.Role, worker, Rect.zero, false)) { movement = 0f; break; }
                         worker.Position = target;
                         worker.TravelDistance += distance;
                         movement -= distance;
@@ -980,7 +1199,7 @@ namespace HayChoriYPaty
                     {
                         Vector2 direction = (target - worker.Position).normalized;
                         Vector2 nextPosition = worker.Position + direction * movement;
-                        if (config.FreeConstruction && !FreeSegmentClear(worker.Position, nextPosition, worker.Role, worker, Rect.zero)) { movement = 0f; break; }
+                        if (config.FreeConstruction && !FreeSegmentClear(worker.Position, nextPosition, worker.Role, worker, Rect.zero, false)) { movement = 0f; break; }
                         worker.Position = nextPosition;
                         worker.TravelDistance += movement;
                         movement = 0f;
@@ -990,21 +1209,11 @@ namespace HayChoriYPaty
                 {
                     worker.ServiceZone = worker.TargetZone;
                     worker.IsMoving = false;
+                    worker.ReturningToPost = false;
                     worker.TransferRoute = Array.Empty<Vector2>();
                     if (config.FreeConstruction && worker.ServiceStage > 0) AdvanceFreeConstructionServiceStage(worker);
                 }
             }
-
-        }
-
-        private TowerDefenseWorkerState FindWorkerInZone(StreetWorkerRole role, int zone)
-        {
-            for (int i = 0; i < workers.Count; i++)
-            {
-                TowerDefenseWorkerState worker = workers[i];
-                if (worker.Role == role && !worker.IsMoving && worker.ServiceZone == zone) return worker;
-            }
-            return null;
         }
 
         private Vector2 WorkAreaHorizontalBounds(int zone)
@@ -1089,6 +1298,8 @@ namespace HayChoriYPaty
             workers.Clear();
             for (int roleIndex = 0; roleIndex < workerCounts.Length; roleIndex++)
                 for (int i = 0; i < workerCounts[roleIndex]; i++) AddWorker((StreetWorkerRole)roleIndex, ChooseInitialZone((StreetWorkerRole)roleIndex));
+            if (config.FreeConstruction && IsBocaKitchenLevel)
+                for (int roleIndex = 0; roleIndex < workerCounts.Length; roleIndex++) AssignRolePosts((StreetWorkerRole)roleIndex, true);
         }
 
         private int ChooseInitialZone(StreetWorkerRole role) =>
@@ -1100,7 +1311,9 @@ namespace HayChoriYPaty
             int crewCount = index + 1;
             workers.Add(new TowerDefenseWorkerState(nextWorkerId++, role, zone,
                 ZoneWorkerPosition(role, zone, index, crewCount)));
-            if (IsCamionerosCrew(role, zone)) RepositionCamionerosCrew(role, zone);
+            // 2026-11-24: the C-shaped free-construction Camioneros waits at campaign spots. Teleporting the whole role to zone slots on every hire moved
+            // a worker that was mid-job without clearing its route, which then crossed the table and stayed stuck with a fan reserved forever.
+            if (IsCamionerosCrew(role, zone) && !IsPassiveKitchenLevel) RepositionCamionerosCrew(role, zone);
             else if (IsLosRedondos)
                 RepositionLosRedondosCrew(role, zone);
         }
@@ -1141,8 +1354,11 @@ namespace HayChoriYPaty
             return count;
         }
 
+        // Traditional (passive) kitchens have no Mozo: the cook of each specialty serves its own products.
         private StreetWorkerRole GetDeliveryRole(int product) =>
-            product >= 0 && product <= 3 ? (config.FreeConstruction ? StreetWorkerRole.Mozo : StreetWorkerRole.Parrillero)
+            product >= 0 && product <= 3
+                ? (IsPassiveKitchenLevel ? StreetSpecialties.GetRequiredWorkerRole(product)
+                    : config.FreeConstruction ? StreetWorkerRole.Mozo : StreetWorkerRole.Parrillero)
                 : StreetSpecialties.GetRequiredWorkerRole(product);
 
         private int CountPriorWorkers(StreetWorkerRole role)
@@ -1158,9 +1374,9 @@ namespace HayChoriYPaty
             {
                 if (placedStations.Count > 0)
                 {
-                    Vector2 stationAccess = RoleStationAccess(role);
+                    Vector2 stationAccess = IsBocaKitchenLevel ? RolePost(role, roleIndex, crewCount) : RoleStationAccess(role);
                     if (IsFinite(stationAccess.x) && IsFinite(stationAccess.y) &&
-                        FreePositionClear(stationAccess, role, null, Rect.zero)) return stationAccess;
+                        (IsBocaKitchenLevel || FreePositionClear(stationAccess, role, null, Rect.zero))) return stationAccess;
                 }
                 int startingCrewSize = 0;
                 for (int i = 0; i < workerCounts.Length; i++) startingCrewSize += workerCounts[i];
@@ -1237,7 +1453,7 @@ namespace HayChoriYPaty
             return roleIndex == 1 ? -spacing : spacing;
         }
 
-        private bool ContainsProduct(int product)
+        internal bool ContainsProduct(int product)
         {
             for (int i = 0; i < availableProducts.Length; i++) if (availableProducts[i] == product) return true;
             return false;
@@ -1260,7 +1476,9 @@ namespace HayChoriYPaty
                 PlayableBounds = source.PlayableBounds,
                 WorkBounds = source.WorkBounds,
                 TurnSegments = source.TurnSegments,
-                FanEntryExtensionWorldUnits = source.FanEntryExtensionWorldUnits
+                FanEntryExtensionWorldUnits = source.FanEntryExtensionWorldUnits,
+                BottomLaneExtra = source.BottomLaneExtra,
+                KitchenVerticalScale = source.KitchenVerticalScale
             };
         }
 

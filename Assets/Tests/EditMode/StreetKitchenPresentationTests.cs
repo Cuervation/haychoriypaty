@@ -89,13 +89,22 @@ namespace HayChoriYPaty.Tests
                 if (count == 2)
                 {
                     Vector2 right = (Vector2)Call(layout, "GrillWorkPosition", product, 1, count);
-                    Assert.Greater(Vector2.Distance(first, right), 120f,
-                        "The first two cooks should be visibly separated, not overlapping at the same grill slot.");
+                    Assert.Greater(Vector2.Distance(first, right), 50f,
+                        "The first two cooks stay visibly separated (the gap four cooks have), centered on the grill since 2026-12-07.");
                 }
             }
         }
 
-        [TestCase(5)] [TestCase(6)] [TestCase(8)]
+        [Test]
+        public void OneWaitingNormalCookStandsAtTheCenterOfItsTable()
+        {
+            object layout = Layout(Simulation(5));
+            Rect table = (Rect)Call(layout, "BoundsForProduct", 0);
+            Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", 0, 0, 1);
+            Assert.AreEqual(table.center.x, waiting.x, .01f);
+        }
+
+        [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)]
         public void CookWaitersHaveTheirOwnVisibleQueueAndSafeRoutes(int teamSize)
         {
             object sim = Simulation(5), layout = Layout(sim);
@@ -110,17 +119,21 @@ namespace HayChoriYPaty.Tests
                     Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", product, index, queued);
                     Assert.IsTrue(points.Add(waiting), "Every queued worker needs its own staging position.");
                     Assert.IsFalse(grill.Contains(waiting), "The wait zone must not occupy the working grill.");
-                    Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
-                        "The entire queued cook must remain inside its own grill's horizontal span.");
-                    Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
-                        "A waiting cook must not spill into the other specialty's grill.");
-                    if (product < 2 && queued == 2)
+                    if (product < 2)
                     {
+                        // 2026-12-05: normal cooks wait at their own table; the leftmost may be partly cut by the screen edge.
                         Rect table = (Rect)Call(layout, "BoundsForProduct", product);
-                        Assert.GreaterOrEqual(waiting.x - 30f, table.xMin - .01f,
-                            "Both waiting normal cooks must stay below their own table.");
+                        Assert.GreaterOrEqual(waiting.x, Mathf.Max(0f, table.xMin), "The waiting cook's feet stay on screen.");
                         Assert.LessOrEqual(waiting.x + 30f, table.xMax + .01f,
-                            "The second waiting normal cook must not appear under the Premium table.");
+                            "A waiting normal cook must not appear under the Premium table.");
+                        if (index == 0 && queued >= 2) Assert.Less(waiting.x, 30f, "Two or more waiters start at the screen's left edge.");
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
+                            "The entire queued Premium cook must remain inside its own grill's horizontal span.");
+                        Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
+                            "A waiting cook must not spill into the other specialty's grill.");
                     }
                     Rect otherGrill = (Rect)Call(layout, "GrillBoundsForProduct", product < 2 ? 2 : 0);
                     Assert.IsFalse(waiting.x >= otherGrill.xMin && waiting.x <= otherGrill.xMax,
@@ -531,9 +544,11 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(sim, "NextLevel"));
             Assert.AreEqual(12, Get(sim, "LevelIndex"));
             object nextLayout = Layout(sim);
-            Assert.IsTrue((bool)Get(nextLayout, "HasPremiumGrill"));
+            // Argentinos has no Bondiola or Vacío (2026-12-09), so no premium grill either.
+            Assert.IsFalse((bool)Get(nextLayout, "HasPremiumGrill"));
+            // Argentinos (2026-12-09, a pedido) sells Chori, Paty, Coca and Cerveza: a beer barrel but no Fernet table.
             Assert.IsTrue((bool)Get(nextLayout, "HasBeerBarrel"));
-            Assert.IsTrue((bool)Get(nextLayout, "HasFernetTable"));
+            Assert.IsFalse((bool)Get(nextLayout, "HasFernetTable"));
         }
 
         [Test]
@@ -575,7 +590,8 @@ namespace HayChoriYPaty.Tests
             Type t = Runtime("StreetKitchenLayout");
             MethodInfo order = t.GetMethod("TableSlotDepthOrder", BindingFlags.Public | BindingFlags.Static,
                 null, new[] { typeof(int), typeof(bool) }, null);
-            MethodInfo rotation = t.GetMethod("TableSlotRotation", BindingFlags.Public | BindingFlags.Static);
+            MethodInfo rotation = t.GetMethod("TableSlotRotation", BindingFlags.Public | BindingFlags.Static,
+                null, new[] { typeof(int), typeof(int), typeof(bool) }, null);
             foreach (int product in new[] { 0, 1, 2, 3 })
             foreach (bool companion in new[] { false, true })
             {

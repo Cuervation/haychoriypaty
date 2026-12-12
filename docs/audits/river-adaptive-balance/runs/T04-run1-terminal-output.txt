@@ -1,0 +1,6 @@
+Unity PlayMode T04 run1, default sandbox execution; exit code 1.
+Captured exec_command output (two lines):
+attempt to write a readonly database
+attempt to write a readonly database
+The output has no stack/context identifying which DB; do not infer a database permission cause.
+The Unity log is preserved separately as T04-run1-runner-blocked-unity.log.

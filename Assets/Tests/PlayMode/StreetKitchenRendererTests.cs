@@ -471,8 +471,8 @@ namespace HayChoriYPaty.Tests
                     Assert.AreEqual(0, ((IList)Get(kitchen, "Units")).Count);
                     for (int product = 0; product < 4; product++)
                         if ((bool)Call(simulation, "IsProductAvailable", product))
-                            Assert.AreEqual(level == 2, (bool)Call(kitchen, "HasSupply", product),
-                                "Only Vélez sandwiches have inexhaustible supply when Market ingredients are depleted.");
+                            Assert.IsFalse((bool)Call(kitchen, "HasSupply", product),
+                                "No normal level has inexhaustible sandwiches when Market ingredients are depleted (Vélez exception removed 2026-12-09).");
 
                     int expectedAmbientSlots = 0;
                     for (int product = 0; product < 4; product++)

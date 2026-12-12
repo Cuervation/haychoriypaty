@@ -42,9 +42,23 @@ service cloud.firestore {
         && a[3] is int && a[3] >= 0 && a[4] is int && a[4] >= 0
         && a[5] is int && a[5] >= 0 && a[6] is int && a[6] >= 0;
     }
+    function towerDefenseMatchLevel(level) { return level in [9, 10, 13, 14]; }
+    function validDefenseCustomerCount(customers, cap) { return customers is int && customers >= 0 && customers <= cap; }
+    function matchLevelRankingShape(d) {
+      // Older clients omit both fields; newer clients also serialize the zero/zero default.
+      let version = d.get('levelRankingVersion', 0);
+      let milliseconds = d.get('levelRankingMilliseconds', 0);
+      return (('levelRankingVersion' in d) == ('levelRankingMilliseconds' in d))
+        && version is int && milliseconds is int
+        && ((version == 0 && milliseconds == 0)
+          || (version == 1 && d.won && milliseconds > 0 && milliseconds <= 3600000)
+          || (version == 2 && towerDefenseMatchLevel(d.level) && !d.abandoned
+            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 120 : d.level == 10 ? 560 : 440)
+            && milliseconds > 0 && milliseconds <= 3600000));
+    }
     function matchShape(d) {
       return d.keys().hasOnly(['id','attemptId','uid','operationId','revision','schemaVersion','committedAt',
-        'utc','level','club','result','won','abandoned','elapsedSeconds','salesByProduct',
+        'utc','level','club','result','won','abandoned','elapsedSeconds','levelRankingVersion','levelRankingMilliseconds','salesByProduct',
         'grossSalesCents','hireSpendCents','speedSpendCents','equipmentSpendCents','initialCoinsCents','leftoverCents',
         'halfSalesRewardCents','leftoverBonusCents','progressionBonusCents','rewardCents',
         'stockConsumed','stockRemaining','hiresByRole','customersAttended','customersLost','ordersCompleted','recordsReached',
@@ -55,6 +69,7 @@ service cloud.firestore {
         && ((d.result == 'won' && d.won && !d.abandoned)
           || (d.result == 'lost' && !d.won && !d.abandoned)
           || (d.result == 'abandoned' && d.abandoned && !d.won && d.rewardCents == 0))
+        && matchLevelRankingShape(d)
         && d.hireSpendCents is int && d.hireSpendCents >= 0 && d.speedSpendCents is int && d.speedSpendCents >= 0
         && (!('equipmentSpendCents' in d) || (d.equipmentSpendCents is int && d.equipmentSpendCents >= 0))
         && d.initialCoinsCents is int && d.initialCoinsCents >= 0 && d.leftoverCents is int && d.leftoverCents >= 0
@@ -83,8 +98,13 @@ service cloud.firestore {
     }
     function linkedMatch(uid, opId, d) {
       let result = getAfter(/databases/$(database)/documents/players/$(uid)/matches/$(d.matchId)).data;
+      // The per-product, per-role and per-ingredient lists are validated here, not in validMatch: a rule
+      // evaluation may spend at most 1000 expressions and validMatch overflowed it on Tower Defense ranking
+      // records. A match can only be created in the same atomic write as this receipt (validMatch requires it),
+      // so this check is just as binding.
       return result.id == d.matchId && result.attemptId == d.matchId && result.uid == uid
-        && result.operationId == opId && result.revision == d.revision;
+        && result.operationId == opId && result.revision == d.revision
+        && sales(result.salesByProduct) && workers(result.hiresByRole) && stock(result.stockConsumed);
     }
     function validOperation(uid, opId) {
       let d = request.resource.data;
@@ -116,8 +136,7 @@ service cloud.firestore {
         && d.stockRemaining == after.stockUnits
         && after.operationId == d.operationId && after.revision == d.revision
         && !exists(operation(uid, d.operationId)) && receipt.matchId == matchId
-        && matchShape(d) && sales(d.salesByProduct) && workers(d.hiresByRole)
-        && stock(d.stockConsumed);
+        && matchShape(d);
     }
     match /players/{uid}/operations/{opId} {
       allow read: if owner(uid);
@@ -129,7 +148,15 @@ service cloud.firestore {
       allow create: if owner(uid) && validMatch(uid, matchId);
       allow update, delete: if false;
     }
-    // No public profile, other-player state, deletes, or unscoped writes.
+    // Closed until results are computed by an authoritative service. Preserve the historic documents;
+    // old clients are denied too. None of these documents are needed for a private state commit.
+    match /leaderboard/{uid} {
+      allow read, write: if false;
+    }
+    match /levelLeaderboards/{board}/scores/{uid} {
+      allow read, write: if false;
+    }
+    // No other public profile, other-player state, deletes, or unscoped writes.
     match /{document=**} { allow read, write: if false; }
   }
 }

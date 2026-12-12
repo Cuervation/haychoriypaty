@@ -2,6 +2,20 @@
 
 > Reading priority: original reference/video analysis below is provenance, not permission to restore old UI/gameplay. Active geometry is [modular kitchen](features/modular-kitchen.md), with Racing+ and original-scene restoration in [active-cooks-mozos](features/active-cooks-mozos.md). Latest dated visual refinements override earlier local presentations; preserve existing artwork, Fernet row, street and the approved button family.
 
+## Excepciones para pantallas con poco alto — 2026-11-20
+En partida tradicional, cuando las cuotas del HUD no dejan sitio para los pedidos, se agrupan en una fila; si hace falta, se usan la cara del mostrador y la misma franja para saldo y reloj. No se desplaza a la fila de clientes ni a la cocina. El espacio superior contempla también a quien avanza dentro de la segunda fila visible. En Chulengo cuadrado, el cartel ocupa parte del espacio libre bajo el HUD para que el rótulo del premio quede completo y no lo tape el arte de las monedas. El escudo del pie tradicional se separa de las tarjetas sólo cuando su silueta las invade. Se conserva la composición habitual desde 320×568 y en los formatos 16:9 y más altos probados; no cambian importes ni zonas de toque del pie.
+
+## Moneda de venta sin tapar pedidos — 2026-11-21
+En las partidas tradicionales, el efecto de una venta conserva la moneda, su importe y la subida con fade, pero su trayectoria se limita al lado de la cocina respecto del límite proyectado de los pedidos. En formatos cortos queda también debajo de la cara del mostrador, porque esa franja puede contener el HUD compacto. No se mueven los globos, la cocina, las cuotas ni los controles; tampoco se modifica la venta. PlayMode focalizado y Game View real: All Boys a 540×960 y 600×600; Vélez a 610×1356 (`Logs/Acceptance/QA-Selector-And-Sale/`). Dispositivo físico: `NOT_RUN`.
+
+**Ajuste 2026-11-29:** la moneda y el importe de venta empiezan un cuarto más arriba respecto de la trayectoria anterior: la subida es un 25 % más corta (54,45 px a 540×960), con el mismo punto final, duración de 2,2 s y margen respecto de pedidos y HUD. Solo se aplica a partidas tradicionales. PlayMode focalizado: PASS en 540×960, 610×1356 y 600×600; capturas `*-pedidos-y-moneda-recorrido25.png` en `Logs/Acceptance/QA-Selector-And-Sale/frames/`.
+
+**Ajuste de distancia — 2026-11-29:** la moneda y el importe arrancaron un 20 % del recorrido anterior más arriba: la subida pasó de 54,45 a 43,56 px a 540×960 (60 % del recorrido original). En esa revisión no se movió el punto final y se conservaron los 2,2 s y el fade. PlayMode **PASS** en 540×960, 610×1356 y 600×600; capturas de Game View `*-pedidos-y-moneda-recorrido60.png` en `Logs/Acceptance/QA-Selector-And-Sale/frames/`.
+
+**Moneda sobre los pedidos, alineada con la entrega — 2026-11-29:** en niveles normales, el centro de cada moneda tiene exactamente la X del servicio durante todo el vuelo; no se corre hacia el centro aunque tenga cuotas encima. Mantiene su subida vertical, 2,2 s y fade. Si hace falta, se acomoda sólo la altura para dejar libre el HUD en esa columna; los pedidos que avanzan se dibujan delante. Cuando no hay lugar para todo el vuelo encima de la fila, conserva la ubicación del lado del mostrador sin cambiar X. A la derecha del todo, sólo el importe cambia de lado. PlayMode **PASS 2/2**: X de ventas reales e independiente del HUD en cinco columnas de Huracán, 540×960 All Boys, 610×1356 Huracán y fallback cuadrado 600×600 All Boys; prioridad del pregón preservada. Capturas de Game View `*-moneda-x-de-entrega.png` en `Logs/Acceptance/QA-Selector-And-Sale/frames/`.
+
+**Orden de capas — 2026-11-29:** en los niveles normales, los globos de pregón de trabajadores se dibujan por delante de la moneda y el importe de venta si se superponen. Los globos mantienen sus posiciones, frases y duración. Tower Defense no dibuja ese efecto de venta. PlayMode **PASS 2/2**: solapamiento por píxeles (All Boys 540×960) y ciclo de pregón en All Boys/Boca; Game View `campaign-pregon-delante-de-moneda.jpg` en `Logs/Acceptance/QA-LaRenga-Depth/frames/`.
+
 ## Source of truth
 
 The supplied 30-second Food Fever video is the primary audiovisual reference for this milestone, with the user's detailed prompt specifying dynamics not visible in sampled frames. The user's attached gameplay screenshot, stored at [../Assets/Art/Reference/gameplay-layout-reference.png](../Assets/Art/Reference/gameplay-layout-reference.png), is the retained scene composition/style reference. Consult it before designing or changing any screen, character, object, sprite, or animation. Use it for its casual 2D cartoon language and readable vertical layout only; never reproduce its exact characters, illustrations, interface artwork, or assets.
@@ -380,6 +394,12 @@ Replace the broad LevelIndex10 band with the same single scenery-only strip used
 
 **Acceptance:** `LosRedondosMuralSidewalkMatchesFerroAsOneCappedStripAtTheMuralEdge` covers 540/1080/2160 screen widths and verifies the shared 25-pixel cap, mural-edge attachment, and one 680–810 original tile/curb crop. Static source/formula inspection **PASS**. Unity EditMode execution **BLOCKED**: job `e65627cbbd4840e6856f25cdcd68f25a` failed to initialize before tests began. Fresh Unity Play Mode **Game View PASS**, LevelIndex10 / Ready state at 1012×1800; capture was displayed inline and its temporary PNG removed. PlayerPrefs JSON and the original serialized level selection were restored exactly afterward. This is Editor Game View evidence, not an Android-device test.
 
+### Independiente — vereda debajo del mural — 2026-12-01
+
+Sólo en el partido de Independiente (ID4), la misma franja de 24 unidades lógicas de Los Redondos (TD) y Argentinos queda pegada al borde inferior del mural. Se comparte el recorte del fondo base, sin agregar imágenes. La vereda va detrás de la hinchada; sólo en pantallas con poco alto se acorta el encuadre del mural lo necesario para no cubrir el mostrador. No cambia el Mercado, la posición de la hinchada, el mostrador ni la cocina.
+
+**Validación:** medidas estáticas a 540×960, 610×1356, 768×1024 y 600×600 y compilación C# del runtime y EditMode: **PASS**. Ejecución de `IndependienteFarSidewalkKeepsTheSharedCounterClear` y captura nueva de Game View: **BLOCKED**, sin acceso al Editor abierto.
+
 ## Independent specialty upgrade row — 2026-10-06
 Reuse original wood/iron card, chevrons, Parrillero portrait and red-apron Cocacolero atlas. Specialist levels with drinks render three156×120cards at x24/192/360, y710 with12pixel gaps; Floresta keeps original two234×120cards. Titles span the compact card top, portrait/chevrons sit left, role count or multiplier/+10% above the brass price plaque on the right. Internal offsets retain uniform scale while each card anchors responsively; touch bounds match artwork height after inverse Y transform. No new assets. Live1220×2712 captures reviewed in ignored Logs/Acceptance/IndependentHUD-20261006; 2800 and MAX fit independently. This is editor evidence, not a physical-phone run.
 
@@ -520,6 +540,15 @@ El relleno y el borde usan **65% de opacidad**; iconos y números permanecen ní
 - **Escudos de nivel (2026-10-26, tamaño visual uniforme):** por pedido del usuario se iguala el **alto visible del cuerpo**, no una caja contenedora: 32 unidades lógicas en el pie, 34 por escala de tarjeta en el selector y 76 en Mercado. Se conservan proporciones y márgenes alfa recortados; el ancho se deriva de la silueta y se reserva antes de ubicar el título para evitar solapamientos (también en Mercado). La estrella exterior de Vélez se conserva por encima del cuerpo y no participa del alto de referencia; métrica del PNG provisto: cuerpo 1076 px / contorno completo 1208 px. Los demás emblemas completos son su cuerpo de referencia. Los PNG, GUID e importadores no cambian; UV y métrica se cachean al cargar, sin lecturas de píxeles por frame. Igual alto visible no fuerza un ancho idéntico ni deforma los escudos.
 - **San Lorenzo (2026-10-26):** el recurso existente se reemplazó byte por byte por el PNG RGBA/paleta de 1500×1500 `san-lorenzo-logo-footylogos.png` adjunto por el usuario, conservando GUID y ruta. La petición se limita a este escudo/nivel, sin afirmar licencia general.
 - **Chulengo:** la aguja roja arranca con una base tres veces más ancha que antes y se afina progresivamente hasta conservar el ancho previo en la punta; no escalar uniformemente la punta.
+- **Chulengo — monedas al frenar la aguja (2026-12-03, a pedido):** al tocar MULTIPLICAR, la aguja se frena y de su punta salen monedas que vuelan en arco hasta el importe (`StreetView.ChulengoCoins`). Son 7 con ×1,5, 9 con ×2,5, 10 con ×3 y 12 con ×4; salen cada 0,07 s y cada una tarda 0,55 s. Cada moneda que llega suena con el sonido existente de las monedas de la calle (`Audio/coin-appear-classic`) y suma un tramo al importe, que sube del premio base al multiplicado y termina con un rebote corto (en total, menos de 1,6 s). Es solo presentación: el resultado ya está fijado y guardado antes de que salgan las monedas, y el cobro no cambia. COBRAR durante la animación la corta y cobra normal (con el mismo sonido de cobro de antes). Si el juego se reabre con el resultado ya fijado, la animación no se repite.
+- **Chulengo — resultado sin rótulos (2026-12-03, a pedido, «menos es más»):** con el multiplicador ya fijado y el cobro pendiente, el importe multiplicado queda solo: no hay texto arriba del importe (antes «RESULTADO FIJO: ×N») ni nota abajo de la rueda (antes «RESULTADO GUARDADO · NO SE VUELVE A MULTIPLICAR»). El resultado sigue fijo y guardado igual que antes. Se conservan «PREMIO DEL TURNO» antes de elegir y los textos del cobro fallido sin multiplicar («COBRO PENDIENTE» / «EL COBRO SE REINTENTA SIN PERDER EL PREMIO»).
+- **Chulengo — aguja congelada hasta el resultado (2026-12-07/08, a pedido):** al tocar MULTIPLICAR la aguja queda congelada en la posición del toque, sin sonido de tictac y con MULTIPLICAR deshabilitado: espera 0,5 s (`StreetView.ChulengoAdHoldSeconds`, con COBRAR también bloqueado), arranca el anuncio recompensado y sigue quieta durante el anuncio y hasta que llega el premio (se fija el resultado con esa misma posición). Si el anuncio termina sin premio, la aguja vuelve a moverse y los botones se reactivan. Solo presentación: no cambia economía ni probabilidades.
+- **San Lorenzo — mural completo, sin recortes (2026-12-08, a pedido):** el mural del nivel 7 es la imagen suministrada por el usuario (mural «PATÓN» con la copa y «A SAN LORENZO HAY QUE DEFENDERLO…», firma «Grupo Artístico de Boedo · Octubre ’22», escudo CASLA; 1774×887, `Assets/Art/Street/Resources/street-mural-sanlorenzo-master-v1.png`). Se dibuja **siempre entero**, a todo el ancho (540×270 unidades) desde el borde superior de la pantalla, sin recorte ni escenario agregado (sin cielo ni árboles): el HUD y los contadores de cuota van por encima del mural y los clientes se paran delante de la pared. La vereda/cordón que iba bajo la banda queda debajo del mural. Se activa con `ClubVisualTheme.MuralFitWhole` (solo San Lorenzo); lo aplican el mismo fondo de la partida, la pizarra de precios y el fondo de disturbios. La tarjeta del selector mantiene su recorte propio (proporción casi igual a la de la imagen). El fondo `street-background-sanlorenzo-v1` se conserva para el mercado. Sin cambios de economía ni de jugabilidad.
+- **San Lorenzo: el mural se achica en tablets (2026-12-09, a pedido; auditoría visual VQA-01):**
+  - **Problema:** en lienzos bajos, por debajo de 16:9, los 270 de alto del mural tapaban el mostrador. En 4:3 lo pasaban por 50 unidades.
+  - **Regla nueva:** el mural sigue **entero y sin deformar**. Si a su tamaño natural no deja sobre el mostrador el mismo margen que en 16:9 (escalado al lienzo), se achica en forma proporcional (`StreetSceneLayout.FitWholeMuralHeight`). Queda centrado, a 187 × 374 en 4:3 y a unos 237 × 474 en 1200×1920.
+  - **Costados:** los cubre el propio fondo de barrio `street-background-sanlorenzo-v1` a todo el ancho de la banda, recortado para que su pared termine en la misma base que el mural (`MuralSideFillSource`, pie de pared en la fila 515 de 1774). En el costado derecho de 4:3 se ve un pedazo de la pancarta «…DEFENDERLO» de ese fondo.
+  - **Sin cambios:** los teléfonos de 16:9 en adelante, comprobado con un diff de capturas a 7 resoluciones; el mostrador, la calle de hinchas, la economía y la jugabilidad.
 
 ## Mercado Barrio Animado azul — 2026-10-25
 
@@ -539,6 +568,20 @@ Cada tarjeta usa marco crema redondeado, texto azul marino alineado a la izquier
 
 **Corrección de scroll táctil Android — 2026-10-27:** `Update` dejaba el puntero táctil nativo fuera del selector y solo lo procesaba durante la transición de victoria; por eso el arrastre funcionaba en PlayMode/desktop pero no en la lista real del teléfono. Se agregó una ruta de arrastre móvil mientras el selector está abierto, conservando los taps nativos IMGUI y suprimiendo el tap accidental de una tarjeta al terminar un swipe. Cuatro pruebas PlayMode focalizadas pasaron, incluida una que recorre hasta Los Redondos y verifica que el gesto no selecciona tarjetas ni inicia ronda. APK/dispositivo físico: NOT_RUN.
 
+### Identificación de los Bonus Track Tower Defense — 2026-11-30
+
+En el selector de 15 tarjetas, Camioneros, La Renga, Los Redondos y Peregrinación a Luján muestran «BONUS TRACK» en mayúsculas y sin número, tanto disponibles como bloqueados. Los Bonus Track no consumen número: los 11 niveles normales muestran «NIVEL N» en secuencia, con Vélez como nivel 3, Huracán como nivel 6 y Boca como nivel 11. Mercado y Ranking por cancha reutilizan el mismo rótulo. El cierre y la apertura de la persiana de entrada de los cuatro Bonus Track usan verde militar tanto desde el selector como desde JUGAR PARTIDO en Mercado. Las transiciones normales y el cobro de Chulengo conservan la persiana azul; no cambian posiciones, IDs, desbloqueos, gameplay ni el timing de la animación.
+
+**Validación inicial de la persiana:** **PASS** compilación con Roslyn de Unity, 15/15 destinos de paleta, 7/7 puntos del movimiento (ejecutados fuera del Editor) y conexión estática de ambas rutas de entrada. **BLOCKED** captura de Game View: el Editor no tenía sesión de Unity MCP. **NOT_RUN** dispositivo físico.
+
+**Validación de la numeración sin Bonus Track:** **PASS** compilación Roslyn para Editor/Android y prueba gestionada `CampaignCaptionsNumberOnlyNormalLevelsWithoutMovingAnyCard` fuera de Unity: orden de los 15 IDs, todos los rótulos y aviso de extras desde Racing nivel 8. **NOT_RUN** captura Game View y PlayMode.
+
+### Tarjetas bloqueadas del selector con persiana — 2026-12-09
+
+Un nivel bloqueado no muestra su club: ni escudo, ni nombre, ni mural. La ventana del mural se tapa con la persiana cerrada, **opaca**, con la misma textura y el mismo tinte que la transición de nivel: azul para los 11 niveles normales y verde militar para los 4 Bonus Track (`LockedShutterTint`, que reutiliza `BonusTrackShutterTint`). Se dibuja la parte alta del panel, sin el borde remachado. Encima va el candado grande centrado; abajo queda solo «NIVEL N» o «BONUS TRACK» y la barra gris. No hay rótulo «???» ni etiquetas DISPONIBLE/BLOQUEADO. Las tarjetas disponibles no cambian. Reemplaza el velo oscuro al 95 % del 2026-12-09, que dejaba leer el mural.
+
+**Validación:** **PASS** EditMode (323 pruebas del selector y arte, incluida `LockedSelectorCardsDoNotRevealTheirClub`) y captura PlayMode a 720×1280 con niveles 1 y 2 abiertos. **NOT_RUN** teléfono físico.
+
 ## Señales pulsables del hub — 2026-11-02
 
 El cartel Mercado se fija al muro del almacén por encima de su toldo, sin vaivén. Insignias se compone como un banderín de tela azul sujeto al cercado de venta; mantiene el recorte original del rótulo centrado y legible. JUGAR conserva su arte original pegado en perspectiva al mostrador. Los tres puntos de acceso reciben destellos dorados pulsantes como llamada a la acción. La revisión actual deja visible el comprador que forma parte del master junto a JUGAR; no ocultarlo con una placa o parche que dañe la continuidad de la ilustración.
@@ -546,3 +589,147 @@ El cartel Mercado se fija al muro del almacén por encima de su toldo, sin vaiv�
 La primera presentación revisada en Unity Game View (Play Mode) está guardada en `Logs/Acceptance/HubSignage-20261102/final-unity-gameview-1080x1920.png`. Es evidencia solo de esa resolución y no certifica Android ni otras safe areas.
 
 **Reemplazo por referencia integral — 2026-11-02:** el usuario aportó una ilustración completa vertical 841×1870 con los tres letreros integrados. Esa imagen ahora es el fondo exacto (PNG byte a byte, GUID existente preservado); se descartan las placas/cutouts anteriores y el renderer que podía tapar Mercado e Insignias. Los nueve efectos runtime son glints pequeños anclados sobre destellos ya pintados, no animación/deriva del letrero. La referencia ya no muestra al comprador junto a JUGAR. Falta revisar un Game View actualizado: el test automatizado se bloqueó antes de iniciar y la captura 1080×1920 mencionada arriba pertenece al diseño anterior; no usarla para aceptar esta revisión. Ver el delta vigente en [home-hub](features/home-hub.md#integración-literal-de-la-referencia-completa--reemplazo-visual-2026-11-02).
+
+## Insignias como vitrina de trofeos — 2026-11-26
+
+Pedido del usuario: las insignias "algo así" como una referencia de estantes de trofeos de un juego móvil (trofeos de color los conseguidos, siluetas pálidas los que faltan, una leyenda arriba de cada uno), **con el estilo del juego** y arte nuevo si hace falta. Se mantienen las mismas 21 insignias (7 productos × vender 500, 2.500 y 5.000), sus datos y el botón VOLVER AL BARRIO; cambia solo la presentación:
+
+- Marco de madera con título dorado entre estrellas y chip de la regla, como el Ranking. Debajo, una fila dorada con el conteo **N / 21 INSIGNIAS CONSEGUIDAS** y su barra; luego el estado de sincronización.
+- **Una vitrina por producto** (pared crema con zócalo y luz arriba, marco de madera oscura): placa azul con el ícono y el nombre del producto, total vendido a la derecha, tres trofeos sobre un **estante de madera** y, debajo de cada uno, **¡CONSEGUIDA!** (verde) o el progreso `vendidas / meta` en una barra del color del metal.
+- **Trofeos (arte procedural nuevo, `StreetView.BadgesArt.cs`):** la estatuilla es el propio ícono del producto (`street-items`, botella de Coca) "fundido" en **bronce (500), plata (2.500) u oro (5.000)**: mapa de luminancia a una rampa metálica, reflejo diagonal y contorno oscuro; va sobre un **pedestal** de nogal, pizarra o azul marino con molduras del metal y una **placa** con la meta. El oro lleva un resplandor de rayos detrás; los conseguidos tienen 1, 2 o 3 destellos de estrella. Los que faltan son la **silueta de yeso pálida** del mismo trofeo con su pedestal. Las texturas se generan una vez a 2x (el muestreo del ícono se hace en `Update`, fuera de `OnGUI`) y se cachean; no se agregan assets.
+- La lista **se desplaza** con el dedo (Android), arrastrando o con la rueda (Editor), con barra de scroll; los toques del botón no se disparan al terminar un arrastre.
+
+Evidencia: capturas PlayMode (prueba explícita `BadgesVitrinaCapture`) a 575×1280 arriba, a la mitad y al final del scroll y a 1080×1920 en `Logs/Acceptance/Badges-20261126/`; `StreetHubViewTests` comprueba que la vitrina queda sobre el botón y que el scroll llega a la última. En el celular: NOT_RUN.
+
+## Revisión de resoluciones — 2026-11-26
+
+A pedido ("analizá que no tenga ningún problema visual en ninguna de las resoluciones") se capturaron las pantallas cambiadas en la sesión (barrio con tarjeta de perfil, perfil normal / editando / confirmar cierre, vitrina de insignias arriba y al final, ranking, Los Redondos con un pedido de 4 productos y Camioneros con uno de 5 y 4 unidades) en **720×1280 (16:9), 1080×2400 (20:9), 1220×2712 (Motorola) y 768×1024 (3:4)**, con la prueba explícita PlayMode `ChangedScreensAcrossResolutionsCapture` (`Logs/Acceptance/Resolutions-20261126/`). Problemas encontrados y corregidos:
+
+- **Textos que se ponían pálidos bajo el puntero:** `MarketText` solo fijaba el color normal; donde el puntero quedaba encima (el mouse en el Editor, el dedo en el celular) IMGUI usaba el color *hover* del estilo copiado, blanco. Ahora fija también el *hover* con el mismo color. Afectaba a todas las pantallas que usan `MarketText` (se vio en "VENDIDAS" de la vitrina, los puntos del ranking y la leyenda del próximo objetivo).
+- **Perfil en 3:4:** la fila del mail se montaba sobre la segunda fila de recuadros. Los recuadros ahora toman el alto disponible entre la tarjeta y la cuenta de Google (60 a 100 px sin el próximo objetivo; hasta 124 px con él en pantallas largas, donde antes quedaba mucho vacío).
+
+Sin problemas en el resto (las bandas laterales oscuras de los Tower Defense en 3:4 son su encuadre compacto de siempre). En el celular: NOT_RUN.
+
+**Matriz para publicar (misma prueba, ampliada el mismo día a pedido):** 720×1280 (16:9), 1080×2160 (18:9), 1080×2340 (19,5:9), 1080×2400 (20:9), 1220×2712 (Motorola), 1080×2520 (21:9), 800×1280 (16:10), 768×1024 (3:4), 904×2316 (plegable cerrado, ≈23:9) y 1768×2208 (plegable abierto, casi cuadrado; lienzo lógico de ~674 px de alto). Las 90 capturas se revisaron en hojas de contacto por resolución. Único problema nuevo: en el plegable abierto el perfil seguía sin entrar; la tarjeta celeste ahora mide 124 a 170 px según el alto (`ProfileCardHeight`) y su contenido escala con ella. En 1080×2340 la tarjeta del barrio se corre a la derecha del área táctil del engranaje (más grande que su dibujo) para que los dos toques no se pisen: es intencional.
+
+- **Orientación en pantallas grandes con Android 16 (targetSdk 36):** Android ignora `screenOrientation`/`resizeableActivity` en pantallas de ancho mínimo ≥ 600 dp, salvo en juegos declarados con `android:appCategory="game"`. El manifiesto de la APK declara `appCategory` = 0 (`CATEGORY_GAME`, de `PlayerSettings` *Is Game* / categoría) y orientación vertical, así que tablets y plegables abiertos siguen en vertical.
+- **No cubierto por las capturas:** recortes de pantalla (cámara en la pantalla, bordes redondeados) y la barra de navegación de 3 botones; el área segura solo se prueba en un celular real o en el *Device Simulator*.
+
+**Revisión de todo el juego (mismo día, a pedido, antes de publicar):** prueba explícita `EveryScreenAcrossTheResolutionMatrixCapture` (`Logs/Acceptance/FullGame-20261126/`, una carpeta por pantalla) con las 10 proporciones de la matriz: portada, barrio, ajustes, selector arriba y abajo, mercado (dos pestañas), nivel normal listo y jugando (Racing), derrota con disturbio, Huracán, La Renga, Peregrinación, transición de victoria y resultado con Chulengo (150 capturas, más las 90 de las pantallas de la sesión). Problemas encontrados y corregidos:
+
+- **Ajustes del barrio:** el panel azul tomaba su posición y su tamaño de lugares distintos (fondo y marco estirados al alto de la pantalla, botones sin estirar), así que en tablets y plegables aparecía una franja azul extra debajo del marco y los botones quedaban fuera de lugar. Ahora se dibuja a su tamaño original, centrado en vertical, y los toques usan las mismas posiciones (`HubSettingsMusicButtonCanvasBounds` / `HubSettingsBackButtonCanvasBounds`).
+- **HUD de Huracán:** las barras de progreso de la próxima mejora y de la próxima estrella se dibujaban con otra escala vertical que los textos: en el plegable abierto la primera tachaba "PUNTOS" y "MEJORAS" y la segunda caía sobre otra cosa. Ahora usan las coordenadas del HUD (`HudFill`), y la línea "PRÓXIMA ESTRELLA" tiene una franja oscura detrás para leerse sobre los globos de pedido.
+
+Sin problemas en el resto. Las bandas oscuras a los costados de los Tower Defense en tablets y en el plegable abierto son su encuadre compacto de siempre. Pendiente para publicar: recortes de cámara, bordes redondeados y barra de 3 botones (celular real o Device Simulator).
+
+### Vélez — vereda debajo del mural — 2026-12-02
+
+A pedido del usuario, el partido de Vélez (ID2) suma la misma franja de 24 unidades lógicas que Independiente, Argentinos y Los Redondos (TD): recorte del fondo base, pegada al borde inferior del mural y detrás de la hinchada. El mural no cambia; sólo en pantallas con poco alto se acorta su encuadre lo necesario para no cubrir el mostrador. No cambia colas, mostrador, estaciones ni recorridos.
+
+### Racing — vereda debajo del mural — 2026-12-02
+
+A pedido del usuario, el partido de Racing (ID5) suma la misma franja de 24 unidades lógicas que Vélez. Con cocineros activos el mural conserva su banda sin cambios: ya deja libre el espacio de la franja antes del mostrador.
+
+### Nueva Chicago — mural sin reja y vereda — 2026-12-02
+
+A pedido del usuario, Chicago (ID1) usa `street-background-chicago-v2.png`: el v1 con la franja superior (filas 0–240) reemplazada por la adaptación en caricatura del mural real (frase «Únicamente Chicago», estrellas, escudo C.A.N.CH., Diego, cartel Mataderos y Messi), sin reja ni árboles, con los costados completados con las franjas verdes y negras. La imagen fuente la entregó el usuario. El v1 se conserva. Suma la misma franja de vereda de 24 unidades que Vélez y Racing, y la card del selector recorta `Rect(230, 20, 480, 220)` para mostrar la composición completa. La frase y las estrellas van corridas a la izquierda, al hueco entre los dos contadores, y el mural ocupa las filas 72–277 para que detrás de la barra superior queden solo franjas.
+
+
+### River — vereda de Los Redondos — 2026-12-03
+
+A pedido del usuario («que River tenga la vereda que tienen Los Redondos, sin modificar el tamaño del mural»), River (ID7) usa la misma franja fina de Los Redondos: el recorte original de baldosas y cordón de `street-background-losredondos-v1` (filas 680–810), pegado al borde inferior del mural y limitado a 25 píxeles de pantalla (`FarSidewalkKind.MuralFootStrip`). La franja no reserva lugar, así que el mural conserva su tamaño y su recorte. Tampoco cambian la hinchada, el mostrador ni la cocina; solo la calle empieza debajo de la franja. No se agregan imágenes.
+
+### Vereda común en todos los niveles normales — 2026-12-03
+
+A pedido del usuario («que en esta resolución tengan todos 54 px y después se adapte según las resoluciones como hoy tienen las de 54 px»), **todos los niveles normales** usan la vereda compartida de Chicago, Vélez, Argentinos, Independiente y Racing (`FarSidewalkKind.SharedFarSidewalk`): 24 unidades lógicas pegadas al borde inferior del mural, con el mismo recorte de baldosa y cordón del fondo base. En un teléfono de 1220 px de ancho mide 54 px, y escala con el ancho de la pantalla como las demás. Se suman All Boys (ID0), San Lorenzo (ID6) y Boca (ID8), que no tenían vereda. Ferro (ID3) y River (ID7) dejan la franja fina de 25 px y pasan a esta vereda; esto **reemplaza** la sección «River — vereda de Los Redondos» y la vereda fina de Ferro de 2026-10-31.
+
+La vereda reserva lugar como en Chicago: primero cede la calle hasta su mínimo y después el mural (orden de reducción de la fase 3); el mostrador, la cocina y los botones no se mueven. Huracán conserva su variante, que sube el mural. Los Tower Defense dibujan su propia vereda de 24 unidades y no cambian. Medición en el Motorola Edge 60 Fusion antes del cambio (2026-12-03): las veredas compartidas coincidían al píxel con Unity a 1220×2712 (54 px).
+
+### All Boys — una sola vereda — 2026-12-05
+
+Pedido del usuario: en All Boys se veían dos veredas. El mural fijo (`street-mural-real-v5`, recorte 940×280) trae una vereda pintada debajo de la pared (filas 231–261) y, desde el 2026-12-03, debajo va además la vereda común. Cuando hay vereda común, el mural fijo se dibuja solo hasta el pie de la pared (`StreetView.MuralWallSource`, 940×231) y su franja no supera la altura natural de ese recorte a lo ancho (≈132,7 unidades), para no recortar el escudo de los costados ni estirar el arte. En pantallas altas la franja del mural baja unas 15 unidades y la calle gana ese espacio; la vereda común sigue pegada al pie de la pared. No cambian el mostrador, la cocina, los botones, los demás niveles ni la pantalla de derrota (sin vereda común, conserva el recorte completo).
+
+- [x] PASS EditMode `StreetScreenBlocksTests` + `StreetArtTests` **342/342**, incluido el nuevo `AllBoysShowsOnlyTheSharedSidewalkUnderAnUncroppedWall` (1220×2712, 1080×1920, 768×1024).
+- [x] PASS PlayMode `AuditSelectorAndSaleViewTests.AllBoysGameplayShowsASingleSidewalkUnderTheMural` 1/1; captura Game View 610×1356 revisada: `Logs/Acceptance/QA-Selector-And-Sale/frames/610x1356-allboys-una-vereda.png` (una vereda, escudo entero). **NOT_RUN:** teléfono.
+
+### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
+
+En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).
+
+### Bloques de la pantalla de juego — fase 1 — 2026-12-02
+
+`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (desde 2026-12-03, compartida en todos los niveles normales; Huracán sube el mural; los Tower Defense dibujan la suya). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
+
+### Bloques de la pantalla de juego — fase 2 — 2026-12-03
+
+El fondo base (`street-background-open-street-v4`) se dibuja en tres recortes de la misma imagen: calle (filas 0–548, estirable), mostrador (`CounterSource`, filas 548–656, proporción fija) y piso de cocina (filas 656–1673). Sus destinos son `BackdropStreet`, `BackdropCounter` (= `CounterBounds`, así que `CounterTop` sigue siendo la única fuente) y `BackdropKitchen`; `BackdropRowToCanvas` y `SplitBackdropRows` llevan cualquier fila de la imagen a la pantalla por esos tres tramos. El parche lateral de cocineros activos y el piso de la pizarra de precios usan el mismo mapeo. Cada recorte dibuja la imagen completa con su propia escala y se recorta a sus filas con un solapamiento de 2 px: dibujar sub-rectángulos dejaba una línea en la unión (IMGUI suaviza los bordes) y corría el mostrador 1 px (cada quad se alinea a la grilla por separado). Con las alturas actuales no hay cambio visible: capturas de partido en 12 resoluciones dentro del ruido entre corridas y pizarra de precios idéntica byte a byte.
+
+### Bloques de la pantalla de juego — fase 3 — 2026-12-03
+
+Reglas de adaptación confirmadas por el usuario (`docs/PLAN_BLOQUES_PANTALLA.md`):
+
+- **Mostrador entero y a la escala de la cocina.** Desde 16:9 el mostrador queda donde lo pone el fondo, sin cambios. Por debajo de 16:9 el fondo se escala por ancho y dejaba el mostrador alto respecto de la cocina (que escala con el alto); ahora su borde inferior baja proporcional al alto (`CounterFrontBottom = 376,3 × alto/960`) y conserva su alto completo (`CounterHeight`). La calle del fondo se estira hasta él y el piso de cocina se ajusta debajo (tramos de la fase 2).
+- **Mínimo de la calle:** `StreetMinimumHeight(vs) = 44 + 48·vs + min(88, 56·vs)`, el espacio de la primera fila de hinchada y la segunda con su globo de pedido (el mismo tope que `TopProjectedOrderBubbleY` para la segunda fila).
+- **Orden de reducción** (`StreetSceneLayout.MuralBand`): primero la calle cede hasta su mínimo; después el mural, hasta 88 unidades (`MuralMinimumHeight`, deja entero el cartel de Racing); si aún no alcanza, la calle queda por debajo de su mínimo (decisión «cede la calle»). Nunca el mostrador ni los botones. Murales fijos y de cocineros activos siguen la misma regla; la vereda compartida se reserva también con cocineros activos. Desde 2026-12-03 ningún nivel normal usa la franja fina.
+- **Banderines:** se muestran a su alto completo sólo si entran junto con los botones; si no, no se muestran (nunca achicados). Argentinos (ID12, «Nivel 4») los muestra como los niveles 1–5.
+- **20:9 no cambia**, salvo Huracán, cuyo mural alto (≈236) baja a lo que deja la calle mínima.
+
+## Atlas de hinchas: importación sin reescalado — 2026-12-08
+
+Los atlas de hinchas de Ferro (`street-ferro-fans-front-v2`, `street-ferro-fans-walk-v2`), San Lorenzo y Boca estaban importados con `nPOTScale: 1` y mipmaps, así que Unity los cargaba como 2048×1024 / 1024×1024. Las celdas pasaban a ser rectangulares y `DrawRaw` (ajuste por proporción, anclado a los pies) los dibujaba al ~77 % de alto: en la primera fila sólo asomaban cabeza y puños, unos 17 px más abajo y borrosos. Se pusieron `nPOTScale: 0` y `enableMipMap: 0` (como los otros 8 niveles tradicionales) sin cambiar ningún dibujo ni código: la primera fila de esos tres niveles queda como la de Racing. Cualquier atlas de hinchas nuevo debe importarse con escalado NPOT en «None» y sin mipmaps, para conservar celdas cuadradas. Pendiente sin tocar (fuera del pedido): CGT y Los Redondos (Tower Defense) tienen la misma configuración.
+
+## Hinchas enteros dentro de su celda — 2026-12-10, a pedido (auditoría visual VQA-12)
+
+- **Regla:** cada dibujo de una plancha de hinchas (de frente, caminando, de a pares y de pelea) entra entero en la celda que le asigna `FanAtlasLayout`, con al menos 1 px transparente arriba y abajo. Ninguna celda muestra pelo ni suelas de un dibujo vecino.
+- **Por qué:** el juego recorta con una grilla de celdas iguales. En All Boys, la última fila del arte arrancaba unos 20 px antes de su celda y los hinchas salían con la cabeza cortada.
+- **Cómo se mantiene:** `swift tools/art/fit_fan_cells.swift <columnas> <filas> <plancha.png> [poses…]` informa sin modificar; con `--apply` mueve los dibujos que se pasan, sin redibujarlos ni escalarlos. Las poses de una misma animación se pasan juntas para moverlas igual. Una plancha nueva o regenerada tiene que dar «OK».
+- **Peleas:** al mover dibujos de una plancha normal se recalculan las tablas `RiotMetrics` del club en `ClubVisualTheme.cs` con la medición de `ClubFanContractTests`; si no, el hincha de pelea no coincide en altura y suelas con el normal.
+- **Sin cambios:** grilla, tamaños de dibujo en pantalla, importación, GUID y lógica. Los dibujos más altos que su celda conservan la cabeza y pierden unos px de suela.
+
+## Banderitas del cartel NIVEL por club — 2026-12-09
+Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFlagScheme`) siguen el patrón real de cada camiseta: franjas exteriores + franja central. All Boys blanco-negro-blanco; Nueva Chicago verde-negro-verde; Vélez blanco-azul-blanco; Ferro verde-blanco-verde; Independiente rojo-blanco-rojo; Racing mitad blanco arriba y mitad celeste abajo; San Lorenzo azul-rojo-azul; River blanco-rojo-blanco; Boca azul-amarillo-azul; Huracán rojo-blanco-rojo; Argentinos rojo-blanco-rojo. Los demás clubes conservan el mapeo genérico primario/secundario. Solo cambia el teñido de la tela; el resto del arte queda idéntico. Validación: 9/9 pruebas EditMode focalizadas (`StreetArtTests`, banderas) pasaron; PlayMode no ejecutado.
+
+## Montos e insignias con un solo formato — 2026-12-09, a pedido (auditoría visual VQA-06 y VQA-08)
+
+- **Montos:** todos los montos que se ven en pantalla usan el mismo formato, con punto de miles como en Argentina.
+  - Lugares: monedas del HUD (niveles normales y Tower Defense), precios de las tarjetas de mejora, pizarra de precios, «+N» de cada venta, saldo y costos del Mercado, permisos, Chulengo y Cobrar.
+  - Monedas sin centavos (`9.542.305`, `17.970`). Pesos siempre con centavos (`$10.000.000,00`, `$2.982,50`, `$1.040,00`).
+  - El Chulengo antes omitía `,00` y los permisos mostraban `$1040` sin centavos; ahora usan el mismo formato que el Mercado.
+  - Un único formateador en `StreetView.Market.cs`: `FormatCoins`, `FormatMarketMoney` y `GroupThousands`, que arma los puntos a mano para no depender de la cultura del teléfono. Todos los textos ya se ajustan a su ancho.
+  - Sin cambios: valores, economía, entradas y pantallas de tickets. Los contadores que no son montos (perfil, ranking, insignias) ya usaban punto de miles.
+- **Insignias:** el perfil cuenta las mismas **23** insignias que la vitrina (21 de ventas más 2 de campaña), con el mismo conteo de conseguidas (`EarnedBadgeCount`). Antes decía `0/21`.
+- [x] **Verificado:**
+  - `StreetArtTests.EveryAmountUsesOneThousandsFormat`, 8 casos; 580/580 en EditMode, entre UI, Mercado, Chulengo, Victoria y estadísticas.
+  - Capturas del perfil, la vitrina y el Mercado a 720×1280.
+  - No se probó en un dispositivo.
+
+## Botones estándar rectangulares con brillo por rol — 2026-12-10
+
+**Reemplaza** la cápsula azul de «Definitive ordinary button standard — 2026-10-06» y los colores lima/amarillo de Chulengo y del cierre de Tower Defense. Sigue siendo el renderer único `StreetView.DrawStandardButton` con la tipografía Luckiest Guy; no hay assets nuevos: las texturas (512×164, 3-slice) se generan en `CreateMenuButton(palette, nombre)`.
+
+- **Forma:** rectángulo de esquinas chicas, borde grueso oscuro, degradé vertical, franja de brillo en la mitad superior, línea de luz en el borde y labio oscuro abajo. El texto es blanco con contorno del color del borde.
+- **Color por rol:** naranja = avanzar (JUGAR, SIGUIENTE, SIGUIENTE PARTIDO, ¡AGUANTE!, ENTRAR AL RANKING, REINTENTAR, vincular/usar nube); amarillo = cobrar (COBRAR, MULTIPLICAR, tickets de Tower Defense, CANJEAR); verde = comprar (COMPRAR, COMPRAR FALTANTES, permisos); rojo = CERRAR SESIÓN; azul = navegación y todo lo demás (VOLVER, NIVELES, CANCHAS, pestañas, −/+/+10, música, CAMBIAR CUENTA); blanco = Google.
+- **Apagado:** todo botón no interactivo se dibuja con la textura gris (`buttonGray`), sea cual sea su rol; reemplaza el tinte azul y el gris derivado de ELEGÍ UNA FIGURITA.
+- **Sin cambios:** tarjetas de mejoras, selector mural y popups con arte propio; acciones, límites y textos de los botones.
+- **Pendiente:** no se agregaron flechas (‹ ›) ni íconos nuevos (ticket); solo conservan los existentes (cámara de video). La captura dentro del juego no se verificó; se revisaron las siete texturas generadas.
+
+## Mercado con cabecera compacta en pantallas bajas — 2026-12-10, a pedido (auditoría visual VQA-07)
+- **Regla:** cuando la cabecera completa no deja lugar para una tarjeta de ingrediente abierta (por ejemplo, tablet 4:3 de 768×1024, 720 de alto lógico), el Mercado compacta su cabecera en vez de achicar toda la pantalla.
+  - El escudo, el rótulo del nivel y el nombre del club pasan a la fila de BARRIO y MERCADO; el barrio y el título «OBJETIVOS DEL PARTIDO» no se muestran.
+  - Los objetivos pasan a una sola fila de fichas: ícono y meta (y el nombre del producto si entra). En Tower Defense, una sola tarjeta más baja con el mismo texto.
+  - Así entran a ancho completo la tarjeta abierta y la siguiente cerrada, sin franja vacía.
+- **Sin cambios:** los teléfonos y las tablets altas, donde la cabecera completa ya entra (`MarketCompactHeader` falso); compras, precios, pestañas, pie, scroll y botones. Si aun compacta la pantalla no entra (600×600), se sigue achicando como antes.
+- **Pruebas:** `StreetArtTests.MarketCompactsItsHeaderOnlyOnShortCanvases`; `MarketCompactViewTests` (768×1024 a ancho completo con dos tarjetas; teléfonos sin compactar).
+
+## Chulengo: botones apilados dentro del pergamino — 2026-12-10, a pedido (auditoría visual VQA-11)
+- **Regla:** mientras el premio está pendiente, MULTIPLICAR y COBRAR van uno arriba del otro dentro del pergamino, debajo del medidor, donde antes el papel quedaba vacío hasta elegir. MULTIPLICAR arriba, COBRAR abajo; cada uno ocupa el 62 % del ancho del cartel, centrado (el ancho del viejo botón del cartel), sin llegar a los bordes del papel.
+- COBRAR usa el mismo lugar antes y después de elegir: el COBRAR final quedó en esa posición, debajo de «PREMIO FINAL» y del aviso del ticket.
+- Ya no se reserva la fila de botones debajo del cartel: el cartel crece en ese lugar en pantallas bajas (tablet 4:3, 600×720) y queda centrado igual en las altas.
+- **Sin cambios:** medidor, aguja, multiplicadores, premio, anuncio, colores de los botones (`DrawStandardButton`) y el bloqueo de NIVELES mientras el cobro está pendiente. Reemplaza la fila horizontal «25 px debajo del cartel» de [market-fridge](features/market-fridge.md).
+- **Pruebas:** `StreetArtTests.ChulengoPendingButtonsStackInsideTheParchmentUnderTheGauge` y `ChulengoFinalCollectStaysInsideThePopupBelowTheFinalPrizeLines`.
+
+## Textos del tutorial con color fijo bajo el puntero — 2026-12-10 (auditoría visual P-01)
+- Los estilos del titular, el cuerpo y SALTAR del tutorial usan el mismo color en normal, hover, active y focused. Antes heredaban del título un hover blanco, así que donde quedaba el puntero o el dedo el titular se volvía casi invisible sobre el globo crema (visto en Independiente a 768×1024). Mismo criterio que las etiquetas del Mercado (2026-11-26). Sin cambios de texto, tamaño ni posición.
+
+## Guía del barrio — 2026-12-10 (reemplaza el globo crema de los tutoriales)
+- El Parrillero habla desde un globo blanco de historieta con contorno negro, título Luckiest Guy rojo inclinado, flecha amarilla curva con contorno negro hasta el elemento nuevo, foco con aro amarillo y el resto oscurecido; CTA naranja de `DrawStandardButton` (SIGUIENTE / ¡DALE!) y «Saltar» en texto. Reemplaza el globo crema 320×140, el CTA azul y SALTAR de las secciones de 2026-10-25 y P-01 (los colores de texto siguen fijos bajo el puntero). Detalle, textos y niveles: [tutoriales-barrio.md](features/tutoriales-barrio.md).

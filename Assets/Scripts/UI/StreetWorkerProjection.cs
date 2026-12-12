@@ -14,9 +14,8 @@ namespace HayChoriYPaty
         internal static int SceneDepth(float canvasY) =>
             Mathf.Clamp(Mathf.RoundToInt(canvasY * 32f) - 24000, -32000, 32000);
 
-        // The lower cooking-atlas row has 24 transparent pixels below the feet; upper-row
-        // frames reach the crop edge. Compensate per frame to keep one stable foot baseline.
-        private static readonly float[] CookingPoseFootInsetPixels = { 0f, 0f, 24f, 24f };
+        // Transparent atlas pixels below the shoes in each cooking crop; compensated to keep one stable foot baseline.
+        private static readonly float[] CookingPoseFootInsetPixels = { 21f, 20f, 22f, 22f };
         private const float GrillContactTransitionDistance = 60f;
         private struct Art
         {
@@ -54,16 +53,16 @@ namespace HayChoriYPaty
         private Texture2D normal, diagonal, premium, premiumDiagonal, drink, fernet, mozo, mozoDiagonal, mozoExtension;
         private Texture2D mozoSource, mozoDiagonalSource;
         private bool matched;
-        // Tight full-body frame bounds in the source PNG. Each cooking pose keeps the shoulders,
-        // arms, hands, tongs, torso and feet together in one anchored cutout.
+        // One same-sized window per cooking pose, centred on the shoes: the whole figure (hair, both arms, tongs, feet) fits
+        // and neither the size nor the feet move between frames. Tighter, uneven crops used to cut the hair and an arm.
         internal static readonly Rect[] CookingPoseBounds = {
-            new Rect(112,29,454,632), new Rect(587,29,518,633),
-            new Rect(73,669,493,662), new Rect(587,669,518,662)
+            new Rect(61,0,506,662), new Rect(602,0,506,662),
+            new Rect(61,669,506,662), new Rect(602,669,506,662)
         };
         // Alpha-tight top inset of the hair inside each reviewed source crop, in source pixels.
         // Measured from street-parrillero-cooking-arms-v1.png (alpha > 0); palette variants keep alpha.
-        private static readonly float[] CookingPoseHairTopInsetPixels = { 0f, 0f, 6f, 5f };
-        private static readonly Vector2 CookingPoseAtlasSize = new Vector2(1175f,1338f);
+        private static readonly float[] CookingPoseHairTopInsetPixels = { 7f, 7f, 8f, 7f };
+        internal static readonly Vector2 CookingPoseAtlasSize = new Vector2(1175f,1338f);
         private static readonly Rect[] ExtensionBounds = { new Rect(28,11,206,279),new Rect(298,11,195,278),new Rect(562,11,213,277),new Rect(848,11,209,277),new Rect(34,299,226,280),new Rect(296,299,208,280),new Rect(557,299,217,280),new Rect(831,299,223,280),new Rect(41,588,218,281),new Rect(290,588,222,281),new Rect(564,588,217,281),new Rect(835,588,212,281),new Rect(38,876,173,272),new Rect(306,881,195,265),new Rect(598,883,176,268),new Rect(887,878,173,272),new Rect(37,1158,180,272),new Rect(326,1158,187,269),new Rect(567,1158,191,269),new Rect(866,1158,186,267) };
         public bool Ready => normal != null && diagonal != null && drink != null && extension != null;
         internal StreetWorkerProjection(Transform parent, Material material)
@@ -108,7 +107,8 @@ namespace HayChoriYPaty
             if (mozoExtension != null) UnityEngine.Object.Destroy(mozoExtension);
             mozo = mozoDiagonal = mozoExtension = null;
         }
-        private static bool Beverage(StreetWorker w) => w.Role == StreetWorkerRole.Cocacolero || w.Role == StreetWorkerRole.Fernetero;
+        private static bool Beverage(StreetWorker w) => Beverage(w.Role);
+        private static bool Beverage(StreetWorkerRole role) => role == StreetWorkerRole.Cocacolero || role == StreetWorkerRole.Fernetero;
         internal static bool IsObscuredIdleWorker(IReadOnlyList<StreetWorker> allWorkers, StreetWorker candidate, float verticalScale, bool activeCooks = false)
         {
             if (candidate == null || candidate.State != StreetWorkerState.Idle || candidate.Role == StreetWorkerRole.Mozo) return false;
@@ -124,6 +124,55 @@ namespace HayChoriYPaty
             return false;
         }
         private static bool IsCook(StreetWorkerRole role) => role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium;
+
+        private static bool IsUnoccupiedIdle(StreetWorker worker) =>
+            worker != null && worker.State == StreetWorkerState.Idle && !worker.ReturningToWaitPosition &&
+            !worker.VisualCooking && worker.CarriedItemId <= 0 && worker.CookingItemId <= 0;
+
+        internal static bool IsWaitingAtPost(StreetWorker worker) =>
+            IsUnoccupiedIdle(worker) && (worker.Position - worker.WaitPosition).sqrMagnitude <= 1f;
+
+        internal static bool ShouldFaceCounterAtRest(StreetSimulation simulation, StreetWorker worker)
+        {
+            if (simulation == null || StreetSimulation.IsTowerDefenseLevel(simulation.LevelIndex) || !IsUnoccupiedIdle(worker))
+                return false;
+            // Since 2026-12-05 queued cooks watch the grill for a free post instead (IsQueuedCookAtRest).
+            if (simulation.UsesActiveCooks && IsCook(worker.Role)) return false;
+            return IsWaitingAtPost(worker) && !IsIdleAtGrill(simulation, worker);
+        }
+
+        /// <summary>A cook without a grill post standing still at its current queue point (2026-12-05: it faces the grill).</summary>
+        internal static bool IsQueuedCookAtRest(StreetSimulation simulation, StreetWorker worker) =>
+            simulation != null && !StreetSimulation.IsTowerDefenseLevel(simulation.LevelIndex) && IsUnoccupiedIdle(worker) &&
+            simulation.UsesActiveCooks && IsCook(worker.Role) && worker.CookStationIndex < 0 &&
+            worker.Position == worker.Target && (worker.Position - simulation.CookQueueWaitPosition(worker)).sqrMagnitude <= 1f;
+
+        internal static StreetWorkerPose SamplePresentationPose(StreetSimulation simulation, StreetWorker worker, out bool showAngryCue)
+        {
+            StreetWorkerPose pose = StreetWorkerAnimation.Sample(worker, IsIdleAtGrill(simulation, worker));
+            showAngryCue = TryGetMozoWaitingSandwichTable(simulation, worker, out Vector2 missingTable);
+            if (showAngryCue) pose.Facing = StreetWorkerAnimation.ResolveFacing(missingTable - worker.Position, pose.Facing);
+            // The customer counter spans the scene: look straight across it from the existing post.
+            else if (ShouldFaceCounterAtRest(simulation, worker)) pose.Facing = StreetFacing.Up;
+            // Waiting for a free grill post: look at the grill, which lies below the queue.
+            else if (IsQueuedCookAtRest(simulation, worker)) pose.Facing = StreetFacing.Down;
+            if (IsFinalBarrelDrinkApproach(simulation, worker)) pose.Facing = StreetFacing.Down;
+            // Setting the sandwich down: turn to the table in the rear diagonal, on the side the cook walked in from.
+            if (IsTableFacingDeposit(simulation, worker)) pose.Facing = TableDepositFacing(worker.FacingVector.x > .0001f);
+            return pose;
+        }
+
+        /// <summary>Since 2026-12-03 (tried in Racing, then extended to every level): cooks put the sandwich down facing the table.
+        /// Only levels whose cooks walk the sandwich to the table reach this state; Tower Defense has its own equivalent.</summary>
+        internal static StreetFacing TableDepositFacing(bool arrivedMovingRight) => arrivedMovingRight ? StreetFacing.UpRight : StreetFacing.UpLeft;
+        /// <summary>Seen from behind, the sandwich goes on the table side of the body: it rests on the outer edge of the extended fist and
+        /// peeks out past it, drawn behind the figure (measured fist in the diagonal carry cells: x 0–.2 / .8–1, y .45–.66).</summary>
+        internal static Vector2 TableDepositPalm(StreetFacing facing) => facing == StreetFacing.UpRight ? new Vector2(.94f, .55f) : new Vector2(.06f, .55f);
+
+        internal static bool IsTableFacingDeposit(StreetSimulation simulation, StreetWorker worker) =>
+            simulation != null && worker != null && IsCook(worker.Role) &&
+            worker.State == StreetWorkerState.Deposit && worker.CarriedItemId > 0;
+
         private static bool IsIdleAtGrill(StreetSimulation simulation, StreetWorker worker)
         {
             if (simulation == null || worker == null || worker.State != StreetWorkerState.Idle || !IsCook(worker.Role)) return false;
@@ -140,29 +189,23 @@ namespace HayChoriYPaty
             Vector2 anchor = simulation.KitchenLayout.GrillWorkPosition(product, worker.CookStationIndex, count);
             return Vector2.Distance(worker.Position, anchor) <= 1f;
         }
-        internal static bool NeedsMozoWaitingForSandwichAngryCue(StreetSimulation simulation, StreetWorker worker)
+        internal static bool TryGetMozoWaitingSandwichTable(StreetSimulation simulation, StreetWorker worker, out Vector2 tableCenter)
         {
-            if (simulation == null || worker == null || simulation.Kitchen == null ||
+            tableCenter = default;
+            if (simulation == null || worker == null || simulation.Kitchen == null || simulation.KitchenLayout == null ||
                 !simulation.UsesActiveCooks || simulation.Phase != RoundPhase.Playing ||
                 worker.Role != StreetWorkerRole.Mozo || worker.State != StreetWorkerState.Idle ||
                 worker.ReturningToWaitPosition || worker.CarriedItemId > 0 ||
                 Vector2.Distance(worker.Position, worker.WaitPosition) > 1f) return false;
 
-            return simulation.HasUnservedMozoSandwichDemandWithoutReadyPickup(worker);
+            int product = simulation.MissingMozoSandwichProduct(worker);
+            if (product < 0) return false;
+            Rect table = simulation.KitchenLayout.BoundsForProduct(product);
+            if (table.width <= 0f) return false;
+            tableCenter = table.center;
+            return true;
         }
 
-        internal static StreetFacing MozoWaitingGrillFacing(StreetSimulation simulation, StreetWorker worker,
-            StreetFacing fallback)
-        {
-            if (simulation == null || worker == null || simulation.KitchenLayout == null) return fallback;
-            Rect normalGrill = simulation.KitchenLayout.BoundsForProduct(0);
-            Rect premiumGrill = simulation.KitchenLayout.BoundsForProduct(2);
-            Vector2 target = normalGrill.center;
-            if (premiumGrill.width > 0f &&
-                (normalGrill.width <= 0f || (premiumGrill.center - worker.Position).sqrMagnitude <
-                    (normalGrill.center - worker.Position).sqrMagnitude)) target = premiumGrill.center;
-            return StreetWorkerAnimation.ResolveFacing(target - worker.Position, fallback);
-        }
         private static bool TryCookingPresentationTarget(StreetSimulation simulation, StreetWorker worker,
             out int product, out int slot, out Vector2 target)
         {
@@ -274,7 +317,7 @@ namespace HayChoriYPaty
             return position;
         }
 
-        private const float BarrelDrinkApproachFacingDistance = 48f;
+        internal const float BarrelDrinkApproachFacingDistance = 48f;
 
         internal static bool IsFinalBarrelDrinkApproach(StreetSimulation simulation, StreetWorker worker)
         {
@@ -292,9 +335,11 @@ namespace HayChoriYPaty
             if (barrel.width <= 0f) return 0f;
             // Animate only while stopped. The torso reaches over the barrel while the feet/root
             // remain fixed; the zero-at-ends curve also avoids a jump when walking resumes.
-            float reach = Mathf.Sin(Mathf.Clamp01(worker.PickupProgress) * Mathf.PI);
-            return Mathf.Max(0f, barrel.height - 24f) * reach;
+            return BarrelDrinkTorsoSink(barrel.height, worker.PickupProgress);
         }
+
+        private static float BarrelDrinkTorsoSink(float barrelHeight, float progress) =>
+            Mathf.Max(0f, barrelHeight - 24f) * Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
         internal static float PresentationScale(StreetSimulation simulation, StreetWorker worker)
         {
             // Staff density is solved by assigning only four cooks to physical posts; sprites
@@ -314,13 +359,14 @@ namespace HayChoriYPaty
             }
             return count <= 1 ? 0 : Mathf.RoundToInt(Mathf.Lerp(-4f, 4f, index / (float)(count - 1)));
         }
-        private Texture2D BaseTexture(StreetWorker w) => w.Role == StreetWorkerRole.Mozo && mozo != null ? mozo : Beverage(w) ? (w.Role == StreetWorkerRole.Fernetero ? fernet : drink)
-            : w.Role == StreetWorkerRole.ParrilleroPremium ? premium : normal;
-        private Texture2D Extension(StreetWorker w) => w.Role == StreetWorkerRole.Mozo && mozoExtension != null ? mozoExtension : w.Role == StreetWorkerRole.ParrilleroPremium ? premiumExtension
-            : w.Role == StreetWorkerRole.Fernetero ? fernetExtension : extension;
+        private Texture2D BaseTexture(StreetWorkerRole role) => role == StreetWorkerRole.Mozo && mozo != null ? mozo : Beverage(role) ? (role == StreetWorkerRole.Fernetero ? fernet : drink)
+            : role == StreetWorkerRole.ParrilleroPremium ? premium : normal;
+        private Texture2D Extension(StreetWorkerRole role) => role == StreetWorkerRole.Mozo && mozoExtension != null ? mozoExtension : role == StreetWorkerRole.ParrilleroPremium ? premiumExtension
+            : role == StreetWorkerRole.Fernetero ? fernetExtension : extension;
         private static bool Diagonal(StreetFacing f) => ((int)f & 1) == 1;
         private static int Quarter(StreetFacing f) => f == StreetFacing.DownLeft ? 0 : f == StreetFacing.DownRight ? 1 : f == StreetFacing.UpLeft ? 2 : 3;
-        private Art Original(StreetWorker w, int frame, bool flip)
+        private Art Original(StreetWorker w, int frame, bool flip) => Original(w.Role, frame, flip);
+        private Art Original(StreetWorkerRole w, int frame, bool flip)
         {
             Texture2D texture = BaseTexture(w);
             Rect source = Beverage(w) ? StreetView.WorkerDrinkPoseBounds(matched)[frame] : StreetView.WorkerFoodPoseBounds[frame];
@@ -329,7 +375,7 @@ namespace HayChoriYPaty
                 source.width * texture.width / authored.x, source.height * texture.height / authored.y);
             return new Art { Texture = texture, Bounds = source, Flip = flip, Palm = new Vector2(.5f,.58f) };
         }
-        private Art Supplemental(StreetWorker w, int index, bool flip, Vector2 palm)
+        private Art Supplemental(StreetWorkerRole w, int index, bool flip, Vector2 palm)
             => new Art { Texture = Extension(w), Bounds = ExtensionBounds[index], Flip = flip, Palm = palm };
         private Art CookPoseArt(StreetWorker worker, int frame)
         {
@@ -340,20 +386,22 @@ namespace HayChoriYPaty
             Rect bounds = new Rect(source.x * scale.x, source.y * scale.y, source.width * scale.x, source.height * scale.y);
             return new Art { Texture = texture, Bounds = bounds, Palm = new Vector2(.5f, 1f) };
         }
-        private Art Walk(StreetWorker w, StreetFacing facing, int contact, bool moving)
+        private Art Walk(StreetWorker w, StreetFacing facing, int contact, bool moving) => Walk(w.Role, facing, contact, moving);
+        private Art Walk(StreetWorkerRole w, StreetFacing facing, int contact, bool moving)
         {
             if (Diagonal(facing))
             {
                 int quarter = Quarter(facing);
                 if (Beverage(w)) return Supplemental(w, 4 + quarter * 2 + contact, false, Vector2.zero);
-                Texture2D texture = w.Role == StreetWorkerRole.Mozo && mozoDiagonal != null ? mozoDiagonal : w.Role == StreetWorkerRole.ParrilleroPremium ? premiumDiagonal : diagonal;
+                Texture2D texture = w == StreetWorkerRole.Mozo && mozoDiagonal != null ? mozoDiagonal : w == StreetWorkerRole.ParrilleroPremium ? premiumDiagonal : diagonal;
                 return new Art { Texture = texture, Bounds = StreetView.WorkerDiagonalPoseBounds[quarter * 2 + contact] };
             }
             int first = facing == StreetFacing.Down ? 0 : facing == StreetFacing.Up ? 4 : 8;
             bool flip = first == 8 && (Beverage(w) ? facing == StreetFacing.Left : facing == StreetFacing.Right);
             return Original(w, first + (moving ? 1 + contact : 0), flip);
         }
-        private Art Carry(StreetWorker w, StreetFacing facing)
+        private Art Carry(StreetWorker w, StreetFacing facing) => Carry(w.Role, facing, w.State == StreetWorkerState.ToTable);
+        private Art Carry(StreetWorkerRole w, StreetFacing facing, bool toTable)
         {
             if (!Beverage(w))
             {
@@ -362,7 +410,7 @@ namespace HayChoriYPaty
                     Art a = Original(w, facing == StreetFacing.Down ? 12 : facing == StreetFacing.Up ? 13 : 7, facing == StreetFacing.Right);
                     a.Palm = facing == StreetFacing.Down ? new Vector2(.5f,.68f) : facing == StreetFacing.Up ? new Vector2(.68f,.65f) : new Vector2(.23f,.67f);
                     // Keep the real unit beside the hand/forearm at waist height, not near the face.
-                    if (facing == StreetFacing.Up && (w.Role == StreetWorkerRole.Mozo || w.State == StreetWorkerState.ToTable))
+                    if (facing == StreetFacing.Up && (w == StreetWorkerRole.Mozo || toTable))
                         a.Palm = new Vector2(.98f, .65f);
                     return a;
                 }
@@ -379,6 +427,85 @@ namespace HayChoriYPaty
             return Supplemental(w, cell, facing == StreetFacing.Left,
                 new Vector2(facing == StreetFacing.Down ? .25f : facing == StreetFacing.Up ? .83f : .80f, facing == StreetFacing.Up ? .65f : .68f));
         }
+        /// <summary>One cutout of the campaign's split crew body, in logical pixels with Y up from the feet.</summary>
+        internal struct BodyPart
+        {
+            public Sprite Sprite;
+            public bool Flip;
+            public Vector2 Offset;
+            public float Scale;
+        }
+
+        /// <summary>
+        /// Samples the same torso-over-legs cutouts that <see cref="Sync"/> draws for the campaign crew
+        /// (eight gait directions, carry, pickup reach) for presentations that are not driven by
+        /// <see cref="StreetSimulation"/>. Offsets/scales are in campaign logical pixels; the palm is
+        /// relative to the feet. Presentation only.
+        /// </summary>
+        internal bool TrySampleBody(StreetWorkerRole role, StreetFacing facing, bool moving, int frame, bool carrying,
+            bool pickingUp, bool pickupFlip, bool barrelPickup, float frontBarrelHeight, float pickupProgress, float bob, bool tableDeposit,
+            out BodyPart torso, out BodyPart leftLeg, out BodyPart rightLeg, out Vector2 palm, out bool rear, bool toTable = false)
+        {
+            torso = leftLeg = rightLeg = default(BodyPart);
+            palm = Vector2.zero;
+            rear = facing == StreetFacing.Up || facing == StreetFacing.UpLeft || facing == StreetFacing.UpRight;
+            if (!Ready) return false;
+            int contact = frame >= 2 ? 1 : 0;
+            Art upper = carrying || tableDeposit ? Carry(role, facing, toTable) : Walk(role, facing, contact, moving);
+            // Putting the sandwich down facing the table: one complete diagonal figure (no legs, no waist seam), as in Sync.
+            if (tableDeposit) upper.Palm = TableDepositPalm(facing);
+            else if (pickingUp)
+                // A barrel reached from its side (La Renga) uses the side carry pose; otherwise the campaign's front reach.
+                upper = barrelPickup ? Carry(role, facing == StreetFacing.Left || facing == StreetFacing.Right ? facing : StreetFacing.Down, false)
+                    : Beverage(role) ? Carry(role, facing, false) : Original(role, 11, pickupFlip);
+            if (upper.Texture == null) return false;
+            bool passing = !moving || (frame & 1) == 1;
+            StreetFacing legFacing = Diagonal(facing) ? (rear ? StreetFacing.Up : StreetFacing.Down) : facing;
+            Art legs = passing ? Walk(role, legFacing, 0, false) : Walk(role, facing, contact, true);
+            if (legs.Texture == null) return false;
+            float upperScale = Scale(upper), legScale = Scale(legs);
+            float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
+            float split = upper.Bounds.height * splitRatio;
+            float reach = pickingUp && !tableDeposit ? Mathf.Sin(Mathf.Clamp01(pickupProgress) * Mathf.PI) * Height * (barrelPickup ? -.08f : .20f) : 0f;
+            float upperBottom = upper.Bounds.height * (1f - splitRatio) * upperScale - bob - reach;
+            float legHeight = legs.Bounds.height * (1f - Waist + WaistOverlap), half = legs.Bounds.width * .5f;
+            float barrelTorsoSink = 0f;
+            if (barrelPickup && frontBarrelHeight > 0f)
+            {
+                // Campaign front reach: the body goes down behind the barrel while both feet stay on the ground.
+                barrelTorsoSink = BarrelDrinkTorsoSink(frontBarrelHeight, pickupProgress);
+                upperBottom -= barrelTorsoSink;
+            }
+            else if (barrelPickup)
+            {
+                // Side pickup uses a different carry cutout; keep its apron joined to the legs.
+                upperBottom = Mathf.Min(upperBottom, legHeight * legScale - WaistOverlap * upper.Bounds.height * upperScale);
+            }
+            torso = new BodyPart { Sprite = Slice(upper.Texture, new Rect(upper.Bounds.x, upper.Bounds.y, upper.Bounds.width, split)),
+                Flip = upper.Flip, Offset = new Vector2(0f, upperBottom), Scale = upperScale };
+            float leftLift = moving && frame == 1 ? 2f : 0f;
+            float rightLift = moving && frame == 3 ? 2f : 0f;
+            float quarterWidth = legs.Bounds.width * legScale * .25f;
+            if (legs.Flip) { float t = leftLift; leftLift = rightLift; rightLift = t; }
+            leftLeg = new BodyPart { Sprite = Slice(legs.Texture, new Rect(legs.Bounds.x, legs.Bounds.yMax - legHeight, half, legHeight)),
+                Flip = legs.Flip, Offset = new Vector2(legs.Flip ? quarterWidth : -quarterWidth, leftLift), Scale = legScale };
+            rightLeg = new BodyPart { Sprite = Slice(legs.Texture, new Rect(legs.Bounds.x + half, legs.Bounds.yMax - legHeight, half, legHeight)),
+                Flip = legs.Flip, Offset = new Vector2(legs.Flip ? -quarterWidth : quarterWidth, rightLift), Scale = legScale };
+            if (tableDeposit) leftLeg = rightLeg = default(BodyPart); // no sprite: the renderers switch off
+            float handX = (upper.Palm.x - .5f) * upper.Bounds.width * upperScale;
+            if (upper.Flip) handX = -handX;
+            palm = new Vector2(handX, (1f - upper.Palm.y) * upper.Bounds.height * upperScale - bob + reach - barrelTorsoSink);
+            return true;
+        }
+        internal Sprite MozoStandingSprite(StreetFacing facing, out bool flip)
+        {
+            flip = false;
+            if (!Ready) return null;
+            Art pose = Walk(StreetWorkerRole.Mozo, facing, 0, false);
+            flip = pose.Flip;
+            return pose.Texture != null ? Slice(pose.Texture, pose.Bounds) : null;
+        }
+
         private Sprite Slice(Texture2D texture, Rect bounds)
         {
             // Value-type keys: no key/texture/pixel allocation in steady-state gait.
@@ -413,6 +540,9 @@ namespace HayChoriYPaty
             Rect bounds = CookingPoseBounds[index];
             return CookingPoseFootInsetPixels[index] * Mathf.Min(Width / bounds.width, Height / bounds.height);
         }
+        /// <summary>Transparent atlas pixels above the hair in the cooking crop of this frame.</summary>
+        internal static float CookingPoseHairTopInset(int frame) =>
+            CookingPoseHairTopInsetPixels[Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1)];
         internal static float CookingPoseVisibleHairHeight(int frame)
         {
             int index = Mathf.Clamp(frame, 0, CookingPoseBounds.Length - 1);
@@ -421,7 +551,7 @@ namespace HayChoriYPaty
             return (bounds.height - CookingPoseHairTopInsetPixels[index]) * spriteScale;
         }
         internal bool CookingPoseAvailable => cookingPoses != null;
-        private Sprite EnsureMozoAngryCueSprite()
+        internal Sprite EnsureMozoAngryCueSprite()
         {
             if (angryCueSprite != null) return angryCueSprite;
             const int size = 64;
@@ -516,10 +646,7 @@ namespace HayChoriYPaty
                 if (!v.Root.gameObject.activeSelf) v.Root.gameObject.SetActive(true);
                 Vector2 displayPosition = PresentationPosition(sim, w);
                 float presentationScale = PresentationScale(sim, w);
-                bool showAngryCue = NeedsMozoWaitingForSandwichAngryCue(sim, w);
-                StreetWorkerPose pose = StreetWorkerAnimation.Sample(w, IsIdleAtGrill(sim, w));
-                if (showAngryCue) pose.Facing = MozoWaitingGrillFacing(sim, w, pose.Facing);
-                if (IsFinalBarrelDrinkApproach(sim, w)) pose.Facing = StreetFacing.Down;
+                StreetWorkerPose pose = SamplePresentationPose(sim, w, out bool showAngryCue);
                 int contact = pose.Frame >= 2 ? 1 : 0;
                 bool hasCookingPose = pose.Cooking && cookingPoses != null &&
                     TryCookingPresentationTarget(sim, w, out _, out _, out _);
@@ -542,7 +669,10 @@ namespace HayChoriYPaty
                 float upperScale = Scale(upper) * presentationScale, legScale = Scale(legs) * presentationScale;
                 // Overlap the paired cutouts slightly; the upper layer hides the atlas seam
                 // without leaving a gap when the cook transitions back to gait/carry poses.
-                float splitRatio = Waist + WaistOverlap;
+                // The table-facing deposit pose is one complete diagonal figure: its own legs, no waist seam.
+                bool tableDeposit = IsTableFacingDeposit(sim, w);
+                if (tableDeposit) upper.Palm = TableDepositPalm(pose.Facing);
+                float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
                 float split = upper.Bounds.height * splitRatio;
                 float reach = pose.PickingUp ? Mathf.Sin(pose.PickupProgress * Mathf.PI) * Height * (barrelDrinkPickup ? -.08f : .20f) : 0f;
                 float barrelBodyLift = barrelDrinkPickup ? BarrelDrinkPickupBodyLift(sim, w) : 0f;
@@ -570,16 +700,24 @@ namespace HayChoriYPaty
                 else
                 {
                     DrawPart(v.Torso,upper,new Rect(upper.Bounds.x,upper.Bounds.y,upper.Bounds.width,split),new Vector2(0,upperBottom),upperOrder,presentationScale);
-                    float legHeight = legs.Bounds.height * (1f-Waist+WaistOverlap), half = legs.Bounds.width*.5f;
-                    // Passing keyframes articulate alternate legs; at least one foot stays planted.
-                    float leftLift = pose.Moving && pose.Frame == 1 ? 2f : 0f;
-                    float rightLift = pose.Moving && pose.Frame == 3 ? 2f : 0f;
-                    float quarterWidth = legs.Bounds.width * legScale * .25f;
-                    if (legs.Flip) { float t=leftLift; leftLift=rightLift; rightLift=t; }
-                    DrawPart(v.LeftLeg,legs,new Rect(legs.Bounds.x,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? quarterWidth : -quarterWidth,leftLift),depth,presentationScale);
-                    DrawPart(v.RightLeg,legs,new Rect(legs.Bounds.x+half,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? -quarterWidth : quarterWidth,rightLift),depth+1,presentationScale);
+                    if (tableDeposit)
+                    {
+                        v.LeftLeg.enabled = false;
+                        v.RightLeg.enabled = false;
+                    }
+                    else
+                    {
+                        float legHeight = legs.Bounds.height * (1f-Waist+WaistOverlap), half = legs.Bounds.width*.5f;
+                        // Passing keyframes articulate alternate legs; at least one foot stays planted.
+                        float leftLift = pose.Moving && pose.Frame == 1 ? 2f : 0f;
+                        float rightLift = pose.Moving && pose.Frame == 3 ? 2f : 0f;
+                        float quarterWidth = legs.Bounds.width * legScale * .25f;
+                        if (legs.Flip) { float t=leftLift; leftLift=rightLift; rightLift=t; }
+                        DrawPart(v.LeftLeg,legs,new Rect(legs.Bounds.x,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? quarterWidth : -quarterWidth,leftLift),depth,presentationScale);
+                        DrawPart(v.RightLeg,legs,new Rect(legs.Bounds.x+half,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? -quarterWidth : quarterWidth,rightLift),depth+1,presentationScale);
+                    }
                 }
-                v.Fingers.enabled = pose.Carrying;
+                v.Fingers.enabled = pose.Carrying && !tableDeposit;
                 v.CookingPose.enabled = false;
                 if (hasCookingPose)
                 {
@@ -603,7 +741,8 @@ namespace HayChoriYPaty
                 bool rear = pose.Facing == StreetFacing.Up || pose.Facing == StreetFacing.UpLeft || pose.Facing == StreetFacing.UpRight;
                 // Foreground carry belongs just above its owner, not above every worker.
                 v.ProductOrder = rear ? depth-1 : depth + (sim.UsesActiveCooks ? 3 : 10000);
-                if (pose.Carrying)
+                // No thumb overlay in the table-facing deposit: the sandwich sits behind the fist, which already covers it.
+                if (pose.Carrying && !tableDeposit)
                 {
                     Rect thumb = new Rect(upper.Bounds.x + upper.Bounds.width*(upper.Palm.x-.065f),
                         upper.Bounds.y + upper.Bounds.height*(upper.Palm.y-.065f), upper.Bounds.width*.13f,upper.Bounds.height*.065f);

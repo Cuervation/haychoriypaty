@@ -195,7 +195,6 @@ namespace HayChoriYPaty
                 cellWidth, cellHeight);
         }
 
-
         private static Rect RiotFanFrameSource(Texture2D atlas, int customerId, int pose)
         {
             if (atlas == null) return Rect.zero;
@@ -243,7 +242,7 @@ namespace HayChoriYPaty
         private Rect ChulengoCollectBounds()
         {
             Rect frame = VictoryPopupBounds(logicalCanvasHeight, true);
-            return game != null && game.HasPendingChulengo && !game.ChulengoChoiceLocked
+            return RewardedAdsAvailable && game != null && game.HasPendingChulengo && !game.ChulengoChoiceLocked
                 ? ChulengoPendingCollectBoundsForFrame(frame, logicalCanvasHeight)
                 : ChulengoFinalCollectBoundsForFrame(frame);
         }
@@ -267,12 +266,6 @@ namespace HayChoriYPaty
             return new Rect(150, Mathf.Min(lastSafeTop, preferredTop), 240f * responsiveScale, height);
         }
 
-        private static Rect RiotGameOverBounds(float canvasHeight)
-        {
-            float height = Mathf.Min(380f, Mathf.Max(200f, canvasHeight * .5f));
-            return new Rect(18f, (canvasHeight - height) * .5f, W - 36f, height);
-        }
-
         private void DrawRiotResult()
         {
             float previousVertical = layoutVerticalScale;
@@ -286,9 +279,31 @@ namespace HayChoriYPaty
             finally { layoutVerticalScale = previousVertical; }
         }
 
+        private static string RiotResultMessage(StreetSimulation sim)
+        {
+            if (sim != null && StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex))
+                return "Un hincha llegó a la salida\nPedidos completos: " + sim.OrdersCompleted + "/" +
+                    TowerDefenseLevelConfig.TotalFanCountForCampaignLevel(sim.LevelIndex) + "\nIntentalo nuevamente";
+            if (sim != null && sim.EndedStalled)
+                return "Te faltó un " + MissingWorkerName(sim.StalledRole) + "\ny no alcanzó la plata,\nintentalo nuevamente";
+            return "Los hinchas se cansaron\nde esperar,\nintentalo nuevamente";
+        }
+
+        private static string MissingWorkerName(StreetWorkerRole role)
+        {
+            switch (role)
+            {
+                case StreetWorkerRole.ParrilleroPremium: return "parrillero premium";
+                case StreetWorkerRole.Cocacolero: return "cocacolero";
+                case StreetWorkerRole.Fernetero: return "fernetero";
+                case StreetWorkerRole.Mozo: return "mozo";
+                default: return "parrillero";
+            }
+        }
+
         private void DrawRiotWaitMessage(Rect bounds)
         {
-            const string message = "Los hinchas se cansaron\nde esperar,\nintentalo nuevamente";
+            string message = RiotResultMessage(game?.Sim);
             const int fontSize = 30;
             GUIStyle caption = CachedStandardButtonLabelStyle(menuTitle, fontSize, Color.white);
             GUIStyle outline = CachedStandardButtonLabelStyle(menuTitle, fontSize, new Color(.035f, .075f, .16f));
@@ -302,6 +317,5 @@ namespace HayChoriYPaty
                         letters.width, letters.height), message, outline);
             Label(letters, message, caption);
         }
-
     }
 }

@@ -66,6 +66,8 @@ namespace HayChoriYPaty
         }
         // Authored body-scale / transparent-foot-padding metrics, indexed by variant and pose.
         // Existing atlases retain their original drawing bounds when no metrics are configured.
+        // Recomputed 2026-12-10 after tools/art/fit_fan_cells.swift moved drawings inside their cells (visual audit VQA-12),
+        // with the measurement of ClubFanContractTests.NewRiotBodyHeightAndShoesMatchTheSameNormalVariant.
         public Vector2[] RiotPoseMetrics { get; private set; }
         public ClubFanDefinition WithRiotPoseMetrics(Vector2[] metrics)
         {
@@ -160,30 +162,30 @@ namespace HayChoriYPaty
         {
             new ClubVisualTheme("Floresta / All Boys", new Color32(245, 242, 234, 255), new Color32(0, 0, 0, 255), fans: Grid3("street-allboys-fans-front-v1", "street-allboys-fans-walk-v1", "street-allboys-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Nueva Chicago", new Color32(0, 122, 61, 255), new Color32(0, 0, 0, 255),
-                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-background-chicago-v1", muralSource: new Rect(0, .0209f, 1, .1225f), fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4)),
+                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-mural-chicago-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4)),
             new ClubVisualTheme("Liniers - Velez Sarsfield", new Color32(8, 48, 132, 255), new Color32(245, 242, 234, 255),
                 sceneryTint: new Color(1f, .99f, .95f), muralResource: "street-mural-velez-master-v1", muralSource: new Rect(0, .22f, 1, .69f), fans: Grid3("street-velez-fans-front-v1", "street-velez-fans-walk-v1", "street-velez-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Ferro Carril Oeste", new Color32(0, 105, 63, 255), new Color32(245, 242, 234, 255),
                 sceneryTint: new Color(.91f, .95f, 1f), muralResource: "street-mural-ferro-master-v1", muralSource: new Rect(0, .26f, 1, .70f), fans: Grid4("street-ferro-fans-front-v2", "street-ferro-fans-walk-v2", "street-ferro-riot-fans-v2", 12)),
             new ClubVisualTheme("Independiente de Avellaneda", new Color32(211, 29, 39, 255), new Color32(245, 242, 234, 255),
-                sceneryTint: new Color(1f, .94f, .89f), muralResource: "street-mural-independiente-master-v1", muralSource: new Rect(0, .123f, 1, .768f), fans: Grid4("street-independiente-fans-front-v2", "street-independiente-fans-walk-v2", "street-independiente-riot-fans-v3", 12).WithRiotPoseMetrics(RiotMetrics4())),
+                sceneryTint: new Color(1f, .94f, .89f), muralResource: "street-mural-independiente-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid4("street-independiente-fans-front-v2", "street-independiente-fans-walk-v2", "street-independiente-riot-fans-v3", 12).WithRiotPoseMetrics(RiotMetrics4())),
             new ClubVisualTheme("Racing Club / Avellaneda", new Color32(70, 174, 223, 255), new Color32(245, 248, 252, 255),
                 muralResource: "street-background-racing-v1", muralSource: new Rect(0, .10f, 1, .193f), fans: Paired("street-racing-fans-paired-v1", "street-racing-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics5())),
             new ClubVisualTheme("San Lorenzo / Boedo", new Color32(18, 47, 104, 255), new Color32(194, 31, 55, 255),
-                muralResource: "street-background-sanlorenzo-v1", muralSource: new Rect(0, .107f, 1, .206f), fans: Paired("street-sanlorenzo-fans-paired-v1", "street-sanlorenzo-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics6())),
+                muralResource: "street-mural-sanlorenzo-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Paired("street-sanlorenzo-fans-paired-v1", "street-sanlorenzo-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics6())),
             new ClubVisualTheme("River Plate / Núñez", new Color32(247, 245, 239, 255), new Color32(210, 28, 42, 255),
                 sceneryTint: Color.white, muralResource: "street-mural-river-master-v1", fans: Paired("street-river-fans-paired-v1", "street-river-riot-fans-v2", true).WithRiotPoseMetrics(RiotMetrics7())),
             new ClubVisualTheme("Boca Juniors / La Boca", new Color32(0, 66, 145, 255), new Color32(255, 197, 0, 255),
                 muralResource: "street-background-boca-v1", muralSource: new Rect(0, .14f, 1, .294f), fans: Paired("street-boca-fans-paired-v1", "street-boca-riot-fans-v2").WithRiotPoseMetrics(RiotMetrics8())),
-            new ClubVisualTheme("Sindicato de Camioneros / Plaza de Mayo", new Color32(0, 105, 63, 255), new Color32(245, 242, 234, 255),
-                muralResource: "street-background-camioneros-v1", muralSource: new Rect(0, .10f, 1, .42f), fans: Grid4("street-ferro-fans-front-v2", "street-ferro-fans-walk-v2", "street-ferro-riot-fans-v2", 12)),
+            new ClubVisualTheme("CGT - Plaza de Mayo", new Color32(0, 96, 168, 255), new Color32(245, 242, 234, 255),
+                muralResource: "street-background-cgt-mural-v1", muralSource: new Rect(0, 0, 1, 1), fans: Grid4("street-cgt-fans-front-v1", "street-cgt-fans-walk-v1", "street-cgt-riot-fans-v1", 12)),
             new ClubVisualTheme("Los Redondos / Tandil", new Color32(24, 25, 30, 255), new Color32(180, 38, 48, 255), new Color32(220, 171, 58, 255),
-                muralResource: "street-background-losredondos-v1", muralSource: new Rect(0, .155f, 1, .242f), fans: Grid4("street-losredondos-fans-front-v1", "street-losredondos-fans-walk-v1", "street-losredondos-riot-fans-v1", 12).WithRiotPoseMetrics(RiotMetrics10())),
+                muralResource: "street-background-losredondos-mural-v1", muralSource: new Rect(0, 0, 1, 1), fans: Grid4("street-losredondos-fans-front-v1", "street-losredondos-fans-walk-v1", "street-losredondos-riot-fans-v1", 12).WithRiotPoseMetrics(RiotMetrics10())),
             new ClubVisualTheme("Huracán / Parque Patricios", new Color32(150, 16, 40, 255), new Color32(247, 243, 230, 255),
                 sceneryTint: new Color(1f, .97f, .95f), muralResource: "street-mural-huracan-master-v1", muralSource: new Rect(0, 0, 1, 1),
                 fans: HuracanFans()),
             new ClubVisualTheme("Argentinos Juniors / La Paternal", new Color32(194, 28, 42, 255), new Color32(247, 244, 232, 255),
-                muralResource: "street-mural-argentinos-master-v1", muralSource: new Rect(0, 0, 1, 1),
+                muralResource: "street-mural-argentinos-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, // as San Lorenzo: whole mural from the top edge, nothing cropped
                 fans: ArgentinosFans()),
             new ClubVisualTheme("La Renga – Autódromo Bs. As.", new Color32(22, 28, 40, 255), new Color32(211, 43, 44, 255),
                 new Color32(238, 173, 44, 255), muralResource: "street-background-larenga-autodromo-v1",
@@ -203,10 +205,12 @@ namespace HayChoriYPaty
         public Color SceneryTint { get; private set; }
         public string MuralResource { get; private set; }
         public Rect MuralSource { get; private set; }
+        /// <summary>True: the gameplay mural is drawn whole (never cropped) at full width from the top edge; the HUD goes over it.</summary>
+        public bool MuralFitWhole { get; private set; }
         public ClubFanDefinition Fans { get; private set; }
 
         private ClubVisualTheme(string clubName, Color primary, Color secondary, Color? accent = null,
-            Color? sceneryTint = null, string muralResource = null, Rect? muralSource = null, ClubFanDefinition fans = null)
+            Color? sceneryTint = null, string muralResource = null, Rect? muralSource = null, ClubFanDefinition fans = null, bool muralFitWhole = false)
         {
             ClubName = clubName;
             PrimaryColor = primary;
@@ -215,103 +219,104 @@ namespace HayChoriYPaty
             SceneryTint = sceneryTint ?? Color.white;
             MuralResource = muralResource;
             MuralSource = muralSource ?? new Rect(0, 0, 1, 1);
+            MuralFitWhole = muralFitWhole;
             Fans = fans;
         }
 
         private static Vector2[] RiotMetrics4() => new[]
         {
-            new Vector2(1.3239f,0.1992f), new Vector2(1.2918f,0.1908f),
-            new Vector2(1.2780f,0.1907f), new Vector2(1.2548f,0.1863f),
-            new Vector2(1.3752f,0.1962f), new Vector2(1.2688f,0.1943f),
-            new Vector2(1.3325f,0.1563f), new Vector2(1.2858f,0.1523f),
-            new Vector2(1.2929f,0.1563f), new Vector2(1.2780f,0.1484f),
-            new Vector2(1.3497f,0.1563f), new Vector2(1.3251f,0.1563f),
-            new Vector2(1.2873f,0.1055f), new Vector2(1.2721f,0.1094f),
-            new Vector2(1.3429f,0.1055f), new Vector2(1.3103f,0.1055f),
-            new Vector2(1.3044f,0.1055f), new Vector2(1.3207f,0.1055f),
-            new Vector2(1.2978f,0.0703f), new Vector2(1.2662f,0.0664f),
-            new Vector2(1.2667f,0.0703f), new Vector2(1.2362f,0.0586f),
-            new Vector2(1.2696f,0.0703f), new Vector2(1.2620f,0.0703f),
+            new Vector2(1.3315f,0.2047f), new Vector2(1.2992f,0.1965f),
+            new Vector2(1.2780f,0.2075f), new Vector2(1.2548f,0.2034f),
+            new Vector2(1.3830f,0.2119f), new Vector2(1.2760f,0.2113f),
+            new Vector2(1.3251f,0.1526f), new Vector2(1.2786f,0.1486f),
+            new Vector2(1.2786f,0.1507f), new Vector2(1.2639f,0.1428f),
+            new Vector2(1.3459f,0.1545f), new Vector2(1.3214f,0.1544f),
+            new Vector2(1.2910f,0.1036f), new Vector2(1.2757f,0.1075f),
+            new Vector2(1.3467f,0.1037f), new Vector2(1.3140f,0.1037f),
+            new Vector2(1.3082f,0.1036f), new Vector2(1.3246f,0.1037f),
+            new Vector2(1.3169f,0.0667f), new Vector2(1.2848f,0.0627f),
+            new Vector2(1.2969f,0.0685f), new Vector2(1.2656f,0.0567f),
+            new Vector2(1.2992f,0.0685f), new Vector2(1.2914f,0.0685f),
         };
 
         private static Vector2[] RiotMetrics5() => new[]
         {
             new Vector2(1.2503f,0.1950f), new Vector2(1.2877f,0.1953f),
-            new Vector2(1.2508f,0.1950f), new Vector2(1.2436f,0.1950f),
-            new Vector2(1.2751f,0.1925f), new Vector2(1.2751f,0.1925f),
+            new Vector2(1.2508f,0.2031f), new Vector2(1.2436f,0.2031f),
+            new Vector2(1.2751f,0.2031f), new Vector2(1.2751f,0.2031f),
             new Vector2(1.2380f,0.1406f), new Vector2(1.2380f,0.1445f),
             new Vector2(1.2673f,0.1406f), new Vector2(1.2981f,0.1406f),
-            new Vector2(1.2535f,0.1406f), new Vector2(1.2680f,0.1406f),
-            new Vector2(1.1781f,0.0898f), new Vector2(1.1850f,0.0898f),
-            new Vector2(1.2701f,0.0898f), new Vector2(1.3085f,0.0938f),
-            new Vector2(1.1992f,0.0898f), new Vector2(1.2418f,0.0898f),
-            new Vector2(1.2217f,0.0469f), new Vector2(1.2217f,0.0508f),
-            new Vector2(1.2767f,0.0469f), new Vector2(1.2688f,0.0508f),
-            new Vector2(1.2797f,0.0469f), new Vector2(1.3035f,0.0469f),
+            new Vector2(1.2486f,0.1379f), new Vector2(1.2630f,0.1380f),
+            new Vector2(1.1831f,0.0870f), new Vector2(1.1900f,0.0870f),
+            new Vector2(1.2751f,0.0872f), new Vector2(1.3138f,0.0912f),
+            new Vector2(1.2091f,0.0871f), new Vector2(1.2520f,0.0871f),
+            new Vector2(1.2481f,0.0442f), new Vector2(1.2481f,0.0481f),
+            new Vector2(1.2981f,0.0417f), new Vector2(1.2901f,0.0456f),
+            new Vector2(1.3060f,0.0443f), new Vector2(1.3303f,0.0443f),
         };
 
         private static Vector2[] RiotMetrics6() => new[]
         {
             new Vector2(1.3464f,0.2411f), new Vector2(1.3299f,0.2332f),
             new Vector2(1.2703f,0.2408f), new Vector2(1.2557f,0.2329f),
-            new Vector2(1.3917f,0.2412f), new Vector2(1.3829f,0.2334f),
-            new Vector2(1.3386f,0.1875f), new Vector2(1.3221f,0.1875f),
-            new Vector2(1.3357f,0.1875f), new Vector2(1.3357f,0.1875f),
-            new Vector2(1.3541f,0.1875f), new Vector2(1.3376f,0.1875f),
-            new Vector2(1.3064f,0.1641f), new Vector2(1.2510f,0.1641f),
-            new Vector2(1.3165f,0.1641f), new Vector2(1.3246f,0.1563f),
-            new Vector2(1.2955f,0.1641f), new Vector2(1.2797f,0.1641f),
-            new Vector2(1.2982f,0.1250f), new Vector2(1.2656f,0.1211f),
-            new Vector2(1.3009f,0.1250f), new Vector2(1.3009f,0.1172f),
-            new Vector2(1.3283f,0.1289f), new Vector2(1.3199f,0.1211f),
+            new Vector2(1.3862f,0.2461f), new Vector2(1.3774f,0.2383f),
+            new Vector2(1.3440f,0.1875f), new Vector2(1.3274f,0.1875f),
+            new Vector2(1.3411f,0.1850f), new Vector2(1.3411f,0.1850f),
+            new Vector2(1.3488f,0.1825f), new Vector2(1.3323f,0.1824f),
+            new Vector2(1.3173f,0.1615f), new Vector2(1.2614f,0.1614f),
+            new Vector2(1.3323f,0.1615f), new Vector2(1.3405f,0.1537f),
+            new Vector2(1.3168f,0.1615f), new Vector2(1.3007f,0.1615f),
+            new Vector2(1.3205f,0.1199f), new Vector2(1.2873f,0.1159f),
+            new Vector2(1.3283f,0.1225f), new Vector2(1.3283f,0.1146f),
+            new Vector2(1.3556f,0.1264f), new Vector2(1.3471f,0.1186f),
         };
 
         private static Vector2[] RiotMetrics7() => new[]
         {
-            new Vector2(1.3491f,0.0508f), new Vector2(1.3580f,0.0469f),
-            new Vector2(1.4041f,0.0508f), new Vector2(1.3491f,0.0469f),
-            new Vector2(1.3684f,0.0508f), new Vector2(1.3955f,0.0469f),
+            new Vector2(1.3717f,0.0459f), new Vector2(1.3807f,0.0420f),
+            new Vector2(1.4276f,0.0461f), new Vector2(1.3717f,0.0420f),
+            new Vector2(1.3908f,0.0484f), new Vector2(1.4184f,0.0445f),
             new Vector2(1.3829f,0.1250f), new Vector2(1.3224f,0.1211f),
-            new Vector2(1.3807f,0.1250f), new Vector2(1.4261f,0.1250f),
-            new Vector2(1.4201f,0.1250f), new Vector2(1.3564f,0.1250f),
-            new Vector2(1.3710f,0.1836f), new Vector2(1.3625f,0.1797f),
-            new Vector2(1.3518f,0.1836f), new Vector2(1.3518f,0.1797f),
-            new Vector2(1.3732f,0.1758f), new Vector2(1.3818f,0.1758f),
-            new Vector2(1.3774f,0.2480f), new Vector2(1.3602f,0.2440f),
-            new Vector2(1.3488f,0.2503f), new Vector2(1.3163f,0.2423f),
+            new Vector2(1.3862f,0.1250f), new Vector2(1.4318f,0.1250f),
+            new Vector2(1.4259f,0.1226f), new Vector2(1.3619f,0.1225f),
+            new Vector2(1.3656f,0.1811f), new Vector2(1.3571f,0.1772f),
+            new Vector2(1.3464f,0.1811f), new Vector2(1.3464f,0.1772f),
+            new Vector2(1.3679f,0.1758f), new Vector2(1.3764f,0.1758f),
+            new Vector2(1.3829f,0.2529f), new Vector2(1.3656f,0.2490f),
+            new Vector2(1.3541f,0.2553f), new Vector2(1.3215f,0.2474f),
             new Vector2(1.3829f,0.2466f), new Vector2(1.3917f,0.2505f),
         };
 
         private static Vector2[] RiotMetrics8() => new[]
         {
             new Vector2(1.3299f,0.2670f), new Vector2(1.3464f,0.2670f),
-            new Vector2(1.3215f,0.2631f), new Vector2(1.3215f,0.2631f),
-            new Vector2(1.3625f,0.2671f), new Vector2(1.3884f,0.2671f),
-            new Vector2(1.3274f,0.1836f), new Vector2(1.3964f,0.1836f),
-            new Vector2(1.3440f,0.1875f), new Vector2(1.3874f,0.1836f),
-            new Vector2(1.3541f,0.1875f), new Vector2(1.3884f,0.1875f),
-            new Vector2(1.3257f,0.1680f), new Vector2(1.3342f,0.1641f),
-            new Vector2(1.3665f,0.1680f), new Vector2(1.4112f,0.1680f),
-            new Vector2(1.3253f,0.1680f), new Vector2(1.3595f,0.1641f),
-            new Vector2(1.3415f,0.1211f), new Vector2(1.3415f,0.1211f),
-            new Vector2(1.3983f,0.1211f), new Vector2(1.3983f,0.1172f),
-            new Vector2(1.3807f,0.1172f), new Vector2(1.3991f,0.1211f),
+            new Vector2(1.3163f,0.2631f), new Vector2(1.3163f,0.2631f),
+            new Vector2(1.3518f,0.2670f), new Vector2(1.3774f,0.2671f),
+            new Vector2(1.3381f,0.1836f), new Vector2(1.4076f,0.1836f),
+            new Vector2(1.3548f,0.1875f), new Vector2(1.3985f,0.1836f),
+            new Vector2(1.3594f,0.1875f), new Vector2(1.3938f,0.1875f),
+            new Vector2(1.3422f,0.1680f), new Vector2(1.3508f,0.1641f),
+            new Vector2(1.3829f,0.1655f), new Vector2(1.4281f,0.1656f),
+            new Vector2(1.3471f,0.1655f), new Vector2(1.3818f,0.1616f),
+            new Vector2(1.3645f,0.1186f), new Vector2(1.3645f,0.1186f),
+            new Vector2(1.4276f,0.1187f), new Vector2(1.4276f,0.1148f),
+            new Vector2(1.4148f,0.1172f), new Vector2(1.4336f,0.1211f),
         };
 
         private static Vector2[] RiotMetrics10() => new[]
         {
             new Vector2(1.3264f,0.1842f), new Vector2(1.3771f,0.1806f),
-            new Vector2(1.2786f,0.1878f), new Vector2(1.3581f,0.1805f),
+            new Vector2(1.2644f,0.1878f), new Vector2(1.3429f,0.1804f),
             new Vector2(1.2542f,0.1838f), new Vector2(1.2693f,0.1800f),
-            new Vector2(1.3444f,0.1250f), new Vector2(1.3780f,0.1133f),
-            new Vector2(1.3061f,0.1211f), new Vector2(1.2983f,0.1172f),
-            new Vector2(1.2865f,0.1211f), new Vector2(1.3098f,0.1094f),
-            new Vector2(1.2918f,0.0820f), new Vector2(1.2840f,0.0742f),
-            new Vector2(1.2613f,0.0820f), new Vector2(1.2997f,0.0742f),
-            new Vector2(1.2777f,0.0781f), new Vector2(1.2622f,0.0742f),
-            new Vector2(1.2592f,0.0469f), new Vector2(1.3076f,0.0469f),
-            new Vector2(1.1682f,0.0469f), new Vector2(1.3669f,0.0469f),
-            new Vector2(1.3143f,0.0469f), new Vector2(1.3397f,0.0391f),
+            new Vector2(1.3295f,0.1232f), new Vector2(1.3627f,0.1115f),
+            new Vector2(1.3208f,0.1193f), new Vector2(1.3129f,0.1154f),
+            new Vector2(1.2938f,0.1192f), new Vector2(1.3172f,0.1076f),
+            new Vector2(1.3177f,0.0802f), new Vector2(1.3098f,0.0724f),
+            new Vector2(1.2865f,0.0802f), new Vector2(1.3258f,0.0724f),
+            new Vector2(1.3039f,0.0763f), new Vector2(1.2881f,0.0724f),
+            new Vector2(1.2818f,0.0469f), new Vector2(1.3311f,0.0469f),
+            new Vector2(1.1753f,0.0469f), new Vector2(1.3752f,0.0469f),
+            new Vector2(1.3452f,0.0469f), new Vector2(1.3712f,0.0391f),
         };
         private static FanAtlasLayout Grid(int columns, int rows, bool reverse = false) => new FanAtlasLayout(columns, rows, FanAtlasLayoutKind.Grid, reverse);
         private static ClubFanDefinition HuracanFans()
