@@ -68,14 +68,14 @@ namespace HayChoriYPaty.Tests
         [TestCase("a<b>c")] [TestCase("hola!")] [TestCase("a@b.com")] [TestCase("😀😀😀")]
         public void InvalidApodosAreRejected(string raw) => Assert.IsFalse(Nick(raw, out _));
 
-        [Test] public void FirestoreRulesUseTheSameApodoPatternAndPointCap()
+        [Test] public void PublicRankingRulesDenyReadsAndWrites()
         {
             string rules = File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "../firebase/firestore.rules")));
-            string pattern = (string)League.GetField("NicknamePattern").GetRawConstantValue();
-            StringAssert.Contains("d.nickname.matches('" + pattern + "')", rules);
-            StringAssert.Contains("d.points <= " + (int)League.GetField("MaxPoints").GetRawConstantValue(), rules);
-            StringAssert.Contains("d.wonLevels <= " + (int)League.GetField("MaxWonLevels").GetRawConstantValue(), rules);
-            StringAssert.Contains("match /leaderboard/{uid}", rules);
+            foreach (string path in new[] { "/leaderboard/{uid}", "/levelLeaderboards/{board}/scores/{uid}" })
+            {
+                StringAssert.IsMatch("match " + System.Text.RegularExpressions.Regex.Escape(path) +
+                    @"\s*\{\s*allow read, write: if false;\s*\}", rules);
+            }
         }
     }
 }

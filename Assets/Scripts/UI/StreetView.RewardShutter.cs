@@ -101,7 +101,6 @@ namespace HayChoriYPaty
                     levelSelectScroll = 0f;
                     // First win of the last level (Boca): the shutter opens on «El Último Choripán» instead of the selector.
                     if (ShouldPlayUltimoChoripan(claimedLevel, game.PlayerStatistics)) StartUltimoChoripan();
-                    else StartUltimoChoripanTestHook(claimedLevel); // TEMPORARY, remove before release.
                 }
             }
             if (!rewardShutterOpenSounded && elapsed >= RewardShutterTravel + RewardShutterHold)

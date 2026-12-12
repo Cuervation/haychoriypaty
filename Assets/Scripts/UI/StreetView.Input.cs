@@ -210,9 +210,8 @@ namespace HayChoriYPaty
             if (game.ShowChulengoResult)
             {
                 Vector2 resultPoint = new Vector2(p.x, p.y * layoutVerticalScale);
-                if (game.HasPendingChulengo && !game.ChulengoChoiceLocked)
-                    return ChulengoMultiplyBounds().Contains(resultPoint) ? ChulengoMultiplyAction
-                        : ChulengoCollectBounds().Contains(resultPoint) ? ChulengoCollectAction : 0;
+                if (RewardedAdsAvailable && game.HasPendingChulengo && !game.ChulengoChoiceLocked &&
+                    ChulengoMultiplyBounds().Contains(resultPoint)) return ChulengoMultiplyAction;
                 return ChulengoCollectBounds().Contains(resultPoint) ? ChulengoCollectAction : 0;
             }
             if (marketActive) { p.y *= layoutVerticalScale; return HitMarketAction(p); }
@@ -459,7 +458,7 @@ namespace HayChoriYPaty
                 // MULTIPLICAR plays a rewarded ad first; the needle's position at the press is kept and the existing
                 // multiplier is applied only when the ad reports its reward (never otherwise: COBRAR keeps the base amount).
                 // The needle freezes for ChulengoAdHoldSeconds so the player sees where it stopped before the video starts.
-                bool selected = a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked && !AdsBusy &&
+                bool selected = RewardedAdsAvailable && a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked && !AdsBusy &&
                     !ChulengoAdHoldActive && BeginChulengoAdHold(StreetChulengo.PositionAtTime(Time.unscaledTime));
                 if (a == ChulengoMultiplyAction || a == ChulengoCollectAction)
                 {
@@ -760,26 +759,22 @@ namespace HayChoriYPaty
             else if(a==2) ok=game.TryHireParrillero(); else if(a==3) ok=game.TryUpgradeSpeed(); else if (a==HireCocacoleroAction || a==HirePremiumAction || a==HireFerneteroAction) ok=game.TryHire(RoleForAction(a)); else if (a==HireMozoAction) ok=game.TryHireMozo();
             else if (a == RiotReturnAction && game.Sim.Phase == RoundPhase.Lost)
             {
-                int finishedLevel = game.Sim.LevelIndex;
                 ok = game.ReturnToLevels();
-                if (ok) { levelSelectActive = true; levelSelectScroll = 0f; StartUltimoChoripanTestHook(finishedLevel); } // TEMPORARY hook.
+                if (ok) { levelSelectActive = true; levelSelectScroll = 0f; }
             }
             else if (a == VictoryExitAction && game.Sim.Phase == RoundPhase.Won)
             {
                 if (game.CanAdvanceAfterResult)
                 {
-                    int finishedLevel = game.Sim.LevelIndex;
                     ok=game.NextLevel();
                     if(ok && game.IsBonusTrack) ok = game.TryStartRound();
                     else if(ok){marketActive=true;marketFromSelector=true;marketOtherExpanded=true;marketMessage="";}
-                    if (ok) StartUltimoChoripanTestHook(finishedLevel); // TEMPORARY hook.
                 }
                 else ok=false;
             }
             else if (a == ResultLevelsAction && (game.Sim.Phase == RoundPhase.Won || game.Sim.Phase == RoundPhase.Lost))
             {
-                int finishedLevel = game.Sim.LevelIndex;
-                ok=game.ReturnToLevels(); if(ok){marketActive=false;levelSelectActive=true;levelSelectScroll=0f;StartUltimoChoripanTestHook(finishedLevel);} // TEMPORARY hook.
+                ok=game.ReturnToLevels(); if(ok){marketActive=false;levelSelectActive=true;levelSelectScroll=0f;}
             }
             lastAction=a; feedbackUntil=Time.unscaledTime+0.22f; feedbackScale=ok?1.04f:0.97f;
         }

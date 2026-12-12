@@ -31,8 +31,9 @@ jobs:
     steps:
       - name: Checkout PR (historia completa, sin blobs, solo tools/ en disco)
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
           lfs: false
           sparse-checkout: tools
@@ -46,11 +47,15 @@ jobs:
 
       - name: Checkout completo (profundidad 1)
         if: github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 1
           lfs: false
 
       - name: Árbol completo
         if: github.event_name != 'pull_request'
         run: bash tools/git/check-repo.sh --tree HEAD
+
+      - name: Contratos del verificador Android
+        run: python3 -B tools/security/test_android_release.py

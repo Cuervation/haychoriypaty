@@ -1,9 +1,15 @@
 # Anuncios recompensados con Unity LevelPlay — MULTIPLICAR
 
-**Fecha:** 2026-12-07. **Estado:** integrado en código, sin commit ni APK. **Paquete:** `com.unity.services.levelplay` 9.7.1 (estable, Unity 6.6).
+**Fecha:** 2026-12-07. **Estado actual:** pausado en Player; simulación disponible en Unity Editor. **Paquete:** `com.unity.services.levelplay` 9.7.1 (estable, Unity 6.6).
 Alcance: el botón **MULTIPLICAR** (Chulengo y cierre de Tower Defense) muestra un anuncio recompensado y recién con la recompensa aplica el multiplicador que ya existía. No cambia multiplicadores, niveles, diseño, economía ni otra mecánica.
 
-## Configuración (Android)
+## Pausa de publicación — 2026-12-11 (vigente)
+
+Los Player (incluido Development) no crean proveedor ni llaman a LevelPlay desde el juego y no muestran MULTIPLICAR. COBRAR (Chulengo) y los tickets base (TD) siguen disponibles sin anuncio; no se ajustan importes ni se recortan cobros pendientes ya confirmados. Editor conserva el simulador para QA. El paquete nativo sigue como dependencia: comprobar manifiesto y ausencia de actividad del proveedor en dispositivo antes de distribuir. La configuración y el flujo reales descritos abajo son antecedentes, no una instrucción para habilitarlos.
+
+Para reabrir se requiere decidir privacidad/menores, verificar consentimiento y datos del SDK, y autorizar el cambio. Si la recompensa se hace autoritativa, acreditarla con confirmación autenticada del proveedor en backend, ligada al jugador y deduplicada por evento. No usar callback cliente como única evidencia.
+
+## Configuración histórica (Android)
 
 | Dato | Valor |
 |---|---|

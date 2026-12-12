@@ -267,6 +267,8 @@ Este delta **supersede** las composiciones parciales de recortes, telas y placas
 
 ## Perfil del hincha — 2026-11-26
 
+**2026-12-11:** el tablero abre «RANKING PAUSADO», con progreso personal y VOLVER AL BARRIO, sin pestañas, reintento ni carga remota; MI PERFIL conserva estadísticas, cuenta y cierre de sesión, sin invitar a cambiar el apodo público. Esto reemplaza la edición y consulta de las secciones históricas abajo. [Contrato](firebase-player.md).
+
 Pedido del usuario (referencia: la tarjeta de jugador arriba del menú y la ficha de perfil de un juego móvil, "siempre con el estilo del juego"):
 
 - **Tarjeta en el barrio:** arriba a la izquierda, sobre la ilustración, una fila crema con borde de madera (como las filas del Ranking): medallón con la inicial del apodo (color estable por cuenta), el **apodo** y debajo `★ puntos · canchas/14`. Sin apodo dice ELEGÍ TU APODO; sin sesión, MI PERFIL. Se corre a la derecha del engranaje de ajustes y se acorta antes del botón de música cuando caen en la misma fila (16:9). Tocarla abre la ficha.

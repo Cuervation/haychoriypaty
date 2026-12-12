@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 const base=dirname(fileURLToPath(import.meta.url));
 const require=createRequire(process.env.FIREBASE_TEST_PACKAGE || resolve(base,'package.json'));
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {collection,doc,endBefore,getCountFromServer,getDoc,getDocs,limit,orderBy,query,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
+const {collection,doc,getDoc,getDocs,limit,orderBy,query,setDoc,deleteDoc,writeBatch,serverTimestamp}=require('firebase/firestore');
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8085') throw Error('Refusing tests without the isolated localhost Firestore emulator.');
-const env=await initializeTestEnvironment({projectId:'haychoriypaty',firestore:{host:'127.0.0.1',port:8085,rules:readFileSync(resolve(base,'../../firebase/firestore.rules'),'utf8')}});
+const env=await initializeTestEnvironment({projectId:'demo-haychori-security',firestore:{host:'127.0.0.1',port:8085,rules:readFileSync(resolve(base,'../../firebase/firestore.rules'),'utf8')}});
 const alice=env.authenticatedContext('alice',{firebase:{sign_in_provider:'google.com'}}).firestore();
 const bob=env.authenticatedContext('bob',{firebase:{sign_in_provider:'google.com'}}).firestore();
 const anonymous=env.authenticatedContext('alice',{firebase:{sign_in_provider:'anonymous'}}).firestore();
@@ -31,80 +31,22 @@ try {
     {schemaVersion:1,uid,nickname,points:0,wonLevels:0,updatedAt:serverTimestamp()});
   const levelRow=(db,uid='alice',board='v1-11')=>doc(db,'levelLeaderboards/'+board+'/scores/'+uid);
   const score=(uid='alice',nickname='Hincha Alice',milliseconds=132340)=>({uid,nickname,milliseconds,achievedAt:serverTimestamp()});
-  await check('level board rejects unpublished nickname',()=>assertFails(setDoc(levelRow(alice),score())));
-  await check('level board accepts a first eligible shape for its owner',async()=>{
-    await assertSucceeds(setNickname(alice,'alice','Hincha Alice'));
-    await assertSucceeds(setDoc(levelRow(alice),score()));
+  await check('public Liga ranking is closed to reads, queries and client writes',async()=>{
+    await assertFails(getDoc(leagueRow(alice,'alice')));
+    await assertFails(getDocs(collection(alice,'leaderboard')));
+    await assertFails(setNickname(alice,'alice','Hincha Alice'));
   });
-  await check('level board readable by signed-in Google players only',async()=>{
-    await assertSucceeds(getDoc(levelRow(bob)));
-    await assertFails(getDoc(levelRow(unauth))); await assertFails(getDoc(levelRow(anonymous)));
-  });
-  await check('level board rejects other UID, invalid board, and private fields',async()=>{
-    await assertFails(setDoc(levelRow(bob),score()));
-    await assertFails(setDoc(levelRow(alice,'alice','v1-15'),score()));
-    await assertFails(setDoc(levelRow(alice,'alice','v1-0'),{...score(),email:'not allowed'}));
-  });
-  await check('level board rejects a worse time, a tie timestamp reset, and deletion',async()=>{
-    await assertFails(setDoc(levelRow(alice),score('alice','Hincha Alice',132350)));
+  await check('per-level ranking is closed to reads, queries and client writes',async()=>{
+    const board=collection(alice,'levelLeaderboards/v1-11/scores');
+    await assertFails(getDoc(levelRow(alice)));
+    await assertFails(getDocs(query(board,orderBy('milliseconds'),limit(10))));
     await assertFails(setDoc(levelRow(alice),score()));
-    await assertFails(deleteDoc(levelRow(alice)));
   });
-  await check('level board allows improvement and published rename without retimestamping',async()=>{
-    await assertSucceeds(setDoc(levelRow(alice),score('alice','Hincha Alice',132330)));
-    const before=(await getDoc(levelRow(alice))).data().achievedAt;
-    await assertFails(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
-    await assertSucceeds(setNickname(alice,'alice','Otro Apodo'));
-    await assertSucceeds(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
-    assert(before.isEqual((await getDoc(levelRow(alice))).data().achievedAt));
-  });
-  await check('level board sorts equal marks by earlier registration and counts the same order',async()=>{
-    await assertSucceeds(setNickname(bob,'bob','Hincha Bob'));
-    await assertSucceeds(setDoc(levelRow(bob,'bob'),score('bob','Hincha Bob',132330)));
-    const board=query(collection(alice,'levelLeaderboards/v1-11/scores'),orderBy('milliseconds'),orderBy('achievedAt'));
-    const top=await getDocs(query(board,limit(10)));
-    assert.deepEqual(top.docs.map(row=>row.id),['alice','bob']);
-    const own=await getDoc(levelRow(bob,'bob'));
-    const above=await getCountFromServer(query(board,endBefore(own)));
-    assert.equal(above.data().count+1,2);
-  });
-  const tdRow=(db,uid='alice',board='v2-9')=>levelRow(db,uid,board);
-  const tdScore=(customers,milliseconds,uid='alice',nickname='Otro Apodo')=>({
-    ...score(uid,nickname,milliseconds),customers,
-  });
-  await check('TD v2 accepts zero customers and enforces version and limits',async()=>{
-    await assertSucceeds(setDoc(tdRow(alice),tdScore(0,800)));
-    await assertFails(setDoc(tdRow(alice,'alice','v2-11'),tdScore(1,800)));
-    await assertFails(setDoc(tdRow(alice,'alice','v2-13'),score('alice','Otro Apodo',800)));
-    await assertFails(setDoc(tdRow(alice,'alice','v2-13'),tdScore(441,900)));
-    await assertFails(setDoc(tdRow(alice),tdScore(121,800)));
-    await assertFails(setDoc(tdRow(alice),tdScore(1.5,800)));
-    await assertFails(setDoc(tdRow(bob),tdScore(1,800)));
-    await assertFails(setDoc(levelRow(alice),tdScore(1,800)));
-    await assertFails(getDoc(tdRow(unauth)));
-    await assertFails(deleteDoc(tdRow(alice)));
-  });
-  await check('TD v2 prioritizes more customers then shorter time and keeps timestamp on rename',async()=>{
-    await assertSucceeds(setDoc(tdRow(alice),tdScore(10,20000)));
-    await assertFails(setDoc(tdRow(alice),tdScore(9,19000)));
-    await assertFails(setDoc(tdRow(alice),tdScore(10,21000)));
-    await assertSucceeds(setDoc(tdRow(alice),tdScore(10,19555)));
-    await assertFails(setDoc(tdRow(alice),tdScore(10,19555)));
-    const before=(await getDoc(tdRow(alice))).data().achievedAt;
-    await assertSucceeds(setNickname(alice,'alice','Parrilla Alice'));
-    await assertSucceeds(setDoc(tdRow(alice),{nickname:'Parrilla Alice'},{merge:true}));
-    assert(before.isEqual((await getDoc(tdRow(alice))).data().achievedAt));
-  });
-  await check('TD v2 uses customer/time/server order for top and own cursor',async()=>{
-    await assertSucceeds(setDoc(tdRow(bob,'bob'),tdScore(11,30000,'bob','Hincha Bob')));
-    const board=query(collection(alice,'levelLeaderboards/v2-9/scores'),orderBy('customers','desc'),orderBy('milliseconds'),orderBy('achievedAt'));
-    const ids=async()=> (await getDocs(query(board,limit(10)))).docs.map(row=>row.id);
-    assert.deepEqual(await ids(),['bob','alice']);
-    assert.equal((await getCountFromServer(query(board,endBefore(await getDoc(tdRow(alice)))))).data().count+1,2);
-    await assertSucceeds(setDoc(tdRow(alice),tdScore(11,30000,'alice','Parrilla Alice')));
-    assert.deepEqual(await ids(),['bob','alice'],'same count and time preserve earlier server registration');
-    await assertSucceeds(setDoc(tdRow(alice),tdScore(11,29999,'alice','Parrilla Alice')));
-    assert.deepEqual(await ids(),['alice','bob']);
+  await check('all ranking versions and providers remain closed',async()=>{
+    await assertFails(getDoc(levelRow(alice,'alice','v2-9')));
+    await assertFails(setDoc(levelRow(alice,'alice','v2-9'),{...score(),customers:1}));
+    await assertFails(getDoc(leagueRow(unauth,'alice')));
+    await assertFails(setDoc(leagueRow(anonymous,'alice'),{schemaVersion:1,uid:'alice',nickname:'Hincha Alice',points:0,wonLevels:0,updatedAt:serverTimestamp()}));
   });
   await check('anonymous/no session cannot read',()=>assertFails(getDoc(current(unauth))));
   await check('owner atomic create with receipt',()=>assertSucceeds(commit(alice,1,'a'.repeat(32))));

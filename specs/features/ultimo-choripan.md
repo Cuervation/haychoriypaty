@@ -125,10 +125,6 @@ Opcionales:
 - Validación: compila sin errores (Editor, copia del proyecto en modo batch) y EditMode `UltimoChoripanTests` da 11/11 PASS (C1). PlayMode con editor gráfico sobre una copia del proyecto: `SkipLeadsToFinQuestionAndOnlyTheFinalTapReturnsToTheBarrio` PASS (C3, C4) y `EveryShotDrawsWithProvisionalArtWithoutErrors` PASS con el arte nuevo (C5 con arte; sin arte, solo revisado en código). `CaptureEveryShot` revisada a 720×1280 (C7 parcial: no se probó otra proporción). C9: la música del Barrio se calla con `UltimoChoripanMutesHubMusic`; revisado en código, sin escucha en el editor. C10: PASS en la captura del cuaderno con los números de ejemplo. C2, compilación Android y C8: NOT_RUN. El editor principal no se usó porque estaba trabado en «Hold on...» con la pantalla bloqueada.
 - Validación del 2026-12-05 (sin salteo): en el Editor abierto, EditMode `UltimoChoripanTests` y PlayMode `NothingSkipsTheStoryAndOnlyTheFinalTapReturnsToTheBarrio` (reemplaza a la prueba de SALTAR) y `EveryShotDrawsWithProvisionalArtWithoutErrors` PASS. Salir de la app a la mitad en un celular: NOT_RUN.
 
-## ⚠️ Atajo temporal de prueba — 2026-12-04 (SACAR ANTES DE PRODUCCIÓN)
+## Atajo de Los Redondos retirado — 2026-12-11
 
-Pedido del usuario: «Cuando terminen Los Redondos de la forma que sea, perdiendo o ganando, que muestre la cinemática. Esto no va a quedar así, es solo para testearlo; antes de salir a prod lo sacamos.»
-
-- Mientras `UltimoChoripanLosRedondosTestHook` (en `StreetView.UltimoChoripan.cs`) valga `true`, al salir del resultado de **Los Redondos (ID10)** se reproduce «El Último Choripán», sin importar si se ganó o se perdió y aunque no sea la primera vez. Las salidas que lo disparan son el cobro con la persiana, «NIVELES», «SIGUIENTE PARTIDO» y «VOLVER A NIVELES». Salir a mitad de la partida no lo dispara.
-- No cambia el cobro, los desbloqueos, las estadísticas ni el guardado: la cinemática empieza después de que la salida de siempre ya terminó bien.
-- **Para sacarlo:** borrar el campo `UltimoChoripanLosRedondosTestHook`, el método `StartUltimoChoripanTestHook` y sus 4 llamadas (marcadas `TEMPORARY`, en `StreetView.RewardShutter.cs` y `StreetView.Input.cs`), y después esta sección y la línea de `current-state.md`.
+El atajo temporal del 2026-12-04 fue retirado junto con todas sus llamadas. Ganar o perder en Los Redondos vuelve a navegar sin disparar el final. Se conserva el disparador legítimo de la primera victoria de Boca después del cobro. El atajo de QA no otorgaba recompensas ni se usa como dato de progreso.

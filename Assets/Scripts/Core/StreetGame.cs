@@ -60,8 +60,6 @@ namespace HayChoriYPaty
         private string activeAttemptId;
         private long attemptHireSpendCents, attemptSpeedSpendCents, attemptEquipmentSpendCents;
         private readonly long[] attemptHiresByRole = new long[5];
-        private const long TemporaryStartupTicketGrant = 30L;
-        private static bool temporaryStartupTicketGrantAppliedThisProcess;
 #if UNITY_EDITOR
         /// <summary>Test-only opt-in to the pre-cloud PlayerPrefs boot path.</summary>
         public static bool AllowEditorTestInitialization;
@@ -335,38 +333,13 @@ namespace HayChoriYPaty
             if (!HasWonLevel(selectedLevel)) market.EnsureInitialRequiredPermitsCredit(selectedLevel, IsBeforeFirstVictory);
             if (!hasPriorSave) save.statistics.initialFreeMarketBalanceCents = market.BalanceCents;
             InitializeDeliverySound();
-            bool startupTicketGrantApplied = ShouldGrantTemporaryStartupTickets() &&
-                TryApplyTemporaryStartupTicketGrant(save.tickets);
             resultSaved = false;
             playerActive = true;
             if (!Save())
             {
-                if (startupTicketGrantApplied) UndoTemporaryStartupTicketGrant(save.tickets);
                 playerActive = false; sim = null; market = null; return false;
             }
             return true;
-        }
-
-        private static bool ShouldGrantTemporaryStartupTickets() => !Application.isEditor && Debug.isDebugBuild;
-
-        private static bool TryApplyTemporaryStartupTicketGrant(StreetTicketData tickets)
-        {
-            if (temporaryStartupTicketGrantAppliedThisProcess || tickets == null || !tickets.IsValid() ||
-                tickets.balance > long.MaxValue - TemporaryStartupTicketGrant ||
-                tickets.totalEarned > long.MaxValue - TemporaryStartupTicketGrant) return false;
-
-            tickets.balance += TemporaryStartupTicketGrant;
-            tickets.totalEarned += TemporaryStartupTicketGrant;
-            temporaryStartupTicketGrantAppliedThisProcess = true;
-            return true;
-        }
-
-        private static void UndoTemporaryStartupTicketGrant(StreetTicketData tickets)
-        {
-            if (tickets == null || !temporaryStartupTicketGrantAppliedThisProcess) return;
-            tickets.balance -= TemporaryStartupTicketGrant;
-            tickets.totalEarned -= TemporaryStartupTicketGrant;
-            temporaryStartupTicketGrantAppliedThisProcess = false;
         }
 
         // ---- Time away in the background (2026-11-26, a pedido: "que cuando la app esté en segundo plano continúe andando") ----

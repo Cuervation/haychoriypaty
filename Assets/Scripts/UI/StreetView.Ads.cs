@@ -57,6 +57,7 @@ namespace HayChoriYPaty
         }
 
         /// <summary>True while an ad request is in progress: MULTIPLICAR is greyed out so it cannot be pressed twice.</summary>
+        private static bool RewardedAdsAvailable => AdsSettings.ResolveMode() != AdsMode.Disabled;
         private bool AdsBusy => AdsManager.Instance != null && AdsManager.Instance.IsBusy;
 
         /// <summary>
@@ -65,6 +66,7 @@ namespace HayChoriYPaty
         /// </summary>
         private bool StartRewardedMultiplyAd(Action onRewarded)
         {
+            if (!RewardedAdsAvailable) return false;
             AdsManager ads = AdsManager.GetOrCreate();
             if (ads == null) { ShowAdsMessage(AdsManager.MessageFor(RewardedAdOutcome.NotAvailable)); return false; }
             return ads.TryShowRewarded(onRewarded, outcome => ShowAdsMessage(AdsManager.MessageFor(outcome)));
@@ -87,6 +89,7 @@ namespace HayChoriYPaty
 
         private bool BeginChulengoAdHold(float needlePosition)
         {
+            if (!RewardedAdsAvailable) return false;
             chulengoAdHoldPosition = needlePosition;
             chulengoNeedleFrozen = true;
             chulengoAdLaunched = false;

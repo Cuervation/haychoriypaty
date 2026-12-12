@@ -6,7 +6,7 @@
 
 - Unity `6000.6.3f1` (ver `ProjectSettings/ProjectVersion.txt`), proyecto Unity en la raíz del repo, escena `Assets/Scenes/Main.unity`, UI IMGUI (`StreetView` en partials). Comprobación rápida: `bash tools/git/check-repo.sh --staged`; pruebas Unity proporcionales (skill `targeted-testing`).
 - Leer solo el contrato de la tarea (tabla del README). `status.md`/`decisions.md`/`history/` son historial.
-- APK: `manage_build` Android no-Development IL2CPP/ARM64 → `Builds/Android/Archive/` (ignorado por Git); registro y verificación en [android-prototype.md](features/android-prototype.md) (encabezado = última).
+- **Seguridad (2026-12-11/12):** reglas de cierre de los rankings publicadas y verificadas en Firestore; cliente con estado de pausa solo local, sin modificar el progreso privado; anuncios pausados en todo Player, premios base intactos, atajos de QA retirados/acotados al Editor. El guard de Android no-Development requiere AAB, Unity parcheado y firma explícita. Los APK de QA anteriores no se deben distribuir. Ver [Firebase](features/firebase-player.md#suspensión-preventiva-del-ranking) y [Android](features/android-prototype.md).
 - Pruebas que ya fallaban y no se tocaron: EditMode `RacingBalanceAuditGameplayTests.TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture`; PlayMode `StreetPointerTests.RiotReturnOpensLevelSelectorWithoutStartingAutomaticallyAndDiscardsCoins`. Las capturas manuales del Cocacolero agachándose (`*CocacoleroCrouchFrames`) fallan también. Las pruebas `[Explicit]` son capturas/diagnósticos, no regresiones.
 
 ## Campaña (15 posiciones; posición ≠ ID)
@@ -14,13 +14,13 @@
 `CampaignOrder` = `{0,1,9,2,12,3,13,11,4,5,10,6,7,14,8}`: All Boys, Chicago, **CGT - Plaza de Mayo (TD; ID9, antes «Camioneros»)**, Vélez, Argentinos, Ferro, **La Renga (TD)**, **Huracán**, Independiente, Racing, **Los Redondos (TD)**, San Lorenzo, River, **Peregrinación (TD)**, Boca.
 
 - **Desde el 2026-12-03, a pedido, Peregrinación a Luján es la anteúltima y Boca cierra la campaña.** River abre Luján y Luján abre Boca; si se termina Luján aunque se pierda, también abre Boca, como los demás TD. Al cargar un perfil que ya tenía Boca abierto, también se abre Luján, así no queda un hueco cerrado. La primera victoria de Boca dispara la cinemática [«El Último Choripán»](features/ultimo-choripan.md).
-- ⚠️ **Atajo temporal (2026-12-04, sacar antes de producción):** terminar Los Redondos, ganando o perdiendo, también muestra «El Último Choripán», para poder probarlo. Ver [ultimo-choripan.md](features/ultimo-choripan.md#️-atajo-temporal-de-prueba--2026-12-04-sacar-antes-de-producción).
+- Atajo de QA de Los Redondos retirado (2026-12-11); el único disparador del final vuelve a ser el cobro de la primera victoria de Boca.
 
 - **Huracán ID11 es un nivel normal desde el 2026-11-27** (antes Bonus Track): dificultad entre Ferro e Independiente, menú de Ferro + vacío, cocina pasiva; el código del bonus quedó inactivo (`IsBonusTrack == false`). No suma Puntos de Liga (tope de 14 canchas de las reglas de Firestore). [Contrato](features/huracan-bonus-track.md).
 - Reglas "desde Racing" (cocina activa, Mozos, trabajadores por tickets) en `StreetSimulation.IsRacingOrLaterLevel` (ID ≥ 5 salvo Huracán).
 - Tower Defense ([contrato](features/tower-defense.md)): Camioneros mantiene la rampa ×1,20 + 0,10 por tramo y hasta 5 unidades; La Renga y Los Redondos mantienen 440 hinchas y velocidades de ×1,00 a ×2,68; se actualizaron por separado las tablas de pedidos de [La Renga](features/la-renga.md#rampa-de-hinchas-de-la-renga--2026-11-30) y [Los Redondos](features/tower-defense.md#rampa-de-hinchas-de-los-redondos--2026-11-30) (sin APK nueva); Peregrinación tiene una [rampa propia de 440 peregrinos](features/peregrinacion-lujan.md#rampa-de-hinchas-vigente--2026-11-29), de ×1,10 a ×2,30 (sin APK nueva). Balance sin certificar.
 
-- **Anuncios recompensados (2026-12-07, sin commit):** MULTIPLICAR (Chulengo y cierre de Tower Defense) muestra un anuncio de Unity LevelPlay y aplica el multiplicador existente solo con `OnAdRewarded`; sin premio queda el importe base. Diseño, privacidad/COPPA y pasos externos pendientes (adaptadores en Network Manager, dashboard, consentimiento, prueba en dispositivo): [LEVELPLAY_ADS.md](../docs/design/LEVELPLAY_ADS.md).
+- **Anuncios recompensados (integración histórica, pausada en Player el 2026-12-11):** MULTIPLICAR (Chulengo y cierre de Tower Defense) muestra un anuncio de Unity LevelPlay y aplica el multiplicador existente solo con `OnAdRewarded`; sin premio queda el importe base. Diseño, privacidad/COPPA y pasos externos pendientes (adaptadores en Network Manager, dashboard, consentimiento, prueba en dispositivo): [LEVELPLAY_ADS.md](../docs/design/LEVELPLAY_ADS.md).
 
 ## Cambios del 2026-12-09 (a pedido; commit `3f9483c`)
 
@@ -33,8 +33,8 @@
 
 ## Funciones recientes (2026-11-25 a 27)
 
-- Ranking de la hinchada con podio y precarga al arrancar; 20 filas de relleno en Firestore (borrarlas con `python3 -I tools/firebase/leaderboard_filler.py delete` cuando haya jugadores reales). [firebase-player](features/firebase-player.md).
-- Perfil del hincha en el barrio (apodo editable, estadísticas, mail, cerrar sesión) y vitrina de insignias con trofeos. [home-hub](features/home-hub.md), [visual-reference](visual-reference.md).
+- Ranking de hinchada: 20 filas de demostración históricas y marcas preservadas; reglas de acceso público cerradas en producción (relectura exacta, 2026-12-12); pantalla de pausa implementada localmente. [firebase-player](features/firebase-player.md).
+- Perfil del hincha en el barrio (estadísticas, mail y cerrar sesión; edición del apodo público pausada) y vitrina de insignias con trofeos. [home-hub](features/home-hub.md), [visual-reference](visual-reference.md).
 - La partida en curso recupera el tiempo pasado en segundo plano (hasta 1 h). [product](product.md).
 - Revisión visual de todas las pantallas en 10 proporciones (16:9 a plegables) con arreglos; sin probar: recortes de cámara y barra de 3 botones. [visual-reference](visual-reference.md).
 - Limpieza de assets y código sin uso (2026-11-27). [informe](../docs/reports/AUDITORIA_ASSETS_Y_LIMPIEZA.md).
@@ -49,5 +49,4 @@
 - Huracán como nivel normal (2026-11-27): verificado con EditMode completo y PlayMode `HuracanPlaysAsANormalQuotaLevel`; falta una partida entera (victoria con Chulengo y derrota) y probarlo en el celular.
 - Balance de Camioneros, Los Redondos y Huracán sin medir; nada se jugó entero en el celular.
 - Voces del puestero: borradores con voces de macOS fuera del proyecto (`Logs/Acceptance/PuesteroVoces-20261126/`), no aptas para publicar.
-- Grant de QA de +30 tickets por inicio fuera del Editor: retirar antes de una release.
 - Disco local: ~29 GB de APKs viejas y capturas en `Builds/` y `Logs/` (no versionados).

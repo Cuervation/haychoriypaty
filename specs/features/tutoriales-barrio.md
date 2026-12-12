@@ -48,3 +48,7 @@ San Lorenzo (pos. 12) y River (pos. 13) no traen nada nuevo: sin guía. La cerve
 - PlayMode `StreetPointerTests.FirstMatchTutorialBubblesStayCompactAndAttachToTargetsAcrossPortraitRatios` (geometría en lienzos de 600 a 1200 de alto) y `FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody` (rabillo sin hueco ni costura, contorno, flecha amarilla continua).
 - `TowerDefensePlacementViewTests.CamionerosTutorial*` (pausa, botones, reanudación y marca).
 - `VisualQaAuditTests.G_BarrioGuidesOnCoreSizes`: captura cada paso de cada guía a 720×1280, 1080×2400, 768×1024 y 600×600 (`Logs/VisualQA/<fecha>/G-guides`).
+
+## Repetición de guías — 2026-12-11
+
+En Player las guías respetan y guardan su marcador de primera vez. La repetición forzada quedó como opt-in de pruebas solo en Unity Editor, apagado por defecto. No se borran marcadores existentes.

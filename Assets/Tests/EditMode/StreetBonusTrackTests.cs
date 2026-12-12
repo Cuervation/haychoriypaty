@@ -16,7 +16,7 @@ namespace HayChoriYPaty.Tests
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         private Type simType, balanceType, stateType, gameType, saveType, ticketType, matchType, roleType, phaseType;
         private readonly List<GameObject> hosts = new List<GameObject>();
-        private bool oldEditorInitialization, oldStartupGrant;
+        private bool oldEditorInitialization;
         private string latestJson;
         private object lastMatch;
 
@@ -37,9 +37,6 @@ namespace HayChoriYPaty.Tests
             FieldInfo editorInitialization = gameType.GetField("AllowEditorTestInitialization", AnyStatic);
             oldEditorInitialization = (bool)editorInitialization.GetValue(null);
             editorInitialization.SetValue(null, false);
-            FieldInfo startupGrant = gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", AnyStatic);
-            oldStartupGrant = (bool)startupGrant.GetValue(null);
-            startupGrant.SetValue(null, false);
         }
 
         [TearDown]
@@ -48,7 +45,6 @@ namespace HayChoriYPaty.Tests
             foreach (GameObject host in hosts) if (host != null) UnityEngine.Object.DestroyImmediate(host);
             hosts.Clear();
             gameType.GetField("AllowEditorTestInitialization", AnyStatic).SetValue(null, oldEditorInitialization);
-            gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", AnyStatic).SetValue(null, oldStartupGrant);
         }
 
         [Test]

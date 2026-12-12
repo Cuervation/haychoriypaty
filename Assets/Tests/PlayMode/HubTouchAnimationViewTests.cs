@@ -234,10 +234,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Get(view, "profileActive"), "tapping the card opens the profile");
                 yield return Shot("profile-" + size.x + "x" + size.y);
                 Call(view, "DispatchAction", 242);
-                Assert.IsTrue((bool)Get(view, "profileEditing"));
-                Set(view, "profileNicknameInput", "Cuervation 10");
-                yield return Shot("profile-editing-" + size.x + "x" + size.y);
-                Call(view, "DispatchAction", 244);
+                Assert.IsFalse((bool)Get(view, "profileEditing"), "paused public apodos cannot open an editor");
                 Call(view, "DispatchAction", 245);
                 Assert.IsTrue((bool)Get(view, "profileConfirmSignOut"));
                 yield return Shot("profile-signout-confirm-" + size.x + "x" + size.y);

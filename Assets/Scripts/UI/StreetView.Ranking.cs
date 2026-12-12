@@ -9,7 +9,7 @@ namespace HayChoriYPaty
     // Los datos vienen del servidor (colección leaderboard); sin sesión o sin conexión se muestra el progreso propio.
     public sealed partial class StreetView
     {
-        private enum RankingState { Idle, Loading, Ready, NeedNickname, Unavailable, Error }
+        private enum RankingState { Idle, Loading, Ready, NeedNickname, Unavailable, Error, Paused }
         private enum RankingTab { General, Level }
         private const int RankingRetryAction = 211, RankingNicknameSaveAction = 212;
         private const int RankingGeneralTabAction = 213, RankingLevelTabAction = 214;
@@ -36,6 +36,13 @@ namespace HayChoriYPaty
             rankingTab = RankingTab.General;
             rankingLevelPosition = 0;
             rankingNicknameError = null;
+            if (!FirebasePlayerSession.PublicRankingsEnabled)
+            {
+                rankingLoadToken++; levelRankingLoadToken++;
+                rankingSnapshot = null; levelRankingSnapshot = null;
+                rankingState = RankingState.Paused;
+                return;
+            }
             // Prefetched at startup (2026-11-26): show the last read at once and refresh it silently behind the board.
             LeaderboardSnapshot cached = FirebasePlayerSession.Instance?.CachedLeaderboard;
             if (cached != null) { rankingSnapshot = cached; rankingState = cached.me == null ? RankingState.NeedNickname : RankingState.Ready; }
@@ -162,6 +169,7 @@ namespace HayChoriYPaty
         {
             float height = logicalCanvasHeight;
             if (RankingBackBounds(height).Contains(p)) return RankingBackAction;
+            if (rankingState == RankingState.Paused) return 0;
             Rect primary = RankingPrimaryBounds(height);
             Rect panel = RankingBoardBounds(height);
             if (RankingTabBounds(panel, false).Contains(p)) return RankingGeneralTabAction;
@@ -183,6 +191,7 @@ namespace HayChoriYPaty
         private void DispatchRankingAction(int action)
         {
             if (action == RankingBackAction) { rankingActive = false; hubActive = true; rankingLoadToken++; levelRankingLoadToken++; }
+            else if (rankingState == RankingState.Paused) return;
             else if (action == RankingRetryAction)
             {
                 if (rankingTab == RankingTab.Level) LoadLevelRanking();
@@ -222,7 +231,7 @@ namespace HayChoriYPaty
             if (mainButton) panel.height -= 64f;
             DrawMarketWoodPanel(panel, new Color(.11f, .065f, .036f, .97f));
             DrawRankingHeader(panel);
-            DrawRankingTabs(panel);
+            if (rankingState != RankingState.Paused) DrawRankingTabs(panel);
 
             if (rankingTab == RankingTab.Level)
             {
@@ -570,16 +579,24 @@ namespace HayChoriYPaty
 
         private void DrawRankingUnavailable(Rect panel, float height)
         {
+            bool paused = rankingState == RankingState.Paused;
             bool failed = rankingState == RankingState.Error;
-            RankingOutlined(new Rect(panel.x + 22, panel.y + 134, panel.width - 44, 40), failed ? "NO PUDIMOS CARGAR EL RANKING" : "RANKING SIN CONEXIÓN", 26, Color.white, MarketInk);
+            string title = paused ? "RANKING PAUSADO" : failed ? "NO PUDIMOS CARGAR EL RANKING" : "RANKING SIN CONEXIÓN";
+            RankingOutlined(new Rect(panel.x + 22, panel.y + 134, panel.width - 44, 40), title, 26, Color.white, MarketInk);
             MarketText(new Rect(panel.x + 28, panel.y + 180, panel.width - 56, 48),
-                failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google para ver las posiciones.", 16, new Color(.95f, .87f, .72f));
+                paused
+                    ? "El ranking público está pausado mientras protegemos las marcas. Tu progreso personal sigue disponible."
+                    : failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google para ver las posiciones.",
+                16, new Color(.95f, .87f, .72f));
             StreetPlayerStatistics stats = game?.PlayerStatistics;
             MarketText(new Rect(panel.x + 26, panel.y + 250, panel.width - 52, 30), "TU PROGRESO", 19, RankingGold);
             MarketText(new Rect(panel.x + 26, panel.y + 286, panel.width - 52, 36), "★ " + RankingNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA", 24, Color.white);
             MarketText(new Rect(panel.x + 26, panel.y + 326, panel.width - 52, 32), "CANCHAS GANADAS: " + StreetLeague.WonLevels(stats) + " / " + StreetLeague.MaxWonLevels, 19, Color.white);
-            MarketText(new Rect(panel.x + 26, panel.y + 366, panel.width - 52, 44), RankingObjectiveText(out int _), 16, new Color(.52f, 1f, .47f));
-            DrawStandardButton(RankingPrimaryBounds(height), RankingRetryAction, "REINTENTAR", true, null, null, null, buttonOrange);
+            if (!paused)
+            {
+                MarketText(new Rect(panel.x + 26, panel.y + 366, panel.width - 52, 44), RankingObjectiveText(out int _), 16, new Color(.52f, 1f, .47f));
+                DrawStandardButton(RankingPrimaryBounds(height), RankingRetryAction, "REINTENTAR", true, null, null, null, buttonOrange);
+            }
         }
     }
 }

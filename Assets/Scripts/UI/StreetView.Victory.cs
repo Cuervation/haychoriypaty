@@ -797,9 +797,12 @@ namespace HayChoriYPaty
                         DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                             "COBRAR " + FormatChulengoMoney(game.ChulengoBaseRewardCents),
                             !ChulengoHoldingBeforeAd, null, null, null, buttonYellow);
-                        DrawStandardButton(ChulengoMultiplyBounds(), ChulengoMultiplyAction, "MULTIPLICAR",
-                            !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, buttonYellow, null, 1f, true);
-                        DrawAdsMessage();
+                        if (RewardedAdsAvailable)
+                        {
+                            DrawStandardButton(ChulengoMultiplyBounds(), ChulengoMultiplyAction, "MULTIPLICAR",
+                                !AdsBusy && !ChulengoAdHoldActive, null, VideoCameraIcon, null, buttonYellow, null, 1f, true);
+                            DrawAdsMessage();
+                        }
                     }
                     else DrawStandardButton(ChulengoCollectBounds(), ChulengoCollectAction,
                         "COBRAR " + FormatChulengoMoney(game.ChulengoFinalRewardCents), true,

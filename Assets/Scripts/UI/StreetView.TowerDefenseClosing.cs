@@ -121,7 +121,7 @@ namespace HayChoriYPaty
         {
             if (!TryTowerDefenseClosingAward(out StreetTowerDefenseTicketAward award)) return 0;
             if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready)
-                return TowerDefenseClosingMultiplyBounds().Contains(point) ? TowerDefenseClosingMultiplyAction
+                return RewardedAdsAvailable && TowerDefenseClosingMultiplyBounds().Contains(point) ? TowerDefenseClosingMultiplyAction
                     : TowerDefenseClosingButtonBounds().Contains(point) ? TowerDefenseClosingCollectAction : 0;
             if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing)
             {
@@ -142,7 +142,7 @@ namespace HayChoriYPaty
             {
                 // A rewarded ad plays first. Only its reward draws the figurita and credits the extra tickets (once; the card
                 // the player picks only reveals it). Without the reward the screen stays on Ready: the base tickets are kept.
-                ok = !AdsBusy && StartRewardedMultiplyAd(() =>
+                ok = RewardedAdsAvailable && !AdsBusy && StartRewardedMultiplyAd(() =>
                 {
                     if (game == null || towerDefenseClosingStage != TowerDefenseClosingStage.Ready) return;
                     if (game.TryMultiplyCurrentTowerDefenseTickets(out _)) SetTowerDefenseClosingStage(TowerDefenseClosingStage.Choosing);
@@ -165,9 +165,8 @@ namespace HayChoriYPaty
             }
             else if (action == TowerDefenseClosingLevelsAction && towerDefenseClosingStage == TowerDefenseClosingStage.Done)
             {
-                int finishedLevel = game.Sim.LevelIndex;
                 ok = game.ReturnToLevels();
-                if (ok) { marketActive = false; levelSelectActive = true; levelSelectScroll = 0f; StartUltimoChoripanTestHook(finishedLevel); }
+                if (ok) { marketActive = false; levelSelectActive = true; levelSelectScroll = 0f; }
             }
             else ok = false;
             lastAction = action; feedbackUntil = Time.unscaledTime + .22f; feedbackScale = ok ? 1.04f : .97f;
@@ -201,7 +200,10 @@ namespace HayChoriYPaty
 
                 if (award.BaseTickets > 0)
                 {
-                    if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready) DrawTowerDefenseClosingReady(award);
+                    if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready)
+                    {
+                        if (RewardedAdsAvailable) DrawTowerDefenseClosingReady();
+                    }
                     else if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing) DrawTowerDefenseClosingChoosing(theme);
                     else if (towerDefenseClosingCollected) DrawTowerDefenseClosingBalance(award);
                     else DrawTowerDefenseClosingRevealed(award, theme);
@@ -314,7 +316,7 @@ namespace HayChoriYPaty
         }
 
         /// <summary>The tickets earned sit on the parchment's button; MULTIPLICAR (yellow, as in the Chulengo) opens the figuritas.</summary>
-        private void DrawTowerDefenseClosingReady(StreetTowerDefenseTicketAward award)
+        private void DrawTowerDefenseClosingReady()
         {
             VictoryText(ClosingRect(20f, 640f, 500f, 44f), "¿QUERÉS MULTIPLICARLOS?", ClosingFont(32), ClosingGold,
                 TextAnchor.MiddleCenter, ClosingInk);

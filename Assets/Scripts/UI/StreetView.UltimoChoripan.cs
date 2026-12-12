@@ -83,17 +83,6 @@ namespace HayChoriYPaty
                 finale < statistics.winsByLevel.Length && statistics.winsByLevel[finale] == 1;
         }
 
-        // TEMPORARY TEST HOOK (2026-12-04, user request, NOT for production): leaving the result of Los Redondos (ID 10),
-        // won or lost, plays the ending so it can be tried on a phone without beating the whole campaign.
-        // Remove before release: delete this field, StartUltimoChoripanTestHook and every call to it ("TestHook").
-        private static readonly bool UltimoChoripanLosRedondosTestHook = true;
-
-        private void StartUltimoChoripanTestHook(int finishedLevel)
-        {
-            if (UltimoChoripanLosRedondosTestHook && finishedLevel == StreetSimulation.LosRedondosTowerDefenseCampaignLevelId)
-                StartUltimoChoripan();
-        }
-
         private void StartUltimoChoripan()
         {
             if (UltimoChoripanActive) return;

@@ -57,7 +57,7 @@ namespace HayChoriYPaty
             {
                 DrawRankingRowBase(card, RankingRowKind.Normal, 0f);
                 DrawRankingMedallion(new Rect(card.x + 7, card.y + 5, 42, 42), RankingGold, ProfileEntry(), false);
-                string name = ProfileNickname ?? (ProfileSignedIn ? "ELEGÍ TU APODO" : "MI PERFIL");
+                string name = ProfileNickname ?? (ProfileSignedIn && FirebasePlayerSession.PublicRankingsEnabled ? "ELEGÍ TU APODO" : "MI PERFIL");
                 RankingOutlined(new Rect(card.x + 58, card.y + 3, card.width - 68, 28), name, 22, Color.white, MarketInk, TextAnchor.MiddleLeft);
                 StreetPlayerStatistics stats = game?.PlayerStatistics;
                 DrawRankingStar(new Rect(card.x + 58, card.y + 30, 16, 16));
@@ -182,18 +182,20 @@ namespace HayChoriYPaty
             else
             {
                 string nickname = ProfileNickname;
-                RankingOutlined(name, nickname ?? (ProfileSignedIn ? "SIN APODO" : "HINCHA"), Mathf.RoundToInt(38 * k), Color.white, MarketNavy, TextAnchor.MiddleLeft, 1.2f);
+                RankingOutlined(name, nickname ?? (ProfileSignedIn && FirebasePlayerSession.PublicRankingsEnabled ? "SIN APODO" : "HINCHA"), Mathf.RoundToInt(38 * k), Color.white, MarketNavy, TextAnchor.MiddleLeft, 1.2f);
                 Rect chip = new Rect(name.x, card.y + 104 * k, 196, 32 * k);
                 RankingPill(chip, new Color(0f, .03f, .12f, .55f));
                 DrawRankingStar(new Rect(chip.x + 8, chip.y + (chip.height - 20f) * .5f, 20, 20));
                 MarketText(new Rect(chip.x + 32, chip.y, chip.width - 40, chip.height), ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA", 14, Color.white, TextAnchor.MiddleLeft);
-                if (ProfileSignedIn)
+                if (ProfileSession?.LeaderboardReady == true)
                 {
                     DrawProfilePillButton(ProfileEditBounds(height), ProfileEditAction, nickname == null ? "ELEGIR" : "EDITAR", ProfileGreen, true);
                     if (GUI.Button(name, "", invisible)) NativeAction(ProfileEditAction);
                 }
             }
-            string note = profileNicknameError ?? (profileEditing ? "3 a 16 letras, números, espacio, punto o guion. Es el que ven en el Ranking." : null);
+            string note = profileNicknameError ?? (profileEditing ? "3 a 16 letras, números, espacio, punto o guion. Es el que ven en el Ranking."
+                : ProfileSignedIn && !FirebasePlayerSession.PublicRankingsEnabled
+                    ? "Apodos pausados. Tu progreso sigue disponible." : null);
             if (note != null)
                 MarketText(new Rect(card.x, card.yMax + 4, card.width, 22), note, 13, profileNicknameError != null ? new Color(1f, .58f, .48f) : new Color(.98f, .90f, .74f));
         }
@@ -287,7 +289,7 @@ namespace HayChoriYPaty
                 if (ProfileSaveBounds(height).Contains(p)) return ProfileSaveAction;
                 if (ProfileCancelEditBounds(height).Contains(p)) return ProfileCancelEditAction;
             }
-            else if (ProfileSignedIn && (ProfileEditBounds(height).Contains(p) || ProfileNameBounds(height).Contains(p))) return ProfileEditAction;
+            else if (ProfileSession?.LeaderboardReady == true && (ProfileEditBounds(height).Contains(p) || ProfileNameBounds(height).Contains(p))) return ProfileEditAction;
             if (ProfileSignOutBounds(height).Contains(p)) return ProfileSignedIn ? ProfileSignOutAction : ProfileSignInAction;
             return BadgeBackBounds(height).Contains(p) ? ProfileBackAction : 0;
         }
@@ -298,7 +300,7 @@ namespace HayChoriYPaty
             {
                 case ProfileBackAction: if (!profileConfirmSignOut) { CloseProfile(); hubActive = true; } break;
                 case ProfileEditAction:
-                    if (!ProfileSignedIn) break;
+                    if (ProfileSession?.LeaderboardReady != true) break;
                     profileEditing = true; profileNicknameInput = ProfileNickname ?? ""; profileNicknameError = null;
                     if (TouchScreenKeyboard.isSupported && !Application.isEditor) OpenProfileKeyboard();
                     break;

@@ -18,6 +18,8 @@ namespace HayChoriYPaty.Cloud
     /// <summary>Auth is a hard lifecycle gate, not just a hidden play button. No guest path exists.</summary>
     public sealed class FirebasePlayerSession : MonoBehaviour
     {
+        // Public rankings are suspended until scores are verified by an authoritative service.
+        internal static bool PublicRankingsEnabled => false;
         public const string ProjectId = "haychoriypaty";
         public static FirebasePlayerSession Instance { get; private set; }
         public PlayerSessionState State { get; private set; } = PlayerSessionState.Initializing;
@@ -311,8 +313,8 @@ namespace HayChoriYPaty.Cloud
                 local != null && local.State.pending.Count > 0 && Time.unscaledTime >= retryAt)
                 SyncPending();
             // Ranking prefetch (2026-11-26): read once per sign-in as soon as the session is ready (usually behind the splash).
-            if (prefetchedLeaderboardGeneration != generation && LeaderboardReady) PrefetchLeaderboard();
-            if (Time.unscaledTime >= nextLevelRankingPublicationCheck)
+            if (PublicRankingsEnabled && prefetchedLeaderboardGeneration != generation && LeaderboardReady) PrefetchLeaderboard();
+            if (PublicRankingsEnabled && Time.unscaledTime >= nextLevelRankingPublicationCheck)
             {
                 nextLevelRankingPublicationCheck = Time.unscaledTime + 1f;
                 _ = EnsureLevelLeaderboardPublicationsAsync();
@@ -441,6 +443,7 @@ namespace HayChoriYPaty.Cloud
 
         public async Task<LevelLeaderboardSnapshot> LoadLevelLeaderboardAsync(int levelId)
         {
+            if (!PublicRankingsEnabled) throw new InvalidOperationException("Public rankings are temporarily disabled");
             if (!LeaderboardReady) throw new InvalidOperationException("Ranking unavailable");
             int ticket = generation;
             var repository = new FirestoreLevelLeaderboardRepository(firestore, auth.CurrentUser.UserId);
@@ -453,6 +456,7 @@ namespace HayChoriYPaty.Cloud
 
         private Task EnsureLevelLeaderboardPublicationsAsync(bool retryNow = false)
         {
+            if (!PublicRankingsEnabled) return Task.CompletedTask;
             if (!LeaderboardReady || verifiedLevelRankingNicknameGeneration != generation ||
                 local == null || local.State.acknowledgedRevision < 1 ||
                 local.State.pending.Count != 0 || string.IsNullOrEmpty(local.State.snapshot)) return Task.CompletedTask;
@@ -514,7 +518,7 @@ namespace HayChoriYPaty.Cloud
         }
 
         /// <summary>The ranking needs a live Google session and a connection; it never blocks or changes the game.</summary>
-        public bool LeaderboardReady => State == PlayerSessionState.Ready && !offline && firestore != null && IsGoogleUser(auth?.CurrentUser);
+        public bool LeaderboardReady => PublicRankingsEnabled && State == PlayerSessionState.Ready && !offline && firestore != null && IsGoogleUser(auth?.CurrentUser);
         // ---- Perfil del barrio (2026-11-26, a pedido): datos de la cuenta que el propio jugador ve en su perfil. ----
         /// <summary>True while a Google player is signed in and their progress is loaded.</summary>
         public bool ProfileSignedIn => State == PlayerSessionState.Ready && IsGoogleUser(auth?.CurrentUser);
@@ -527,6 +531,7 @@ namespace HayChoriYPaty.Cloud
         {
             get
             {
+                if (!PublicRankingsEnabled) return null;
                 if (leaderboardNickname == null && auth?.CurrentUser != null)
                     leaderboardNickname = PlayerPrefs.GetString(LeaderboardNicknameKey + auth.CurrentUser.UserId, null);
                 return string.IsNullOrEmpty(leaderboardNickname) ? null : leaderboardNickname;
@@ -535,17 +540,19 @@ namespace HayChoriYPaty.Cloud
 
         private void RememberNickname(string nickname)
         {
+            if (!PublicRankingsEnabled) return;
             leaderboardNickname = nickname;
             verifiedLevelRankingNicknameGeneration = generation;
             if (auth?.CurrentUser != null) PlayerPrefs.SetString(LeaderboardNicknameKey + auth.CurrentUser.UserId, nickname ?? "");
         }
 
         /// <summary>Last ranking read in this sign-in (startup prefetch or the last open), or null; the screen shows it at once and refreshes.</summary>
-        public LeaderboardSnapshot CachedLeaderboard => cachedLeaderboardGeneration == generation ? cachedLeaderboard : null;
+        public LeaderboardSnapshot CachedLeaderboard => PublicRankingsEnabled && cachedLeaderboardGeneration == generation ? cachedLeaderboard : null;
 
         /// <summary>Reads the top and the player's own position; a read already in flight for this sign-in is shared instead of repeated.</summary>
         public Task<LeaderboardSnapshot> LoadLeaderboardAsync()
         {
+            if (!PublicRankingsEnabled) throw new InvalidOperationException("Public rankings are temporarily disabled");
             if (leaderboardLoad != null && !leaderboardLoad.IsCompleted && leaderboardLoadGeneration == generation) return leaderboardLoad;
             leaderboardLoadGeneration = generation;
             return leaderboardLoad = ReadLeaderboardAsync();
@@ -578,6 +585,7 @@ namespace HayChoriYPaty.Cloud
         /// <summary>Creates the row (or renames it) with the current Liga points. False when the apodo is invalid or the write fails.</summary>
         public async Task<bool> SaveLeaderboardNicknameAsync(string raw)
         {
+            if (!PublicRankingsEnabled) return false;
             if (!StreetLeague.TryNormalizeNickname(raw, out string nickname) || !LeaderboardReady) return false;
             int ticket = generation;
             try

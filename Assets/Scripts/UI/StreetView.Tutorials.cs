@@ -122,9 +122,12 @@ namespace HayChoriYPaty
             }
         }
 
-        // Temporary manual QA switch (Editor and player). Set false to restore once-only guides.
-        // Repeating must not write or erase any existing completion markers.
-        private static bool RepeatTutorialsForTesting = true;
+        // Editor fixture opt-in; player guides always honor existing completion markers.
+#if UNITY_EDITOR
+        private static bool RepeatTutorialsForTesting = false;
+#else
+        private const bool RepeatTutorialsForTesting = false;
+#endif
 
         private static bool ShouldShowTutorial(string completionKey) =>
             completionKey != null && (RepeatTutorialsForTesting || PlayerPrefs.GetInt(completionKey, 0) == 0);

@@ -3,14 +3,10 @@ namespace HayChoriYPaty.Ads
     /// <summary>How the rewarded ad is served. Chosen once per run by <see cref="AdsSettings.ResolveMode"/>.</summary>
     public enum AdsMode
     {
-        /// <summary>No ads at all (unsupported platform in a release build): MULTIPLICAR is simply unavailable.</summary>
+        /// <summary>No rewarded ads in any current player build.</summary>
         Disabled,
-        /// <summary>Unity Editor and development builds on other platforms: a fake ad that rewards after a short delay.</summary>
-        Simulated,
-        /// <summary>Android development build: the real LevelPlay SDK with the Integration Test Suite and verbose adapter logs.</summary>
-        AndroidTest,
-        /// <summary>Android release build: the real LevelPlay SDK.</summary>
-        Production
+        /// <summary>Unity Editor only: a fake ad for local testing.</summary>
+        Simulated
     }
 
     /// <summary>
@@ -53,10 +49,8 @@ namespace HayChoriYPaty.Ads
         {
 #if UNITY_EDITOR
             return AdsMode.Simulated;
-#elif UNITY_ANDROID
-            return UnityEngine.Debug.isDebugBuild ? AdsMode.AndroidTest : AdsMode.Production;
 #else
-            return UnityEngine.Debug.isDebugBuild ? AdsMode.Simulated : AdsMode.Disabled;
+            return AdsMode.Disabled;
 #endif
         }
     }
