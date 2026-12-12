@@ -2,6 +2,17 @@
 
 Fecha: 2026-10-16. **Estado: backend configurado y APK generada; aceptación del cliente real incompleta.** SDK oficial importado y compilado en Unity6000.6.3f1; Google y reglas ya desplegados; Firestore Standard nativo en São Paulo. Prueba IAM administrativa real aprobada; login de jugador, Google de jugador en Android todavía pendientes. Referencias: [Mercado/Heladera](market-fridge.md), [arquitectura](../architecture.md).
 
+## Suspensión preventiva del ranking
+
+**Cliente local: 2026-12-11. Reglas publicadas: 2026-12-12.**
+
+- El cliente muestra el ranking pausado y no precarga, consulta ni publica ranking general, por nivel ni apodo público. MI PERFIL conserva la cuenta Google y el progreso personal. Las reglas versionadas deniegan lectura y escritura de ambas colecciones a clientes, incluidas versiones antiguas cuando se desplieguen las reglas.
+- No se borran filas, saldos, marcas privadas ni historial; se conservan Auth, ruta del guardado, recibos, sincronización, aislamiento por UID y lógica de récord personal. Las secciones históricas de publicación más abajo **no** describen el modo vigente de este código.
+- No reabrir las reglas anteriores. Para competencia: servicio que determine resultados, partidas elegibles con versión de balance, escritura exclusiva de servidor y deduplicación; tabla nueva sin UID de Firebase expuesto. No usar filas históricas ni snapshots offline como evidencia competitiva.
+- **PASS local:** 227/227 en Firestore Emulator (proyecto demo exclusivo, sin acceso a producción).
+- **PASS producción (2026-12-12 01:14 ART, con autorización expresa):** dry-run y publicación limitados a `firestore:rules` en `haychoriypaty` / `(default)`. La relectura de `cloud.firestore` confirma ruleset `1e0fdf0f-36ee-4d84-9b91-9600a25ea609` y texto idéntico al local (SHA-256 `13fad0fcdc8928645008fb1800b9efbf1e68e84172ce566e7730f722b78cdd7c`). Sin cambios en índices, Auth, cuentas ni datos. Las versiones instaladas quedan sujetas al cierre; su interfaz puede mostrar un error hasta actualizarse al cliente con estado de pausa.
+- **NOT_RUN:** prueba de punta a punta en producción con cuentas de prueba y guardado desde dispositivo. App Check/Play Integrity, cuotas, borrado de cuenta e IAM siguen como controles independientes. No republicar el `HEAD` previo (`9e10537`) sin el cierre local: reabriría los rankings.
+
 ## Alcance e identidad
 
 Destino único `haychoriypaty`; Android con application ID/certificados reales. No crear otro proyecto, habilitar facturación, servicios con cargos o elegir región permanente sin autorización. SDK/Auth Google oficiales mantenidos compatibles con Unity requieren verificación de documentación vigente. No cambiar economía, objetivos, tiempos, recetas, reservas físicas, recuperación ni siete productos; no implementar 5%.

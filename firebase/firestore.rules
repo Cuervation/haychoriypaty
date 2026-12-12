@@ -148,64 +148,13 @@ service cloud.firestore {
       allow create: if owner(uid) && validMatch(uid, matchId);
       allow update, delete: if false;
     }
-    // Ranking de la hinchada (2026-11-25). One document per player with an apodo and Liga points;
-    // never the Google name, mail or any game state. Readable by any signed-in Google player; each one writes only its own.
-    function signedIn() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
-    }
-    function leaderboardShape(uid, d) {
-      return d.keys().hasOnly(['schemaVersion','uid','nickname','points','wonLevels','updatedAt'])
-        && d.schemaVersion == 1 && d.uid == uid
-        && d.nickname is string
-        && d.nickname.matches('^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.-]{1,14}[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]$')
-        && d.points is int && d.points >= 0 && d.points <= 3000
-        && d.wonLevels is int && d.wonLevels >= 0 && d.wonLevels <= 14
-        && d.updatedAt == request.time;
-    }
+    // Closed until results are computed by an authoritative service. Preserve the historic documents;
+    // old clients are denied too. None of these documents are needed for a private state commit.
     match /leaderboard/{uid} {
-      allow read: if signedIn();
-      allow create: if owner(uid) && leaderboardShape(uid, request.resource.data);
-      // Liga points and won canchas only ever grow; the apodo may change.
-      allow update: if owner(uid) && leaderboardShape(uid, request.resource.data)
-        && request.resource.data.points >= resource.data.points
-        && request.resource.data.wonLevels >= resource.data.wonLevels;
-      allow delete: if false;
-    }
-    // Per-court records are separate from Liga. Board ID is balance version + stable campaign ID.
-    function defenseLevelBoard(board) { return board.matches('^v2-(9|10|13|14)$'); }
-    function validLevelBoard(board) { return board.matches('^v1-(0|[1-9]|1[0-4])$') || defenseLevelBoard(board); }
-    function levelRecordShape(board, uid, d) {
-      return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt','customers'])
-        && (defenseLevelBoard(board)
-          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 120 : board == 'v2-10' ? 560 : 440)
-          : !('customers' in d))
-        && d.uid == uid
-        && d.nickname is string
-        && d.nickname.matches('^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.-]{1,14}[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]$')
-        && d.milliseconds is int && d.milliseconds > 0 && d.milliseconds <= 3600000
-        && d.achievedAt is timestamp
-        && d.nickname == get(/databases/$(database)/documents/leaderboard/$(uid)).data.nickname;
-    }
-    function betterLevelRecord(board, current, proposed) {
-      return defenseLevelBoard(board)
-        ? (proposed.customers > current.customers ||
-          (proposed.customers == current.customers && proposed.milliseconds < current.milliseconds))
-        : proposed.milliseconds < current.milliseconds;
-    }
-    function sameLevelRecord(board, current, proposed) {
-      return proposed.milliseconds == current.milliseconds
-        && (!defenseLevelBoard(board) || proposed.customers == current.customers);
+      allow read, write: if false;
     }
     match /levelLeaderboards/{board}/scores/{uid} {
-      allow read: if signedIn() && validLevelBoard(board);
-      allow create: if owner(uid) && validLevelBoard(board) && levelRecordShape(board, uid, request.resource.data)
-        && request.resource.data.achievedAt == request.time;
-      allow update: if owner(uid) && validLevelBoard(board) && levelRecordShape(board, uid, request.resource.data)
-        && ((betterLevelRecord(board, resource.data, request.resource.data)
-            && request.resource.data.achievedAt == request.time)
-          || (sameLevelRecord(board, resource.data, request.resource.data)
-            && request.resource.data.achievedAt == resource.data.achievedAt));
-      allow delete: if false;
+      allow read, write: if false;
     }
     // No other public profile, other-player state, deletes, or unscoped writes.
     match /{document=**} { allow read, write: if false; }
