@@ -39,10 +39,26 @@ namespace HayChoriYPaty
         }
         private Vector2 CustomerViewPosition(Vector2 position)
         {
-            position.y += CustomerViewOffsetY(CustomerCounterTopY(), layoutVerticalScale);
+            position.y += CustomerViewOffsetY(CustomerCounterTopY(), layoutVerticalScale)
+                - QueueRowLift(position.y, layoutVerticalScale);
             return position;
         }
         private static bool ShouldDrawOrderBubble(int visualRow) => visualRow < 2;
+
+        private const float RearRowLiftPerScale = 110f, RearRowLiftLimit = 22f;
+
+        // Screens shorter than 16:9 pack the rows so tight that the front bubbles cover the faces behind them.
+        // Raise everything behind the front row, growing smoothly as a fan advances. Returns authored units.
+        // The lift fades out half a row behind the second one, the highest point an order bubble can appear from, and
+        // never exceeds that half row: the HUD chips reserve their space from there.
+        private static float QueueRowLift(float queueY, float verticalScale)
+        {
+            float lift = Mathf.Min(RearRowLiftLimit, Mathf.Max(0f, 1f - verticalScale) * RearRowLiftPerScale,
+                StreetSimulation.QueueRowSpacing * .5f * verticalScale);
+            float behind = (StreetSimulation.FrontQueueY - queueY) / StreetSimulation.QueueRowSpacing;
+            float share = behind <= 1f ? Mathf.Clamp01(behind) : Mathf.Clamp01(Mathf.Abs(behind - 1.5f) * 2f);
+            return lift * share / Mathf.Max(.01f, verticalScale);
+        }
 
         private void DrawCustomer(StreetCustomer c, bool showOrderBubble)
         {
@@ -109,6 +125,7 @@ namespace HayChoriYPaty
         {
             // The visual row rounds to the nearest slot, so advancing customers can start
             // showing an order half a row behind the usual second row.
+            // QueueRowLift stays within this reserve, so the HUD chips and the minimum street height do not move.
             float customerY = StreetSimulation.FrontQueueY - secondRowOffset * StreetSimulation.QueueRowSpacing
                 + StreetSceneLayout.CustomerOffset(counter, verticalScale);
             return OrderBubbleLayoutBounds(OrderBubbleBounds(new Vector2(0f, customerY),
@@ -135,11 +152,23 @@ namespace HayChoriYPaty
         {
             if (items == null) return;
             // Reuse the authored speech shape; shorten vertical corners together with compact rows.
+            // The nine slices share edges, and an edge between two device pixels leaves a hairline there.
+            Matrix4x4 matrix = GUI.matrix;
+            bounds = Rect.MinMaxRect(SnapToDevicePixel(bounds.xMin, matrix.m00, matrix.m03),
+                SnapToDevicePixel(bounds.yMin, matrix.m11, matrix.m13),
+                SnapToDevicePixel(bounds.xMax, matrix.m00, matrix.m03),
+                SnapToDevicePixel(bounds.yMax, matrix.m11, matrix.m13));
+            float borderX = SnapToDevicePixel(20f, matrix.m00, 0f);
+            float borderY = SnapToDevicePixel(15f * contentScale, matrix.m11, 0f);
             for (int row = 0; row < 3; row++)
             for (int column = 0; column < 3; column++)
-                DrawRaw(OrderBubbleSlice(bounds, column, row, 20f, 15f * contentScale), items,
+                DrawRaw(OrderBubbleSlice(bounds, column, row, borderX, borderY), items,
                     OrderBubbleSlice(Items[11], column, row, 84f, 65f), true, false);
         }
+
+        /// <summary>Moves a logical coordinate so that <c>offset + value * scale</c> is a whole pixel.</summary>
+        private static float SnapToDevicePixel(float value, float scale, float offset) =>
+            Mathf.Approximately(scale, 0f) ? value : (Mathf.Round(offset + value * scale) - offset) / scale;
 
         private static Rect OrderIconBounds(Rect row, float contentScale) =>
             new Rect(row.x + 2f, row.y + contentScale, 26f * contentScale, Mathf.Max(1f, row.height - 2f * contentScale));

@@ -278,3 +278,12 @@ Pedido del usuario (referencia: la tarjeta de jugador arriba del menú y la fich
 - El mail se ve solo en esta ficha y solo del propio jugador; no se publica ni se registra. No cambian datos, reglas, economía ni el Ranking.
 
 Evidencia: prueba explícita PlayMode `ProfileScreensCapture` (tarjeta del barrio, ficha, edición, confirmación y sin sesión, a 575×1280 y 1080×1920) en `Logs/Acceptance/Profile-20261126/`, con datos de vista previa porque en el Editor no hay sesión de Firebase; comprueba además que tocar la tarjeta abre la ficha y que EDITAR, CERRAR SESIÓN, CANCELAR y VOLVER cambian de estado. **NOT_RUN:** guardar un apodo real, el teclado nativo y cerrar sesión en el celular.
+
+## Controles superiores reales en todas las pantallas — 2026-12-13
+
+Pedido del usuario: en teléfonos altos se veían los botones pintados en el arte (engranaje y parlante muy chicos y la pastilla cortada «…GURA»).
+
+- Se borraron esos tres dibujos del master `street-hub-stadium-v1` (mismo recurso y GUID, 841×1870), reconstruyendo el árbol y el cielo con `tools/art/hub-remove-painted-controls.swift`.
+- Engranaje y música son siempre botones estándar del juego, en las esquinas superiores del área segura (margen de 8 unidades, escalan con el ancho). Ya no dependen del recorte del arte ni reservan lugar para la antigua pastilla de cuenta.
+- Reemplaza lo dicho antes sobre zonas táctiles invisibles sobre botones pintados y el altavoz a la izquierda de CUENTA. Destinos, preferencia de música y tarjeta de perfil no cambian.
+- Verificado en el editor a 720×1280, 1080×2400 y 1640×2360. **NOT_RUN:** celular e iPad físicos.

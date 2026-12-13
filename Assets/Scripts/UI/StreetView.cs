@@ -43,7 +43,6 @@ namespace HayChoriYPaty
         private const string SanLorenzoBackgroundResource = "street-background-sanlorenzo-v1";
         private const string BocaBackgroundResource = "street-background-boca-v1";
         private const int RiverVisualLevelIndex = 7;
-        private const string RiverMuralResource = "street-mural-river-master-v1";
         private const string RiverHeaderExtensionResource = "street-river-header-extension-v1";
         private const string CamionerosBackgroundResource = "street-background-cgt-mural-v1";
         private const string LosRedondosBackgroundResource = "street-background-losredondos-v1";
@@ -82,7 +81,6 @@ namespace HayChoriYPaty
         /// shared far sidewalk is drawn under it, so Floresta shows one sidewalk, not two (2026-12-05).</summary>
         internal static readonly Rect MuralWallSource = new Rect(0, 0, 940, 231);
         private static readonly Rect MuralBounds = StreetSceneLayout.MuralBounds;
-        private static readonly Rect AllBoysSelectorMuralSource = new Rect(45, 0, 610, 280);
         private static readonly Rect ChicagoSelectorMuralSource = new Rect(180, 37, 524, 240);
         private static readonly int[][] LaterLevelCardProducts = {
             new[] { 0, 1, 2 }, new[] { 0, 1, 2 }, new[] { 3, 5, 6 }
@@ -342,16 +340,12 @@ namespace HayChoriYPaty
         private const int HubSettingsAction = 207, HubSettingsMusicAction = 208, HubSettingsBackAction = 209;
         private const int HubTopMusicAction = 210;
         private const string HubMusicEnabledPlayerPrefKey = "HayChoriYPaty.Hub.MusicEnabled";
-        private static readonly Rect HubSettingsArtworkSourceBounds = new Rect(1f, 121f, 40f, 40f);
-        private static readonly Rect HubMusicArtworkSourceBounds = new Rect(714f, 91f, 40f, 40f);
         private static readonly Rect HubSettingsPanelBounds = new Rect(48, 300, 444, 360);
         private static readonly Rect HubSettingsMusicButtonBounds = new Rect(76, 410, 388, 96);
         private static readonly Rect HubSettingsBackButtonBounds = new Rect(126, 520, 288, 96);
         private const float HubSettingsButtonWidth = 48f, HubSettingsButtonHeight = 48f;
-        private const float HubTopMusicButtonSize = 44f, HubTopControlsGap = 8f;
+        private const float HubTopMusicButtonSize = 44f;
         // Shared with FirebasePlayerSession so CUENTA and the music control stay aligned.
-        private const float HubAccountButtonRightInset = 126f, HubAccountButtonWidth = 110f;
-        private const float HubAccountButtonTop = 16f, HubAccountButtonHeight = 32f;
         private enum HubControlIconKind { Settings, Music, Muted }
         private static readonly GUIContent HubSettingsButtonContent = new GUIContent("", "Abrir configuración");
         private static readonly GUIContent HubMusicOnButtonContent = new GUIContent("", "Silenciar música");
@@ -458,6 +452,7 @@ namespace HayChoriYPaty
         private float clubPennantLogicalHeight = -1f;
         private Texture2D clubMuralTexture;
         private string clubMuralResource;
+        private Texture2D muralSideLeft, muralSideRight;
         private Texture2D allBoysFrontFans, allBoysWalkingFans;
         private Texture2D chicagoFrontFans, chicagoWalkingFans;
         private Texture2D velezFrontFans, velezWalkingFans;
@@ -850,7 +845,7 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Texture2D>(RacingBackgroundResource, loaded => racingBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(SanLorenzoBackgroundResource, loaded => sanLorenzoBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(BocaBackgroundResource, loaded => bocaBackground = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>(RiverMuralResource, loaded => riverMural = loaded);
+            yield return LoadStartupResourceAsync<Texture2D>(ClubVisualTheme.ForLevel(RiverVisualLevelIndex).MuralResource, loaded => riverMural = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(RiverHeaderExtensionResource, loaded => riverHeaderExtension = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(CamionerosBackgroundResource, loaded => camionerosBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(LosRedondosBackgroundResource, loaded => losRedondosBackground = loaded);
@@ -992,6 +987,7 @@ namespace HayChoriYPaty
             ReleaseUltimoChoripanResources();
             ReleaseHubCharacterAnimationsResources();
             ReleaseHubControlIcons();
+            if (cookingRingDot != null) Destroy(cookingRingDot);
             if (startupResourceRoutine != null) StopCoroutine(startupResourceRoutine);
             startupResourceRoutine = null;
             startupArtReady = false;
@@ -1489,7 +1485,8 @@ namespace HayChoriYPaty
         /// <summary>One cooking clock, shared by the campaign kitchen and Tower Defense; callers clear the centres per frame.</summary>
         private void DrawCookingRing(float cx, float cy, float progress, StreetWorkerRole role)
         {
-            const int segments = 24;
+            const int segments = 48;
+            if (cookingRingDot == null) cookingRingDot = CreateCookingRingDot();
             // Several real slots may share the same approach column. Stack only
             // their progress rings, rather than overlapping independent clocks.
             for (int attempt = 0; attempt <= cookingRingCenters.Count; attempt++)
@@ -1510,8 +1507,29 @@ namespace HayChoriYPaty
                 float radius = CookingRingRadius;
                 GUI.DrawTexture(new Rect(cx + Mathf.Cos(a) * radius - 1.5f,
                     cy + Mathf.Sin(a) * radius - CookingRingDotSize * .5f,
-                    CookingRingDotSize, CookingRingDotSize), Texture2D.whiteTexture);
+                    CookingRingDotSize, CookingRingDotSize), cookingRingDot);
             }
+        }
+
+        private Texture2D cookingRingDot;
+
+        // A round, antialiased dot: square white quads turned the clock into blocks on tablets.
+        private static Texture2D CreateCookingRingDot()
+        {
+            const int size = 32;
+            var dot = new Texture2D(size, size, TextureFormat.RGBA32, true)
+                { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.HideAndDontSave };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float distance = new Vector2(x + .5f - size * .5f, y + .5f - size * .5f).magnitude;
+                pixels[y * size + x] = new Color32(255, 255, 255,
+                    (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(size * .5f - distance)));
+            }
+            dot.SetPixels32(pixels);
+            dot.Apply(true, true);
+            return dot;
         }
 
         private const float LevelBadgeCrestSize = 32f;
@@ -1530,6 +1548,15 @@ namespace HayChoriYPaty
             if (measured + 8f > available)
                 levelTitle.fontSize = Mathf.Max(12, Mathf.FloorToInt(originalSize * (available - 8f) / measured));
             Rect[] layout = LevelBadgeLayoutForWidth(bounds, levelTitle.CalcSize(new GUIContent(caption)).x + 8f, crestWidth);
+            // On screens shorter than 16:9 the header band is thin; a full-size crest would reach into the cards.
+            float crestLimit = bounds.height + 8f;
+            if (showCrest && logicalCanvasHeight < H - 2f && layout[0].height > crestLimit)
+            {
+                Vector2 crestCenter = layout[0].center;
+                float shrink = crestLimit / layout[0].height;
+                layout[0].size *= shrink;
+                layout[0].center = crestCenter;
+            }
             if (showCrest) DrawLevelCrest(LevelBadgeCrestDisplaySlot(levelIndex, LayoutRect(layout[0]), crest), crest);
             levelTitle.normal.textColor = new Color(.005f, .035f, .16f);
             for (int y = -1; y <= 1; y++)

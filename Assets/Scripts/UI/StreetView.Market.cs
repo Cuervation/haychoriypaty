@@ -319,7 +319,9 @@ namespace HayChoriYPaty
             else
             {
                 DrawMarketClubHeader();
-                MarketText(new Rect(26, 176, 488, 22), StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "MODO DEFENSE" : "OBJETIVOS DEL PARTIDO", 18, new Color(.84f, .96f, 1f));
+                // A dark plate behind the caption: on light backdrops (All Boys) the pale text was hard to read.
+                DrawMarketBluePanel(new Rect(140, 173, 260, 28), MarketRoyalBlue);
+                MarketText(new Rect(146, 176, 248, 22), StreetSimulation.IsTowerDefenseLevel(game.Sim.LevelIndex) ? "MODO DEFENSE" : "OBJETIVOS DEL PARTIDO", 18, new Color(.84f, .96f, 1f));
             }
             DrawMarketObjectiveCards(game.Sim);
             Rect economy = MarketEconomyBoundsFor(game.Sim.ProductCount, compact);
@@ -561,13 +563,18 @@ namespace HayChoriYPaty
         }
         private Texture2D MarketSceneArt()
         {
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(VisualLevelIndex);
+            if (!StreetSimulation.IsTowerDefenseLevel(VisualLevelIndex) && theme.MuralFitWhole &&
+                PrepareGameplayMural(theme, out _, out _) == StreetSceneLayout.MuralKind.Themed)
+                return clubMuralTexture;
+
             switch (VisualLevelIndex)
             {
                 case 0: return muralArt; case 1: return chicagoBackground; case 2: return velezBackground;
                 case 3: return ferroBackground; case 4: return independienteBackground; case 5: return racingBackground;
                 case 6: return sanLorenzoBackground; case 7: return riverMural; case 8: return bocaBackground;
                 case 9: return camionerosBackground;
-                case StreetSimulation.HuracanBonusLevelId: return Resources.Load<Texture2D>("street-mural-huracan-master-v1");
+                case StreetSimulation.HuracanBonusLevelId: return Resources.Load<Texture2D>(ClubVisualTheme.ForLevel(VisualLevelIndex).MuralResource);
                 case StreetSimulation.ArgentinosJuniorsLevelId: return Resources.Load<Texture2D>("street-mural-argentinos-master-v1");
                 default: return losRedondosBackground;
             }

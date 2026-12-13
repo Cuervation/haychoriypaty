@@ -142,9 +142,12 @@ namespace HayChoriYPaty
         {
             DrawTowerDefenseCampaignHud();
             float top = TowerDefenseResponsiveLayout.PilgrimFooterTop(height, PilgrimFooterSourceLevelId);
+            ResponsiveFooterLayout pilgrimFooterLayout = PilgrimFooter(height);
+            // Same rule as the campaign footer: below 16:9 the panel starts just above the level name.
+            if (height < H - 2f)
+                top = Mathf.Min(top, pilgrimFooterLayout.LevelBadge.y * (height / H) - FooterHeaderPadding);
             DrawFooterBluePanel(LayoutRect(new Rect(0, top, W, height - top)), layoutVerticalScale);
             // Same caption as the source level's footer: club first, neighborhood second, with the level's crest.
-            ResponsiveFooterLayout pilgrimFooterLayout = PilgrimFooter(height);
             DrawPilgrimFooterPennants(pilgrimFooterLayout.Pennants);
             Rect badge = pilgrimFooterLayout.LevelBadge;
             DrawLevelBadge(PilgrimSourceLevelId,

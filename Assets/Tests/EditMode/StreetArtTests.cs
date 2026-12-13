@@ -24,8 +24,13 @@ namespace HayChoriYPaty.Tests
             Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
             object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { 7 });
             Assert.AreEqual("River Plate / Núñez", themes.GetProperty("ClubName").GetValue(theme));
-            Assert.AreEqual("street-mural-river-master-v1", themes.GetProperty("MuralResource").GetValue(theme));
-            Assert.NotNull(Resources.Load<Texture2D>("street-mural-river-master-v1"));
+            string resource = (string)themes.GetProperty("MuralResource").GetValue(theme);
+            Assert.AreEqual("street-mural-river-master-v2", resource);
+            Assert.AreEqual(new Rect(0f, 0f, 1f, 1f), themes.GetProperty("MuralSource").GetValue(theme));
+            Assert.AreEqual(true, themes.GetProperty("MuralFitWhole").GetValue(theme));
+            Texture2D mural = Resources.Load<Texture2D>(resource);
+            Assert.NotNull(mural);
+            Assert.AreEqual(new Vector2Int(1774, 887), new Vector2Int(mural.width, mural.height));
             Texture2D header = Resources.Load<Texture2D>("street-river-header-extension-v1");
             Assert.NotNull(header);
             Assert.AreEqual(2172, header.width); Assert.AreEqual(274, header.height);
@@ -487,30 +492,20 @@ namespace HayChoriYPaty.Tests
                 "Keep the mural size where there is already room for the full strip.");
         }
 
-        [TestCase(610f, 1356f)]
-        [TestCase(768f, 1024f)]
-        [TestCase(600f, 600f)]
-        public void HuracanReplacesItsFormerMuralFootWithTheSharedSidewalk(float screenWidth, float screenHeight)
+        [Test]
+        public void HuracanLaysOutItsMuralLikeTheOtherNormalLevels()
         {
             Type layout = Type.GetType("HayChoriYPaty.StreetSceneLayout, Assembly-CSharp", true);
-            Type view = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-            Texture2D art = Resources.Load<Texture2D>("street-mural-huracan-master-v1");
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { 11 });
+            string resource = (string)themes.GetProperty("MuralResource").GetValue(theme);
+            Assert.AreEqual("street-mural-huracan-master-v2", resource);
+            Assert.AreEqual(true, themes.GetProperty("MuralFitWhole").GetValue(theme));
+            Assert.AreEqual("SharedFarSidewalk",
+                layout.GetMethod("FarSidewalkKindForLevel").Invoke(null, new object[] { 11 }).ToString());
+            Texture2D art = Resources.Load<Texture2D>(resource);
             Assert.NotNull(art);
-            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
-            float canvasHeight = screenHeight * 540f / screenWidth;
-            float naturalHeight = 540f * art.height / art.width;
-            Rect original = (Rect)layout.GetMethod("ThemedMuralBand").Invoke(null,
-                new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 0f });
-            Rect raised = (Rect)layout.GetMethod("RaiseMuralForFarSidewalk").Invoke(null, new object[] { original });
-            Rect sidewalk = (Rect)layout.GetMethod("FarSidewalkBounds").Invoke(null, new object[] { raised });
-
-            Assert.AreEqual(original.size, raised.size, "Translate the mural; do not scale or recrop the art.");
-            Assert.AreEqual(original.x, raised.x);
-            Assert.AreEqual(original.y - 24f, raised.y, .001f);
-            Assert.AreEqual(new Rect(raised.x, raised.yMax, raised.width, 24f), sidewalk);
-            Assert.AreEqual(original.yMax, sidewalk.yMax, .001f, "The curb ends at the old mural edge.");
-            float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
-            Assert.LessOrEqual(sidewalk.yMax, counterTop + .001f, "Do not extend into the counter even in square views.");
+            Assert.AreEqual(new Vector2Int(1774, 887), new Vector2Int(art.width, art.height));
         }
 
         [TestCase(540f)] [TestCase(1080f)] [TestCase(2160f)]
@@ -1520,7 +1515,15 @@ namespace HayChoriYPaty.Tests
 
             Assert.AreEqual("street-mural-real-v5", View.GetField("MuralResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
             Assert.AreEqual("street-background-chicago-v2", View.GetField("ChicagoBackgroundResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
-            Assert.NotNull(Resources.Load<Texture2D>("street-mural-real-v5"), "Floresta card uses the All Boys mural");
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object allBoys = themes.GetMethod("ForLevel").Invoke(null, new object[] { 0 });
+            string mural = (string)themes.GetProperty("MuralResource").GetValue(allBoys);
+            Assert.AreEqual("street-mural-allboys-master-v1", mural, "Floresta card uses the same mural as gameplay.");
+            Assert.AreEqual(new Rect(0, 0, 1, 1), themes.GetProperty("MuralSource").GetValue(allBoys));
+            Assert.AreEqual(true, themes.GetProperty("MuralFitWhole").GetValue(allBoys));
+            Texture2D allBoysArt = Resources.Load<Texture2D>(mural);
+            Assert.NotNull(allBoysArt);
+            Assert.AreEqual(new Vector2Int(1774, 887), new Vector2Int(allBoysArt.width, allBoysArt.height));
             Assert.NotNull(Resources.Load<Texture2D>("street-allboys-crest"));
             Assert.NotNull(Resources.Load<Texture2D>("street-background-chicago-v2"), "Nueva Chicago card uses its own mural scene");
             Assert.NotNull(Resources.Load<Texture2D>("street-new-chicago-crest-v1"));
@@ -1850,13 +1853,37 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        [TestCase(0, "street-mural-allboys-master-v1")]
+        [TestCase(1, "street-mural-chicago-master-v1")]
+        [TestCase(2, "street-mural-velez-master-v2")]
+        [TestCase(3, "street-mural-ferro-master-v1")]
+        [TestCase(4, "street-mural-independiente-master-v1")]
+        [TestCase(5, "street-mural-racing-master-v1")]
+        [TestCase(6, "street-mural-sanlorenzo-master-v1")]
+        [TestCase(7, "street-mural-river-master-v2")]
+        [TestCase(8, "street-mural-boca-master-v1")]
+        [TestCase(11, "street-mural-huracan-master-v2")]
+        [TestCase(12, "street-mural-argentinos-master-v1")]
+        public void NormalLevelUsesItsCurrentWholeMural(int level, string expectedResource)
+        {
+            Type themes = Type.GetType("HayChoriYPaty.ClubVisualTheme, Assembly-CSharp", true);
+            object theme = themes.GetMethod("ForLevel").Invoke(null, new object[] { level });
+            string resource = (string)themes.GetProperty("MuralResource").GetValue(theme);
+            Assert.AreEqual(expectedResource, resource);
+            Assert.AreEqual(new Rect(0f, 0f, 1f, 1f), themes.GetProperty("MuralSource").GetValue(theme));
+            Assert.AreEqual(true, themes.GetProperty("MuralFitWhole").GetValue(theme));
+            Texture2D artwork = Resources.Load<Texture2D>(resource);
+            Assert.NotNull(artwork);
+            Assert.AreEqual(new Vector2Int(1774, 887), new Vector2Int(artwork.width, artwork.height));
+        }
+
         [Test]
         public void ThemedMuralsImportAtTheirAuthoredNonPowerOfTwoDimensions()
         {
             string[] names = { "street-mural-velez-master-v1", "street-mural-ferro-master-v1",
                 "street-mural-independiente-master-v1", "street-background-sanlorenzo-v1", "street-background-boca-v1",
                 "street-background-cgt-mural-v1", "street-background-losredondos-v1" };
-            Vector2Int[] dimensions = { new Vector2Int(2116, 743), new Vector2Int(1898, 829), new Vector2Int(2054, 766),
+            Vector2Int[] dimensions = { new Vector2Int(2116, 743), new Vector2Int(1774, 887), new Vector2Int(1774, 887),
                 new Vector2Int(887, 1774), new Vector2Int(887, 1774), new Vector2Int(2048, 1024), new Vector2Int(941, 1672) };
             for (int i = 0; i < names.Length; i++)
             {

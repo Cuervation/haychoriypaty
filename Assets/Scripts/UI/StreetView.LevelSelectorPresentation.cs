@@ -64,8 +64,15 @@ namespace HayChoriYPaty
                 float tileHeight = pavement.height * W / pavement.width;
                 for (float y = 0; y < height; y += tileHeight)
                     DrawSelectorRaw(new Rect(0, y, W, tileHeight), muralArt, pavement);
-                DrawSelectorRaw(new Rect(0, 0, W, 161f), muralArt,
-                    new Rect(0, 0, muralArt.width, 280f));
+                var header = new Rect(0, 0, W, 161f);
+                ClubVisualTheme floresta = ClubVisualTheme.ForLevel(0);
+                if (PrepareGameplayMural(floresta, out Rect source, out _) == StreetSceneLayout.MuralKind.Themed)
+                {
+                    float width = Mathf.Min(header.width, header.height * source.width / source.height);
+                    float side = (header.width - width) * .5f;
+                    if (side > .5f) DrawMuralSideWalls(header, side);
+                    DrawSelectorRaw(new Rect(side, header.y, width, header.height), clubMuralTexture, source);
+                }
                 GUI.color = new Color(.08f, .055f, .035f, .08f);
                 GUI.DrawTexture(new Rect(0, 0, W, height), Texture2D.whiteTexture);
             }
@@ -218,24 +225,11 @@ namespace HayChoriYPaty
         private Texture2D CreateLevelSelectorCardSurface(int index, bool unlocked)
         {
             const int width = 488, height = 368;
-            Texture2D artwork;
-            Rect source;
-            if (index == 0) { artwork = muralArt; source = AllBoysSelectorMuralSource; }
-            else if (index >= 2 && index <= 3)
-            {
-                string resource = index == 2 ? VelezBackgroundResource : index == 3 ? FerroBackgroundResource : IndependienteBackgroundResource;
-                artwork = Resources.Load<Texture2D>(resource);
-                float top = index == 2 ? 48f : index == 3 ? 215f : 120f;
-                source = new Rect(0, top, artwork.width, artwork.width * 122f / 236f);
-            }
-            else
-            {
-                ClubVisualTheme theme = ClubVisualTheme.ForLevel(index);
-                artwork = Resources.Load<Texture2D>(theme.MuralResource);
-                Rect uv = theme.MuralSource;
-                source = new Rect(uv.x * artwork.width, uv.y * artwork.height,
-                    uv.width * artwork.width, uv.height * artwork.height);
-            }
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(index);
+            Texture2D artwork = Resources.Load<Texture2D>(theme.MuralResource);
+            Rect uv = theme.MuralSource;
+            Rect source = new Rect(uv.x * artwork.width, uv.y * artwork.height,
+                uv.width * artwork.width, uv.height * artwork.height);
             // Crop a real source region to fill the thumbnail, without stretching edge pixels.
             float aspect = 236f / 122f;
             if (source.width / source.height > aspect)

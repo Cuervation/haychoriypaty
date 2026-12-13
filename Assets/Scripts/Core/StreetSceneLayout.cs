@@ -66,21 +66,6 @@ namespace HayChoriYPaty
             return Mathf.Clamp(CounterTop(canvasHeight) - gap, 0f, naturalHeight);
         }
 
-        /// <summary>Row (0–1 from the top) where the wall of San Lorenzo's neighborhood plate meets its sidewalk.</summary>
-        public const float SanLorenzoBackdropWallFoot = 515f / 1774f;
-
-        /// <summary>
-        /// Source rect (texture pixels, top origin) of a neighborhood plate that fills a full-width mural band behind a
-        /// narrower mural: full plate width, the band's aspect, ending at the plate's wall foot so both walls share a base.
-        /// </summary>
-        public static Rect MuralSideFillSource(Vector2 textureSize, Rect band, float wallFootNormalized)
-        {
-            if (textureSize.x <= 0f || textureSize.y <= 0f || band.width <= 0f || band.height <= 0f) return Rect.zero;
-            float height = Mathf.Min(textureSize.y, textureSize.x * band.height / band.width);
-            float bottom = Mathf.Clamp(wallFootNormalized * textureSize.y, height, textureSize.y);
-            return new Rect(0f, bottom - height, textureSize.x, height);
-        }
-
         /// <summary>
         /// Mural below the HUD, sized by priority: the street gives up space first down to its minimum, then the
         /// mural down to <see cref="MuralMinimumHeight"/>; past that the street goes below its minimum. Never the counter.
@@ -143,10 +128,6 @@ namespace HayChoriYPaty
             Vector2 size = ReferenceBackdropSize * scale;
             return new Rect((Width - size.x) * .5f, (canvasHeight - size.y) * .5f, size.x, size.y);
         }
-        /// <summary>Replace the bottom strip of the old mural with the sidewalk, without scaling the mural.</summary>
-        public static Rect RaiseMuralForFarSidewalk(Rect muralBounds) => muralBounds.height <= 0f ? muralBounds
-            : new Rect(muralBounds.x, muralBounds.y - FarSidewalkHeight, muralBounds.width, muralBounds.height);
-
         /// <summary>The far-side sidewalk used in Tower Defense, immediately below the mural.</summary>
         public static Rect FarSidewalkBounds(Rect muralBounds)
         {
@@ -166,6 +147,12 @@ namespace HayChoriYPaty
             float sy = textureSize.y / ReferenceBackdropSize.y;
             // Use a grout-free interior (source rows 935–1055), clear of both nearby joints and their filter taps.
             return new Rect(0f, 935f * sy, textureSize.x, 120f * sy);
+        }
+        /// <summary>Continuous tiled floor under the Tower Defense stalls: one joint row, no counter or footer.</summary>
+        public static Rect StallFloorSource(Vector2 textureSize)
+        {
+            float sy = textureSize.y / ReferenceBackdropSize.y;
+            return new Rect(0f, 800f * sy, textureSize.x, 210f * sy);
         }
         public static float PavementContinuationTileHeight(float canvasHeight, Vector2 textureSize)
         {
@@ -226,14 +213,12 @@ namespace HayChoriYPaty
 
         /// <summary>
         /// Strip under the mural: <see cref="SharedFarSidewalk"/> reserves it above the counter,
-        /// <see cref="SharedFarSidewalkRaisingMural"/> lifts the mural instead (Huracán), and
         /// <see cref="MuralFootStrip"/> is the legacy thin pixel-capped strip, now only reported for Los Redondos (TD).
         /// </summary>
-        public enum FarSidewalkKind { None, SharedFarSidewalk, SharedFarSidewalkRaisingMural, MuralFootStrip }
+        public enum FarSidewalkKind { None, SharedFarSidewalk, MuralFootStrip }
 
         public static FarSidewalkKind FarSidewalkKindForLevel(int levelId)
         {
-            if (levelId == StreetSimulation.HuracanBonusLevelId) return FarSidewalkKind.SharedFarSidewalkRaisingMural;
             // Tower Defense levels draw their own 24-unit far sidewalk (DrawTowerDefenseSceneLayers); ID10 keeps its legacy kind.
             if (levelId == StreetSimulation.LosRedondosTowerDefenseCampaignLevelId) return FarSidewalkKind.MuralFootStrip;
             if (levelId == StreetSimulation.TowerDefenseCampaignLevelId ||
@@ -319,8 +304,6 @@ namespace HayChoriYPaty
             {
                 muralBand = MuralBand(canvasHeight, hudBottom,
                     activeCooks ? authoredMural : Mathf.Max(authoredMural, muralNaturalHeight), reserve);
-                if (sidewalk == FarSidewalkKind.SharedFarSidewalkRaisingMural)
-                    muralBand = RaiseMuralForFarSidewalk(muralBand);
             }
 
             Rect farSidewalk = sidewalk == FarSidewalkKind.None ? Rect.zero

@@ -626,6 +626,10 @@ Sin problemas en el resto. Las bandas oscuras a los costados de los Tower Defens
 
 A pedido del usuario, el partido de Vélez (ID2) suma la misma franja de 24 unidades lógicas que Independiente, Argentinos y Los Redondos (TD): recorte del fondo base, pegada al borde inferior del mural y detrás de la hinchada. El mural no cambia; sólo en pantallas con poco alto se acorta su encuadre lo necesario para no cubrir el mostrador. No cambia colas, mostrador, estaciones ni recorridos.
 
+### Vélez — nuevo mural de Villa Luro — 2026-12-12
+
+Vélez (ID2) usa el PNG aportado `street-mural-velez-master-v2.png` (1774×887) en la partida y en la tarjeta del selector. En partida se ajusta entero y proporcional con la regla de Ferro y Boca. Se conserva la franja de vereda, el fondo de barrio y el arte anterior.
+
 ### Racing — vereda debajo del mural — 2026-12-02
 
 A pedido del usuario, el partido de Racing (ID5) suma la misma franja de 24 unidades lógicas que Vélez. Con cocineros activos el mural conserva su banda sin cambios: ya deja libre el espacio de la franja antes del mostrador.
@@ -643,7 +647,11 @@ A pedido del usuario («que River tenga la vereda que tienen Los Redondos, sin m
 
 A pedido del usuario («que en esta resolución tengan todos 54 px y después se adapte según las resoluciones como hoy tienen las de 54 px»), **todos los niveles normales** usan la vereda compartida de Chicago, Vélez, Argentinos, Independiente y Racing (`FarSidewalkKind.SharedFarSidewalk`): 24 unidades lógicas pegadas al borde inferior del mural, con el mismo recorte de baldosa y cordón del fondo base. En un teléfono de 1220 px de ancho mide 54 px, y escala con el ancho de la pantalla como las demás. Se suman All Boys (ID0), San Lorenzo (ID6) y Boca (ID8), que no tenían vereda. Ferro (ID3) y River (ID7) dejan la franja fina de 25 px y pasan a esta vereda; esto **reemplaza** la sección «River — vereda de Los Redondos» y la vereda fina de Ferro de 2026-10-31.
 
-La vereda reserva lugar como en Chicago: primero cede la calle hasta su mínimo y después el mural (orden de reducción de la fase 3); el mostrador, la cocina y los botones no se mueven. Huracán conserva su variante, que sube el mural. Los Tower Defense dibujan su propia vereda de 24 unidades y no cambian. Medición en el Motorola Edge 60 Fusion antes del cambio (2026-12-03): las veredas compartidas coincidían al píxel con Unity a 1220×2712 (54 px).
+La vereda reserva lugar como en Chicago: primero cede la calle hasta su mínimo y después el mural (orden de reducción de la fase 3); el mostrador, la cocina y los botones no se mueven. Huracán tuvo una variante que subía el mural; desde el 2026-12-12 se arma como los demás. Los Tower Defense dibujan su propia vereda de 24 unidades y no cambian. Medición en el Motorola Edge 60 Fusion antes del cambio (2026-12-03): las veredas compartidas coincidían al píxel con Unity a 1220×2712 (54 px).
+
+### River — nuevo mural de Núñez — 2026-12-12
+
+River (ID7) usa el PNG aportado `street-mural-river-master-v2.png` (1774×887) en partida, en la tarjeta del selector y como fondo del Mercado. En partida se muestra entero y proporcional; si la pantalla es corta, la extensión de pared original cubre los costados. Se conserva la vereda común y el arte anterior.
 
 ### All Boys — una sola vereda — 2026-12-05
 
@@ -652,13 +660,21 @@ Pedido del usuario: en All Boys se veían dos veredas. El mural fijo (`street-mu
 - [x] PASS EditMode `StreetScreenBlocksTests` + `StreetArtTests` **342/342**, incluido el nuevo `AllBoysShowsOnlyTheSharedSidewalkUnderAnUncroppedWall` (1220×2712, 1080×1920, 768×1024).
 - [x] PASS PlayMode `AuditSelectorAndSaleViewTests.AllBoysGameplayShowsASingleSidewalkUnderTheMural` 1/1; captura Game View 610×1356 revisada: `Logs/Acceptance/QA-Selector-And-Sale/frames/610x1356-allboys-una-vereda.png` (una vereda, escudo entero). **NOT_RUN:** teléfono.
 
+### All Boys — mural completo de Floresta — 2026-12-12
+
+All Boys (ID0) usa el PNG aportado `street-mural-allboys-master-v1.png` (1774×887) en partida y en la tarjeta del selector. En partida y derrota se dibuja entero y proporcional, con el mismo ajuste para pantallas cortas que Ferro y Boca. En partida conserva una sola vereda, la franja común. La regla del recorte fijo del 2026-12-05 queda como antecedente del mural viejo; el recurso anterior sigue disponible para el fondo general del selector y el Mercado.
+
 ### Racing — el cartel no se corta en pantallas cortas — 2026-12-02
 
 En 16:9 y tablets la banda del mural es más baja que el arte. El recorte vertical de Racing sigue centrado salvo que corte el cartel «La cuna del aliento»; en ese caso se ancla a su borde inferior y recorta arriba (`StreetSceneLayout.CoverKeepingRow`).
 
+### Racing — mural completo de Avellaneda — 2026-12-12
+
+Racing (ID5) usa la imagen aportada `street-mural-racing-master-v1.png` (1774×887) tanto en la partida como en la miniatura del selector. En partida se muestra completa y proporcional, con el mismo ajuste para pantallas cortas que Ferro y Boca. Esto reemplaza el recorte que se usaba para que no se cortara el cartel del mural anterior. El fondo de barrio `street-background-racing-v1` se conserva.
+
 ### Bloques de la pantalla de juego — fase 1 — 2026-12-02
 
-`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (desde 2026-12-03, compartida en todos los niveles normales; Huracán sube el mural; los Tower Defense dibujan la suya). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
+`StreetSceneLayout.GameplayBlocks` es la única fuente de los bloques de la partida, de arriba abajo: HUD, mural, vereda, calle, mostrador, cocina y pie (más el rectángulo del fondo). Trabaja en el lienzo lógico de pantalla completa que usa el fondo (ancho 540); los botones del pie siguen ubicándose en el área segura con `BuildResponsiveFooterLayoutCore`. La calle es lo que queda entre la vereda (o el mural) y el mostrador. `FarSidewalkKindForLevel` define la vereda de cada nivel (desde 2026-12-03, compartida en todos los niveles normales; los Tower Defense dibujan la suya; la variante de Huracán que subía el mural se quitó el 2026-12-12). El fondo, el mural y la vereda se dibujan desde esos rectángulos; los valores no cambiaron (`StreetScreenBlocksTests`). Plan completo y fases siguientes: `docs/PLAN_BLOQUES_PANTALLA.md`.
 
 ### Bloques de la pantalla de juego — fase 2 — 2026-12-03
 
@@ -672,7 +688,7 @@ Reglas de adaptación confirmadas por el usuario (`docs/PLAN_BLOQUES_PANTALLA.md
 - **Mínimo de la calle:** `StreetMinimumHeight(vs) = 44 + 48·vs + min(88, 56·vs)`, el espacio de la primera fila de hinchada y la segunda con su globo de pedido (el mismo tope que `TopProjectedOrderBubbleY` para la segunda fila).
 - **Orden de reducción** (`StreetSceneLayout.MuralBand`): primero la calle cede hasta su mínimo; después el mural, hasta 88 unidades (`MuralMinimumHeight`, deja entero el cartel de Racing); si aún no alcanza, la calle queda por debajo de su mínimo (decisión «cede la calle»). Nunca el mostrador ni los botones. Murales fijos y de cocineros activos siguen la misma regla; la vereda compartida se reserva también con cocineros activos. Desde 2026-12-03 ningún nivel normal usa la franja fina.
 - **Banderines:** se muestran a su alto completo sólo si entran junto con los botones; si no, no se muestran (nunca achicados). Argentinos (ID12, «Nivel 4») los muestra como los niveles 1–5.
-- **20:9 no cambia**, salvo Huracán, cuyo mural alto (≈236) baja a lo que deja la calle mínima.
+- **20:9 no cambia**, salvo Huracán, cuyo mural alto (≈236) baja a lo que deja la calle mínima (hasta el 2026-12-12; hoy se arma como los demás).
 
 ## Atlas de hinchas: importación sin reescalado — 2026-12-08
 
@@ -733,3 +749,25 @@ Las dos banderas del cartel de victoria (`StreetView.Victory.cs`, `TryGetClubFla
 
 ## Guía del barrio — 2026-12-10 (reemplaza el globo crema de los tutoriales)
 - El Parrillero habla desde un globo blanco de historieta con contorno negro, título Luckiest Guy rojo inclinado, flecha amarilla curva con contorno negro hasta el elemento nuevo, foco con aro amarillo y el resto oscurecido; CTA naranja de `DrawStandardButton` (SIGUIENTE / ¡DALE!) y «Saltar» en texto. Reemplaza el globo crema 320×140, el CTA azul y SALTAR de las secciones de 2026-10-25 y P-01 (los colores de texto siguen fijos bajo el puntero). Detalle, textos y niveles: [tutoriales-barrio.md](features/tutoriales-barrio.md).
+
+### Niveles normales — pared a la cal a los costados del mural — 2026-12-12
+
+Pedido del usuario (iPad): cuando el mural se achica y no ocupa todo el ancho, los costados se completan con pared. Entre las muestras (pintadas, revoque, verde liso, cemento y seis ladrillos) eligió el **ladrillo blanqueado a la cal**, probó en Chicago y pidió ponerlo en **todos los niveles normales** (los 11 con `ClubVisualTheme.MuralFitWhole`). El mural sigue entero, centrado y sin deformar. A cada lado va `street-mural-side-lime-{left,right}-v1` (887×887), a la escala del mural y recortada desde su borde exterior. Aparece cuando la franja es más baja que el mural a todo el ancho (tablets). Huracán dejó su franja elevada, que lo mostraba muy chico también en teléfonos, y se arma como los demás. **Reemplaza** el relleno con el fondo de barrio de San Lorenzo (2026-12-09) y River (2026-12-12); se quitaron `MuralSideFillSource` y su prueba. Los Tower Defense no cambian. Arte original generado por `tools/art/mural-side-lime-wall.swift`. Aspecto en el iPad físico: `NOT_RUN`.
+
+### Murales vigentes en la app — 2026-12-13
+
+Las miniaturas, el Mercado, la pizarra y la partida deben usar el mural actual de cada nivel normal de `ClubVisualTheme`; el encabezado del selector usa el All Boys nuevo. La tanda pendiente de la APK anterior abarca All Boys, Vélez, Ferro, Racing, River, Boca y Huracán. Los fondos anteriores se conservan como insumos de vereda, calle y ambientación, no como mural principal. Las otras canchas conservan su arte vigente; no se reemplazan los murales de Tower Defense.
+
+### Revisión a resolución de iPad (1640×2360) — 2026-12-13
+
+Correcciones pedidas tras revisar el juego a esa resolución en el editor. Las tres primeras valen en toda pantalla; las del pie y las filas rigen solo en pantallas más bajas que 16:9 (lienzo lógico menor a 960).
+
+- **Carteles del Barrio:** la animación agranda solo la silueta de cada cartel (contorno definido en píxeles del arte maestro, borde suavizado), no un rectángulo con pared y reja que se veía como un recuadro.
+- **Piso de los puestos en Tower Defense:** vereda y piso se dibujan de una sola vez desde el piso embaldosado del fondo; reemplaza los dos recortes que dejaban una costura.
+- **Globos de pedido:** los nueve cortes se alinean a píxeles enteros, sin líneas finas entre filas.
+- **Engranaje y reloj de cocción:** bordes suavizados (ícono de 128 px con muestreo 4×4; 48 puntos redondos).
+- **Filas de atrás (bajo 16:9):** suben hasta 22 unidades para que los globos de la fila delantera no tapen las caras. Los contadores de objetivos y la altura mínima de calle no cambian.
+- **Nombre del nivel (bajo 16:9):** el panel azul del pie empieza apenas arriba del nombre y el escudo se achica para no pisar las tarjetas. Vale también para Tower Defense.
+- **Detalles:** «Objetivos del partido» lleva una placa azul en el Mercado. La franja negra de las banderas de Chicago se mantiene: es la de la camiseta.
+- **Sin cambios:** los dos hinchas del borde inferior del Barrio son parte del arte único de fondo y quedan cortados en iPad. La «O» más baja de la tipografía (Mozo, Permisos) es propia de la fuente.
+- **Pendiente:** iPad físico (zona segura, barra inferior y texturas comprimidas) `NOT_RUN`.

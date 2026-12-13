@@ -30,15 +30,18 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void AccountButtonGrowsWithTheScreenAndStaysInsideIt()
+        public void SettingsAndMusicSitInTheTopCornersOfTheSafeArea()
         {
-            Rect reference = Bounds("HubAccountButtonScreenBounds", new Vector2(540, 960), false);
-            Rect wide = Bounds("HubAccountButtonScreenBounds", new Vector2(1080, 2400), false);
-            Assert.AreEqual(reference.width * 2f, wide.width, .01f);
-            Assert.AreEqual(reference.height * 2f, wide.height, .01f);
-            Assert.AreEqual(reference.y, wide.y, .01f, "The top offset stays so the button keeps covering the baked account pill.");
-            Assert.LessOrEqual(wide.xMax, 1080f);
-            Assert.GreaterOrEqual(wide.xMin, 0f);
+            var screen = new Vector2(1080, 2400);
+            var safe = new Rect(0f, 80f, 1080f, 2200f); // bottom-left origin: 120 px reserved at the top
+            MethodInfo settingsBounds = View.GetMethod("HubSettingsButtonScreenBounds", Static);
+            MethodInfo musicBounds = View.GetMethod("HubTopMusicButtonScreenBounds", Static);
+            var settings = (Rect)settingsBounds.Invoke(null, new object[] { screen, safe });
+            var music = (Rect)musicBounds.Invoke(null, new object[] { screen, safe });
+            Assert.AreEqual(16f, settings.xMin, .01f);
+            Assert.AreEqual(1064f, music.xMax, .01f);
+            Assert.AreEqual(136f, settings.yMin, .01f, "Below the reserved top of the screen.");
+            Assert.AreEqual(settings.yMin, music.yMin, .01f);
         }
 
         [TestCase(540, 960)]

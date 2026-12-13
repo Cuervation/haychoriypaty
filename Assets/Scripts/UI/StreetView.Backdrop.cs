@@ -36,7 +36,7 @@ namespace HayChoriYPaty
         private Texture2D CurrentGameplayBackdrop()
         {
             if (game == null || game.Sim == null) return backdrop;
-            if (VisualLevelIndex == RiverVisualLevelIndex && riverMural != null) return riverMural;
+            if (VisualLevelIndex == RiverVisualLevelIndex) return riverHeaderExtension != null ? riverHeaderExtension : backdrop;
             if (game.Sim.LevelIndex == 1 && chicagoBackground != null) return chicagoBackground;
             if (game.Sim.LevelIndex == 2 && velezBackground != null) return velezBackground;
             if (game.Sim.LevelIndex == 3 && ferroBackground != null) return ferroBackground;
@@ -248,8 +248,7 @@ namespace HayChoriYPaty
             if (clubMuralTexture == null) return;
             if (ClubVisualTheme.ForLevel(VisualLevelIndex).MuralFitWhole)
             {
-                // Whole image, no crop. When the band was shortened (tablets) the image keeps its proportions, centred,
-                // and the club's own neighborhood wall fills the sides (2026-12-09, visual audit VQA-01).
+                // Whole image, no crop. When the band is shorter than the mural's full-width height (tablets) the image keeps its proportions, centred, between two whitewashed brick walls.
                 Rect whole = new Rect(0f, 0f, clubMuralTexture.width, clubMuralTexture.height);
                 float width = band.height * clubMuralTexture.width / Mathf.Max(1f, clubMuralTexture.height);
                 if (width >= band.width - .5f)
@@ -257,11 +256,7 @@ namespace HayChoriYPaty
                     DrawRaw(band, clubMuralTexture, whole, true, false);
                     return;
                 }
-                Texture2D neighborhood = CurrentGameplayBackdrop();
-                if (neighborhood != null && neighborhood != clubMuralTexture)
-                    DrawRaw(band, neighborhood, StreetSceneLayout.MuralSideFillSource(
-                        new Vector2(neighborhood.width, neighborhood.height), band, StreetSceneLayout.SanLorenzoBackdropWallFoot),
-                        true, false);
+                DrawMuralSideWalls(band, (band.width - width) * .5f);
                 DrawRaw(new Rect(band.x + (band.width - width) * .5f, band.y, width, band.height), clubMuralTexture, whole, true, false);
                 return;
             }
@@ -271,13 +266,29 @@ namespace HayChoriYPaty
                     StreetSceneLayout.RacingBannerBottom * clubMuralTexture.height);
             // Draw an independent neighborhood continuation behind the HUD. Prefer the full
             // club backdrop when the cropped mural has no suitable matching pixels above it.
-            Texture2D continuation = VisualLevelIndex == RiverVisualLevelIndex && riverHeaderExtension != null
-                ? riverHeaderExtension : CurrentGameplayBackdrop();
+            Texture2D continuation = CurrentGameplayBackdrop();
             if (continuation != null && continuation != clubMuralTexture)
                 DrawMuralHeaderFromBackdrop(continuation, band);
             else
                 DrawMuralContinuation(clubMuralTexture, source, band);
             DrawRawCover(band, clubMuralTexture, source);
+        }
+
+        /// <summary>
+        /// Brick walls on both sides of a shortened mural. Each keeps the mural's scale and is cut from its outer
+        /// edge, so the wall reads the same on any aspect.
+        /// </summary>
+        private void DrawMuralSideWalls(Rect band, float side)
+        {
+            if (muralSideLeft == null) muralSideLeft = Resources.Load<Texture2D>("street-mural-side-lime-left-v1");
+            if (muralSideRight == null) muralSideRight = Resources.Load<Texture2D>("street-mural-side-lime-right-v1");
+            if (muralSideLeft == null || muralSideRight == null || band.height <= 0f) return;
+            float leftPixels = Mathf.Min(muralSideLeft.width, side * muralSideLeft.height / band.height);
+            float rightPixels = Mathf.Min(muralSideRight.width, side * muralSideRight.height / band.height);
+            DrawRaw(new Rect(band.x, band.y, side, band.height), muralSideLeft,
+                new Rect(muralSideLeft.width - leftPixels, 0f, leftPixels, muralSideLeft.height), true, false);
+            DrawRaw(new Rect(band.xMax - side, band.y, side, band.height), muralSideRight,
+                new Rect(0f, 0f, rightPixels, muralSideRight.height), true, false);
         }
 
         private static void DrawMuralHeaderFromBackdrop(Texture2D texture, Rect muralBand)
@@ -315,6 +326,22 @@ namespace HayChoriYPaty
             Rect destination = new Rect(muralBand.x, muralBand.y - extensionHeight,
                 muralBand.width, extensionHeight);
             DrawRaw(destination, texture, source, true, false);
+        }
+
+        private const float FooterHeaderPadding = 5f;
+
+        // Screens shorter than 16:9 have no room between the kitchen field and the cards for the level name:
+        // the blue panel starts just above it, so name and crest sit on the footer instead of straddling its edge.
+        private float FooterPanelTop(float fieldBottom, Rect safeViewport)
+        {
+            if (game?.Sim == null || safeViewport.width <= 0f) return fieldBottom;
+            float safeHeight = CanvasLogicalHeight(safeViewport);
+            if (safeHeight >= H - 2f) return fieldBottom;
+            Rect badge = CurrentResponsiveFooter(game.Sim, safeHeight,
+                SafeAreaBottomInsetLogical(safeViewport, Screen.height)).LevelBadge;
+            float headerTop = badge.y * safeHeight / H - FooterHeaderPadding;
+            return Mathf.Min(fieldBottom,
+                (safeViewport.y + headerTop * safeViewport.width / W) / (Screen.width / W));
         }
 
         private void DrawClubPennants(float canvasHeight, float verticalScale, Rect safeViewport, Rect safePennants)
@@ -356,13 +383,13 @@ namespace HayChoriYPaty
                             }
                         }
                     }
-                    DrawFooterBluePanel(new Rect(0f, game.Sim.KitchenLayout.PlayfieldBottom * verticalScale,
-                        W, Mathf.Max(0f, canvasHeight - game.Sim.KitchenLayout.PlayfieldBottom * verticalScale)), verticalScale);
+                    float panelTop = FooterPanelTop(game.Sim.KitchenLayout.PlayfieldBottom * verticalScale, safeViewport);
+                    DrawFooterBluePanel(new Rect(0f, panelTop, W, Mathf.Max(0f, canvasHeight - panelTop)), verticalScale);
                 }
                 else
                 {
                     // Replace the complete baked cream footer, including behind the transparent pennants.
-                    float footerTop = game.Sim.KitchenLayout.PlayfieldBottom * verticalScale;
+                    float footerTop = FooterPanelTop(game.Sim.KitchenLayout.PlayfieldBottom * verticalScale, safeViewport);
                     DrawFooterBluePanel(new Rect(0f, footerTop, W, Mathf.Max(0f, canvasHeight - footerTop)), verticalScale);
                 }
 

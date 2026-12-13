@@ -35,30 +35,20 @@ namespace HayChoriYPaty
 
         private void DrawHubSettingsButton()
         {
-            Matrix4x4 previousMatrix = GUI.matrix;
-            float previousVerticalScale = layoutVerticalScale;
-            try
-            {
-                GUI.matrix = Matrix4x4.identity;
-                layoutVerticalScale = 1f;
-                Rect bounds = HubSettingsButtonScreenBounds(
-                    new Vector2(Screen.width, Screen.height), Screen.safeArea);
-                Vector2 screenSize = new Vector2(Screen.width, Screen.height);
-                if (HubArtworkControlIsVisible(HubSettingsArtworkSourceBounds, screenSize, Screen.safeArea))
-                {
-                    if (GUI.Button(bounds, string.Empty, invisible)) NativeAction(HubSettingsAction);
-                }
-                else DrawHubIconButton(bounds, HubSettingsAction,
-                    GetHubControlIcon(HubControlIconKind.Settings), HubSettingsButtonContent);
-            }
-            finally
-            {
-                GUI.matrix = previousMatrix;
-                layoutVerticalScale = previousVerticalScale;
-            }
+            DrawHubTopControl(HubSettingsButtonScreenBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea),
+                HubSettingsAction, GetHubControlIcon(HubControlIconKind.Settings), HubSettingsButtonContent);
         }
 
         private void DrawHubTopMusicButton()
+        {
+            bool musicEnabled = HubMusicEnabled();
+            DrawHubTopControl(HubTopMusicButtonScreenBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea),
+                HubTopMusicAction,
+                GetHubControlIcon(musicEnabled ? HubControlIconKind.Music : HubControlIconKind.Muted),
+                musicEnabled ? HubMusicOnButtonContent : HubMusicOffButtonContent);
+        }
+
+        private void DrawHubTopControl(Rect screenBounds, int action, Texture2D icon, GUIContent content)
         {
             Matrix4x4 previousMatrix = GUI.matrix;
             float previousVerticalScale = layoutVerticalScale;
@@ -66,23 +56,7 @@ namespace HayChoriYPaty
             {
                 GUI.matrix = Matrix4x4.identity;
                 layoutVerticalScale = 1f;
-                Rect bounds = HubTopMusicButtonScreenBounds(
-                    new Vector2(Screen.width, Screen.height), Screen.safeArea);
-                bool musicEnabled = HubMusicEnabled();
-                Vector2 screenSize = new Vector2(Screen.width, Screen.height);
-                if (HubArtworkControlIsVisible(HubMusicArtworkSourceBounds, screenSize, Screen.safeArea))
-                {
-                    if (GUI.Button(bounds, string.Empty, invisible)) NativeAction(HubTopMusicAction);
-                    if (!musicEnabled)
-                    {
-                        Rect icon = HubLayeredArtworkScreenRect(HubMusicArtworkSourceBounds, screenSize);
-                        GUI.color = Color.white;
-                        GUI.DrawTexture(icon, GetHubControlIcon(HubControlIconKind.Muted), ScaleMode.ScaleToFit, true);
-                    }
-                }
-                else DrawHubIconButton(bounds, HubTopMusicAction,
-                    GetHubControlIcon(musicEnabled ? HubControlIconKind.Music : HubControlIconKind.Muted),
-                    musicEnabled ? HubMusicOnButtonContent : HubMusicOffButtonContent);
+                DrawHubIconButton(screenBounds, action, icon, content);
             }
             finally
             {
@@ -176,60 +150,24 @@ namespace HayChoriYPaty
         }
         private Rect HubArtworkActionBounds(int action) => HubArtworkRectToLayout(
             HubSignageTouchSourceBounds(action), HubArtworkSize, new Vector2(Screen.width, Screen.height), Screen.safeArea);
-        private static Rect HubSettingsButtonScreenBounds(Vector2 screenSize, Rect safeArea)
-        {
-            return HubArtworkControlTouchBounds(HubSettingsArtworkSourceBounds, screenSize, safeArea,
-                HubSettingsButtonWidth * HubControlScale(screenSize), false);
-        }
         // The top controls were authored for the 540-wide reference canvas; grow them with wider screens so
         // they stay tappable on high-resolution phones (never below the reference size).
         internal static float HubControlScale(Vector2 screenSize) => Mathf.Clamp(screenSize.x / W, 1f, 3f);
-        internal static Rect HubAccountButtonScreenBounds(Vector2 screenSize)
-        {
-            float scale = HubControlScale(screenSize);
-            // Keep the authored top offset: the artwork bakes a small account pill at the very top-right edge and the
-            // button must keep covering it, so only the size and the horizontal inset grow.
-            return new Rect(screenSize.x - HubAccountButtonRightInset * scale, HubAccountButtonTop,
-                HubAccountButtonWidth * scale, HubAccountButtonHeight * scale);
-        }
 
-        private static Rect HubTopMusicButtonScreenBounds(Vector2 screenSize, Rect safeArea)
-        {
-            return HubArtworkControlTouchBounds(HubMusicArtworkSourceBounds, screenSize, safeArea,
-                HubTopMusicButtonSize * HubControlScale(screenSize), true);
-        }
+        private static Rect HubSettingsButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
+            HubTopControlBounds(screenSize, safeArea, HubSettingsButtonWidth, false);
 
-        private static Rect HubArtworkControlTouchBounds(Rect source, Vector2 screenSize, Rect safeArea,
-            float minSize, bool fallbackRight)
+        private static Rect HubTopMusicButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
+            HubTopControlBounds(screenSize, safeArea, HubTopMusicButtonSize, true);
+
+        // Settings and music sit in the top corners of the safe area; the hub art has no controls painted into it.
+        private static Rect HubTopControlBounds(Vector2 screenSize, Rect safeArea, float authoredSize, bool right)
         {
             Rect viewport = CanvasViewport(screenSize, safeArea);
-            if (viewport.width < minSize + 16f || viewport.height < minSize + 16f) return Rect.zero;
-            Rect artwork = HubLayeredArtworkScreenRect(source, screenSize);
-            bool visible = artwork.xMin >= viewport.xMin && artwork.xMax <= viewport.xMax &&
-                artwork.yMin >= viewport.yMin && artwork.yMax <= viewport.yMax;
-            float width = Mathf.Max(minSize, artwork.width);
-            float height = Mathf.Max(minSize, artwork.height);
-            Rect account = HubAccountButtonScreenBounds(screenSize);
-            // Leave extra room beside Ranking on compact 9:16 previews when the artwork's
-            // own lower speaker control has been cropped out.
-            float controlScale = HubControlScale(screenSize);
-            float fallbackMusicCenterX = Mathf.Min(account.xMin - (HubTopControlsGap + 22f) * controlScale - width * .5f,
-                viewport.xMax - 8f * controlScale - width * .5f);
-            float centerX = visible ? artwork.center.x : fallbackRight
-                ? fallbackMusicCenterX : viewport.xMin + 8f * controlScale + width * .5f;
-            float centerY = visible ? artwork.center.y : viewport.yMin + 8f * controlScale + height * .5f;
-            centerX = Mathf.Clamp(centerX, viewport.xMin + width * .5f, viewport.xMax - width * .5f);
-            centerY = Mathf.Clamp(centerY, viewport.yMin + height * .5f, viewport.yMax - height * .5f);
-            return new Rect(centerX - width * .5f, centerY - height * .5f, width, height);
-        }
-
-        private static bool HubArtworkControlIsVisible(Rect source, Vector2 screenSize, Rect safeArea)
-        {
-            Rect viewport = CanvasViewport(screenSize, safeArea);
-            Rect artwork = HubLayeredArtworkScreenRect(source, screenSize);
-            return artwork.width > 0f && artwork.height > 0f &&
-                artwork.xMin >= viewport.xMin && artwork.xMax <= viewport.xMax &&
-                artwork.yMin >= viewport.yMin && artwork.yMax <= viewport.yMax;
+            float scale = HubControlScale(screenSize), size = authoredSize * scale, margin = 8f * scale;
+            if (viewport.width < size + margin * 2f || viewport.height < size + margin * 2f) return Rect.zero;
+            float x = right ? viewport.xMax - margin - size : viewport.xMin + margin;
+            return new Rect(x, viewport.yMin + margin, size, size);
         }
 
         private static Rect HubTopMusicButtonLayoutBounds(Vector2 screenSize, Rect safeArea) =>
@@ -269,11 +207,25 @@ namespace HayChoriYPaty
 
         private static Texture2D CreateHubControlIconTexture(HubControlIconKind kind)
         {
-            const int size = 64;
+            // Shapes are authored on a 64-unit grid and rendered at twice that with 4x4 coverage samples:
+            // one hard sample per pixel showed stair steps on tablets.
+            const int size = 128, samples = 4;
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
-                pixels[y * size + x] = HubControlIconPixel(kind, new Vector2(x + .5f, y + .5f));
+            {
+                Color sum = Color.clear;
+                for (int sy = 0; sy < samples; sy++)
+                for (int sx = 0; sx < samples; sx++)
+                {
+                    Color sample = HubControlIconPixel(kind, new Vector2(
+                        (x + (sx + .5f) / samples) * 64f / size, (y + (sy + .5f) / samples) * 64f / size));
+                    sum.r += sample.r * sample.a; sum.g += sample.g * sample.a; sum.b += sample.b * sample.a;
+                    sum.a += sample.a;
+                }
+                pixels[y * size + x] = sum.a <= 0f ? Color.clear
+                    : new Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, sum.a / (samples * samples));
+            }
 
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {

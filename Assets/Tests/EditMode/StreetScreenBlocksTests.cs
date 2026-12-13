@@ -98,11 +98,6 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(reserved, Block(shared, "Mural"));
             Assert.AreEqual(Call("FarSidewalkBounds", reserved), Block(shared, "FarSidewalk"));
 
-            object raised = Blocks(canvasHeight, screenWidth, false, "Themed", CompactMuralHeight, "SharedFarSidewalkRaisingMural");
-            Rect raisedBand = (Rect)Call("RaiseMuralForFarSidewalk", themed);
-            Assert.AreEqual(raisedBand, Block(raised, "Mural"));
-            Assert.AreEqual(Call("FarSidewalkBounds", raisedBand), Block(raised, "FarSidewalk"));
-
             object foot = Blocks(canvasHeight, screenWidth, false, "Themed", CompactMuralHeight, "MuralFootStrip");
             Assert.AreEqual(themed, Block(foot, "Mural"));
             Assert.AreEqual(Call("FerroMuralSidewalkBounds", themed, screenWidth), Block(foot, "FarSidewalk"));
@@ -117,7 +112,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(Call("MuralBand", canvasHeight, hud, 118f * vs, 0f), Block(fixedMural, "Mural"));
             Assert.AreEqual(Rect.zero, Block(Blocks(canvasHeight, screenWidth, false, "None", 0f, "SharedFarSidewalk"), "FarSidewalk"));
 
-            foreach (object blocks in new[] { none, shared, raised, foot, active })
+            foreach (object blocks in new[] { none, shared, foot, active })
             {
                 Rect mural = Block(blocks, "Mural"), sidewalk = Block(blocks, "FarSidewalk"), street = Block(blocks, "Street");
                 Assert.AreEqual(Mathf.Max(hud, mural.yMax, sidewalk.yMax), street.y, .001f, "The street starts below HUD, mural and sidewalk.");
@@ -249,19 +244,6 @@ namespace HayChoriYPaty.Tests
                     "It keeps the 16:9 gap above the counter, scaled to the canvas.");
             }
             else Assert.AreEqual(SanLorenzoMuralHeight, height, .01f, "Phones keep the mural at its natural full-width size.");
-        }
-
-        [Test]
-        public void MuralSideFillEndsAtTheNeighborhoodWallFoot()
-        {
-            Vector2 plate = new Vector2(887f, 1774f);
-            Rect band = new Rect(0f, 0f, 540f, 187f);
-            float foot = (float)Layout.GetField("SanLorenzoBackdropWallFoot").GetRawConstantValue();
-            Rect source = (Rect)Call("MuralSideFillSource", plate, band, foot);
-            Assert.AreEqual(plate.x, source.width, .01f, "The whole plate width fills the band.");
-            Assert.AreEqual(band.width / band.height, source.width / source.height, .001f, "No distortion.");
-            Assert.AreEqual(515f, source.yMax, .5f, "Both walls share their base.");
-            Assert.GreaterOrEqual(source.y, 0f);
         }
 
         [TestCase(540f)] [TestCase(720f)] [TestCase(864f)] [TestCase(960f)] [TestCase(1200f)]
@@ -397,8 +379,7 @@ namespace HayChoriYPaty.Tests
             MethodInfo kindFor = Layout.GetMethod("FarSidewalkKindForLevel");
             for (int level = 0; level < 15; level++)
             {
-                string expected = level == 11 ? "SharedFarSidewalkRaisingMural"
-                    : level == 10 ? "MuralFootStrip"
+                string expected = level == 10 ? "MuralFootStrip"
                     : level == 9 || level == 13 || level == 14 ? "None" : "SharedFarSidewalk";
                 Assert.AreEqual(expected, kindFor.Invoke(null, new object[] { level }).ToString(), "Level " + level);
             }

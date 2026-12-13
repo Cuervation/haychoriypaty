@@ -17,11 +17,15 @@ Huracán usa la reposición automática de Independiente: empieza con las mesas 
 
 **Validación focalizada:** Unity EditMode PASS 4/4 y PlayMode PASS 1/1 con Mercado real en la escena Main y sin Premium contratado. Game View 610×1356 a los 20 segundos, ambas mesas abastecidas: `Logs/Acceptance/QA-LaRenga-Depth/frames/huracan-mesas-repuestas.jpg`. Partida completa y dispositivo: NOT_RUN.
 
-### Mural más alto con vereda — 2026-12-01
+### Mural más alto con vereda — 2026-12-01 (reemplazado el 2026-12-12)
 
 Durante el partido normal de Huracán (ID11), el mural se desplaza 24 unidades lógicas hacia arriba, sin escalar ni cambiar su imagen. La vereda de baldosas y cordón comparte recorte con Los Redondos (TD) y ocupa la franja liberada: su borde inferior queda donde terminaba el mural. El Mercado, HUD, mostrador, calle, cola y cocina no cambian de posición.
 
 **Validación:** medidas estáticas del reemplazo de franja a 540×960, 610×1356, 768×1024 y 600×600 y compilación C# de runtime y EditMode: **PASS**. Ejecución de `HuracanReplacesItsFormerMuralFootWithTheSharedSidewalk` y revisión Game View: **BLOCKED**, sin acceso al Editor abierto.
+
+### Nuevo mural «Grande se nace» — 2026-12-12
+
+El PNG aportado `street-mural-huracan-master-v2.png` (1774×887) se usa para el mural de partida, su tarjeta en el selector y el fondo del Mercado de Huracán (ID11). En partida se arma como los demás niveles normales: mural entero desde el borde superior (a todo el ancho en teléfonos; en tablets centrado entre las paredes a la cal) y la vereda común debajo. A pedido del usuario, esto **reemplaza** el encuadre elevado, que lo dejaba muy chico. Se conserva el recurso anterior y no cambian el mostrador, la cocina ni las reglas del nivel.
 
 ## Historial: Bonus Track (hasta el 2026-11-26)
 

@@ -1001,17 +1001,16 @@ namespace HayChoriYPaty
             float sx = backdrop.width / StreetSceneLayout.ReferenceBackdropSize.x;
             float sy = backdrop.height / StreetSceneLayout.ReferenceBackdropSize.y;
             Rect sourceRoad = new Rect(100f * sx, 200f * sy, 740f * sx, 280f * sy);
-            Rect sourceNearSidewalk = new Rect(100f * sx, 495f * sy, 740f * sx, 50f * sy);
             Rect farSidewalk = StreetSceneLayout.FarSidewalkBounds(mural);
             const float nearSidewalkHeight = 30f, stallSpaceHeight = 90f;
             float roadBottom = footerTop - nearSidewalkHeight - stallSpaceHeight;
             Rect cleanRoad = new Rect(0f, farSidewalk.yMax, W, Mathf.Max(1f, roadBottom - farSidewalk.yMax));
             DrawRawCover(farSidewalk, backdrop, StreetSceneLayout.FarSidewalkSource(new Vector2(backdrop.width, backdrop.height)));
             DrawRawCover(cleanRoad, backdrop, sourceRoad);
-            DrawRawCover(new Rect(0f, roadBottom, W, nearSidewalkHeight), backdrop, sourceNearSidewalk);
-            Rect sourcePavement = StreetSceneLayout.PavementContinuationSource(
-                new Vector2(backdrop.width, backdrop.height));
-            DrawRawCover(new Rect(0f, roadBottom + nearSidewalkHeight, W, stallSpaceHeight), backdrop, sourcePavement);
+            // One draw for the sidewalk and the stall floor: two separate crops met in a hard line with
+            // mismatched joints.
+            DrawRawCover(new Rect(0f, roadBottom, W, nearSidewalkHeight + stallSpaceHeight), backdrop,
+                StreetSceneLayout.StallFloorSource(new Vector2(backdrop.width, backdrop.height)));
         }
 
         // Like CropSourceToAspect, but when the source is taller than the aspect it keeps the top edge instead of centring.
