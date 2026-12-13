@@ -2,13 +2,19 @@
 
 Fecha: 2026-10-16. **Estado: backend configurado y APK generada; aceptación del cliente real incompleta.** SDK oficial importado y compilado en Unity6000.6.3f1; Google y reglas ya desplegados; Firestore Standard nativo en São Paulo. Prueba IAM administrativa real aprobada; login de jugador, Google de jugador en Android todavía pendientes. Referencias: [Mercado/Heladera](market-fridge.md), [arquitectura](../architecture.md).
 
-## Suspensión preventiva del ranking
+## Reapertura del ranking comunitario anterior (2026-12-12)
+
+A pedido explícito, se habilita el ranking general, por nivel y el apodo con el flujo anterior. La app manda las marcas y no hay verificación competitiva de la partida en el servidor. Las reglas vuelven a admitir lectura con Google y escritura únicamente de la fila propia; el guardado, recibos, cuentas, anuncios y los índices no cambian. El ranking puede incluir históricos, sin tratarlos como resultados verificados. No afecta al guardado privado. Una versión ya instalada con el ranking apagado necesita un nuevo build.
+
+- **PASS (2026-12-12 23:54 ART):** 233/233 pruebas en emulador aislado, dry run, publicación limitada a `firestore:rules` y relectura idéntica al candidato en `haychoriypaty` / `(default)` (ruleset `6e1f7765-6372-4f5c-99d6-001716ad4783`). Se guardó copia de la regla anterior para reversión. **NOT_RUN:** build del cliente reactivado y prueba de punta a punta en un dispositivo.
+
+## Suspensión preventiva del ranking (histórica, 2026-12-11/12)
 
 **Cliente local: 2026-12-11. Reglas publicadas: 2026-12-12.**
 
 - El cliente muestra el ranking pausado y no precarga, consulta ni publica ranking general, por nivel ni apodo público. MI PERFIL conserva la cuenta Google y el progreso personal. Las reglas versionadas deniegan lectura y escritura de ambas colecciones a clientes, incluidas versiones antiguas cuando se desplieguen las reglas.
 - No se borran filas, saldos, marcas privadas ni historial; se conservan Auth, ruta del guardado, recibos, sincronización, aislamiento por UID y lógica de récord personal. Las secciones históricas de publicación más abajo **no** describen el modo vigente de este código.
-- No reabrir las reglas anteriores. Para competencia: servicio que determine resultados, partidas elegibles con versión de balance, escritura exclusiva de servidor y deduplicación; tabla nueva sin UID de Firebase expuesto. No usar filas históricas ni snapshots offline como evidencia competitiva.
+- El criterio de cierre original excluía reabrir las reglas anteriores. Sigue aplicando para un ranking **competitivo**: requiere un servicio que determine resultados, partidas elegibles con versión de balance, escritura exclusiva de servidor y deduplicación; tabla nueva sin UID de Firebase expuesto. No usar filas históricas ni snapshots offline como evidencia competitiva. La reapertura comunitaria de arriba es una decisión distinta.
 - **PASS local:** 227/227 en Firestore Emulator (proyecto demo exclusivo, sin acceso a producción).
 - **PASS producción (2026-12-12 01:14 ART, con autorización expresa):** dry-run y publicación limitados a `firestore:rules` en `haychoriypaty` / `(default)`. La relectura de `cloud.firestore` confirma ruleset `1e0fdf0f-36ee-4d84-9b91-9600a25ea609` y texto idéntico al local (SHA-256 `13fad0fcdc8928645008fb1800b9efbf1e68e84172ce566e7730f722b78cdd7c`). Sin cambios en índices, Auth, cuentas ni datos. Las versiones instaladas quedan sujetas al cierre; su interfaz puede mostrar un error hasta actualizarse al cliente con estado de pausa.
 - **NOT_RUN:** prueba de punta a punta en producción con cuentas de prueba y guardado desde dispositivo. App Check/Play Integrity, cuotas, borrado de cuenta e IAM siguen como controles independientes. No republicar el `HEAD` previo (`9e10537`) sin el cierre local: reabriría los rankings.

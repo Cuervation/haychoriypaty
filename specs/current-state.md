@@ -22,6 +22,8 @@
 
 - **Anuncios recompensados (integración histórica, pausada en Player el 2026-12-11):** MULTIPLICAR (Chulengo y cierre de Tower Defense) muestra un anuncio de Unity LevelPlay y aplica el multiplicador existente solo con `OnAdRewarded`; sin premio queda el importe base. Diseño, privacidad/COPPA y pasos externos pendientes (adaptadores en Network Manager, dashboard, consentimiento, prueba en dispositivo): [LEVELPLAY_ADS.md](../docs/design/LEVELPLAY_ADS.md).
 
+- **Ranking comunitario (2026-12-12, a pedido):** el cliente local retoma el ranking general, por nivel y la edición de apodo con el flujo anterior, sin validación competitiva de marcas en servidor. Ver [contrato](features/firebase-player.md#reapertura-del-ranking-comunitario-anterior-2026-12-12).
+
 ## Cambios del 2026-12-09 (a pedido; commit `3f9483c`)
 
 - **Todos los niveles funcionan igual:** se quitó la excepción de Vélez (sándwiches inagotables sin stock). Todo producto con receta exige su stock de Mercado antes de arrancar; el Fernet vuelve a exigir sus ingredientes (8 + 9, mismo costo que un Vacío); Nueva Chicago paga el 25 % común de permisos ($250 + $250). Coca, cerveza y el servicio del Fernet siguen sin consumir stock. Detalle: [market-fridge.md](features/market-fridge.md), [modular-kitchen.md](features/modular-kitchen.md).

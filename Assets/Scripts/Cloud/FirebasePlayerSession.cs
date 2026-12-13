@@ -18,8 +18,8 @@ namespace HayChoriYPaty.Cloud
     /// <summary>Auth is a hard lifecycle gate, not just a hidden play button. No guest path exists.</summary>
     public sealed class FirebasePlayerSession : MonoBehaviour
     {
-        // Public rankings are suspended until scores are verified by an authoritative service.
-        internal static bool PublicRankingsEnabled => false;
+        // Legacy community ranking re-enabled by request. Client scores are not authoritative.
+        internal static bool PublicRankingsEnabled => true;
         public const string ProjectId = "haychoriypaty";
         public static FirebasePlayerSession Instance { get; private set; }
         public PlayerSessionState State { get; private set; } = PlayerSessionState.Initializing;

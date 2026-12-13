@@ -31,22 +31,68 @@ try {
     {schemaVersion:1,uid,nickname,points:0,wonLevels:0,updatedAt:serverTimestamp()});
   const levelRow=(db,uid='alice',board='v1-11')=>doc(db,'levelLeaderboards/'+board+'/scores/'+uid);
   const score=(uid='alice',nickname='Hincha Alice',milliseconds=132340)=>({uid,nickname,milliseconds,achievedAt:serverTimestamp()});
-  await check('public Liga ranking is closed to reads, queries and client writes',async()=>{
-    await assertFails(getDoc(leagueRow(alice,'alice')));
-    await assertFails(getDocs(collection(alice,'leaderboard')));
-    await assertFails(setNickname(alice,'alice','Hincha Alice'));
-  });
-  await check('per-level ranking is closed to reads, queries and client writes',async()=>{
-    const board=collection(alice,'levelLeaderboards/v1-11/scores');
-    await assertFails(getDoc(levelRow(alice)));
-    await assertFails(getDocs(query(board,orderBy('milliseconds'),limit(10))));
-    await assertFails(setDoc(levelRow(alice),score()));
-  });
-  await check('all ranking versions and providers remain closed',async()=>{
-    await assertFails(getDoc(levelRow(alice,'alice','v2-9')));
-    await assertFails(setDoc(levelRow(alice,'alice','v2-9'),{...score(),customers:1}));
+  await check('level board rejects unpublished nickname',()=>assertFails(setDoc(levelRow(alice),score())));
+  await check('legacy Liga ranking can be read and renamed by signed-in players with own-write scope',async()=>{
+    await assertSucceeds(setNickname(alice,'alice','Hincha Alice'));
+    await assertSucceeds(getDoc(leagueRow(bob,'alice')));
+    await assertSucceeds(getDocs(query(collection(bob,'leaderboard'),orderBy('points','desc'),limit(10))));
     await assertFails(getDoc(leagueRow(unauth,'alice')));
-    await assertFails(setDoc(leagueRow(anonymous,'alice'),{schemaVersion:1,uid:'alice',nickname:'Hincha Alice',points:0,wonLevels:0,updatedAt:serverTimestamp()}));
+    await assertFails(setNickname(anonymous,'alice','Apodo anónimo'));
+    await assertFails(setNickname(bob,'alice','Apodo ajeno'));
+    await assertFails(deleteDoc(leagueRow(alice,'alice')));
+  });
+  await check('level board accepts a first eligible shape for its owner',async()=>{
+    await assertSucceeds(setNickname(alice,'alice','Hincha Alice'));
+    await assertSucceeds(setDoc(levelRow(alice),score()));
+  });
+  await check('level board readable by signed-in Google players only',async()=>{
+    await assertSucceeds(getDoc(levelRow(bob)));
+    await assertFails(getDoc(levelRow(unauth))); await assertFails(getDoc(levelRow(anonymous)));
+  });
+  await check('level board rejects other UID, invalid board, and private fields',async()=>{
+    await assertFails(setDoc(levelRow(bob),score()));
+    await assertFails(setDoc(levelRow(alice,'alice','v1-15'),score()));
+    await assertFails(setDoc(levelRow(alice,'alice','v1-0'),{...score(),email:'not allowed'}));
+  });
+  await check('level board rejects a worse time, a tie timestamp reset, and deletion',async()=>{
+    await assertFails(setDoc(levelRow(alice),score('alice','Hincha Alice',132350)));
+    await assertFails(setDoc(levelRow(alice),score()));
+    await assertFails(deleteDoc(levelRow(alice)));
+  });
+  await check('level board allows improvement and published rename without retimestamping',async()=>{
+    await assertSucceeds(setDoc(levelRow(alice),score('alice','Hincha Alice',132330)));
+    const before=(await getDoc(levelRow(alice))).data().achievedAt;
+    await assertFails(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
+    await assertSucceeds(setNickname(alice,'alice','Otro Apodo'));
+    await assertSucceeds(setDoc(levelRow(alice),{nickname:'Otro Apodo'},{merge:true}));
+    assert(before.isEqual((await getDoc(levelRow(alice))).data().achievedAt));
+  });
+  const tdRow=(db,uid='alice',board='v2-9')=>levelRow(db,uid,board);
+  const tdScore=(customers,milliseconds,uid='alice',nickname='Otro Apodo')=>({
+    ...score(uid,nickname,milliseconds),customers,
+  });
+  await check('TD v2 accepts zero customers and enforces version and limits',async()=>{
+    await assertSucceeds(setDoc(tdRow(alice),tdScore(0,800)));
+    await assertFails(setDoc(tdRow(alice,'alice','v2-11'),tdScore(1,800)));
+    await assertFails(setDoc(tdRow(alice,'alice','v2-13'),score('alice','Otro Apodo',800)));
+    await assertFails(setDoc(tdRow(alice,'alice','v2-13'),tdScore(441,900)));
+    await assertFails(setDoc(tdRow(alice),tdScore(121,800)));
+    await assertFails(setDoc(tdRow(alice),tdScore(1.5,800)));
+    await assertFails(setDoc(tdRow(bob),tdScore(1,800)));
+    await assertFails(setDoc(levelRow(alice),tdScore(1,800)));
+    await assertFails(getDoc(tdRow(unauth)));
+    await assertFails(deleteDoc(tdRow(alice)));
+  });
+  await check('TD v2 prioritizes more customers then shorter time and keeps timestamp on rename',async()=>{
+    await assertSucceeds(setDoc(tdRow(alice),tdScore(10,20000)));
+    await assertFails(setDoc(tdRow(alice),tdScore(9,19000)));
+    await assertFails(setDoc(tdRow(alice),tdScore(10,21000)));
+    await assertSucceeds(setDoc(tdRow(alice),tdScore(10,19555)));
+    await assertFails(setDoc(tdRow(alice),tdScore(10,19555)));
+    const before=(await getDoc(tdRow(alice))).data().achievedAt;
+    await assertSucceeds(setNickname(alice,'alice','Parrilla Alice'));
+    await assertSucceeds(setDoc(tdRow(alice),{nickname:'Parrilla Alice'},{merge:true}));
+    assert(before.isEqual((await getDoc(tdRow(alice))).data().achievedAt));
   });
   await check('anonymous/no session cannot read',()=>assertFails(getDoc(current(unauth))));
   await check('owner atomic create with receipt',()=>assertSucceeds(commit(alice,1,'a'.repeat(32))));
