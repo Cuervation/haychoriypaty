@@ -121,7 +121,7 @@ namespace HayChoriYPaty
         {
             if (!TryTowerDefenseClosingAward(out StreetTowerDefenseTicketAward award)) return 0;
             if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready)
-                return RewardedAdsAvailable && TowerDefenseClosingMultiplyBounds().Contains(point) ? TowerDefenseClosingMultiplyAction
+                return TowerDefenseClosingMultiplyBounds().Contains(point) ? TowerDefenseClosingMultiplyAction
                     : TowerDefenseClosingButtonBounds().Contains(point) ? TowerDefenseClosingCollectAction : 0;
             if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing)
             {
@@ -142,7 +142,7 @@ namespace HayChoriYPaty
             {
                 // A rewarded ad plays first. Only its reward draws the figurita and credits the extra tickets (once; the card
                 // the player picks only reveals it). Without the reward the screen stays on Ready: the base tickets are kept.
-                ok = RewardedAdsAvailable && !AdsBusy && StartRewardedMultiplyAd(() =>
+                ok = !AdsBusy && StartRewardedMultiplyAd(() =>
                 {
                     if (game == null || towerDefenseClosingStage != TowerDefenseClosingStage.Ready) return;
                     if (game.TryMultiplyCurrentTowerDefenseTickets(out _)) SetTowerDefenseClosingStage(TowerDefenseClosingStage.Choosing);
@@ -200,10 +200,7 @@ namespace HayChoriYPaty
 
                 if (award.BaseTickets > 0)
                 {
-                    if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready)
-                    {
-                        if (RewardedAdsAvailable) DrawTowerDefenseClosingReady();
-                    }
+                    if (towerDefenseClosingStage == TowerDefenseClosingStage.Ready) DrawTowerDefenseClosingReady();
                     else if (towerDefenseClosingStage == TowerDefenseClosingStage.Choosing) DrawTowerDefenseClosingChoosing(theme);
                     else if (towerDefenseClosingCollected) DrawTowerDefenseClosingBalance(award);
                     else DrawTowerDefenseClosingRevealed(award, theme);

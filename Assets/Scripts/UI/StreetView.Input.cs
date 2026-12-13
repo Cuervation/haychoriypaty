@@ -210,7 +210,7 @@ namespace HayChoriYPaty
             if (game.ShowChulengoResult)
             {
                 Vector2 resultPoint = new Vector2(p.x, p.y * layoutVerticalScale);
-                if (RewardedAdsAvailable && game.HasPendingChulengo && !game.ChulengoChoiceLocked &&
+                if (game.HasPendingChulengo && !game.ChulengoChoiceLocked &&
                     ChulengoMultiplyBounds().Contains(resultPoint)) return ChulengoMultiplyAction;
                 return ChulengoCollectBounds().Contains(resultPoint) ? ChulengoCollectAction : 0;
             }
@@ -458,7 +458,7 @@ namespace HayChoriYPaty
                 // MULTIPLICAR plays a rewarded ad first; the needle's position at the press is kept and the existing
                 // multiplier is applied only when the ad reports its reward (never otherwise: COBRAR keeps the base amount).
                 // The needle freezes for ChulengoAdHoldSeconds so the player sees where it stopped before the video starts.
-                bool selected = RewardedAdsAvailable && a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked && !AdsBusy &&
+                bool selected = a == ChulengoMultiplyAction && game.HasPendingChulengo && !game.ChulengoChoiceLocked && !AdsBusy &&
                     !ChulengoAdHoldActive && BeginChulengoAdHold(StreetChulengo.PositionAtTime(Time.unscaledTime));
                 if (a == ChulengoMultiplyAction || a == ChulengoCollectAction)
                 {

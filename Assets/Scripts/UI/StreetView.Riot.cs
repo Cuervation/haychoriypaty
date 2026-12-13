@@ -242,7 +242,7 @@ namespace HayChoriYPaty
         private Rect ChulengoCollectBounds()
         {
             Rect frame = VictoryPopupBounds(logicalCanvasHeight, true);
-            return RewardedAdsAvailable && game != null && game.HasPendingChulengo && !game.ChulengoChoiceLocked
+            return game != null && game.HasPendingChulengo && !game.ChulengoChoiceLocked
                 ? ChulengoPendingCollectBoundsForFrame(frame, logicalCanvasHeight)
                 : ChulengoFinalCollectBoundsForFrame(frame);
         }

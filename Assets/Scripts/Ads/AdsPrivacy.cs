@@ -2,37 +2,38 @@ using UnityEngine;
 
 namespace HayChoriYPaty.Ads
 {
-    public enum AdsConsentStatus { Unknown, Granted, Denied }
+    public enum AdsConsentStatus { Unknown, Granted, Denied, ParentOrGuardianGranted }
+    public enum AdsAudienceStatus { Unknown, VerifiedMinor, VerifiedAdult, Restricted }
 
     /// <summary>
-    /// Privacy choices passed to LevelPlay BEFORE it initializes (consent, "do not sell", COPPA / child-directed).
-    /// Until the player (or a consent form added later) says otherwise the game is conservative: no GDPR consent and
-    /// "do not sell" on, so networks only get non-personalized requests. The state is kept in PlayerPrefs.
+    /// Session-only decisions for a mixed audience. Age and the corresponding form of consent are independent.
+    /// Neither may be inferred from login, legacy preferences or tapping a reward button.
     /// </summary>
     public static class AdsPrivacy
     {
-        private const string ConsentKey = "HayChoriYPaty.Ads.Consent";
-        private const string DoNotSellKey = "HayChoriYPaty.Ads.DoNotSell";
+        internal static AdsAudienceStatus Audience { get; private set; }
+        internal static AdsConsentStatus Consent { get; private set; }
+        internal static int SessionRevision { get; private set; }
 
-        public static AdsConsentStatus Consent
+        // Main-thread integration point for a reviewed age/consent flow. No current UI grants eligibility.
+        internal static void ApplyVerifiedSession(AdsAudienceStatus audience, AdsConsentStatus consent)
         {
-            get => (AdsConsentStatus)Mathf.Clamp(PlayerPrefs.GetInt(ConsentKey, 0), 0, 2);
-            set { PlayerPrefs.SetInt(ConsentKey, (int)value); PlayerPrefs.Save(); }
+            SetSession(audience, consent);
+            AdsManager.RefreshVerifiedSession();
         }
 
-        /// <summary>True if the user opted out of the sale/sharing of personal data (CCPA and US state laws). Defaults to opted out.</summary>
-        public static bool DoNotSell
+        private static void SetSession(AdsAudienceStatus audience, AdsConsentStatus consent)
         {
-            get => PlayerPrefs.GetInt(DoNotSellKey, 1) != 0;
-            set { PlayerPrefs.SetInt(DoNotSellKey, value ? 1 : 0); PlayerPrefs.Save(); }
+            Audience = audience;
+            Consent = consent;
+            SessionRevision = unchecked(SessionRevision + 1);
         }
 
-        public static bool ChildDirected => AdsSettings.ChildDirectedApp;
+        internal static void ResetSession() =>
+            ApplyVerifiedSession(AdsAudienceStatus.Unknown, AdsConsentStatus.Unknown);
 
-        /// <summary>GDPR consent as LevelPlay receives it: only an explicit grant, and never for child-directed audiences.</summary>
-        public static bool GdprConsentToSend => !ChildDirected && Consent == AdsConsentStatus.Granted;
-
-        /// <summary>"Do not sell" as LevelPlay receives it: opted out unless the user explicitly granted consent and chose to allow it.</summary>
-        public static bool DoNotSellToSend => ChildDirected || DoNotSell || Consent != AdsConsentStatus.Granted;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnStartup() =>
+            SetSession(AdsAudienceStatus.Unknown, AdsConsentStatus.Unknown);
     }
 }

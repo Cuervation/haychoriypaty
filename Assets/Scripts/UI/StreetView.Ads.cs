@@ -57,8 +57,14 @@ namespace HayChoriYPaty
         }
 
         /// <summary>True while an ad request is in progress: MULTIPLICAR is greyed out so it cannot be pressed twice.</summary>
-        private static bool RewardedAdsAvailable => AdsSettings.ResolveMode() != AdsMode.Disabled;
         private bool AdsBusy => AdsManager.Instance != null && AdsManager.Instance.IsBusy;
+
+        private bool CanRequestRewardedAd()
+        {
+            if (AdsSettings.ResolveMode() != AdsMode.Disabled) return true;
+            ShowAdsMessage("ANUNCIO NO DISPONIBLE");
+            return false;
+        }
 
         /// <summary>
         /// Starts the rewarded ad; <paramref name="onRewarded"/> runs once, on the reward event only (possibly after the ad closed).
@@ -66,7 +72,7 @@ namespace HayChoriYPaty
         /// </summary>
         private bool StartRewardedMultiplyAd(Action onRewarded)
         {
-            if (!RewardedAdsAvailable) return false;
+            if (!CanRequestRewardedAd()) return false;
             AdsManager ads = AdsManager.GetOrCreate();
             if (ads == null) { ShowAdsMessage(AdsManager.MessageFor(RewardedAdOutcome.NotAvailable)); return false; }
             return ads.TryShowRewarded(onRewarded, outcome => ShowAdsMessage(AdsManager.MessageFor(outcome)));
@@ -89,7 +95,7 @@ namespace HayChoriYPaty
 
         private bool BeginChulengoAdHold(float needlePosition)
         {
-            if (!RewardedAdsAvailable) return false;
+            if (!CanRequestRewardedAd()) return false;
             chulengoAdHoldPosition = needlePosition;
             chulengoNeedleFrozen = true;
             chulengoAdLaunched = false;

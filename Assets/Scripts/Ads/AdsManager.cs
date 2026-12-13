@@ -4,8 +4,7 @@ using UnityEngine;
 namespace HayChoriYPaty.Ads
 {
     /// <summary>
-    /// Single persistent owner of the Editor-only rewarded-ad simulator.
-    /// No provider is created in a player build while ads are paused.
+    /// Owns the Editor simulator or the expressly enabled LevelPlay provider for eligible sessions.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AdsManager : MonoBehaviour
@@ -16,6 +15,7 @@ namespace HayChoriYPaty.Ads
         private AdsController controller;
         private IRewardedAdProvider provider;
         private AdsMode mode;
+        private int providerSessionRevision;
         private bool previousAudioPause;
         private bool audioPausedByAd;
 
@@ -34,10 +34,25 @@ namespace HayChoriYPaty.Ads
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap() => GetOrCreate();
 
+        // Preload as soon as an eligible session is established, not on the player's first tap.
+        // On revocation, discard the real provider immediately, even if Android won't send another frame yet.
+        internal static void RefreshVerifiedSession()
+        {
+            if (!Application.isPlaying || quitting) return;
+            if (instance != null && instance.mode == AdsMode.LevelPlay)
+                instance.EnsureProvider();
+            else if (AdsSettings.ResolveMode() == AdsMode.LevelPlay)
+                GetOrCreate();
+        }
+
         public static AdsManager GetOrCreate()
         {
             if (AdsSettings.ResolveMode() == AdsMode.Disabled || quitting) return null;
-            if (instance != null) return instance;
+            if (instance != null)
+            {
+                instance.EnsureProvider();
+                return instance;
+            }
             var host = new GameObject("AdsManager");
             DontDestroyOnLoad(host);
             instance = host.AddComponent<AdsManager>();
@@ -49,23 +64,41 @@ namespace HayChoriYPaty.Ads
             if (instance != null && instance != this) { Destroy(gameObject); return; }
             instance = this;
             DontDestroyOnLoad(gameObject);
-            mode = AdsSettings.ResolveMode();
-#if UNITY_EDITOR
-            if (mode == AdsMode.Simulated)
-            {
-                Attach(new SimulatedRewardedProvider());
-                controller.Begin();
-            }
-#endif
+            EnsureProvider();
         }
+
+        private void EnsureProvider()
+        {
+            if (!CanUseCurrentProvider) ReleaseProvider();
+            if (controller != null) return;
+            mode = AdsSettings.ResolveMode();
+            providerSessionRevision = AdsPrivacy.SessionRevision;
+            if (mode == AdsMode.Simulated)
+                Attach(new SimulatedRewardedProvider());
+            else if (mode == AdsMode.LevelPlay)
+                Attach(new LevelPlayRewardedProvider(AdsSettings.AndroidAppKey, AdsSettings.RewardedAdUnitId, testMode: false));
+            controller?.Begin();
+        }
+
+        private bool CanUseCurrentProvider => mode == AdsSettings.ResolveMode() &&
+            (mode != AdsMode.LevelPlay || providerSessionRevision == AdsPrivacy.SessionRevision);
 
         private void Attach(IRewardedAdProvider newProvider)
         {
+            ReleaseProvider();
             provider = newProvider;
-            controller?.Dispose();
             controller = new AdsController(newProvider, () => Application.internetReachability != NetworkReachability.NotReachable);
             controller.Log += message => Debug.Log("[Ads] " + message);
             controller.VisibilityChanged += OnAdVisibilityChanged;
+        }
+
+        private void ReleaseProvider()
+        {
+            controller?.Dispose();
+            (provider as IDisposable)?.Dispose();
+            controller = null;
+            provider = null;
+            RestoreAudio();
         }
 
 #if UNITY_EDITOR
@@ -81,19 +114,21 @@ namespace HayChoriYPaty.Ads
         {
             // The ad runs in its own Android activity and the game is paused meanwhile: the first frame back must not carry the
             // whole ad's duration, or the show/grace timers would expire before the queued reward callback is delivered.
-            if (controller != null) controller.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
+            if (controller == null) return;
+            if (!CanUseCurrentProvider) { ReleaseProvider(); return; }
+            controller.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (!paused && controller != null) controller.Nudge();
+            if (!paused && CanUseCurrentProvider) controller?.Nudge();
         }
 
         private void OnApplicationQuit() => quitting = true;
 
         private void OnDestroy()
         {
-            if (instance == this) { RestoreAudio(); instance = null; }
+            if (instance == this) { ReleaseProvider(); instance = null; }
         }
 
         /// <summary>The game is muted while the ad is on screen and restored when it goes away.</summary>
@@ -122,7 +157,7 @@ namespace HayChoriYPaty.Ads
         /// </summary>
         public bool TryShowRewarded(Action onRewarded, Action<RewardedAdOutcome> onCompleted)
         {
-            if (controller == null)
+            if (controller == null || !CanUseCurrentProvider)
             {
                 onCompleted?.Invoke(RewardedAdOutcome.NotAvailable);
                 return false;

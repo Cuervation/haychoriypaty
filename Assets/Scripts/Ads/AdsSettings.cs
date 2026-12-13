@@ -3,10 +3,12 @@ namespace HayChoriYPaty.Ads
     /// <summary>How the rewarded ad is served. Chosen once per run by <see cref="AdsSettings.ResolveMode"/>.</summary>
     public enum AdsMode
     {
-        /// <summary>No rewarded ads in any current player build.</summary>
+        /// <summary>No rewarded ads in this session.</summary>
         Disabled,
         /// <summary>Unity Editor only: a fake ad for local testing.</summary>
-        Simulated
+        Simulated,
+        /// <summary>Explicitly approved Android build and session eligible for the family ad profile.</summary>
+        LevelPlay
     }
 
     /// <summary>
@@ -22,13 +24,6 @@ namespace HayChoriYPaty.Ads
         /// <summary>Reward configured in the dashboard (informational: the game never reads it, the multiplier is the existing one).</summary>
         public const string RewardItemName = "Multiplicador";
         public const int RewardAmount = 1;
-
-        /// <summary>
-        /// True if the whole app (or this build) is directed at children under 13: LevelPlay then applies COPPA to every
-        /// network and the Android Advertising ID is not read. PENDING LEGAL DECISION: it is false until the
-        /// publisher confirms the audience (see docs/design/LEVELPLAY_ADS.md).
-        /// </summary>
-        public const bool ChildDirectedApp = false;
 
         /// <summary>
         /// Meta Audience Network is mediated by LevelPlay once its adapter is installed from Ads Mediation > Network Manager
@@ -49,9 +44,17 @@ namespace HayChoriYPaty.Ads
         {
 #if UNITY_EDITOR
             return AdsMode.Simulated;
+#elif UNITY_ANDROID && HCYP_LEVELPLAY_ANDROID_FAMILY_REWARDED
+            return SelectAndroidMode(true, AdsPrivacy.Audience, AdsPrivacy.Consent);
 #else
             return AdsMode.Disabled;
 #endif
         }
+
+        internal static AdsMode SelectAndroidMode(bool familyBuildApproved, AdsAudienceStatus audience, AdsConsentStatus consent)
+            => familyBuildApproved &&
+               ((audience == AdsAudienceStatus.VerifiedAdult && consent == AdsConsentStatus.Granted) ||
+                (audience == AdsAudienceStatus.VerifiedMinor && consent == AdsConsentStatus.ParentOrGuardianGranted))
+                ? AdsMode.LevelPlay : AdsMode.Disabled;
     }
 }
