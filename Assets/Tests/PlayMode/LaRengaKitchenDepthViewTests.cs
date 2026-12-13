@@ -410,7 +410,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Get(sim, "IsBonusTrack"));
             Assert.IsFalse((bool)Get(sim, "UsesActiveCooks"), "passive kitchen like Ferro and Independiente");
             Assert.AreEqual(6, (int)Get(sim, "ProductCount"));
-            Assert.AreEqual(225f, (float)Get(sim, "TimeRemaining"), .5f);
+            Assert.AreEqual(210f, (float)Get(sim, "TimeRemaining"), .5f);
             int goals = 0;
             foreach (int product in new[] { 0, 1, 2, 3, 4, 6 }) goals += (int)sim.GetType().GetMethod("GetProductGoal", new[] { typeof(int) }).Invoke(sim, new object[] { product });
             Assert.AreEqual(677, goals);

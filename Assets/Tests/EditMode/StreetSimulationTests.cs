@@ -700,7 +700,7 @@ object sim = Make(level: 2);
             foreach (int product in new[] { 0, 1, 4 }) Assert.Greater((int)Call(sim, "GetProductGoal", product), 0);
             foreach (int product in new[] { 2, 3, 5, 6 }) Assert.AreEqual(0, Call(sim, "GetProductGoal", product));
             Assert.AreEqual(450, Get(sim, "Goal"));
-            Assert.AreEqual(180f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(170f, Get(sim, "TimeRemaining"));
         }
 
         [Test]
@@ -1654,7 +1654,7 @@ object defaults = Make(level: 1);
             Assert.AreEqual(400, Get(defaults, "Goal"), "Chicago's aggregate is informational: 200 choris plus 200 Coca");
             Assert.AreEqual(200, Call(defaults, "GetProductGoal", 0));
             Assert.AreEqual(200, Call(defaults, "GetProductGoal", 4));
-            Assert.AreEqual(150f, Get(defaults, "TimeRemaining"));
+            Assert.AreEqual(135f, Get(defaults, "TimeRemaining"));
             Assert.AreEqual(5f, Call(defaults, "GetProductPrice", 0));
             Assert.AreEqual(5f, Call(defaults, "GetProductPrice", 4));
             Assert.IsFalse((bool)Get(defaults, "CanEditPrices"));
@@ -1680,7 +1680,7 @@ object defaults = Make(level: 1);
             // Accelerate travel only to exercise the real handoff path, not production pacing.
             Tune(b, "workerSpeed", 100000f); Tune(b, "customerSpeed", 100000f); Tune(b, "pickupSeconds", .01f);
             object sim = Make(balance: b); Start(sim); Set(sim, "Coins", 10000);
-            Assert.AreEqual(200, Get(sim, "Goal")); Assert.AreEqual(120f, Get(sim, "TimeRemaining"));
+            Assert.AreEqual(200, Get(sim, "Goal")); Assert.AreEqual(110f, Get(sim, "TimeRemaining"));
             for (int i = 0; i < 4; i++) Assert.IsTrue((bool)Call(sim, "TryHire"));
             for (int i = 0; i < 9; i++) Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
             int opening = (int)Get(sim, "Coins");
@@ -2213,7 +2213,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             object ferro = Make(level: 3), independiente = Make(level: 4);
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 4, 6 }, AvailableProducts(ferro));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(independiente));
-            Assert.AreEqual(600, Get(ferro, "Goal")); Assert.AreEqual(210f, Get(ferro, "TimeRemaining"));
+            Assert.AreEqual(600, Get(ferro, "Goal")); Assert.AreEqual(195f, Get(ferro, "TimeRemaining"));
             Assert.AreEqual(880, Get(independiente, "Goal")); Assert.AreEqual(240f, Get(independiente, "TimeRemaining"));
         }
 
@@ -2529,6 +2529,20 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Assert.Greater((int)Get(sim, "Delivered"), 0);
         }
 
+        [Test]
+        public void RecommendedLevelDurationsMatchCampaignByStableId()
+        {
+            object balance = NewBalance();
+            float[] durations = (float[])balanceType.GetField("levelDurations", Instance).GetValue(balance);
+            CollectionAssert.AreEqual(new[] {110f,135f,170f,195f,240f,260f,295f,340f,315f,380f,315f,210f,180f,0f,0f}, durations);
+            Assert.AreEqual(110f, Get(Make(level: 0, balance: balance), "TimeRemaining"));
+            Assert.AreEqual(135f, Get(Make(level: 1, balance: balance), "TimeRemaining"));
+            Assert.AreEqual(170f, Get(Make(level: 2, balance: balance), "TimeRemaining"));
+            Assert.AreEqual(195f, Get(Make(level: 3, balance: balance), "TimeRemaining"));
+            Assert.AreEqual(210f, Get(Make(level: 11, balance: balance), "TimeRemaining"));
+            Assert.AreEqual(180f, Get(Make(level: 12, balance: balance), "TimeRemaining"));
+        }
+
         [TestCase("OnBeforeSerialize")]
         [TestCase("OnAfterDeserialize")]
         public void ArgentinosLegacySceneBalanceIsRepairedWithoutChangingOtherRows(string callback)
@@ -2679,7 +2693,7 @@ object sim = Make(level: level);
                 new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-            float[] durations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
+            float[] durations = {110f,135f,170f,195f,240f,260f,295f,340f,315f,380f,315f};
             int[] openingCoins = {0,10,0,0,20,250,250,800,800,500,500};
             for (int level = 0; level < 11; level++)
             {
@@ -2779,7 +2793,7 @@ object sim = Make(level: level);
                     new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
-                float[] expectedDurations = {120f,150f,180f,210f,240f,260f,295f,340f,315f,380f,315f};
+                float[] expectedDurations = {110f,135f,170f,195f,240f,260f,295f,340f,315f,380f,315f};
                 int[] expectedOpeningCoins = {0,10,0,0,20,250,250,800,800,500,500};
                 object sanLorenzo = null;
                 for (int level = 0; level < 11; level++)
@@ -2834,7 +2848,7 @@ object sim = Make(level: level);
         }
 
         [Test]
-        public void MainSceneKeepsSecondLevelAtTwoMinutesThirtySeconds()
+        public void MainSceneUsesRecommendedLevelDurations()
         {
             var previous = SceneManager.GetActiveScene();
             var scene = SceneManager.GetSceneByPath("Assets/Scenes/Main.unity");
@@ -2855,7 +2869,7 @@ object sim = Make(level: level);
                 Assert.IsNotNull(game);
                 object balance = gameType.GetProperty("Balance", BindingFlags.Instance | BindingFlags.Public).GetValue(game, null);
                 float[] durations = (float[])balanceType.GetField("levelDurations", Instance).GetValue(balance);
-                CollectionAssert.AreEqual(new[] { 120f, 150f, 180f }, new[] { durations[0], durations[1], durations[2] });
+                CollectionAssert.AreEqual(new[] {110f,135f,170f,195f,240f,260f,295f,340f,315f,380f,315f,210f,180f,0f,0f}, durations);
             }
             finally
             {
