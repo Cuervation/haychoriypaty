@@ -1,5 +1,14 @@
 # Feature: Portada y hub de día de partido
 
+## Ayuda del Barrio — 2026-12-14 (a pedido)
+
+Pedido: «un tutorial completo en el barrio, con un logo de Ayuda… que no quede nada sin contar». No reemplaza la [guía del barrio](tutoriales-barrio.md) de primera partida.
+
+- En el Barrio, debajo del botón de música, hay un botón **? AYUDA**. Se puede abrir aun sin haber entrado con Google: solo muestra texto y no escribe nada.
+- Abre un índice de **12 temas**: Tu puesto, Cómo se juega, Productos y precios, Tu equipo, Las canchas, La plata, El Mercado, Tower Defense, Tickets, Puntos y ranking, Insignias y Trucos.
+- Cada tema es una lista de fichas con ícono que se desliza; abajo, **TEMAS** vuelve al índice y **SIGUIENTE** pasa al próximo (**¡LISTO!** en el último vuelve al Barrio). El índice tiene **VOLVER AL BARRIO**.
+- Precios, metas, tiempos, permisos, recetas, ruleta, figuritas, tickets, estrellas e insignias se leen de los mismos valores que usa el juego (`StreetView.HelpContent.cs`). **El texto explicativo es manual: si cambia una regla, actualizar ahí.**
+
 ## Señales táctiles animadas y sin destellos fijos — revisión vigente 2026-11-06
 
 - Sustituye los destellos pintados y los nueve glints superpuestos del delta 2026-11-02. Se limpian las estrellas decorativas alrededor de JUGAR, Mercado e Insignias y las cuñas de atención de Ranking en el mismo master 841×1870, conservando composición, personajes, textos y GUID. El original anterior se conserva solo como evidencia local; la identidad byte-a-byte con la referencia antigua es histórica, ya no requisito activo.

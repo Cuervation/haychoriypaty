@@ -167,7 +167,8 @@ namespace HayChoriYPaty
         }
         private float MarketContentHeight()
         {
-            if (marketTab == 2) return 40f + 2f * MarketPermitCardHeight + MarketPermitCardGap;
+            if (marketTab == 2) return 40f + 2f * MarketPermitCardHeight + MarketPermitCardGap +
+                (MarketPermitsCovered ? 0f : MarketPermitCardGap + MarketPermitNoticeHeight);
             if (marketTab == 1 && MarketExtrasAvailable)
                 return MarketExtrasNoticeHeight + 8f + 5f * MarketTicketCardHeight + 4f * MarketTicketCardGap;
             float height = 0f;
@@ -193,6 +194,14 @@ namespace HayChoriYPaty
             if (slot < 0 || slot >= StreetMarketPreparationCatalog.ItemCount) return Rect.zero;
             return new Rect(body.x, body.y + 40f + slot * (MarketPermitCardHeight + MarketPermitCardGap) - MarketLocalScroll,
                 body.width, MarketPermitCardHeight);
+        }
+        private bool MarketPermitsCovered => game.IsReplayingCompletedLevel || game.PreparationPermitsExempt;
+        private bool MarketCanBuyMissingPermits() => !MarketPermitsCovered &&
+            game.MissingPreparationPermitsCostCents > 0L && game.MissingPreparationPermitsCostCents <= game.Market.BalanceCents;
+        private Rect MarketPermitNoticeBounds()
+        {
+            Rect last = MarketPermitCardBounds(StreetMarketPreparationCatalog.ItemCount - 1);
+            return new Rect(last.x, last.yMax + MarketPermitCardGap, last.width, MarketPermitNoticeHeight);
         }
         private static Rect MarketPermitBuyButtonBounds(Rect card) =>
             new Rect(card.xMax - 154f, card.y + 34f, 142f, 48f);
@@ -234,6 +243,8 @@ namespace HayChoriYPaty
             if (MarketTabBounds(2).Contains(p)) return MarketPermitsTabAction;
             if (MarketPlayBounds().Contains(p)) return MarketPlayAction;
             if (marketTab == 0 && MarketBuyMissingBounds(MarketContentCanvasHeight).Contains(p)) return MarketCanBuyMissing() ? MarketMissingAction : 0;
+            if (marketTab == 2 && MarketBuyMissingBounds(MarketContentCanvasHeight).Contains(p))
+                return MarketCanBuyMissingPermits() ? MarketMissingPermitsAction : 0;
             Rect body = MarketLocalBodyBounds();
             if (!body.Contains(p)) return 0;
             if (marketTab == 2)
@@ -487,16 +498,31 @@ namespace HayChoriYPaty
                 int action = item == (int)StreetMarketPermitItem.MunicipalLicense ? MarketMunicipalPermitAction : MarketPoliceContributionAction;
                 DrawStandardButton(MarketPermitBuyButtonBounds(card), action, caption, !exempt && !game.IsReplayingCompletedLevel && !purchased && enough, null, null, null, buttonGreen);
             }
+            Rect noticeAbsolute = MarketPermitNoticeBounds();
+            if (MarketPermitsCovered || !MarketFullyVisibleInViewport(noticeAbsolute, body)) return;
+            Rect notice = new Rect(noticeAbsolute.x - body.x, noticeAbsolute.y - body.y, noticeAbsolute.width, noticeAbsolute.height);
+            DrawMarketBluePanel(notice, new Color(.012f, .075f, .25f));
+            MarketText(new Rect(notice.x + 12f, notice.y + 7f, notice.width - 24f, 23f),
+                "Los dos permisos son obligatorios hasta superar el nivel.", 14, Color.white);
+            MarketText(new Rect(notice.x + 12f, notice.y + 31f, notice.width - 24f, 24f),
+                "Si cambiás de cancha o perdés, los permisos no se devuelven.", 17, MarketGold);
         }
         private void DrawMarketPermitsFooter()
         {
             Rect footer = MarketEconomyFooterBounds(MarketContentCanvasHeight);
             DrawMarketBluePanel(footer, new Color(.012f, .075f, .25f));
-            bool covered = game.IsReplayingCompletedLevel || game.PreparationPermitsExempt;
-            MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), game.PreparationPermitsExempt ? "Este nivel no pide permisos." :
-                game.IsReplayingCompletedLevel ? "No necesitás volver a comprar permisos." : "Los dos permisos son obligatorios hasta superar el nivel.", 14, Color.white);
-            MarketText(new Rect(footer.x + 12f, footer.y + 31f, footer.width - 24f, 24f),
-                covered ? "" : "Si cambiás de cancha o perdés, los permisos no se devuelven.", 17, MarketGold);
+            if (MarketPermitsCovered)
+            {
+                MarketText(new Rect(footer.x + 12f, footer.y + 7f, footer.width - 24f, 23f), game.PreparationPermitsExempt
+                    ? "Este nivel no pide permisos." : "No necesitás volver a comprar permisos.", 14, Color.white);
+                return;
+            }
+            long cost = game.MissingPreparationPermitsCostCents;
+            MarketText(new Rect(footer.x + 12, footer.y + 7, 230, 23), "COSTO PARA COMPLETAR", 14, Color.white);
+            MarketText(new Rect(footer.x + 12, footer.y + 30, 230, 30), FormatMarketMoney(cost), 36, MarketGold);
+            bool canBuy = MarketCanBuyMissingPermits();
+            string caption = cost <= 0L ? "PERMISOS COMPLETOS" : canBuy ? "COMPRAR FALTANTES" : "SALDO INSUFICIENTE";
+            DrawStandardButton(MarketBuyMissingBounds(MarketContentCanvasHeight), MarketMissingPermitsAction, caption, canBuy, null, null, null, buttonGreen);
         }
         private void DrawMarketExtrasBody(Rect body)
         {

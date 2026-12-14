@@ -232,9 +232,11 @@ namespace HayChoriYPaty
 
         private void DrawPilgrimSpeedCard(Rect bounds, int cost, int speedLevel, bool available)
         {
-            string multiplier = (1f + speedLevel * .1f).ToString("0.00").Replace('.', ',');
+            float increase = game.Balance.speedIncrease;
+            string multiplier = (1f + speedLevel * increase).ToString("0.00").Replace('.', ',');
+            string speedStep = SpeedStepLabel(increase);
             // Same text as Boca's Upgrade(): one line on the wide cards, two on the compact ones.
-            string status = bounds.width < 200f ? "×" + multiplier + "\n+10%" : "×" + multiplier + "  ·  +10%";
+            string status = bounds.width < 200f ? "×" + multiplier + "\n" + speedStep : "×" + multiplier + "  ·  " + speedStep;
             DrawPilgrimUpgradeCard(bounds, TowerDefenseSpeedAction, true, false, "VELOCIDAD", status,
                 cost, available, speedArrows, SpeedArrowBounds);
         }

@@ -133,8 +133,17 @@ namespace HayChoriYPaty.Tests
             if (finalPhase == "Won")
             {
                 Assert.IsTrue((bool)Get(finalSim, "GoalReached"), "A victory must satisfy every product objective, not merely the aggregate.");
-                int[] deliveryConsumption = ConsumptionForDeliveries(finalSim);
-                CollectionAssert.AreEqual(deliveryConsumption, (int[])lastResult.GetType().GetField("consumedUnits").GetValue(lastResult));
+                // 2026-12-14: a full table keeps selling after the bought stock runs out, so every quota
+                // consumes its recipe and an extra sale consumes it only while there is stock left.
+                int[] goalConsumption = ConsumptionFor(finalSim, "GetProductGoal");
+                int[] deliveryConsumption = ConsumptionFor(finalSim, "GetProductDelivered");
+                int[] consumedUnits = (int[])lastResult.GetType().GetField("consumedUnits").GetValue(lastResult);
+                for (int id = 0; id < consumedUnits.Length; id++)
+                {
+                    Assert.GreaterOrEqual(consumedUnits[id], goalConsumption[id], "Ingredient " + id + " covers every quota sale.");
+                    Assert.LessOrEqual(consumedUnits[id], System.Math.Min(deliveryConsumption[id], attemptStart[id]),
+                        "Ingredient " + id + " never exceeds what was sold or bought.");
+                }
                 CollectionAssert.AreEqual((int[])settledData.GetType().GetField("stockUnits").GetValue(settledData),
                     (int[])lastResult.GetType().GetField("remainingUnits").GetValue(lastResult));
                 Assert.Greater((int)Get(finalSim, "CoinsEarned"), 0, "Real deliveries must create sales income.");
@@ -227,7 +236,7 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        private static int[] ConsumptionForDeliveries(object sim)
+        private static int[] ConsumptionFor(object sim, string quantity)
         {
             int[] consumed = new int[10];
             bool activeCooks = (bool)Get(sim, "UsesActiveCooks");
@@ -240,8 +249,9 @@ namespace HayChoriYPaty.Tests
                 int goal = (int)Call(sim, "GetProductGoal", product);
                 int actual = (int)Call(sim, "GetProductDelivered", product);
                 Assert.GreaterOrEqual(actual, goal, "A win completes every required quota; genuine bonus sales may exceed it.");
+                int counted = (int)Call(sim, quantity, product);
                 MethodInfo recipe = Runtime("StreetIngredientCatalog").GetMethod("Recipe", BindingFlags.Public | BindingFlags.Static);
-                foreach (int ingredient in (int[])recipe.Invoke(null, new object[] { product })) consumed[ingredient] += actual;
+                foreach (int ingredient in (int[])recipe.Invoke(null, new object[] { product })) consumed[ingredient] += counted;
             }
             return consumed;
         }

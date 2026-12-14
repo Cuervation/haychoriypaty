@@ -887,6 +887,17 @@ namespace HayChoriYPaty
             return FanSpriteForFacing(customerId, receiving, walkingPose, false);
         }
 
+        /// <summary>The same supporter art the run was drawing, for the farewell of the fan who left unserved.</summary>
+        internal Sprite FarewellFanSprite(TowerDefenseFanState fan, bool walking, float seconds)
+        {
+            int poses = visualLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? CamionerosWalkingPoseCount
+                : visualLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId ? LosRedondosWalkingPoseCount
+                : ClubVisualTheme.ForLevel(visualLevelId).Fans?.WalkingPoseCount ?? 1;
+            return FanSpriteForFacing(fan.AppearanceId, !walking, (int)(seconds * 7f) % Mathf.Max(1, poses), false);
+        }
+        internal static float FarewellFanHeightLogical(Sprite sprite) =>
+            FanTargetHeightLogical(sprite.rect.width, sprite.rect.height);
+
         private Sprite FanSpriteForFacing(int customerId, bool receiving, int walkingPose, bool walkingDownwards)
         {
             ClubFanDefinition fans = ClubVisualTheme.ForLevel(visualLevelId).Fans;

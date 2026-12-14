@@ -138,7 +138,8 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)GetGame("CanStartRound"));
             StringAssert.Contains("no cambiaron", (string)viewType.GetField("marketMessage", Priv).GetValue(view));
 
-            yield return new WaitForSecondsRealtime(.3f);
+            // Wait on the clock the double-tap guard reads; it can lag behind real time in the Editor.
+            for (float until = Time.unscaledTime + .3f; Time.unscaledTime < until;) yield return null;
             failBatchWrite = false;
             Dispatch(150);
             Assert.AreEqual(2, batchSaveCalls);

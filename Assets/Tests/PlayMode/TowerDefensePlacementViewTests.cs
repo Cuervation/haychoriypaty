@@ -3631,9 +3631,15 @@ namespace HayChoriYPaty.Tests
             Call(mode, "Step", .01f);
             Assert.IsTrue((bool)Get(mode, "HasLost"));
             Call(view, "UpdateTowerDefenseFrame");
-            Assert.IsFalse((bool)Get(view, "towerDefenseActive"));
             Assert.AreEqual("Lost", Get(Get(game, "Sim"), "Phase").ToString());
-            yield return null; yield return null;
+            // 2026-12-14: the settled run stays on screen for the farewell; a tap after a beat closes it.
+            Assert.IsTrue((bool)Get(view, "TowerDefenseFarewellActive"));
+            Call(view, "SkipTowerDefenseFarewell");
+            Assert.IsFalse((bool)Get(view, "RewardShutterActive"), "The tap already down at the loss must not skip it.");
+            yield return new WaitForSecondsRealtime(.6f);
+            Call(view, "SkipTowerDefenseFarewell");
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.IsFalse((bool)Get(view, "towerDefenseActive"));
             Assert.AreEqual(0, Get(view, "hudQuotaProductCount"));
             yield return Capture("first-escape-defense-loss");
         }
@@ -3665,7 +3671,19 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(100000L, Get(award, "CarryAfterMilliseconds")); Assert.IsFalse((bool)Get(award, "Won"));
                 Assert.AreEqual(0L, Get(lastPersistedMatch, "rewardCents"), "A Defense pays no Market coins.");
 
+                // 2026-12-14: the result above is already settled; first the fan comes back and the stall closes.
                 yield return null;
+                Assert.IsTrue((bool)Get(view, "TowerDefenseFarewellActive"), "The fan who left comes back before the tickets.");
+                Assert.AreSame(fan, Get(mode, "EscapedUnservedFan"));
+                Assert.IsFalse((bool)Get(view, "TowerDefenseClosingScreenActive"));
+                yield return new WaitForSecondsRealtime(1.3f);
+                yield return Capture("td-farewell-1-queja");
+                Call(view, "SkipTowerDefenseFarewell");
+                yield return new WaitForSecondsRealtime(.75f);
+                yield return Capture("td-farewell-2-persiana");
+                yield return new WaitForSecondsRealtime(2.5f);
+                Assert.IsFalse((bool)Get(view, "TowerDefenseFarewellActive"));
+                Assert.AreEqual(ticketsBefore + 2L, (long)Get(game, "TicketBalance"), "The farewell credits nothing twice.");
                 Assert.IsTrue((bool)Get(view, "TowerDefenseClosingScreenActive"));
                 Assert.IsFalse((bool)Get(view, "riotScreenActive"), "The defeat/riot result must not be drawn for a Defense.");
                                 yield return new WaitForSecondsRealtime(2f);

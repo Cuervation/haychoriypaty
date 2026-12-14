@@ -1,5 +1,7 @@
 # Mercado y stock persistente — authorized 2026-10-13
 
+> **2026-12-14:** el stock sigue siendo requisito para arrancar, pero en los niveles de cocina pasiva ya no limita cuántos sándwiches se sirven durante la partida ([cocina modular](modular-kitchen.md)).
+
 ## Contract
 
 > Current cash-only contract includes the 2026-10-15 per-attempt victory payout correction below; it supersedes old per-level victory suppression. The separate first-unlock solvency/legacy updates remain compatibility history. Historical release tests and settlement campaigns do not certify current campaign playability. Use [the balance table](../../docs/BALANCE_ACTUAL_NIVELES.md) and each special-mode acceptance matrix for present values/status.
@@ -281,6 +283,8 @@ Focused EditMode regression tests cover additive ledger invariants, same-process
 ## Habilitación municipal y contribución policial — 2026-11-06
 
 El Mercado existente agrega la pestaña **PERMISOS** junto a **INGREDIENTES** y **EXTRAS**; no se crea una segunda pantalla ni se alteran los productos. Incluye dos compras individuales: **Habilitación Municipal — $500** y **Contribución Policial — $500**. El precio común se define una sola vez en `StreetMarketPreparationCatalog.ItemPriceCents` (50.000 centavos). Cada tarjeta muestra su logo original transparente, botón de compra y estado **COMPRADO**; si el saldo no alcanza, muestra **SALDO INSUFICIENTE**. El saldo en monedas del Mercado es el mismo de la pestaña actual.
+
+> **Comprar los dos permisos juntos — 2026-12-14 (a pedido):** la franja inferior de PERMISOS funciona como la de INGREDIENTES: muestra **COSTO PARA COMPLETAR** (la suma de los permisos que faltan) y **COMPRAR FALTANTES**, que compra todos o ninguno en un solo guardado. Sin saldo para todos dice **SALDO INSUFICIENTE**; con los dos comprados, **PERMISOS COMPLETOS**. Cada tarjeta conserva su compra individual. El aviso de obligatoriedad y de no devolución pasa debajo de las tarjetas. Precios, exenciones y reglas sin cambios.
 
 Las adquisiciones se almacenan como dos flags aditivos dentro de `StreetMarketData`, enlazados a un único `preparationLevelId` estable. No consumen ni cambian stock, recetas, metas, tickets o estadísticas de compra de ingredientes; no otorgan multas, ventajas ni efectos policiales. Salir/volver a Mercado y cargar la partida durante la preparación conserva el estado; seleccionar otra preparación limpia las compras anteriores sin reembolso. Un inicio durable exitoso las consume; rechazo/rollback de inicio conserva las compras. La repetición de una compra ya adquirida se rechaza y la interfaz también aplica debounce. Los campos son compatibles de forma aditiva con SaveData v7, sin incremento de versión.
 

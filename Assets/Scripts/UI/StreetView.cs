@@ -382,8 +382,8 @@ namespace HayChoriYPaty
         private const int MarketMinusAction = 80, MarketPlusAction = 100, MarketPlusTenAction = 120;
         private const int MarketBuyAction = 140, MarketMissingAction = 150, MarketPlayAction = 160;
         private const int MarketRowMissingAction = 170, MarketExpandAction = 180;
-        private const int MarketMunicipalPermitAction = 230, MarketPoliceContributionAction = 231;
-        private const float MarketPermitCardHeight = 112f, MarketPermitCardGap = 8f;
+        private const int MarketMunicipalPermitAction = 230, MarketPoliceContributionAction = 231, MarketMissingPermitsAction = 232;
+        private const float MarketPermitCardHeight = 112f, MarketPermitCardGap = 8f, MarketPermitNoticeHeight = 62f;
         private const int ResultLevelsAction = 163;
         private const int ChulengoMultiplyAction = 164, ChulengoCollectAction = 165;
         private static readonly Rect ReadyLevelSelector = new Rect(161, 905, 218, 44);
@@ -1150,6 +1150,17 @@ namespace HayChoriYPaty
                 AdvanceRoundPriceBoard(Mathf.Min(Time.unscaledDeltaTime, .15f));
                 return;
             }
+            if (helpActive)
+            {
+                Touchscreen helpTouch = Touchscreen.current;
+                if (helpTouch != null)
+                {
+                    var press = helpTouch.primaryTouch.press;
+                    if (press.isPressed || press.wasReleasedThisFrame)
+                        HandleHelpTouchScroll(helpTouch.primaryTouch.position.ReadValue(),
+                            press.wasPressedThisFrame, press.isPressed, press.wasReleasedThisFrame);
+                }
+            }
             if (badgesActive && viewResourcesReady) EnsureBadgeShapes(); // trophy art is sampled outside OnGUI
             UpdateProfileKeyboard();
             UpdateHubMusic();
@@ -1335,6 +1346,13 @@ namespace HayChoriYPaty
             {
                 float pageScale = layoutVerticalScale; layoutVerticalScale = 1f;
                 DrawBadgesScreen(); layoutVerticalScale = pageScale;
+                GUI.color=old; GUI.matrix=m;
+                return;
+            }
+            if (helpActive && !chulengoResult)
+            {
+                float pageScale = layoutVerticalScale; layoutVerticalScale = 1f;
+                DrawHelpScreen(); layoutVerticalScale = pageScale;
                 GUI.color=old; GUI.matrix=m;
                 return;
             }
@@ -1710,6 +1728,7 @@ namespace HayChoriYPaty
             levelSixRacingTutorialActive = false; levelSixRacingTutorialStep = 0;
             levelGuideActive = false; levelGuideStep = 0;
             marketActive = false; badgesActive = false; rankingActive = false; hubActive = true;
+            CloseHelp();
             CloseProfile();
             marketFromSelector = false; pressedAction = 0;
         }
@@ -1718,7 +1737,7 @@ namespace HayChoriYPaty
         {
             if (!introActive) return;
             introActive = false; levelSelectActive = false; marketActive = false;
-            badgesActive = false; rankingActive = false; settingsActive = false; CloseProfile();
+            badgesActive = false; rankingActive = false; settingsActive = false; CloseProfile(); CloseHelp();
             hubActive = true; marketFromSelector = false;
             pressedAction = 0;
         }

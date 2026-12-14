@@ -37,7 +37,7 @@ namespace HayChoriYPaty.Tests
             }
             Rect status=(Rect)view.GetMethod("UpgradeSpeedStatusBounds",flags).Invoke(null,new object[]{card});
             Rect price=(Rect)view.GetMethod("UpgradePriceTextBounds",flags).Invoke(null,new object[]{card});
-            Assert.LessOrEqual(status.yMax,price.yMin-3f,"Speed multiplier and +10% must not overlap the price.");
+            Assert.LessOrEqual(status.yMax,price.yMin-3f,"Speed multiplier and +6% must not overlap the price.");
         }
         [TestCase(0,2)] [TestCase(2,3)] [TestCase(3,4)] [TestCase(4,5)] [TestCase(10,6)] [TestCase(12,3)]
         public void CatalogHudHasOnlyApplicableCardsWithoutOverlap(int level,int count)

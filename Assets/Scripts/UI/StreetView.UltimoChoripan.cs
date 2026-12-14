@@ -101,7 +101,7 @@ namespace HayChoriYPaty
             };
             // The barrio is the screen underneath: it is what remains when the ending finishes.
             levelSelectActive = false; marketActive = false; marketFromSelector = false;
-            badgesActive = false; rankingActive = false; settingsActive = false;
+            badgesActive = false; rankingActive = false; settingsActive = false; CloseHelp();
             CloseProfile();
             hubActive = true;
             pressedAction = 0;

@@ -509,7 +509,7 @@ MonoBehaviour:
     speedUpgradeCosts: 050000000a0000000f000000140000001e0000002d000000410000005a0000007d000000i
     florestaHireCosts: 0f0000001e0000003c00000064000000i
     florestaSpeedUpgradeCosts: 050000000a0000000f000000140000001e0000002d000000410000005a0000007d000000i
-    speedIncrease: 0.1
+    speedIncrease: 0.06
     customerArrivalSeconds: 0.16
     workerSpeed: 300
     customerSpeed: 300

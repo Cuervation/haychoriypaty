@@ -311,7 +311,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void SpeedUpgradesGiveCooksSixPercentAndOtherWorkersTenPercent()
+        public void SpeedUpgradesGiveCooksAndOtherWorkersTheSameSixPercent()
         {
             object sim = MakeActiveSimulation(5, 1000000);
             Call(sim, "StartRound");
@@ -319,7 +319,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(1f, Get(sim, "CookWorkRate"));
 
             Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
-            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.10f).Within(.0001f));
+            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.06f).Within(.0001f));
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.06f).Within(.0001f));
             MethodInfo workRateFor = simulationType.GetMethod("WorkRateFor", PrivateInstance);
             foreach (string role in new[] { "Parrillero", "ParrilleroPremium" })
@@ -327,15 +327,15 @@ namespace HayChoriYPaty.Tests
 
             Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.12f).Within(.0001f));
-            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.20f).Within(.0001f));
+            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.12f).Within(.0001f));
             for (int i = 2; i < 9; i++) Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
-            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.90f).Within(.0001f));
+            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.54f).Within(.0001f));
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.54f).Within(.0001f));
 
             foreach (string role in new[] { "Parrillero", "ParrilleroPremium" })
                 Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.54f).Within(.0001f));
             foreach (string role in new[] { "Cocacolero", "Fernetero", "Mozo" })
-                Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.90f).Within(.0001f));
+                Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.54f).Within(.0001f));
         }
 
         [Test]
@@ -1969,7 +1969,7 @@ namespace HayChoriYPaty.Tests
                 moveWorker.Invoke(sim, new object[] { second, dt });
                 Vector2 afterSecond = (Vector2)Get(second, "Position");
                 Assert.That(afterSecond.y, Is.EqualTo(y).Within(.001f), "The Cocacolero stays on its direct route.");
-                if (i == 0) Assert.That(beforeSecond.x - afterSecond.x, Is.EqualTo(expectedOtherStep).Within(.001f), "The Cocacolero retains its +10% role rate.");
+                if (i == 0) Assert.That(beforeSecond.x - afterSecond.x, Is.EqualTo(expectedOtherStep).Within(.001f), "The Cocacolero uses the shared +6% role rate.");
                 minimumSeparation = Mathf.Min(minimumSeparation,
                     Vector2.Distance((Vector2)Get(first, "Position"), afterSecond));
             }

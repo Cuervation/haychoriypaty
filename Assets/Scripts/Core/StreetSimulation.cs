@@ -62,7 +62,10 @@ namespace HayChoriYPaty
         public int[] florestaHireCosts = { 15, 30, 60, 100 };
         [HideInInspector, Tooltip("Legacy serialized field retained only for scene compatibility; runtime costs come from upgradeCostProfiles.")]
         public int[] florestaSpeedUpgradeCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-        [Min(.01f)] public float speedIncrease = .10f;
+        /// <summary>Uniform per-upgrade speed step for every role and level (2026-12-14, a pedido; antes +10 %, cocineros +6 %).</summary>
+        public const float UnifiedSpeedIncrease = .06f;
+        [Min(.01f), Tooltip("Same +6% per speed upgrade for every role in every level, Tower Defense included.")]
+        public float speedIncrease = UnifiedSpeedIncrease;
         [Min(0.1f)] public float customerArrivalSeconds = 0.16f;
         [Min(0.1f)] public float workerSpeed = 300f;
         [Min(10f)] public float customerSpeed = 300f;
@@ -115,8 +118,14 @@ namespace HayChoriYPaty
 
         // Unity can materialize an older default array in Main even when the scene YAML
         // omits it. Migrate only the known legacy ID12 values when saving or loading.
-        public void OnBeforeSerialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
-        public void OnAfterDeserialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); }
+        public void OnBeforeSerialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); RepairLegacySpeedIncrease(); }
+        public void OnAfterDeserialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); RepairLegacySpeedIncrease(); }
+
+        // The former shared +10 % step (0.1) is the only legacy value migrated to the unified +6 %.
+        private void RepairLegacySpeedIncrease()
+        {
+            if (Mathf.Abs(speedIncrease - .10f) < .0001f) speedIncrease = UnifiedSpeedIncrease;
+        }
 
         private void RepairLegacyIndependienteGoals()
         {
@@ -613,13 +622,12 @@ namespace HayChoriYPaty
         public bool CanHire { get { return CanHireParrillero; } }
         public bool CanUpgradeSpeed { get { return (Phase == RoundPhase.Ready || Phase == RoundPhase.Playing) && SpeedLevel < MaxSpeedLevel && Coins >= SpeedCost; } }
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
-        // Argentinos uses the same speed improvement for sandwiches and drinks, including
-        // passive prep, walking, pickup and handoff. Other levels keep their cook scaling.
-        private float ParrilleroSpeedIncrease => LevelIndex == ArgentinosJuniorsLevelId ? balance.speedIncrease : .06f;
-        public float CookWorkRate { get { return (1f + SpeedLevel * ParrilleroSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
-        private float BaseRateFor(StreetWorkerRole role) =>
-            1f + SpeedLevel * (role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? ParrilleroSpeedIncrease : balance.speedIncrease);
+        // 2026-12-14 (a pedido): every role in every level gets the same +6 % per speed upgrade (×1.54 at nine),
+        // covering cooking, drink prep, walking, pickup and handoff. Before, cooks got +6 % and the rest +10 %
+        // (Argentinos +10 % for everyone).
+        public float SpeedIncreasePerUpgrade => balance.speedIncrease;
+        public float CookWorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
+        private float BaseRateFor(StreetWorkerRole role) => 1f + SpeedLevel * balance.speedIncrease;
 
         private float WorkRateFor(StreetWorkerRole role) =>
             BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
@@ -2116,7 +2124,8 @@ namespace HayChoriYPaty
             nextPremiumCookProduct = 2;
             nextCookQueueTicket = 0;
             Kitchen = new StreetKitchenProduction(balance.kitchen, availableProductsByLevel[LevelIndex], ingredientStock,
-                UsesActiveCooks, false, false, StarterCookStocksPremiumTable); // 2026-12-09: no normal level has unlimited sandwiches (the Vélez exception is gone).
+                UsesActiveCooks, false, false, StarterCookStocksPremiumTable,
+                false, !UsesActiveCooks); // 2026-12-14: passive kitchens keep their sandwich tables full.
             workers.Clear();
             Array.Clear(ticketWorkersByRole, 0, ticketWorkersByRole.Length);
             nextWorker = 1;

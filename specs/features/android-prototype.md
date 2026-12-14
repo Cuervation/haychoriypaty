@@ -1,6 +1,6 @@
-# Android — 2026-12-14: APK Development de `979c4e5` (CGT 240 hinchas, liga por estrellas, caminata y ropa de los bebidas) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
+# Android — 2026-12-14: APK Development de `979c4e5` (CGT 240 hinchas, liga por estrellas, caminata y ropa de los bebidas) (**BUILD/ARTEFACTO PASS; INSTALACIÓN PASS; ARRANQUE NOT_RUN**)
 
-Unity 6000.6.3f1 BuildPipeline por MCP, job `build-f7a079bdb1`, Android Development, `arm64-v8a`: **Succeeded en 573 s, 0 errores / 7 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-cgt240-20261214.apk`, **300858042 bytes**, SHA-256 `efdf97c70017dc5718b8684cb9368dca25954a6c0a8964d70c26931111716fdc`. `com.haychoriypaty.game` 0.2.83 / código 85, API 26–36, firma **Android Debug**: solo para pruebas, no distribuir. Compilada con los ajustes locales sin commit de `ProjectSettings` y `PC_RPAsset`. Dispositivo: NOT_RUN.
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-f7a079bdb1`, Android Development, `arm64-v8a`: **Succeeded en 573 s, 0 errores / 7 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-cgt240-20261214.apk`, **300858042 bytes**, SHA-256 `efdf97c70017dc5718b8684cb9368dca25954a6c0a8964d70c26931111716fdc`. `com.haychoriypaty.game` 0.2.83 / código 85, API 26–36, firma **Android Debug**: solo para pruebas, no distribuir. Compilada con los ajustes locales sin commit de `ProjectSettings` y `PC_RPAsset`. Instalada el 2026-12-14 en el Motorola Edge 60 Fusion con `adb install -r` sobre la anterior (**Success**; `firstInstallTime` 2026-10-03 sin cambios, progreso conservado). Arranque y partida: NOT_RUN.
 
 # Android — 2026-12-12: preflight de beta cerrada (sin build)
 

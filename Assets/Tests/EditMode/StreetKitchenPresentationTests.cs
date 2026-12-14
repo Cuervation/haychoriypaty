@@ -22,24 +22,11 @@ namespace HayChoriYPaty.Tests
         private static object Layout(object simulation) => Get(simulation, "KitchenLayout");
         private static object FullLayout() => Layout(Simulation(4));
 
+        // 2026-12-14: the passive kitchens open with every sandwich table full.
         private static int ExpectedInitialSandwichStock(object sim, int product)
         {
             if (product < 0 || product >= 4 || (bool)Get(sim, "UsesActiveCooks") || !(bool)Call(sim, "IsProductAvailable", product)) return 0;
-            int first = product < 2 ? 0 : 2, second = first + 1;
-            bool firstAvailable = (bool)Call(sim, "IsProductAvailable", first);
-            bool secondAvailable = (bool)Call(sim, "IsProductAvailable", second);
-            int count = (firstAvailable ? 1 : 0) + (secondAvailable ? 1 : 0);
-            if (count == 0) return 0;
-            object balance = Get(Get(sim, "Kitchen"), "Balance");
-            bool independentPremiumMatchesNormal = first == 2 && (int)Get(sim, "LevelIndex") == 4;
-            string capacityField = first == 0 || independentPremiumMatchesNormal
-                ? "normalTableCapacity" : "premiumTableCapacity";
-            int configured = (int)balance.GetType().GetField(capacityField, BindingFlags.Public | BindingFlags.Instance).GetValue(balance);
-            int each = configured / count, remainder = configured % count;
-            int initial = each + (product == first && remainder > 0 ? 1 :
-                product == second && firstAvailable && remainder > 1 ? 1 : 0);
-            int physicalCapacity = (int)Call(Get(sim, "Kitchen"), "TableCapacity", product);
-            return Mathf.Min(initial, physicalCapacity);
+            return (int)Call(Get(sim, "Kitchen"), "TableCapacity", product);
         }
 
         private static object Call(object target, string name, params object[] args)

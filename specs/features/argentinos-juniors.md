@@ -10,7 +10,9 @@ Agregar Argentinos Juniors como nivel normal de campaña, con las fotos aportada
 
 > **Balance vigente (2026-12-11, a pedido):** 180 s, catálogo `0,1,4,6` (Chori, Paty, Coca, Cerveza), metas 190/140/160/155, velocidad desde $15 con la curva de contratación, sin Bondiola, Vacío ni Fernet, **cocina pasiva** (a pedido: «como Vélez más la cerveza, sin que los parrileros cocinen»: sin cocineros activos, Mozo ni tickets de trabajadores; plantel inicial **1 Parrillero, 1 Cocacolero y caja $10**, según el ajuste del 2026-12-10). Cualquier meta, duración o catálogo distinto más abajo es histórico; la fuente es [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md).
 
-> **Velocidad uniforme (2026-12-11):** Parrillero y Cocacolero arrancan en ×1,00 y cada mejora suma 0,10 al multiplicador de preparación, caminata, retiro y entrega de su rol; máximo ×1,90. Antes los sándwiches subían 0,06 por paso. No cambia el plantel ni los factores de otros niveles. Las duraciones y cuotas legadas de Argentinos se normalizan al serializar o cargar Main.
+> **Supersedido el 2026-12-14 (a pedido):** Argentinos ya no es excepción; como en todos los niveles, cada mejora suma **+6 %** a todos los roles (máximo ×1,54). Ver [la tabla de balance](../../docs/BALANCE_ACTUAL_NIVELES.md). Los precios de velocidad de abajo no cambian.
+>
+> **Velocidad uniforme (2026-12-11, histórico):** Parrillero y Cocacolero arrancan en ×1,00 y cada mejora suma 0,10 al multiplicador de preparación, caminata, retiro y entrega de su rol; máximo ×1,90. Antes los sándwiches subían 0,06 por paso. No cambia el plantel ni los factores de otros niveles. Las duraciones y cuotas legadas de Argentinos se normalizan al serializar o cargar Main.
 
 > **Precio de velocidad (2026-12-11):** la primera mejora queda en $15 (base compartida $5 × 3). Las siguientes usan los mismos factores de las contrataciones, sobre $15 y redondeando hacia arriba a múltiplos de $5: $15 / $40 / $75 / $135 / $210 / $300 / $405 / $525 / $660. Costo, tope y efecto de los demás niveles no cambian.
 

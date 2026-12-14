@@ -1769,12 +1769,12 @@ object b = NewBalance(); TuneAllProductGoals(b, level, 1);
                 Assert.AreEqual(coinsBefore - expected, Get(sim, "Coins"));
             }
             Assert.AreEqual(9, Get(sim, "SpeedLevel"));
-            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.9f).Within(.0001f));
+            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.54f).Within(.0001f));
             Assert.AreEqual(0, Get(sim, "SpeedCost"));
             Assert.IsFalse((bool)Get(sim, "CanUpgradeSpeed"));
             int coinsAtMax = (int)Get(sim, "Coins");
             Assert.IsFalse((bool)Call(sim, "TryUpgradeSpeed"));
-            Assert.AreEqual(coinsAtMax, Get(sim, "Coins"), "The ×1.90 maximum must not charge a tenth purchase.");
+            Assert.AreEqual(coinsAtMax, Get(sim, "Coins"), "The ×1.54 maximum must not charge a tenth purchase.");
         }
 
         private static int CeilToFive(double amount) => (int)(Math.Ceiling(amount / 5d) * 5d);
@@ -1851,7 +1851,7 @@ object b = NewBalance(); TuneAllProductGoals(b, level, 1);
                 for (int i = 0; i < 5; i++) Assert.IsTrue((bool)Call(sim, "TryHire", Role(role)));
             for (int i = 0; i < 9; i++) Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
             Assert.AreEqual(21, Get(sim, "StaffCount"));
-            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.9f).Within(.0001f));
+            Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.54f).Within(.0001f));
             Restart(sim);
             Assert.AreEqual(1, Get(sim, "ParrilleroCount"));
             Assert.AreEqual(0, Get(sim, "CocacoleroCount"));
@@ -1918,7 +1918,7 @@ public void LaterLevelPurchasesResumeAtTheNextTableTier()
             Assert.IsTrue((bool)Call(sim, "TryHire", Role("Cocacolero")));
             Call(sim, "TryUpgradeSpeed"); Call(sim, "TryUpgradeSpeed");
             Assert.AreEqual(20, Get(sim, "HireCost")); Assert.AreEqual(50, Get(sim, "CocacoleroHireCost")); Assert.AreEqual(25, Get(sim, "SpeedCost"));
-            Assert.AreEqual(55, Get(sim, "Coins")); Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.2f).Within(.0001f));
+            Assert.AreEqual(55, Get(sim, "Coins")); Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.12f).Within(.0001f));
         }
 
         [Test]
@@ -2254,7 +2254,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             object kitchen = Get(sim, "Kitchen");
             Assert.IsFalse((bool)Get(sim, "UsesActiveCooks"));
             foreach (int product in new[] { 0, 1, 2, 3 })
-                Assert.AreEqual(24, Call(kitchen, "TableCount", product), "Normal and Premium tables start with the same real sandwich stock.");
+                Assert.AreEqual(48, Call(kitchen, "TableCount", product), "Normal and Premium tables open full.");
             Type role = Type.GetType("HayChoriYPaty.StreetWorkerRole, Assembly-CSharp", true);
             Assert.IsNull(Call(kitchen, "TryTake", 3, Enum.Parse(role, "Parrillero"), 1),
                 "The worker who stocks the Premium table does not take over Premium delivery.");
@@ -2263,7 +2263,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             for (int frame = 0; frame < 40; frame++) Step(sim, .05f);
 
             foreach (int product in new[] { 0, 1, 2, 3 })
-                Assert.AreEqual(48, Call(kitchen, "TableCount", product), "Each real table fills to its 48-serving capacity through automatic legacy cooking.");
+                Assert.AreEqual(48, Call(kitchen, "TableCount", product), "Each real table stays at its 48-serving capacity.");
         }
 
         [Test]
@@ -2583,9 +2583,10 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Assert.AreEqual(250f, durations[12]);
         }
 
-        [TestCase(12, 1.90f)]
+        // 2026-12-14 (a pedido): every role gets +6 % per upgrade in every level (×1.54 at nine), Argentinos included.
+        [TestCase(12, 1.54f)]
         [TestCase(2, 1.54f)]
-        public void ArgentinosUsesTheDrinkSpeedFactorForSandwichesWithoutChangingVelez(int level, float expectedParrilleroMax)
+        public void EverySpeedUpgradeGivesEveryRoleTheSameSixPercent(int level, float expectedParrilleroMax)
         {
             object sim = Make(level: level);
             Start(sim);
@@ -2597,7 +2598,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             for (int i = 0; i <= 9; i++)
             {
                 float parrilleroRate = 1f + i * (expectedParrilleroMax - 1f) / 9f;
-                float cocacoleroRate = 1f + i * .10f;
+                float cocacoleroRate = 1f + i * .06f;
                 Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(parrilleroRate).Within(.0001));
                 Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(cocacoleroRate).Within(.0001));
                 foreach (MethodInfo rate in new[] { workRate, movementRate })

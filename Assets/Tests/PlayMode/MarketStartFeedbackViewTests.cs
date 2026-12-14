@@ -177,6 +177,51 @@ namespace HayChoriYPaty.Tests
             yield return Capture("540x960-faltante-real");
         }
 
+        [UnityTest, Timeout(160000)]
+        public IEnumerator BothPermitsAreBoughtTogetherOrNotAtAll()
+        {
+            yield return Size(610, 1356);
+            Array.Clear((int[])Get(MarketData, "stockUnits"), 0, ((int[])Get(MarketData, "stockUnits")).Length);
+            Set(MarketData, "balanceCents", 10000000L);
+            Set(view, "levelSelectActive", true);
+            Call(view, "EnterSelectedLevel", Action("LevelSelectFirstAction") + Array.IndexOf(Order, 1), 1);
+            Set(view, "marketTab", 2);
+            Set(view, "marketMessage", "");
+            yield return null; yield return null;
+            long total = (long)Get(game, "MissingPreparationPermitsCostCents");
+            Assert.Greater(total, 0L);
+
+            // One cent short: neither permit is bought and nothing is written.
+            Set(MarketData, "balanceCents", total - 1L);
+            int before = writes;
+            Assert.IsFalse((bool)Call(game, "TryBuyMissingPreparationPermits"));
+            Assert.AreEqual(before, writes);
+            Assert.AreEqual(total - 1L, Get(Market, "BalanceCents"));
+            Assert.AreEqual(total, Get(game, "MissingPreparationPermitsCostCents"));
+            yield return Capture("610x1356-permisos-sin-saldo");
+
+            Set(MarketData, "balanceCents", total + 100L);
+            yield return Capture("610x1356-permisos-faltantes");
+            TapFooterButton();
+            Assert.IsTrue((bool)Call(game, "IsPreparationPermitPurchased", 0));
+            Assert.IsTrue((bool)Call(game, "IsPreparationPermitPurchased", 1));
+            Assert.AreEqual(100L, Get(Market, "BalanceCents"));
+            Assert.AreEqual(before + 1, writes, "Both permits are saved in one write.");
+            yield return null; yield return null;
+            yield return Capture("610x1356-permisos-completos");
+        }
+
+        void TapFooterButton()
+        {
+            var local = (Rect)ViewType.GetMethod("MarketBuyMissingBounds", S)
+                .Invoke(null, new[] { Get(view, "MarketContentCanvasHeight") });
+            float fit = (float)Get(view, "MarketFitScale"), left = (float)Get(view, "MarketFitLeft");
+            float scale = Screen.width / 540f;
+            var pixel = new Vector2((left + local.center.x * fit) * scale, Screen.height - local.center.y * fit * scale);
+            Call(view, "HandlePointer", pixel, true, false);
+            Call(view, "HandlePointer", pixel, false, true);
+        }
+
         [UnityTest, Timeout(250000)]
         public IEnumerator ChicagoReportsRejectedStartWriteAndRetriesWithoutRepurchase()
         {

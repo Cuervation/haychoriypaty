@@ -232,7 +232,7 @@ namespace HayChoriYPaty.Tests
                     ? Tuple.Create(cost, 0) : Tuple.Create(0, 0);
             }
 
-            // Compare extra-worker marginal workload reduction with the global +10% speed upgrade.
+            // Compare extra-worker marginal workload reduction with the global speed upgrade step (+6% since 2026-12-14).
             // Restore the previously measured aggregate-table backpressure threshold for active cooks.
             int candidate = -1; float bestStaffScore = -1f;
             for (int i = 0; i < roles.Length; i++)

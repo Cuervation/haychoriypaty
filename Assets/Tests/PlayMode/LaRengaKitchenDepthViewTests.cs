@@ -240,7 +240,7 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(coinsBefore - prices[level], (int)Get(mode, "Coins"));
             }
             Assert.AreEqual(9, (int)Get(mode, "SpeedLevel"));
-            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "×1.90 is MAX after the ninth purchase.");
+            Assert.AreEqual(0, (int)Get(mode, "SpeedUpgradeCost"), "×1.54 is MAX after the ninth purchase.");
             int maxCoins = (int)Get(mode, "Coins");
             Assert.IsFalse((bool)Call(game, "TryUpgradeTowerDefenseSpeed", mode));
             Assert.AreEqual(maxCoins, (int)Get(mode, "Coins"));
@@ -422,11 +422,11 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(677, goals);
             object kitchen = Get(sim, "Kitchen");
             foreach (int product in new[] { 0, 1, 2, 3 })
-                Assert.AreEqual(24, Call(kitchen, "TableCount", product), "Both tables start stocked with real Market-backed sandwiches.");
+                Assert.AreEqual(48, Call(kitchen, "TableCount", product), "Without an active kitchen both tables start full (2026-12-14).");
             Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"));
             for (float t = 0f; t < 20f; t += .05f) Call(sim, "Step", .05f);
             foreach (int product in new[] { 2, 3 })
-                Assert.Greater((int)Call(kitchen, "TableCount", product), 24, "The starter cooks Premium sandwiches before hiring a specialist.");
+                Assert.AreEqual(48, (int)Call(kitchen, "TableCount", product), "Tables stay full without hiring a specialist (2026-12-14).");
             Assert.AreEqual(0, Get(sim, "ParrilleroPremiumCount"), "The restock does not hire or grant a worker.");
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
             Assert.Greater((float)Get(sim, "Elapsed"), 19f);
@@ -1759,7 +1759,8 @@ namespace HayChoriYPaty.Tests
             // 2026-12-07 (La Renga 520 fans and the new ramp): the same run (fixed order seed) now serves 236/236 fans and delivers 766/770 units, and still loses.
             // 2026-12-09 (1e90dbe, VQA-03: the C route's right lane moved from 31 to 16 px and the top follows the screen height):
             // now 236/242 fans and 765/830 units, and still loses (pins refreshed on 2026-12-14).
-            var expected = new[] { ("540x960", false, 236, 765), ("610x1356", false, 242, 830) };
+            // Re-audited 2026-12-14: every role now takes the same +6 % speed step (beverages were +10 %).
+            var expected = new[] { ("540x960", false, 235, 764), ("610x1356", false, 236, 764) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {

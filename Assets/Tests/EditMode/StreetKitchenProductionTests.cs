@@ -326,7 +326,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void NoNormalLevelGetsUnlimitedSandwichSupply()
+        public void PassiveLevelsKeepServingSandwichesWithAnEmptyMarketStock()
         {
             Type balanceRuntime = Type.GetType("HayChoriYPaty.StreetBalance, Assembly-CSharp", true);
             Type simulation = Type.GetType("HayChoriYPaty.StreetSimulation, Assembly-CSharp", true);
@@ -339,7 +339,7 @@ namespace HayChoriYPaty.Tests
                 Call(sim, "StartRound");
                 object kitchen = Get(sim, "Kitchen");
                 bool hasSandwichSupply = (bool)Call(kitchen, "HasSupply", 0);
-                Assert.IsFalse(hasSandwichSupply, "Level " + level + " has no unlimited Chori supply (the Vélez exception was removed 2026-12-09).");
+                Assert.IsTrue(hasSandwichSupply, "Level " + level + " keeps its sandwich table full (2026-12-14).");
             }
         }
 
@@ -545,6 +545,36 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(1, CountStateAt(kitchen, 0, "Raw", "Grill"));
             Assert.AreEqual(1, CountStateAt(kitchen, 0, "Cooking", "Grill"));
             AssertUniqueGrillSlots(kitchen, 0);
+        }
+
+        [Test]
+        public void PassiveCampaignTablesStayFullWithoutStockAndNeverBurnTheGrill()
+        {
+            var stock = new EmptyIngredientStock();
+            object balance = Activator.CreateInstance(balanceType);
+            object kitchen = Activator.CreateInstance(productionType, new object[]
+                { balance, new[] { 0, 1, 2, 3 }, stock.GetTransparentProxy(), false, false, false, false, false, true });
+            object parrillero = EnumValue(roleType, "Parrillero");
+            for (int product = 0; product < 4; product++)
+                Assert.AreEqual(48, (int)Call(kitchen, "TableCount", product), "Every sandwich table opens full.");
+            for (int i = 0; i < 100; i++)
+            {
+                object taken = Call(kitchen, "TryTake", 0, parrillero, 1);
+                Assert.IsNotNull(taken);
+                Assert.AreEqual(48, (int)Call(kitchen, "TableCount", 0), "The pickup is replaced at once.");
+                Assert.IsTrue((bool)Call(kitchen, "Consume", (int)Get(taken, "Id"), 0, 1), "Serving never depends on stock.");
+                Assert.IsTrue((bool)Call(kitchen, "HasSupply", 0));
+            }
+            for (int step = 0; step < 600; step++)
+            {
+                Call(kitchen, "Advance", .1f, 1f, true, true, false, false);
+                Assert.IsNull(Unit(kitchen, 0, "Burned", "Grill"), "A full table must not leave the meat burning.");
+                if (step < 120) continue;
+                int cooked = CountStateAt(kitchen, 0, "Cooked", "Grill");
+                Assert.IsTrue(cooked > 0 && cooked < CountAt(kitchen, 0, "Grill"), "The grill keeps changing piece by piece.");
+            }
+            Assert.AreEqual(48, (int)Call(kitchen, "TableCount", 0));
+            Assert.AreEqual(18, CountAt(kitchen, 0, "Grill") + CountAt(kitchen, 1, "Grill"));
         }
 
         private static int CountAt(object kitchen, int product, string location)

@@ -87,6 +87,7 @@ namespace HayChoriYPaty
 
         private bool HandleTowerDefenseAction(int action)
         {
+            if (TowerDefenseFarewellActive) return true;
             if (!towerDefenseActive) return false;
 
             if (towerDefenseMode == null) return true;
@@ -365,6 +366,8 @@ namespace HayChoriYPaty
             towerDefenseTutorialActive = false;
             towerDefenseTutorialStep = 0;
             towerDefenseSelectedRole = -1;
+            towerDefenseFarewellFan = null;
+            towerDefenseFarewellClosing = false;
             if (towerDefensePresentation != null) towerDefensePresentation.DisposePresentation();
             if (towerDefenseMode != null)
             {
@@ -391,6 +394,8 @@ namespace HayChoriYPaty
             layoutVerticalScale = logicalCanvasHeight / H;
             if (!viewResourcesReady || game == null) return;
             if (!towerDefenseActive || towerDefenseMode == null) return;
+            // The result is already settled; only the farewell is playing.
+            if (TowerDefenseFarewellActive) { UpdateTowerDefenseFarewell(); return; }
             if (game.Sim != null && game.Sim.IsExternalCampaignRuntime && !game.IsPlayerActive)
             {
                 towerDefenseSelectedRole = -1;
@@ -410,8 +415,7 @@ namespace HayChoriYPaty
             {
                 if (game.CompleteTowerDefenseRound(towerDefenseMode))
                 {
-                    EndTowerDefenseRun();
-                    hubActive = false; marketActive = false; marketFromSelector = false; levelSelectActive = false;
+                    if (!TryStartTowerDefenseFarewell()) LeaveTowerDefenseForClosing();
                 }
                 else towerDefenseError = "No se pudo guardar el resultado de Tower Defense.";
             }
@@ -506,6 +510,7 @@ namespace HayChoriYPaty
                 }
                 DrawTowerDefenseHud(logicalHeight);
                 if (towerDefenseTutorialActive) DrawTowerDefenseGuide();
+                DrawTowerDefenseFarewell(viewport, logicalHeight);
                 if (towerDefenseCompactViewport.HasValue) MaskTowerDefenseViewport(viewport, screenSize);
             }
             finally
@@ -562,7 +567,8 @@ namespace HayChoriYPaty
                     string.IsNullOrEmpty(towerDefenseError) ? "ELEGÍ UN ÁREA PARA COLOCARLO" : towerDefenseError,
                     towerDefenseSmallLabel);
 
-            if (towerDefenseMode.Phase == TowerDefenseRunPhase.Paused || towerDefenseMode.Phase == TowerDefenseRunPhase.Finished)
+            if (towerDefenseMode.Phase == TowerDefenseRunPhase.Paused ||
+                (towerDefenseMode.Phase == TowerDefenseRunPhase.Finished && !TowerDefenseFarewellActive))
             {
                 DrawTowerDefensePanel(new Rect(65f, height * .43f, W - 130f, 112f), new Color(.015f, .04f, .08f, .92f));
                 string status = towerDefenseMode.Phase == TowerDefenseRunPhase.Paused ? "PARTIDA EN PAUSA"

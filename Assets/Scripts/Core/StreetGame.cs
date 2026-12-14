@@ -1087,11 +1087,40 @@ namespace HayChoriYPaty
         /// <summary>All Boys and the Tower Defense levels need no permits.</summary>
         public bool PreparationPermitsExempt => market != null && sim != null && market.PreparationPermitsExempt(sim.LevelIndex);
 
+        private bool CanBuyPreparationPermits() => playerActive && !IsReplayingCompletedLevel && !HasPendingChulengo &&
+            !resumedChulengoResult && market != null && sim != null && sim.Phase == RoundPhase.Ready &&
+            !market.Data.attemptActive && market.Data.preparationLevelId == sim.LevelIndex;
+        /// <summary>What the permits still missing cost together; 0 when both are owned or none is asked for.</summary>
+        public long MissingPreparationPermitsCostCents
+        {
+            get
+            {
+                long total = 0L;
+                for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
+                    if (!IsPreparationPermitPurchased(item)) total += PreparationPermitPriceCents(item);
+                return total;
+            }
+        }
+        /// <summary>Buys every missing permit at once, or none of them.</summary>
+        public bool TryBuyMissingPreparationPermits()
+        {
+            long cost = MissingPreparationPermitsCostCents;
+            if (!CanBuyPreparationPermits() || cost <= 0L || market.BalanceCents < cost) return false;
+            string before = JsonUtility.ToJson(market.Data);
+            for (int item = 0; item < StreetMarketPreparationCatalog.ItemCount; item++)
+                if (!IsPreparationPermitPurchased(item) && !market.TryBuyPreparationPermit(item, sim.LevelIndex))
+                {
+                    RestoreMarketAfterFailedStart(before);
+                    return false;
+                }
+            save.market = market.Data;
+            if (Save()) return true;
+            RestoreMarketAfterFailedStart(before);
+            return false;
+        }
         public bool TryBuyPreparationPermit(int itemId)
         {
-            if (!playerActive || IsReplayingCompletedLevel || HasPendingChulengo || resumedChulengoResult || market == null || sim == null ||
-                sim.Phase != RoundPhase.Ready || market.Data.attemptActive ||
-                market.Data.preparationLevelId != sim.LevelIndex) return false;
+            if (!CanBuyPreparationPermits()) return false;
             string before = JsonUtility.ToJson(market.Data);
             if (!market.TryBuyPreparationPermit(itemId, sim.LevelIndex)) return false;
             save.market = market.Data;

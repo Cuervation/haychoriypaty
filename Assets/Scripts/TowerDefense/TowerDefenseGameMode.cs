@@ -282,6 +282,8 @@ namespace HayChoriYPaty
         public bool HasWon { get; private set; }
         public bool HasLost { get; private set; }
         public int EscapedFans { get; private set; }
+        /// <summary>The fan whose unserved exit lost the run, kept only so the screen can bring them back for the farewell.</summary>
+        public TowerDefenseFanState EscapedUnservedFan { get; private set; }
         public int TotalDelivered { get; private set; }
         public float WorldUnitsPerLogicalPixel => worldUnitsPerLogicalPixel;
         public event Action<TowerDefenseDelivery> DeliveryCompleted;
@@ -820,8 +822,8 @@ namespace HayChoriYPaty
         private void StepSlice(float deltaTime)
         {
             elapsed += deltaTime; // Audit only: Tower Defense has no round deadline.
-            float cookRate = 1f + speedLevel * 0.06f;
-            float beverageRate = 1f + speedLevel * Mathf.Max(0.01f, sourceBalance.speedIncrease);
+            float cookRate = SpeedWorkRate; // Uniform per-role step since 2026-12-14 (a pedido).
+            float beverageRate = SpeedWorkRate;
             bool freeBuild = config.FreeConstruction;
             bool normalCook = workerCounts[(int)StreetWorkerRole.Parrillero] > 0 && (!freeBuild || HasStation(TowerDefenseStationKind.NormalGrill));
             bool premiumCook = workerCounts[(int)StreetWorkerRole.ParrilleroPremium] > 0 && (!freeBuild || HasStation(TowerDefenseStationKind.PremiumGrill));
@@ -1017,6 +1019,7 @@ namespace HayChoriYPaty
                 if (!fan.OrderComplete)
                 {
                     HasLost = true;
+                    EscapedUnservedFan = fan;
                     stopSpawning = true;
                     Phase = TowerDefenseRunPhase.Finished;
                     CancelAllFreeService(fan);

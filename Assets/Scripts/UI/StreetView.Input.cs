@@ -128,6 +128,7 @@ namespace HayChoriYPaty
         private void HandlePointer(Vector2 pixel, bool down, bool up)
         {
             if (RewardShutterActive || RoundPriceBoardActive) return;
+            if (TowerDefenseFarewellActive) { if (up) SkipTowerDefenseFarewell(); return; }
             if (game == null || (!IsTowerDefenseNavigationActive && (!game.IsPlayerActive || game.Sim == null)) ||
                 (Cloud.FirebasePlayerSession.Instance != null && Cloud.FirebasePlayerSession.Instance.BlocksGameInput)) return;
             if (ConsumeVictoryTransitionPointer(down, up)) return;
@@ -171,6 +172,12 @@ namespace HayChoriYPaty
             {
                 p.y *= layoutVerticalScale;
                 HandleBadgesPointer(p, down, up);
+                return;
+            }
+            if (helpActive && !game.ShowChulengoResult)
+            {
+                p.y *= layoutVerticalScale;
+                HandleHelpPointer(p, down, up);
                 return;
             }
             if (marketActive && !game.ShowChulengoResult)
@@ -218,6 +225,7 @@ namespace HayChoriYPaty
             if (introActive) return 0;
             if (TraditionalGuideActive) return HitTraditionalGuide(p);
             if (profileActive) { p.y *= layoutVerticalScale; return HitProfileAction(p); }
+            if (helpActive) { p.y *= layoutVerticalScale; return HitHelpAction(p); }
             if (badgesActive) { p.y *= layoutVerticalScale; return BadgeBackBounds(logicalCanvasHeight).Contains(p) ? BadgeBackAction : 0; }
             if (rankingActive) { p.y *= layoutVerticalScale; return HitRankingAction(p); }
             if (hubActive && !marketActive)
@@ -231,6 +239,8 @@ namespace HayChoriYPaty
                 }
                 if (HubSettingsButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea).Contains(p))
                     return HubSettingsAction;
+                if (HubHelpButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea).Contains(p))
+                    return HelpOpenAction;
                 if (HubProfileCardBounds().Contains(new Vector2(p.x, p.y * layoutVerticalScale))) return HubProfileAction;
                 if (HubTopMusicButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea).Contains(p))
                     return HubTopMusicAction;
@@ -410,7 +420,9 @@ namespace HayChoriYPaty
             bool isHubSettingsAction = hubActive &&
                 (a == HubSettingsAction || a == HubSettingsMusicAction || a == HubSettingsBackAction || a == HubTopMusicAction);
             if (firebaseSession != null && firebaseSession.BlocksGameInput && firebaseSession.AccountMenuOpen) return;
-            if (firebaseSession != null && firebaseSession.BlocksGameInput && !isHubSettingsAction)
+            // La Ayuda no toca datos: se puede leer sin haber entrado todavía.
+            bool isHelpAction = helpActive || (hubActive && a == HelpOpenAction);
+            if (firebaseSession != null && firebaseSession.BlocksGameInput && !isHubSettingsAction && !isHelpAction)
             {
                 // Game destinations still require Firebase; local hub controls remain accessible
                 // without an account and do not alter the authentication gate.
@@ -602,9 +614,15 @@ namespace HayChoriYPaty
                     marketScroll = 0; marketOtherExpanded = true; marketExpandedIngredient = -1;
                 }
                 else if (a == HubBadgesAction) OpenBadges();
+                else if (a == HelpOpenAction) OpenHelp();
                 else if (a == HubProfileAction) OpenProfile();
                 else if (a == HubRankingAction) OpenRanking();
                 else if (a == HubAccountAction) Cloud.FirebasePlayerSession.Instance?.OpenAccountMenu();
+                return;
+            }
+            if (helpActive)
+            {
+                DispatchHelpAction(a);
                 return;
             }
             if (profileActive)
@@ -657,6 +675,17 @@ namespace HayChoriYPaty
                     if (a == MarketExtrasTabAction && !MarketExtrasAvailable) return;
                     int nextTab = a == MarketIngredientsTabAction ? 0 : a == MarketExtrasTabAction ? 1 : 2;
                     if (marketTab != nextTab) { marketTab = nextTab; marketScroll = 0f; marketMessage = ""; }
+                    return;
+                }
+                if (a == MarketMissingPermitsAction)
+                {
+                    if (MarketPermitsCovered || Time.unscaledTime - marketLastPermitPurchaseTime < .25f) return;
+                    marketLastPermitPurchaseTime = Time.unscaledTime;
+                    long cost = game.MissingPreparationPermitsCostCents;
+                    if (cost <= 0L) { marketMessage = "Ya tenés los dos permisos."; return; }
+                    if (cost > game.Market.BalanceCents) { marketMessage = MarketInsufficientFundsMessage(cost); return; }
+                    marketMessage = game.TryBuyMissingPreparationPermits() ? "Permisos comprados para esta preparación."
+                        : "No se pudo guardar la compra; el saldo no cambió.";
                     return;
                 }
                 if (a == MarketMunicipalPermitAction || a == MarketPoliceContributionAction)

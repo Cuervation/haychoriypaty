@@ -40,10 +40,11 @@ namespace HayChoriYPaty
             upgradeTitle.fontSize = FitUpgradeStatusFontSize(upgradeTitle,name,titleBounds.width);
             UpgradeOutline(titleBounds,name,upgradeTitle,new Color(.98f,.99f,1f));
             upgradeTitle.fontSize = titleSize;
+            string speedStep = SpeedStepLabel(game.Sim.SpeedIncreasePerUpgrade);
             string statusText = action == 3
-                ? "×" + game.Sim.WorkRate.ToString("0.00").Replace('.', ',') + "  ·  +10%"
+                ? "×" + game.Sim.WorkRate.ToString("0.00").Replace('.', ',') + "  ·  " + speedStep
                 : "EQUIPO " + game.Sim.WorkerCount(RoleForAction(action));
-            if (compact && action == 3) statusText = "×" + game.Sim.WorkRate.ToString("0.00").Replace('.', ',') + "\n+10%";
+            if (compact && action == 3) statusText = "×" + game.Sim.WorkRate.ToString("0.00").Replace('.', ',') + "\n" + speedStep;
             Rect statusBounds = action == 3 ? UpgradeSpeedStatusBounds(drawn) : UpgradeStatusBounds(drawn);
             int originalStatusSize = upgradePercent.fontSize;
             if (compact) upgradePercent.fontSize = action == 3 ? 12 : 13;
@@ -242,6 +243,9 @@ namespace HayChoriYPaty
             if (texture != null) Draw(UpgradeOvalContentBounds(card,source.size),texture,source,true,false);
         }
         private static float UpgradeContentLeft(Rect card) => UpgradeOvalBounds(card).xMax + 6f;
+        /// <summary>Next-upgrade label of the speed card, derived from the balance step (+6% since 2026-12-14).</summary>
+        internal static string SpeedStepLabel(float increase) => "+" + Mathf.RoundToInt(increase * 100f) + "%";
+
         private static Rect UpgradeSpeedStatusBounds(Rect card)
         {
             float x = UpgradeContentLeft(card);

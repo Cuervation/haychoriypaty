@@ -30,6 +30,7 @@ namespace HayChoriYPaty
         {
             if (RewardShutterActive) return;
             rewardShutterWhenCovered = whenCovered;
+            rewardShutterCaption = null;
             // Keep the same palette through closing and opening, even when navigation changes the current level.
             rewardShutterBonusTrack = StreetSimulation.IsTowerDefenseLevel(levelId);
             if (rewardShutterPanel == null)
@@ -146,6 +147,7 @@ namespace HayChoriYPaty
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.DrawTexture(new Rect((width - size) * .5f, (height - size) * .5f, size, size), titleLogo, ScaleMode.ScaleToFit, true);
             }
+            if (!string.IsNullOrEmpty(rewardShutterCaption) && progress > .52f) DrawRewardShutterCaption(width, height, progress);
             GUI.color = color; GUI.matrix = matrix;
         }
     }
