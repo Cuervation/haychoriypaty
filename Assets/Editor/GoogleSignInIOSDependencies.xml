@@ -1,0 +1,6 @@
+<dependencies>
+  <!-- Native Google Sign-In for the mandatory Google login on iOS (Assets/Plugins/iOS/GoogleSignInBridge.mm). -->
+  <remoteSwiftPackage url="https://github.com/google/GoogleSignIn-iOS.git" version="10.1.0">
+    <swiftPackage name="GoogleSignIn"/>
+  </remoteSwiftPackage>
+</dependencies>

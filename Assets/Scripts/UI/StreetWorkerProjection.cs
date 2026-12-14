@@ -9,6 +9,16 @@ namespace HayChoriYPaty
     {
         internal const float Height = 98f, Width = 90f, Waist = .76f;
         private const float WaistOverlap = .025f;
+        // Cooks and mozos meet torso and legs below the hands of every walk pose (the hands end about 20 % up),
+        // so no loose fingers or apron steps show when the two cutouts come from different poses.
+        private const float CookTorsoShare = .805f, CookLegShare = .205f;
+        // The drinks servers' aprons all end above the bottom 17 % of the drawing: joining there leaves only trousers and
+        // shoes in the leg cutout, so no apron edge is cut. A pickup moves the torso and keeps the higher join that covers it.
+        private const float DrinkTorsoShare = .835f, DrinkLegShare = .18f;
+        private static float TorsoShare(StreetWorkerRole role, bool reaching) =>
+            !Beverage(role) ? CookTorsoShare : reaching ? Waist + WaistOverlap : DrinkTorsoShare;
+        private static float LegShare(StreetWorkerRole role, bool reaching) =>
+            !Beverage(role) ? CookLegShare : reaching ? 1f - Waist + WaistOverlap : DrinkLegShare;
         // Shared active-kitchen depth: keep food's local stack ordering within a small
         // foot-depth band instead of letting it outrank characters across the whole aisle.
         internal static int SceneDepth(float canvasY) =>
@@ -64,11 +74,17 @@ namespace HayChoriYPaty
         private static readonly float[] CookingPoseHairTopInsetPixels = { 7f, 7f, 8f, 7f };
         internal static readonly Vector2 CookingPoseAtlasSize = new Vector2(1175f,1338f);
         private static readonly Rect[] ExtensionBounds = { new Rect(28,11,206,279),new Rect(298,11,195,278),new Rect(562,11,213,277),new Rect(848,11,209,277),new Rect(34,299,226,280),new Rect(296,299,208,280),new Rect(557,299,217,280),new Rect(831,299,223,280),new Rect(41,588,218,281),new Rect(290,588,222,281),new Rect(564,588,217,281),new Rect(835,588,212,281),new Rect(38,876,173,272),new Rect(306,881,195,265),new Rect(598,883,176,268),new Rect(887,878,173,272),new Rect(37,1158,180,272),new Rect(326,1158,187,269),new Rect(567,1158,191,269),new Rect(866,1158,186,267) };
+        // In-between walk step of the drinks servers (tools/art/make_apron_passing_poses.swift): the stride drawings with
+        // the shins and shoes standing under the hips, in the same atlas layout.
+        private readonly Texture2D extensionPassing, fernetExtensionPassing;
+        private Texture2D drinkPassing, fernetPassing;
+        private bool drinkPassingMatched;
         public bool Ready => normal != null && diagonal != null && drink != null && extension != null;
         internal StreetWorkerProjection(Transform parent, Material material)
         {
             this.parent = parent; this.material = material;
             extension = Resources.Load<Texture2D>("street-worker-direction-extension-v1");
+            extensionPassing = Resources.Load<Texture2D>("street-worker-direction-extension-passing-v1");
             cookingPoses = Resources.Load<Texture2D>("street-parrillero-cooking-arms-v1");
             if (cookingPoses != null)
                 premiumCookingPoses = StreetWorkerAppearance.CreateVariant(cookingPoses, StreetWorkerRole.ParrilleroPremium,
@@ -80,6 +96,8 @@ namespace HayChoriYPaty
                 var size = new Vector2(extension.width, extension.height);
                 premiumExtension = StreetWorkerAppearance.CreateVariant(extension, StreetWorkerRole.ParrilleroPremium, food, size);
                 fernetExtension = StreetWorkerAppearance.CreateVariant(extension, StreetWorkerRole.Fernetero, beverage, size);
+                if (extensionPassing != null)
+                    fernetExtensionPassing = StreetWorkerAppearance.CreateVariant(extensionPassing, StreetWorkerRole.Fernetero, beverage, size);
             }
         }
         public void SetArt(Texture2D normal, Texture2D diagonal, Texture2D premium, Texture2D premiumDiagonal,
@@ -87,6 +105,14 @@ namespace HayChoriYPaty
         {
             this.normal = normal; this.diagonal = diagonal; this.premium = premium; this.premiumDiagonal = premiumDiagonal;
             this.drink = drink; this.fernet = fernet; this.matched = matched;
+            if (drink != null && (drinkPassing == null || drinkPassingMatched != matched))
+            {
+                if (fernetPassing != null) UnityEngine.Object.Destroy(fernetPassing);
+                drinkPassingMatched = matched;
+                drinkPassing = Resources.Load<Texture2D>(matched ? "street-cocacolero-levels3-5-passing-v1" : "street-cocacolero-passing-v1");
+                fernetPassing = drinkPassing != null ? StreetWorkerAppearance.CreateVariant(drinkPassing, StreetWorkerRole.Fernetero,
+                    StreetView.WorkerDrinkPoseBounds(matched), new Vector2(1247,1261)) : null;
+            }
             if (mozoSource != normal && normal != null)
             {
                 DestroyMozoVariants();
@@ -364,6 +390,7 @@ namespace HayChoriYPaty
         private Texture2D Extension(StreetWorkerRole role) => role == StreetWorkerRole.Mozo && mozoExtension != null ? mozoExtension : role == StreetWorkerRole.ParrilleroPremium ? premiumExtension
             : role == StreetWorkerRole.Fernetero ? fernetExtension : extension;
         private static bool Diagonal(StreetFacing f) => ((int)f & 1) == 1;
+        private static bool SideOn(StreetFacing f) => f == StreetFacing.Left || f == StreetFacing.Right;
         private static int Quarter(StreetFacing f) => f == StreetFacing.DownLeft ? 0 : f == StreetFacing.DownRight ? 1 : f == StreetFacing.UpLeft ? 2 : 3;
         private Art Original(StreetWorker w, int frame, bool flip) => Original(w.Role, frame, flip);
         private Art Original(StreetWorkerRole w, int frame, bool flip)
@@ -394,11 +421,45 @@ namespace HayChoriYPaty
                 int quarter = Quarter(facing);
                 if (Beverage(w)) return Supplemental(w, 4 + quarter * 2 + contact, false, Vector2.zero);
                 Texture2D texture = w == StreetWorkerRole.Mozo && mozoDiagonal != null ? mozoDiagonal : w == StreetWorkerRole.ParrilleroPremium ? premiumDiagonal : diagonal;
-                return new Art { Texture = texture, Bounds = StreetView.WorkerDiagonalPoseBounds[quarter * 2 + contact] };
+                // Both authored front diagonals step to the lower right: mirror the down-left one so the foot leads the walk.
+                return new Art { Texture = texture, Bounds = StreetView.WorkerDiagonalPoseBounds[quarter * 2 + contact],
+                    Flip = facing == StreetFacing.DownLeft };
             }
             int first = facing == StreetFacing.Down ? 0 : facing == StreetFacing.Up ? 4 : 8;
             bool flip = first == 8 && (Beverage(w) ? facing == StreetFacing.Left : facing == StreetFacing.Right);
             return Original(w, first + (moving ? 1 + contact : 0), flip);
+        }
+        private Art Passing(Art stride)
+        {
+            Texture2D texture = stride.Texture == drink ? drinkPassing : stride.Texture == fernet ? fernetPassing
+                : stride.Texture == extension ? extensionPassing : stride.Texture == fernetExtension ? fernetExtensionPassing : null;
+            if (texture != null) stride.Texture = texture;
+            return stride;
+        }
+        // Cooks and mozos wear a long apron: torso and legs come from the same drawing whenever there is one,
+        // so nothing comes loose at the waist. Only a carrying stride still pairs two drawings.
+        // Drinks servers stand with hands on hips, so their passing step is its own drawing (see Passing) instead.
+        // Carrying, they join below the apron; only a diagonal carry needs legs that point its way.
+        private void JoinCutouts(StreetWorkerRole role, StreetFacing facing, int contact, bool moving, bool passing, bool carrying,
+            ref Art upper, ref Art legs)
+        {
+            if (Beverage(role))
+            {
+                if (carrying)
+                {
+                    if (!Diagonal(facing)) return;
+                    legs = !moving ? upper : passing ? Passing(Walk(role, facing, contact, true)) : Walk(role, facing, contact, true);
+                }
+                else if (moving)
+                {
+                    if (passing) upper = Passing(upper);
+                    legs = upper; // one whole drawing per step: stride, in-between, other stride, in-between
+                }
+                else upper = legs;
+            }
+            else if (carrying) { if (passing) legs = upper; }
+            else if (moving && Diagonal(facing)) legs = upper; // the diagonal walk alternates its two whole drawings
+            else if (passing) upper = legs; // cardinal passing step and standing: the whole standing figure
         }
         private Art Carry(StreetWorker w, StreetFacing facing) => Carry(w.Role, facing, w.State == StreetWorkerState.ToTable);
         private Art Carry(StreetWorkerRole w, StreetFacing facing, bool toTable)
@@ -463,12 +524,14 @@ namespace HayChoriYPaty
             StreetFacing legFacing = Diagonal(facing) ? (rear ? StreetFacing.Up : StreetFacing.Down) : facing;
             Art legs = passing ? Walk(role, legFacing, 0, false) : Walk(role, facing, contact, true);
             if (legs.Texture == null) return false;
+            bool reaching = pickingUp || barrelPickup;
+            if (!reaching && !tableDeposit) JoinCutouts(role, facing, contact, moving, passing, carrying, ref upper, ref legs);
             float upperScale = Scale(upper), legScale = Scale(legs);
-            float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
+            float splitRatio = tableDeposit ? 1f : TorsoShare(role, reaching);
             float split = upper.Bounds.height * splitRatio;
             float reach = pickingUp && !tableDeposit ? Mathf.Sin(Mathf.Clamp01(pickupProgress) * Mathf.PI) * Height * (barrelPickup ? -.08f : .20f) : 0f;
             float upperBottom = upper.Bounds.height * (1f - splitRatio) * upperScale - bob - reach;
-            float legHeight = legs.Bounds.height * (1f - Waist + WaistOverlap), half = legs.Bounds.width * .5f;
+            float legHeight = legs.Bounds.height * LegShare(role, reaching), half = legs.Bounds.width * .5f;
             float barrelTorsoSink = 0f;
             if (barrelPickup && frontBarrelHeight > 0f)
             {
@@ -483,8 +546,9 @@ namespace HayChoriYPaty
             }
             torso = new BodyPart { Sprite = Slice(upper.Texture, new Rect(upper.Bounds.x, upper.Bounds.y, upper.Bounds.width, split)),
                 Flip = upper.Flip, Offset = new Vector2(0f, upperBottom), Scale = upperScale };
-            float leftLift = moving && frame == 1 ? 2f : 0f;
-            float rightLift = moving && frame == 3 ? 2f : 0f;
+            bool lifts = Beverage(role) && carrying && SideOn(facing); // only side on does the halfway split fall between the two feet
+            float leftLift = lifts && moving && frame == 1 ? 2f : 0f;
+            float rightLift = lifts && moving && frame == 3 ? 2f : 0f;
             float quarterWidth = legs.Bounds.width * legScale * .25f;
             if (legs.Flip) { float t = leftLift; leftLift = rightLift; rightLift = t; }
             leftLeg = new BodyPart { Sprite = Slice(legs.Texture, new Rect(legs.Bounds.x, legs.Bounds.yMax - legHeight, half, legHeight)),
@@ -666,13 +730,15 @@ namespace HayChoriYPaty
                 bool passing = !pose.Moving || (pose.Frame & 1) == 1;
                 StreetFacing legFacing = Diagonal(pose.Facing) ? (pose.Facing == StreetFacing.UpLeft || pose.Facing == StreetFacing.UpRight ? StreetFacing.Up : StreetFacing.Down) : pose.Facing;
                 Art legs = passing ? Walk(w,legFacing,0,false) : Walk(w,pose.Facing,contact,true);
+                bool tableDeposit = IsTableFacingDeposit(sim, w);
+                if (!pose.PickingUp && !pose.Cooking && !tableDeposit)
+                    JoinCutouts(w.Role, pose.Facing, contact, pose.Moving, passing, pose.Carrying, ref upper, ref legs);
                 float upperScale = Scale(upper) * presentationScale, legScale = Scale(legs) * presentationScale;
                 // Overlap the paired cutouts slightly; the upper layer hides the atlas seam
                 // without leaving a gap when the cook transitions back to gait/carry poses.
                 // The table-facing deposit pose is one complete diagonal figure: its own legs, no waist seam.
-                bool tableDeposit = IsTableFacingDeposit(sim, w);
                 if (tableDeposit) upper.Palm = TableDepositPalm(pose.Facing);
-                float splitRatio = tableDeposit ? 1f : Waist + WaistOverlap;
+                float splitRatio = tableDeposit ? 1f : TorsoShare(w.Role, pose.PickingUp);
                 float split = upper.Bounds.height * splitRatio;
                 float reach = pose.PickingUp ? Mathf.Sin(pose.PickupProgress * Mathf.PI) * Height * (barrelDrinkPickup ? -.08f : .20f) : 0f;
                 float barrelBodyLift = barrelDrinkPickup ? BarrelDrinkPickupBodyLift(sim, w) : 0f;
@@ -707,10 +773,11 @@ namespace HayChoriYPaty
                     }
                     else
                     {
-                        float legHeight = legs.Bounds.height * (1f-Waist+WaistOverlap), half = legs.Bounds.width*.5f;
+                        float legHeight = legs.Bounds.height * LegShare(w.Role, pose.PickingUp), half = legs.Bounds.width*.5f;
                         // Passing keyframes articulate alternate legs; at least one foot stays planted.
-                        float leftLift = pose.Moving && pose.Frame == 1 ? 2f : 0f;
-                        float rightLift = pose.Moving && pose.Frame == 3 ? 2f : 0f;
+                        bool lifts = Beverage(w.Role) && pose.Carrying && SideOn(pose.Facing); // as in TrySampleBody
+                        float leftLift = lifts && pose.Moving && pose.Frame == 1 ? 2f : 0f;
+                        float rightLift = lifts && pose.Moving && pose.Frame == 3 ? 2f : 0f;
                         float quarterWidth = legs.Bounds.width * legScale * .25f;
                         if (legs.Flip) { float t=leftLift; leftLift=rightLift; rightLift=t; }
                         DrawPart(v.LeftLeg,legs,new Rect(legs.Bounds.x,legs.Bounds.yMax-legHeight,half,legHeight),new Vector2(legs.Flip ? quarterWidth : -quarterWidth,leftLift),depth,presentationScale);
@@ -766,6 +833,8 @@ namespace HayChoriYPaty
             if (angryCueSprite != null) UnityEngine.Object.Destroy(angryCueSprite);
             if (angryCueTexture != null) UnityEngine.Object.Destroy(angryCueTexture);
             if (fernetExtension != null) UnityEngine.Object.Destroy(fernetExtension);
+            if (fernetExtensionPassing != null) UnityEngine.Object.Destroy(fernetExtensionPassing);
+            if (fernetPassing != null) UnityEngine.Object.Destroy(fernetPassing);
             DestroyMozoVariants();
             workers.Clear();sprites.Clear();
         }

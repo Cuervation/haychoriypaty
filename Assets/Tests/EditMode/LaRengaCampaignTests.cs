@@ -442,7 +442,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void CamionerosGetsHarderEveryTenFansUpToTimesOnePointEightyEight()
+        public void CamionerosGetsHarderEveryTwentyFansUpToTimesTwoPointThirty()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             string path = configType.GetMethod("ResourcesPathForCampaignLevel", PublicStatic).Invoke(null, new object[] { 9 }) as string;
@@ -450,15 +450,16 @@ namespace HayChoriYPaty.Tests
             Assert.NotNull(config);
             // 2026-11-24 (a pedido): La Renga's "E" table over Camioneros' 120 fans: twelve tiers, one every 10 fans (x1.00 .. x1.88, +0.08), orders of 3 units from fan 70 and
             // 20 starting coins (it was x1.00 .. x1.66 and 500 coins; 50 coins on 2026-11-24 before this change).
-            Assert.AreEqual(120, configType.GetProperty("TotalFanCount").GetValue(config, null));
+            // 2026-12-14 (a pedido): the same twelve tiers, one every 20 fans, over 240.
+            Assert.AreEqual(240, configType.GetProperty("TotalFanCount").GetValue(config, null));
             Assert.AreEqual(true, configType.GetProperty("HasDifficultyRamp").GetValue(config, null));
             var tierFor = configType.GetMethod("DifficultyTierForFan");
             // 2026-11-26 (a pedido): from tier 2 more 2- and 3-unit lines and more two-product orders, plus 4 and 5 units by difficulty.
             float previousSpeed = 0f, previousUnits = 0f; int previousSecond = -1;
             for (int tierIndex = 0; tierIndex < 12; tierIndex++)
             {
-                object tier = tierFor.Invoke(config, new object[] { tierIndex * 10 });
-                Assert.AreEqual(tier.GetType().GetField("FromFan").GetValue(tier), tierIndex * 10, "tier " + tierIndex + " starts at fan " + tierIndex * 10);
+                object tier = tierFor.Invoke(config, new object[] { tierIndex * 20 });
+                Assert.AreEqual(tier.GetType().GetField("FromFan").GetValue(tier), tierIndex * 20, "tier " + tierIndex + " starts at fan " + tierIndex * 20);
                 float speed = (float)tier.GetType().GetField("SpeedMultiplier").GetValue(tier);
                 int Percent(object t, string field) => (int)t.GetType().GetField(field).GetValue(t);
                 int two = Percent(tier, "Quantity2Percent"), three = Percent(tier, "Quantity3Percent"), four = Percent(tier, "Quantity4Percent"),
@@ -471,9 +472,9 @@ namespace HayChoriYPaty.Tests
                 previousSpeed = speed; previousUnits = units; previousSecond = second;
             }
             object first = tierFor.Invoke(config, new object[] { 0 });
-            Assert.AreEqual(0, (int)first.GetType().GetField("Quantity2Percent").GetValue(first), "the first ten fans still ask for one unit");
+            Assert.AreEqual(0, (int)first.GetType().GetField("Quantity2Percent").GetValue(first), "the first twenty fans still ask for one unit");
             Assert.AreEqual(20, (int)first.GetType().GetField("SecondProductPercent").GetValue(first));
-            object last = tierFor.Invoke(config, new object[] { 119 });
+            object last = tierFor.Invoke(config, new object[] { 239 });
             Assert.AreEqual(2.30f, (float)last.GetType().GetField("SpeedMultiplier").GetValue(last), 0.0001f);
             Assert.AreEqual(50, (int)last.GetType().GetField("Quantity4Percent").GetValue(last));
             Assert.AreEqual(50, (int)last.GetType().GetField("Quantity5Percent").GetValue(last));

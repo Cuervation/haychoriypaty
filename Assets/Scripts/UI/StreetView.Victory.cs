@@ -589,6 +589,20 @@ namespace HayChoriYPaty
                 Mathf.RoundToInt(75f * fontScale), Color.white, TextAnchor.MiddleCenter, ChulengoTitleOutline);
             VictoryText(ChulengoTitleLineBoundsForFrame(frame, true), ChulengoVictoryTitleSecondLine,
                 Mathf.RoundToInt(70f * fontScale), new Color(1f, .78f, .12f), TextAnchor.MiddleCenter, ChulengoTitleOutline);
+            DrawVictoryLeagueStars(ChulengoLeagueStarsBounds(frame), fontScale);
+        }
+
+        // Stars and league points (2026-12-13) have their own line under the two title lines.
+        private static readonly Rect ChulengoLeagueStarsSlot = new Rect(0f, .246f, 1f, .058f);
+        private static Rect ChulengoLeagueStarsBounds(Rect frame) => VictorySlot(frame, ChulengoLeagueStarsSlot);
+
+        private void DrawVictoryLeagueStars(Rect bounds, float fontScale)
+        {
+            int stars = game.CurrentVictoryStars;
+            if (stars < 1) return;
+            VictoryText(bounds, new string('★', stars) + new string('☆', 3 - stars) + "  +" + game.CurrentVictoryLeaguePoints +
+                " PUNTOS", // From 32 up VictoryText draws the thick outline; the text still shrinks to fit its line on small popups.
+                Mathf.Max(32, Mathf.RoundToInt(36f * fontScale)), new Color(1f, .84f, .2f), TextAnchor.MiddleCenter, ChulengoTitleOutline);
         }
 
         private void DrawChulengoTicketBadge(Rect frame, float fontScale)

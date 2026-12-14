@@ -84,6 +84,42 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(expectedTransient, actualTransient);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LocalSaveReviewExplainsLimitsWithoutOfferingRestore(bool hasBackup)
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            var session = Type.GetType("HayChoriYPaty.Cloud.FirebasePlayerSession, Assembly-CSharp", true);
+            var previewType = Type.GetType("HayChoriYPaty.Cloud.LocalBackupPreview, Assembly-CSharp", true);
+            object preview = hasBackup
+                ? Activator.CreateInstance(previewType, BindingFlags.Instance | BindingFlags.NonPublic, null,
+                    new object[] { 123456L, 8L, 2 }, null)
+                : null;
+            var dialog = session.GetMethod("LocalSaveReviewDialog", flags).Invoke(null, new[] { preview });
+            var t = dialog.GetType();
+            var copy = (string)t.GetField("Body", fields).GetValue(dialog);
+
+            StringAssert.Contains(hasBackup ? "puede no incluir tus últimos cambios" : "ni verificar un respaldo local", copy);
+            Assert.AreEqual(hasBackup, t.GetField("LocalBackup", fields).GetValue(dialog) != null);
+            Assert.IsNull(t.GetField("Primary", fields).GetValue(dialog));
+            Assert.IsNull(t.GetField("PrimaryLabel", fields).GetValue(dialog));
+            Assert.IsNull(t.GetField("ChangeAccount", fields).GetValue(dialog));
+            Assert.AreEqual("VOLVER AL BARRIO", t.GetField("BackLabel", fields).GetValue(dialog));
+        }
+
+        [TestCase(null, null, false)]
+        [TestCase("fictional-a", null, false)]
+        [TestCase("fictional-a", "fictional-b", false)]
+        [TestCase("fictional-a", "FICTIONAL-A", false)]
+        [TestCase("fictional-a", "fictional-a", true)]
+        public void LocalSaveReviewRequiresTheExactCurrentGoogleUid(string ownerUid, string currentUid, bool expected)
+        {
+            var session = Type.GetType("HayChoriYPaty.Cloud.FirebasePlayerSession, Assembly-CSharp", true);
+            var check = session.GetMethod("SameLocalReviewOwner", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.AreEqual(expected, check.Invoke(null, new object[] { ownerUid, currentUid }));
+        }
+
         private static Exception CreateFirestoreException(string codeName, string message = null)
         {
             Type exceptionType = Type.GetType("Firebase.Firestore.FirestoreException, Firebase.Firestore", true);

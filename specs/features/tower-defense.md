@@ -2,6 +2,13 @@
 
 > **Cómo leer este archivo (2026-12-09):** está ordenado por antigüedad de cambio, no por vigencia. Cuando dos secciones se contradicen, vale la **más reciente** y los precios/números actuales están en [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md). «Camioneros» es el nombre histórico del ID9, hoy «CGT - Plaza de Mayo» (sección del 2026-12-06). Las secciones marcadas «histórico» describen diseños ya reemplazados.
 
+## CGT ID9: 240 hinchas y rampa cada 20 — 2026-12-14, a pedido (vigente)
+
+"El de la CGT, en lugar de cambiar cada 10, que cambie cada 20, entonces son el doble de militantes." `totalFanCount` pasa de 120 a **240** y los doce tramos de `difficultyTiers` empiezan en 0, 20, 40 … 220 (antes 0, 10, 20 … 110). **No cambian** los valores de cada tramo (velocidad ×1,20 a ×2,30, cantidades, segundo producto), `fanSpeed`, monedas, precios, tope de 4 por rol ni productos. El 100 % de segundo producto pasa a regir desde el hincha 160.
+
+- **Ranking:** el máximo de hinchas de una marca de CGT pasa a 240 (cliente y `firestore.rules`, cambio compatible con clientes que envían hasta 120). Se ordena primero por hinchas atendidos, así que una marca nueva de más de 120 supera a una victoria completa anterior. **Las reglas no están desplegadas:** hasta desplegarlas el servidor rechaza marcas de más de 120.
+- **Balance NO certificado.**
+
 ## Economía de los TD — Plan D, 2026-12-06 (vigente)
 
 Los TD **solo entregan tickets**: ninguna moneda al Mercado (ni ventas ni sobrante), sin Chulengo, sin permisos ni mercadería. Al terminar (gane o no llegue) acreditan 1 ticket cada 2:30 de juego activo; el sobrante se guarda para el próximo TD y al apretar MULTIPLICAR una figurita multiplica los tickets enteros por un número entero (×2 / ×3 / ×4, con 70 / 20 / 10 %, desde 2026-12-07; antes ×1 / ×2 / ×3); COBRAR acredita ×1. Abandonar no acredita nada. Como antes, terminar un TD abre la cancha siguiente aunque no se atienda a todos. Regla completa: [market-fridge.md](market-fridge.md#economía-plan-d-td-dan-tickets-y-niveles-normales-dan-monedas--2026-12-06-vigente).

@@ -458,6 +458,7 @@ namespace HayChoriYPaty
         public int GetProductDelivered(int productId) => productId >= 0 && productId < deliveredByProduct.Length ? deliveredByProduct[productId] : 0;
         public int GetProductRemaining(int productId) => Mathf.Max(0, GetProductGoal(productId) - GetProductDelivered(productId));
         public bool IsProductGoalComplete(int productId) => GetProductGoal(productId) > 0 && GetProductRemaining(productId) == 0;
+        public float LevelDurationSeconds(int levelId) => LevelValue(balance.levelDurations, levelId, DefaultDurations);
         public float TimeRemaining { get { if (IsTowerDefenseLevel(LevelIndex)) return 0f; return Mathf.Max(0f, (IsBonusTrack ? StreetBonusTrackState.DurationSeconds : LevelValue(balance.levelDurations, LevelIndex, DefaultDurations)) - Elapsed); } }
         public int StaffCount { get { return workers.Count; } }
         public StreetWorkerRole NextHireRole

@@ -756,7 +756,7 @@ Pedido del usuario (iPad): cuando el mural se achica y no ocupa todo el ancho, l
 
 ### Murales vigentes en la app — 2026-12-13
 
-Las miniaturas, el Mercado, la pizarra y la partida deben usar el mural actual de cada nivel normal de `ClubVisualTheme`; el encabezado del selector usa el All Boys nuevo. La tanda pendiente de la APK anterior abarca All Boys, Vélez, Ferro, Racing, River, Boca y Huracán. Los fondos anteriores se conservan como insumos de vereda, calle y ambientación, no como mural principal. Las otras canchas conservan su arte vigente; no se reemplazan los murales de Tower Defense.
+Las miniaturas, el Mercado, la pizarra y la partida deben usar el mural actual de cada nivel normal de `ClubVisualTheme`; el encabezado del selector usaba el All Boys nuevo (reemplazado el 2026-12-14: ver «Mural de cabecera del selector»). La tanda pendiente de la APK anterior abarca All Boys, Vélez, Ferro, Racing, River, Boca y Huracán. Los fondos anteriores se conservan como insumos de vereda, calle y ambientación, no como mural principal. Las otras canchas conservan su arte vigente; no se reemplazan los murales de Tower Defense.
 
 ### Revisión a resolución de iPad (1640×2360) — 2026-12-13
 
@@ -771,3 +771,7 @@ Correcciones pedidas tras revisar el juego a esa resolución en el editor. Las t
 - **Detalles:** «Objetivos del partido» lleva una placa azul en el Mercado. La franja negra de las banderas de Chicago se mantiene: es la de la camiseta.
 - **Sin cambios:** los dos hinchas del borde inferior del Barrio son parte del arte único de fondo y quedan cortados en iPad. La «O» más baja de la tipografía (Mozo, Permisos) es propia de la fuente.
 - **Pendiente:** iPad físico (zona segura, barra inferior y texturas comprimidas) `NOT_RUN`.
+
+## Mural de cabecera del selector — 2026-12-14, a pedido
+
+La cabecera del selector, titulado «LA RUTA DEL CHORI» (antes «ELEGÍ TU CANCHA»), muestra el mural de la cancha desbloqueada más avanzada según `CampaignOrder`, Bonus Track incluidos (`StreetView.SelectorHeaderLevelId`). Un perfil nuevo ve All Boys. Se dibuja entero, centrado en la banda de 161 unidades y con las paredes laterales existentes. No cambian las tarjetas, el orden ni los desbloqueos.

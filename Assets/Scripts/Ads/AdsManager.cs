@@ -4,7 +4,9 @@ using UnityEngine;
 namespace HayChoriYPaty.Ads
 {
     /// <summary>
-    /// Owns the Editor simulator or the expressly enabled LevelPlay provider for eligible sessions.
+    /// Single, persistent owner of the rewarded ad (LevelPlay). It is created before the first scene loads, initializes
+    /// LevelPlay right away, keeps one rewarded ad preloaded and shows it only when the player presses MULTIPLICAR.
+    /// If ads cannot run (offline, no fill, SDK error) the game keeps working: only the multiplier is unavailable.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AdsManager : MonoBehaviour
@@ -15,7 +17,6 @@ namespace HayChoriYPaty.Ads
         private AdsController controller;
         private IRewardedAdProvider provider;
         private AdsMode mode;
-        private int providerSessionRevision;
         private bool previousAudioPause;
         private bool audioPausedByAd;
 
@@ -34,25 +35,9 @@ namespace HayChoriYPaty.Ads
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap() => GetOrCreate();
 
-        // Preload as soon as an eligible session is established, not on the player's first tap.
-        // On revocation, discard the real provider immediately, even if Android won't send another frame yet.
-        internal static void RefreshVerifiedSession()
-        {
-            if (!Application.isPlaying || quitting) return;
-            if (instance != null && instance.mode == AdsMode.LevelPlay)
-                instance.EnsureProvider();
-            else if (AdsSettings.ResolveMode() == AdsMode.LevelPlay)
-                GetOrCreate();
-        }
-
         public static AdsManager GetOrCreate()
         {
-            if (AdsSettings.ResolveMode() == AdsMode.Disabled || quitting) return null;
-            if (instance != null)
-            {
-                instance.EnsureProvider();
-                return instance;
-            }
+            if (instance != null || quitting) return instance;
             var host = new GameObject("AdsManager");
             DontDestroyOnLoad(host);
             instance = host.AddComponent<AdsManager>();
@@ -64,71 +49,60 @@ namespace HayChoriYPaty.Ads
             if (instance != null && instance != this) { Destroy(gameObject); return; }
             instance = this;
             DontDestroyOnLoad(gameObject);
-            EnsureProvider();
-        }
-
-        private void EnsureProvider()
-        {
-            if (!CanUseCurrentProvider) ReleaseProvider();
-            if (controller != null) return;
             mode = AdsSettings.ResolveMode();
-            providerSessionRevision = AdsPrivacy.SessionRevision;
-            if (mode == AdsMode.Simulated)
-                Attach(new SimulatedRewardedProvider());
-            else if (mode == AdsMode.LevelPlay)
-                Attach(new LevelPlayRewardedProvider(AdsSettings.AndroidAppKey, AdsSettings.RewardedAdUnitId, testMode: false));
-            controller?.Begin();
+            provider = CreateProvider(mode);
+            if (provider == null) { Debug.Log("[Ads] Disabled in this build."); return; }
+            Attach(provider);
+            Debug.Log("[Ads] Mode " + mode + (mode == AdsMode.AndroidTest ? " (LevelPlay test mode: test suite enabled)" : "") +
+                "; Meta Audience Network " + (AdsSettings.MetaAudienceNetworkEnabled ? "enabled" : "not enabled"));
+            controller.Begin();
         }
 
-        private bool CanUseCurrentProvider => mode == AdsSettings.ResolveMode() &&
-            (mode != AdsMode.LevelPlay || providerSessionRevision == AdsPrivacy.SessionRevision);
+        private static IRewardedAdProvider CreateProvider(AdsMode mode)
+        {
+            switch (mode)
+            {
+                case AdsMode.Simulated: return new SimulatedRewardedProvider();
+                case AdsMode.AndroidTest: return new LevelPlayRewardedProvider(AdsSettings.AndroidAppKey, AdsSettings.RewardedAdUnitId, true);
+                case AdsMode.Production: return new LevelPlayRewardedProvider(AdsSettings.AndroidAppKey, AdsSettings.RewardedAdUnitId, false);
+                default: return null;
+            }
+        }
 
         private void Attach(IRewardedAdProvider newProvider)
         {
-            ReleaseProvider();
             provider = newProvider;
+            controller?.Dispose();
             controller = new AdsController(newProvider, () => Application.internetReachability != NetworkReachability.NotReachable);
             controller.Log += message => Debug.Log("[Ads] " + message);
             controller.VisibilityChanged += OnAdVisibilityChanged;
         }
 
-        private void ReleaseProvider()
-        {
-            controller?.Dispose();
-            (provider as IDisposable)?.Dispose();
-            controller = null;
-            provider = null;
-            RestoreAudio();
-        }
-
-#if UNITY_EDITOR
         /// <summary>Tests swap in a deterministic provider (typically an instant simulator) and start it.</summary>
         public void ReplaceProviderForTesting(IRewardedAdProvider replacement)
         {
+            if (mode == AdsMode.Disabled) mode = AdsMode.Simulated;
             Attach(replacement);
             controller.Begin();
         }
-#endif
 
         private void Update()
         {
             // The ad runs in its own Android activity and the game is paused meanwhile: the first frame back must not carry the
             // whole ad's duration, or the show/grace timers would expire before the queued reward callback is delivered.
-            if (controller == null) return;
-            if (!CanUseCurrentProvider) { ReleaseProvider(); return; }
-            controller.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
+            if (controller != null) controller.Tick(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (!paused && CanUseCurrentProvider) controller?.Nudge();
+            if (!paused && controller != null) controller.Nudge();
         }
 
         private void OnApplicationQuit() => quitting = true;
 
         private void OnDestroy()
         {
-            if (instance == this) { ReleaseProvider(); instance = null; }
+            if (instance == this) { RestoreAudio(); instance = null; }
         }
 
         /// <summary>The game is muted while the ad is on screen and restored when it goes away.</summary>
@@ -157,12 +131,19 @@ namespace HayChoriYPaty.Ads
         /// </summary>
         public bool TryShowRewarded(Action onRewarded, Action<RewardedAdOutcome> onCompleted)
         {
-            if (controller == null || !CanUseCurrentProvider)
+            if (controller == null)
             {
                 onCompleted?.Invoke(RewardedAdOutcome.NotAvailable);
                 return false;
             }
             return controller.TryShowRewarded(onRewarded, onCompleted);
+        }
+
+        /// <summary>Opens the LevelPlay Integration Test Suite (Android development builds only).</summary>
+        public void LaunchIntegrationTestSuite()
+        {
+            if (mode == AdsMode.AndroidTest && provider is LevelPlayRewardedProvider real) real.LaunchTestSuite();
+            else Debug.Log("[Ads] The Integration Test Suite is only available in Android development builds.");
         }
 
         /// <summary>Text for the player when the ad did not give the multiplier (null when nothing needs saying).</summary>

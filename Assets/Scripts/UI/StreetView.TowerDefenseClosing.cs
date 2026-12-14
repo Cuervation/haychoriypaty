@@ -197,6 +197,7 @@ namespace HayChoriYPaty
                 if (popup != null) GUI.DrawTexture(LayoutRect(frame), popup, ScaleMode.StretchToFill, true);
                 else FillRect(frame, new Color(.19f, .07f, .025f));
                 DrawTowerDefenseClosingRows(frame, award);
+                if (award.Won) DrawVictoryLeagueStars(ClosingRect(20f, 990f, 500f, 56f), TowerDefenseClosingScale);
 
                 if (award.BaseTickets > 0)
                 {

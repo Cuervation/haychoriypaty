@@ -14,81 +14,14 @@ namespace HayChoriYPaty.Tests
     {
         private static Type Ads(string name) => Type.GetType("HayChoriYPaty.Ads." + name + ", Assembly-CSharp", true);
 
-        [TestCase(false, "VerifiedAdult", "Granted", "Disabled")]
-        [TestCase(false, "VerifiedMinor", "ParentOrGuardianGranted", "Disabled")]
-        [TestCase(true, "Unknown", "Granted", "Disabled")]
-        [TestCase(true, "Unknown", "ParentOrGuardianGranted", "Disabled")]
-        [TestCase(true, "Restricted", "ParentOrGuardianGranted", "Disabled")]
-        [TestCase(true, "VerifiedMinor", "Granted", "Disabled")]
-        [TestCase(true, "VerifiedMinor", "Unknown", "Disabled")]
-        [TestCase(true, "VerifiedMinor", "Denied", "Disabled")]
-        [TestCase(true, "VerifiedMinor", "ParentOrGuardianGranted", "LevelPlay")]
-        [TestCase(true, "VerifiedAdult", "Unknown", "Disabled")]
-        [TestCase(true, "VerifiedAdult", "Denied", "Disabled")]
-        [TestCase(true, "VerifiedAdult", "ParentOrGuardianGranted", "Disabled")]
-        [TestCase(true, "VerifiedAdult", "Granted", "LevelPlay")]
-        public void AndroidAdPolicyRequiresApprovedFamilyBuildAndAudienceSpecificConsent(bool approved, string audience, string consent, string expected)
-        {
-            var select = Ads("AdsSettings").GetMethod("SelectAndroidMode", BindingFlags.Static | BindingFlags.NonPublic);
-            var args = new object[] { approved, Enum.Parse(Ads("AdsAudienceStatus"), audience),
-                Enum.Parse(Ads("AdsConsentStatus"), consent) };
-            Assert.AreEqual(expected, select.Invoke(null, args).ToString());
-        }
-
         [Test]
-        public void RealProviderRejectsInitializingInEditorWithoutTouchingSdk()
+        public void EveryPlayerGetsChildSafeAdRequests()
         {
-            Type type = Ads("LevelPlayRewardedProvider");
-            using (var p = (IDisposable)Activator.CreateInstance(type, "not-used", "not-used", false))
-            {
-                string failure = null;
-                type.GetEvent("InitFailed").AddEventHandler(p, (Action<string>)(why => failure = why));
-                type.GetMethod("Initialize").Invoke(p, null);
-                Assert.AreEqual("rewarded ads not permitted", failure);
-                Assert.IsFalse((bool)type.GetProperty("IsAdReady").GetValue(p));
-            }
-        }
-
-        [Test]
-        public void ResettingSessionInvalidatesBothAudienceAndConsent()
-        {
-            const BindingFlags member = BindingFlags.Static | BindingFlags.NonPublic;
-            Type type = Ads("AdsPrivacy");
-            var reset = type.GetMethod("ResetSession", member);
-            try
-            {
-                type.GetMethod("ApplyVerifiedSession", member).Invoke(null, new[] {
-                    Enum.Parse(Ads("AdsAudienceStatus"), "VerifiedAdult"),
-                    Enum.Parse(Ads("AdsConsentStatus"), "Granted") });
-                Assert.AreEqual("Granted", type.GetProperty("Consent", member).GetValue(null).ToString());
-                var revision = type.GetProperty("SessionRevision", member);
-                int previous = (int)revision.GetValue(null);
-                reset.Invoke(null, null);
-                Assert.AreNotEqual(previous, (int)revision.GetValue(null));
-                Assert.AreEqual("Unknown", type.GetProperty("Audience", member).GetValue(null).ToString());
-                Assert.AreEqual("Unknown", type.GetProperty("Consent", member).GetValue(null).ToString());
-            }
-            finally { reset.Invoke(null, null); }
-        }
-
-        [Test]
-        public void SettingOrClearingPrivacyDoesNotCreateAManagerOutsidePlay()
-        {
-            const BindingFlags member = BindingFlags.Static | BindingFlags.NonPublic;
+            const BindingFlags member = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Type privacy = Ads("AdsPrivacy");
-            var instance = Ads("AdsManager").GetProperty("Instance");
-            var before = instance.GetValue(null);
-            var reset = privacy.GetMethod("ResetSession", member);
-            try
-            {
-                privacy.GetMethod("ApplyVerifiedSession", member).Invoke(null, new[] {
-                    Enum.Parse(Ads("AdsAudienceStatus"), "VerifiedAdult"),
-                    Enum.Parse(Ads("AdsConsentStatus"), "Granted") });
-                Assert.AreSame(before, instance.GetValue(null));
-                reset.Invoke(null, null);
-                Assert.AreSame(before, instance.GetValue(null));
-            }
-            finally { reset.Invoke(null, null); }
+            Assert.IsTrue((bool)privacy.GetProperty("ChildDirected", member).GetValue(null));
+            Assert.IsFalse((bool)privacy.GetProperty("GdprConsentToSend", member).GetValue(null));
+            Assert.IsTrue((bool)privacy.GetProperty("DoNotSellToSend", member).GetValue(null));
         }
 
         private sealed class Harness

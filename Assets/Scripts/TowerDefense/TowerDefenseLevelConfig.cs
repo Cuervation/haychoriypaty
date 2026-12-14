@@ -69,7 +69,7 @@ namespace HayChoriYPaty
         public const int PeregrinacionLujanCampaignLevelId = 14;
         public const int CommonEconomicBalanceLevelId = 9;
         public const int FansToServe = 60;
-        public const int CamionerosFansToServe = 120;
+        public const int CamionerosFansToServe = 240;
         public const float DefaultFanSpeed = 0.1575f;
         public const float CamionerosFanSpeed = 0.20475f;
         public const float DefaultMinimumEntrySpacingLogical = 58f;

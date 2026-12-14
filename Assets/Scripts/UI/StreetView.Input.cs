@@ -780,7 +780,7 @@ namespace HayChoriYPaty
         }
         private void NativeAction(int a)
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             DispatchAction(a);
 #elif !(ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER)
             DispatchAction(a);

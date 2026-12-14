@@ -3,12 +3,14 @@ namespace HayChoriYPaty.Ads
     /// <summary>How the rewarded ad is served. Chosen once per run by <see cref="AdsSettings.ResolveMode"/>.</summary>
     public enum AdsMode
     {
-        /// <summary>No rewarded ads in this session.</summary>
+        /// <summary>No ads at all (unsupported platform in a release build): MULTIPLICAR is simply unavailable.</summary>
         Disabled,
-        /// <summary>Unity Editor only: a fake ad for local testing.</summary>
+        /// <summary>Unity Editor and development builds on other platforms: a fake ad that rewards after a short delay.</summary>
         Simulated,
-        /// <summary>Explicitly approved Android build and session eligible for the family ad profile.</summary>
-        LevelPlay
+        /// <summary>Android development build: the real LevelPlay SDK with the Integration Test Suite and verbose adapter logs.</summary>
+        AndroidTest,
+        /// <summary>Android release build: the real LevelPlay SDK.</summary>
+        Production
     }
 
     /// <summary>
@@ -24,6 +26,12 @@ namespace HayChoriYPaty.Ads
         /// <summary>Reward configured in the dashboard (informational: the game never reads it, the multiplier is the existing one).</summary>
         public const string RewardItemName = "Multiplicador";
         public const int RewardAmount = 1;
+
+        /// <summary>
+        /// The game is played by every age and asks no age question, so every player gets child-safe ad requests:
+        /// COPPA on, no advertising ID, Families SDKs only. The button, the video and the reward look the same.
+        /// </summary>
+        public const bool ChildDirectedApp = true;
 
         /// <summary>
         /// Meta Audience Network is mediated by LevelPlay once its adapter is installed from Ads Mediation > Network Manager
@@ -44,17 +52,11 @@ namespace HayChoriYPaty.Ads
         {
 #if UNITY_EDITOR
             return AdsMode.Simulated;
-#elif UNITY_ANDROID && HCYP_LEVELPLAY_ANDROID_FAMILY_REWARDED
-            return SelectAndroidMode(true, AdsPrivacy.Audience, AdsPrivacy.Consent);
+#elif UNITY_ANDROID
+            return UnityEngine.Debug.isDebugBuild ? AdsMode.AndroidTest : AdsMode.Production;
 #else
-            return AdsMode.Disabled;
+            return UnityEngine.Debug.isDebugBuild ? AdsMode.Simulated : AdsMode.Disabled;
 #endif
         }
-
-        internal static AdsMode SelectAndroidMode(bool familyBuildApproved, AdsAudienceStatus audience, AdsConsentStatus consent)
-            => familyBuildApproved &&
-               ((audience == AdsAudienceStatus.VerifiedAdult && consent == AdsConsentStatus.Granted) ||
-                (audience == AdsAudienceStatus.VerifiedMinor && consent == AdsConsentStatus.ParentOrGuardianGranted))
-                ? AdsMode.LevelPlay : AdsMode.Disabled;
     }
 }

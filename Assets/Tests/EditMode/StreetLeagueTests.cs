@@ -43,6 +43,37 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(2, Won(Stats((0, 1), (1, 10))));
         }
 
+        private static T Call<T>(string method, params object[] args) => (T)League.GetMethod(method).Invoke(null, args);
+        private static void AddWin(object stats, int level, int stars) =>
+            League.GetMethod("AddWin").Invoke(null, new[] { stats, level, (object)stars });
+
+        [Test] public void StarsDependOnTheClockLeftAndTowerDefenseAlwaysGivesThree()
+        {
+            Assert.AreEqual(1, Call<int>("Stars", 0, 110f, 110f));
+            Assert.AreEqual(1, Call<int>("Stars", 0, 99.5f, 110f));
+            Assert.AreEqual(2, Call<int>("Stars", 0, 99f, 110f), "Exactly 10 % left.");
+            Assert.AreEqual(3, Call<int>("Stars", 0, 88f, 110f), "Exactly 20 % left.");
+            int towerDefense = (int)Type.GetType("HayChoriYPaty.StreetSimulation, Assembly-CSharp", true)
+                .GetField("TowerDefenseCampaignLevelId").GetValue(null);
+            Assert.AreEqual(3, Call<int>("Stars", towerDefense, 400f, 0f));
+        }
+
+        [Test] public void EveryWinAddsStarsTimesTheSelectorNumberOnTopOfWhatWasAlreadyEarned()
+        {
+            Assert.AreEqual(1, Call<int>("LevelNumber", 0));
+            Assert.AreEqual(15, Call<int>("LevelNumber", 8), "Boca closes the selector.");
+            object stats = Stats((0, 3));
+            Call<object>("Seed", stats);
+            Assert.AreEqual(110L, Points(stats), "The old total is the starting point.");
+            AddWin(stats, 8, 3);
+            AddWin(stats, 8, 3);
+            Assert.AreEqual(110L + 45L + 45L, Points(stats), "Repeating a court keeps adding.");
+            AddWin(stats, 0, 2);
+            Assert.AreEqual(202L, Points(stats));
+            ((long[])Statistics.GetField("winsByLevel").GetValue(stats))[1] = 5;
+            Assert.AreEqual(202L, Points(stats), "Once seeded, win counts no longer change the total.");
+        }
+
         [Test] public void HuracanBonusTrackNeverCountsAndTheMaximumMatchesTheServerCap()
         {
             int huracan = (int)Type.GetType("HayChoriYPaty.StreetSimulation, Assembly-CSharp", true).GetField("HuracanBonusLevelId").GetValue(null);
@@ -53,6 +84,8 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(14 * 145L, Points(stats));
             Assert.AreEqual(14, Won(stats));
             Assert.LessOrEqual(Points(stats), (long)(int)League.GetField("MaxPoints").GetRawConstantValue());
+            StringAssert.Contains("d.points <= " + League.GetField("MaxPoints").GetRawConstantValue(),
+                File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "../firebase/firestore.rules"))));
             Assert.AreEqual(14, (int)League.GetField("MaxWonLevels").GetRawConstantValue());
         }
 

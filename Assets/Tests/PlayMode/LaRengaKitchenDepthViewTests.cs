@@ -45,6 +45,8 @@ namespace HayChoriYPaty.Tests
             .Single(method => method.Name == name && method.GetParameters().Length == args.Length).Invoke(target, args);
 
         bool Persist<T>(string snapshot, T match) => true;
+        // The barrio guides open each Tower Defense paused; these cases exercise the running level.
+        readonly TutorialPrefsGuard guides = new TutorialPrefsGuard();
 
         [UnitySetUp]
         public IEnumerator Mount()
@@ -59,6 +61,7 @@ namespace HayChoriYPaty.Tests
             Gate.SetValue(null, false);
             Application.runInBackground = true;
             Time.timeScale = 0f;
+            guides.Suppress();
             Assert.IsNull(RuntimeType("Cloud.FirebasePlayerSession").GetProperty("Instance", S).GetValue(null));
             yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Additive);
             scene = SceneManager.GetSceneByName("Main");
@@ -85,6 +88,7 @@ namespace HayChoriYPaty.Tests
             Gate.SetValue(null, previousGate);
             Application.runInBackground = previousBackground;
             Time.timeScale = previousTime;
+            guides.Restore();
             Assert.AreEqual(originalProgress, PlayerPrefs.GetString(ProgressKey, null), "The real save must not change.");
         }
 
@@ -245,7 +249,7 @@ namespace HayChoriYPaty.Tests
 
         // 2026-11-24 (a pedido, from a phone capture): hiring the Camioneros crew in quick succession used to teleport a worker that was mid-job (its route then
         // crossed the table and it stood still with a fan reserved) and left new hires inside the barrels' keep-out strip, where no route can start.
-        [UnityTest, Timeout(300000)]
+        [UnityTest, Timeout(600000)]
         public IEnumerator CamionerosCrewHiredInQuickSuccessionNeverGetsStuck()
         {
             yield return SetSize(575, 1280);
@@ -256,7 +260,7 @@ namespace HayChoriYPaty.Tests
             int hired = 0;
             var lastKey = new Dictionary<int, string>(); var since = new Dictionary<int, float>();
             float t = 0f, longestStuck = 0f;
-            for (int tick = 0; tick < 9000 && Get(mode, "Phase").ToString() == "Playing"; tick++)
+            for (int tick = 0; tick < 18000 && Get(mode, "Phase").ToString() == "Playing"; tick++)
             {
                 t += .05f;
                 if (hired < roles.Length && Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[hired])) is bool ok && ok) hired++;
@@ -275,8 +279,10 @@ namespace HayChoriYPaty.Tests
             Assert.Less(longestStuck, 8f, "A worker with a job never stands still for long.");
             // 2026-11-26: the user kept Camioneros' harder orders (4 and 5 units) even though this maximum crew no longer wins
             // (it served 79-87/120); the test keeps checking that nobody gets stuck and that the round ends, not the result.
-            Assert.AreEqual("Finished", Get(mode, "Phase").ToString(), "served " + Get(mode, "ServedFans") + "/120 in " + t.ToString("0.0") + " s");
+            Assert.AreEqual("Finished", Get(mode, "Phase").ToString(), "served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
             Assert.Greater((int)Get(mode, "ServedFans"), 0);
+            TestContext.Progress.WriteLine("CGT max crew: served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
+            Debug.Log("CGT max crew: served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
             Return(mode);
         }
 
@@ -1462,15 +1468,14 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator CamionerosWorkersCostWhatNuevaChicagoChargesAndGrowTheSameWay()
+        public IEnumerator CamionerosWorkersChargeCgtOwnPricesUpToFourPerRole()
         {
             yield return SetSize(610, 1356);
             EnterFromSelector(9);
             object mode = Get(view, "towerDefenseMode");
             Set(mode, "coins", 100000);
-            // 2026-11-23 (a pedido): the previous normal level's prices (Nueva Chicago base 20/20) and its growth (x1, x2.5, x5, x9).
-            // 2026-11-24/26: CGT allows four per role (20, 50, 100, 180).
-            int[] expectedPrice = { 20, 20, 50, 50, 100, 100, 180, 180 };
+            // 2026-12-09 (a pedido): CGT's own prices per purchase (20, 150, 300, 450), four per role; before, Nueva Chicago's growth.
+            int[] expectedPrice = { 20, 20, 150, 150, 300, 300, 450, 450 };
             int[] roles = { 0, 1, 0, 1, 0, 1, 0, 1 };
             for (int i = 0; i < roles.Length; i++)
             {
@@ -1752,7 +1757,9 @@ namespace HayChoriYPaty.Tests
             // 2026-12-06 (waiting crew held in the mid band, overflow included): now 358/296 fans and 1307/936 units, and still loses.
             // 2026-12-06 (La Renga speed prices raised like the workers'): now 352/275 fans and 1271/847 units, and still loses.
             // 2026-12-07 (La Renga 520 fans and the new ramp): the same run (fixed order seed) now serves 236/236 fans and delivers 766/770 units, and still loses.
-            var expected = new[] { ("540x960", false, 236, 766), ("610x1356", false, 236, 770) };
+            // 2026-12-09 (1e90dbe, VQA-03: the C route's right lane moved from 31 to 16 px and the top follows the screen height):
+            // now 236/242 fans and 765/830 units, and still loses (pins refreshed on 2026-12-14).
+            var expected = new[] { ("540x960", false, 236, 765), ("610x1356", false, 242, 830) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {

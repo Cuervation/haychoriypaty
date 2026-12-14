@@ -249,6 +249,25 @@ namespace HayChoriYPaty.Tests
             yield return Capture("610x1356-allboys-una-vereda");
         }
 
+        static readonly Vector2Int[] SelectorSizes =
+        {
+            new Vector2Int(610, 1356), new Vector2Int(720, 1280), new Vector2Int(768, 1024), new Vector2Int(1080, 1920),
+            new Vector2Int(1080, 2160), new Vector2Int(1080, 2400), new Vector2Int(1170, 2532), new Vector2Int(1200, 1920),
+            new Vector2Int(1440, 3200), new Vector2Int(1640, 2360)
+        };
+
+        [UnityTest]
+        public IEnumerator SelectorHeaderCapturesTheFurthestUnlockedMural([ValueSource(nameof(SelectorSizes))] Vector2Int size)
+        {
+            // 2026-12-14: All Boys, Chicago, CGT and Vélez open -> the header shows Vélez.
+            yield return Size(size.x, size.y);
+            var ids = (bool[])Get(Save, "unlockedLevelIds");
+            for (int index = 0; index < ids.Length; index++) ids[index] = index == 0 || index == 1 || index == 9 || index == 2;
+            Set(view, "levelSelectActive", true);
+            yield return null;
+            yield return Capture(size.x + "x" + size.y + "-selector-mural-velez");
+        }
+
         static IEnumerator Capture(string name)
         {
             yield return new WaitForEndOfFrame();

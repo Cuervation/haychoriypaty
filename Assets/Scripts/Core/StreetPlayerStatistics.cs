@@ -25,6 +25,9 @@ namespace HayChoriYPaty
         public long speedUpgrades, speedSpendCents, attemptsStarted, attemptsFinished, wins, losses, abandons;
         public long customersAttended, customersLost, ordersCompleted, completedProducts;
         public long[] winsByLevel = new long[15], lossesByLevel = new long[15];
+        // Puntos de Liga acumulados (StreetLeague); versión 0 = guardado anterior, todavía sin congelar.
+        public long leaguePoints;
+        public int leaguePointsVersion;
         // Private snapshot evidence by stable campaign ID. An older snapshot's zero does not prove a clean win.
         public int campaignWinsWithoutExtrasMask;
         public float[] bestWinTimeByLevel = new float[15];
@@ -93,6 +96,7 @@ namespace HayChoriYPaty
             equipmentSpendTotalCents = Math.Max(0, equipmentSpendTotalCents);
             hireSpendTotalCents = Math.Max(0, hireSpendTotalCents); speedSpendTotalCents = Math.Max(0, speedSpendTotalCents);
             initialFreeCoinsCents = Math.Max(0, initialFreeCoinsCents); initialFreeMarketBalanceCents = Math.Max(0, initialFreeMarketBalanceCents);
+            leaguePoints = Math.Max(0, leaguePoints);
             attemptsStarted = Math.Max(0, attemptsStarted); attemptsFinished = Math.Max(0, attemptsFinished);
             wins = Math.Max(0, wins); losses = Math.Max(0, losses); abandons = Math.Max(0, abandons);
             customersAttended = Math.Max(0, customersAttended); customersLost = Math.Max(0, customersLost);

@@ -412,8 +412,8 @@ namespace HayChoriYPaty
         private const string ChulengoVictoryTitleSecondLine = "COMPLETADO";
         private const string ChulengoTicketCaption = "+1 TICKET";
         private static readonly Color ChulengoTitleOutline = new Color(.015f, .055f, .19f, .99f);
-        private static readonly Rect ChulengoTitleFirstLineSlot = new Rect(.235f, .125f, .53f, .085f);
-        private static readonly Rect ChulengoTitleSecondLineSlot = new Rect(.115f, .216f, .77f, .089f);
+        private static readonly Rect ChulengoTitleFirstLineSlot = new Rect(.235f, .117f, .53f, .085f);
+        private static readonly Rect ChulengoTitleSecondLineSlot = new Rect(.115f, .176f, .77f, .089f);
         private static readonly Rect ChulengoPrizeLabelSlot = new Rect(.505f, .405f, .30f, .047f);
         private static readonly Rect ChulengoPrizeAmountSlot = new Rect(.505f, .455f, .30f, .088f);
         private static readonly Rect ChulengoTicketCardSlot = new Rect(.83f, .387f, .16f, .08f);
@@ -1164,7 +1164,7 @@ namespace HayChoriYPaty
             {
                 UpdateTowerDefenseFrame();
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
                 Touchscreen towerDefenseTouch = Touchscreen.current;
                 if (towerDefenseTouch != null)
                 {
@@ -1193,7 +1193,7 @@ namespace HayChoriYPaty
             UpdateChulengoCoinBurst(Time.unscaledTime);
             if (introActive && !game.ShowChulengoResult) return;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             // Android taps remain native IMGUI, but native buttons do not provide a scroll container.
             // Track touch drags separately; taps still dispatch through the native GUI controls below.
             if (levelSelectActive && !game.ShowChulengoResult)

@@ -599,9 +599,26 @@ namespace HayChoriYPaty
 
         private void ApplyCampaignMatchStatistics(StreetMatchRecord record)
         {
-            if (IsLegacyTraditionalLosRedondosPending(record)) save.statistics.ApplyLegacyTraditionalLosRedondosMatch(record);
-            else save.statistics.ApplyMatch(record);
+            if (IsLegacyTraditionalLosRedondosPending(record))
+            {
+                save.statistics.ApplyLegacyTraditionalLosRedondosMatch(record);
+                return;
+            }
+            StreetLeague.Seed(save.statistics); // Before this win enters winsByLevel.
+            if (!save.statistics.ApplyMatch(record) || !record.won || record.abandoned) return;
+            lastWinLevel = record.level;
+            lastWinStars = WinStars(record.level, record.elapsedSeconds);
+            StreetLeague.AddWin(save.statistics, lastWinLevel, lastWinStars);
         }
+
+        private int lastWinLevel = -1, lastWinStars;
+        private int WinStars(int levelId, float elapsed) => StreetLeague.Stars(levelId, elapsed, sim.LevelDurationSeconds(levelId));
+
+        /// <summary>Stars of the victory on screen: still waiting for COBRAR, or just settled.</summary>
+        public int CurrentVictoryStars => save?.pendingVictoryMatch != null
+            ? WinStars(save.pendingVictoryMatch.level, save.pendingVictoryMatch.elapsedSeconds) : lastWinStars;
+        public int CurrentVictoryLeaguePoints => CurrentVictoryStars *
+            StreetLeague.LevelNumber(save?.pendingVictoryMatch != null ? save.pendingVictoryMatch.level : lastWinLevel);
 
         private bool IsLegacyTraditionalLosRedondosPending(StreetMatchRecord match)
         {

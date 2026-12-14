@@ -33,6 +33,18 @@ namespace HayChoriYPaty.Tests
             }
         }
 
+        [TestCase(new[] { 0 }, 0)]
+        [TestCase(new[] { 0, 1, 9 }, 9)]        // CGT is the furthest open cancha
+        [TestCase(new[] { 0, 1, 9, 2 }, 2)]     // Vélez comes after CGT in campaign order
+        [TestCase(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 14, 8 }, 8)]
+        public void SelectorHeaderShowsTheFurthestUnlockedCancha(int[] unlocked, int expected)
+        {
+            System.Type view = System.Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            MethodInfo header = view.GetMethod("SelectorHeaderLevelId", BindingFlags.Static | BindingFlags.NonPublic);
+            System.Func<int, bool> isUnlocked = id => System.Array.IndexOf(unlocked, id) >= 0;
+            Assert.AreEqual(expected, (int)header.Invoke(null, new object[] { isUnlocked }));
+        }
+
         [Test]
         public void ChicagoStartsGreenAndAlternatesWithBlack()
         {

@@ -65,8 +65,8 @@ namespace HayChoriYPaty
                 for (float y = 0; y < height; y += tileHeight)
                     DrawSelectorRaw(new Rect(0, y, W, tileHeight), muralArt, pavement);
                 var header = new Rect(0, 0, W, 161f);
-                ClubVisualTheme floresta = ClubVisualTheme.ForLevel(0);
-                if (PrepareGameplayMural(floresta, out Rect source, out _) == StreetSceneLayout.MuralKind.Themed)
+                ClubVisualTheme theme = ClubVisualTheme.ForLevel(SelectorHeaderLevelId(game.IsLevelUnlocked));
+                if (PrepareGameplayMural(theme, out Rect source, out _) == StreetSceneLayout.MuralKind.Themed)
                 {
                     float width = Mathf.Min(header.width, header.height * source.width / source.height);
                     float side = (header.width - width) * .5f;
@@ -77,6 +77,14 @@ namespace HayChoriYPaty
                 GUI.DrawTexture(new Rect(0, 0, W, height), Texture2D.whiteTexture);
             }
             finally { GUI.matrix = matrix; GUI.color = color; }
+        }
+
+        // The header mural is the one of the furthest unlocked cancha in campaign order (Bonus Track included).
+        internal static int SelectorHeaderLevelId(System.Func<int, bool> isUnlocked)
+        {
+            for (int position = StreetSimulation.CampaignOrder.Length - 1; position > 0; position--)
+                if (isUnlocked(StreetSimulation.CampaignLevelAt(position))) return StreetSimulation.CampaignLevelAt(position);
+            return StreetSimulation.CampaignLevelAt(0);
         }
 
         private static void DrawSelectorRaw(Rect destination, Texture2D texture, Rect source)
@@ -106,11 +114,11 @@ namespace HayChoriYPaty
         private void DrawLevelSelectorHeading()
         {
             int prior = menuTitle.fontSize;
-            menuTitle.fontSize = 48;
+            menuTitle.fontSize = 41; // "LA RUTA DEL CHORI" has to fit between the two green accents.
             OutlineLabel(new Rect(LevelSelectTitle.x + 1f, LevelSelectTitle.y + 3f,
-                LevelSelectTitle.width, LevelSelectTitle.height), "ELEGÍ TU CANCHA",
+                LevelSelectTitle.width, LevelSelectTitle.height), "LA RUTA DEL CHORI",
                 menuTitle, new Color(.21f, .12f, .045f), 3f);
-            OutlineLabel(LevelSelectTitle, "ELEGÍ TU CANCHA", menuTitle,
+            OutlineLabel(LevelSelectTitle, "LA RUTA DEL CHORI", menuTitle,
                 new Color(1f, .97f, .86f), 2.5f);
             menuTitle.fontSize = prior;
             DrawSelectorHeadingAccents();

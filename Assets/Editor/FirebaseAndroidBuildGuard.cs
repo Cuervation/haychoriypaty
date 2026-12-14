@@ -153,7 +153,7 @@ public sealed class FirebaseAndroidBuildGuard : IPreprocessBuildWithReport, IPro
             if (!replacements.Contains(name)) replacements.Add(name);
         SetAttribute(application, "tools", "replace", ToolsNamespace, string.Join(",", replacements));
 
-        // No ads are initialized in the player. Strip both permission declaration variants during manifest merging.
+        // Ads are requested child-safe for everyone (no advertising ID): strip both permission declaration variants.
         foreach (string permission in new[] { "com.google.android.gms.permission.AD_ID", "android.permission.ACCESS_ADSERVICES_AD_ID",
             "android.permission.ACCESS_ADSERVICES_ATTRIBUTION", "android.permission.ACCESS_ADSERVICES_TOPICS" })
         foreach (string tag in new[] { "uses-permission", "uses-permission-sdk-23" })

@@ -208,7 +208,7 @@ try {
     ['milliseconds only',{levelRankingMilliseconds:0}],
     ['unknown version',{level:9,levelRankingVersion:3,levelRankingMilliseconds:1}],
     ['TD v2 on normal level',{level:11,levelRankingVersion:2,levelRankingMilliseconds:1}],
-    ['TD v2 over customer limit',{level:9,ordersCompleted:121,levelRankingVersion:2,levelRankingMilliseconds:10}],
+    ['TD v2 over customer limit',{level:9,ordersCompleted:241,levelRankingVersion:2,levelRankingMilliseconds:10}],
     ['TD v2 abandoned',{level:14,result:'abandoned',won:false,abandoned:true,rewardCents:0,halfSalesRewardCents:0,
       levelRankingVersion:2,levelRankingMilliseconds:10}],
     ['zero ranked mark',{levelRankingVersion:1,levelRankingMilliseconds:0}],

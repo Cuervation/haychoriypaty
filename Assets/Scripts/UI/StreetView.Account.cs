@@ -12,6 +12,7 @@ namespace HayChoriYPaty.Cloud
         internal Action Primary, Back, ChangeAccount;
         internal bool Google, Waiting, ConfirmSignOut;
         internal AccountSymbol Symbol;
+        internal LocalBackupPreview? LocalBackup;
         internal bool Compare => PhoneSummary != null && CloudSummary != null;
     }
 }
@@ -35,7 +36,7 @@ namespace HayChoriYPaty
         }
         private static float BoleteriaHeight(AccountDialog dialog) => 224f +
             (string.IsNullOrEmpty(dialog.Body) ? 0f : 62f) + (dialog.Waiting ? 18f : 0f) +
-            (dialog.Detail == null ? 0f : 38f) + (dialog.Compare ? 96f : 0f) +
+            (dialog.Detail == null ? 0f : 38f) + (dialog.Compare ? 96f : 0f) + (dialog.LocalBackup.HasValue ? 106f : 0f) +
             (dialog.PrimaryLabel == null ? 0f : 66f) + (dialog.ChangeAccount == null ? 0f : 50f);
 
         internal void DrawAccountBoleteria(AccountDialog dialog, Texture2D googleMark)
@@ -92,6 +93,11 @@ namespace HayChoriYPaty
                     DrawBoleteriaSave(new Rect(276f, y, 194f, 84f), "TU CUENTA GOOGLE", dialog.CloudSummary);
                     y += 96f;
                 }
+                if (dialog.LocalBackup.HasValue)
+                {
+                    DrawLocalBackupSummary(y, dialog.LocalBackup.Value);
+                    y += 106f;
+                }
                 if (dialog.PrimaryLabel != null)
                 {
                     Rect primary = new Rect(70f, y, 400f, 56f);
@@ -121,6 +127,16 @@ namespace HayChoriYPaty
                 GUI.matrix = oldMatrix;
                 GUI.color = oldColor;
             }
+        }
+        private void DrawLocalBackupSummary(float y, LocalBackupPreview backup)
+        {
+            RankingPill(new Rect(70f, y, 400f, 98f), new Color(.91f, .79f, .56f), 7f);
+            BoleteriaText(new Rect(78f, y + 4f, 384f, 22f), "RESPALDO EN ESTE TELÉFONO", 17, BoleteriaInk);
+            string money = backup.MarketBalanceCents.HasValue ? FormatMarketMoney(backup.MarketBalanceCents.Value) : "Sin dato";
+            string tickets = backup.TicketBalance.HasValue ? FormatCoins(backup.TicketBalance.Value) : "Sin dato";
+            BoleteriaText(new Rect(78f, y + 28f, 384f, 21f), "Saldo del Mercado: " + money, 17, BoleteriaInk, true, false);
+            BoleteriaText(new Rect(78f, y + 50f, 384f, 21f), "Tickets: " + tickets, 17, BoleteriaInk, true, false);
+            BoleteriaText(new Rect(78f, y + 72f, 384f, 21f), "Cambios pendientes en esta copia: " + FormatCoins(backup.PendingCount), 17, BoleteriaInk, true, false);
         }
         private void DrawBoleteriaFrame(Rect card)
         {

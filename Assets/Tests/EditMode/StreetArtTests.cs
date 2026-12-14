@@ -2664,7 +2664,12 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
 
             Assert.IsTrue(frame.Contains(firstLine.min) && frame.Contains(firstLine.max));
             Assert.IsTrue(frame.Contains(secondLine.min) && frame.Contains(secondLine.max));
-            Assert.IsFalse(firstLine.Overlaps(secondLine), "The two-line comic headline keeps independent text slots.");
+            // Since 2026-12-13 the stars have their own line under the headline: the two title slots share some empty padding,
+            // so what has to stay apart are the letters (their centres) and the stars above the parchment.
+            Rect stars = (Rect)View.GetMethod("ChulengoLeagueStarsBounds", flags).Invoke(null, new object[] { frame });
+            Assert.GreaterOrEqual(secondLine.center.y - firstLine.center.y, frame.height * .055f);
+            Assert.GreaterOrEqual(stars.center.y - secondLine.center.y, frame.height * .05f);
+            Assert.LessOrEqual(stars.yMax, frame.y + frame.height * .31f, "The stars stay on the wood, above the parchment.");
             Assert.IsTrue(frame.Contains(ticket.min) && frame.Contains(ticket.max));
             Assert.IsTrue(frame.Contains(ticketCaption.min) && frame.Contains(ticketCaption.max));
             Assert.IsFalse(amount.Overlaps(ticket), "The ticket badge sits beside, not over, the payout.");

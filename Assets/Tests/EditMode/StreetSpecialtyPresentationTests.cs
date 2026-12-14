@@ -214,6 +214,49 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(skin,color.Invoke(null,new object[]{skin,mozo,.6f}),"Mozo palette must preserve face/skin pixels");
             Assert.AreEqual(Color.clear,color.Invoke(null,new object[]{Color.clear,mozo,.6f}),"Mozo palette must preserve transparent atlas padding");
         }
+        [TestCase("street-cocacolero-levels3-5-v1", "MatchedCocacoleroPoses")]
+        [TestCase("street-cocacolero-v1", "ChicagoCocacoleroPoses")]
+        public void FerneteroWearsAMustardShirtAboveHisOwnTrousers(string resource, string posesField)
+        {
+            var poses = (Rect[])Runtime("StreetView").GetField(posesField, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
+            Texture2D source = Resources.Load<Texture2D>(resource);
+            var variant = (Texture2D)Runtime("StreetWorkerAppearance").GetMethod("CreateVariant").Invoke(null,
+                new object[] { source, Enum.Parse(Runtime("StreetWorkerRole"), "Fernetero"), poses, new Vector2(1247, 1261) });
+            Texture2D before = Readback(source), after = Readback(variant);
+            try
+            {
+                foreach (int index in new[] { 0, 4, 8 }) // standing: front, back, side
+                {
+                    Rect pose = poses[index];
+                    float sx = source.width / 1247f, sy = source.height / 1261f;
+                    int shirt = 0, legs = 0;
+                    for (int y = Mathf.FloorToInt(pose.y * sy); y < Mathf.FloorToInt(pose.yMax * sy); y++)
+                        for (int x = Mathf.FloorToInt(pose.x * sx); x < Mathf.FloorToInt(pose.xMax * sx); x++)
+                        {
+                            Color old = before.GetPixel(x, source.height - 1 - y), now = after.GetPixel(x, source.height - 1 - y);
+                            bool dressed = old.r < .42f && now.r - old.r > .2f && now.g > now.r * .65f && now.b < .3f;
+                            if (!dressed) continue;
+                            if ((y - pose.y * sy) / (pose.height * sy) > .68f) legs++; else shirt++;
+                        }
+                    Assert.Greater(shirt, pose.width * sx * pose.height * sy * .02f, resource + " pose " + index + " has no mustard shirt.");
+                    Assert.AreEqual(0, legs, resource + " pose " + index + " painted the trousers.");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(before); UnityEngine.Object.DestroyImmediate(after);
+                UnityEngine.Object.DestroyImmediate(variant);
+            }
+        }
+        private static Texture2D Readback(Texture2D source)
+        {
+            RenderTexture previous = RenderTexture.active, staging = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+            Graphics.Blit(source, staging); RenderTexture.active = staging;
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0); copy.Apply();
+            RenderTexture.active = previous; RenderTexture.ReleaseTemporary(staging);
+            return copy;
+        }
         [Test]
         public void PremiumGrillAssetIsTransparentAndRetainsFullResolution()
         {

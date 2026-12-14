@@ -10,10 +10,24 @@ using UnityEngine;
 
 namespace HayChoriYPaty.Cloud
 {
-    public enum PlayerSessionState { Initializing, LoginRequired, Authenticating, Recovering, LegacyConsent, Ready, Conflict, Error }
+    public enum PlayerSessionState { Initializing, LoginRequired, Authenticating, Recovering, LegacyConsent, Ready, Conflict, Error, LocalSaveReview }
     public enum AccountEntry { General, Play, Profile }
     internal enum AccountLoginNotice { None, Offline, Timeout, Failed, Expired }
-    [Serializable] public sealed class PlayerFirebaseConfig { public string projectId, appId, apiKey, webClientId; }
+    [Serializable] public sealed class PlayerFirebaseConfig
+    {
+        public string projectId, appId, apiKey, webClientId;
+        /// <summary>Firebase iOS app (com.haychoriypaty.game) and its iOS OAuth client, used only by the iOS player.</summary>
+        public string iosAppId, iosApiKey, iosClientId;
+#if UNITY_IOS && !UNITY_EDITOR
+        public string PlatformAppId => iosAppId;
+        public string PlatformApiKey => iosApiKey;
+        public string SignInClientId => iosClientId;
+#else
+        public string PlatformAppId => appId;
+        public string PlatformApiKey => apiKey;
+        public string SignInClientId => webClientId;
+#endif
+    }
 
     /// <summary>Auth is a hard lifecycle gate, not just a hidden play button. No guest path exists.</summary>
     public sealed class FirebasePlayerSession : MonoBehaviour
@@ -59,6 +73,8 @@ namespace HayChoriYPaty.Cloud
         private FirebaseFirestore firestore;
         private GoogleCredentialProvider google;
         private PlayerLocalRepository local;
+        private string localSaveReviewUid;
+        private LocalBackupPreview? localBackupPreview;
         private FirestorePlayerRepository remote;
         private RemotePlayerState conflictRemote;
         private StreetGame game;
@@ -89,12 +105,20 @@ namespace HayChoriYPaty.Cloud
         {
             generation++;
             if (auth != null) auth.StateChanged -= OnAuthChanged;
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                HayChoriYPaty.Ads.AdsPrivacy.ResetSession();
+                Instance = null;
+            }
         }
         private void OnAuthChanged(object sender, EventArgs args)
         {
-            if (local != null && (auth.CurrentUser == null || auth.CurrentUser.UserId != local.State.uid))
+            var current = auth.CurrentUser;
+            if ((local != null && (current == null || current.UserId != local.State.uid)) ||
+                (localSaveReviewUid != null && !SameLocalReviewOwner(localSaveReviewUid, IsGoogleUser(current) ? current.UserId : null)))
             {
+                HayChoriYPaty.Ads.AdsPrivacy.ResetSession();
+                ClearLocalSaveReview();
                 generation++; game?.SuspendPlayer();
                 State = PlayerSessionState.LoginRequired; loginNotice = AccountLoginNotice.Expired;
                 accountEntry = AccountEntry.General; confirmAccountChange = confirmSignOut = false;
@@ -105,6 +129,7 @@ namespace HayChoriYPaty.Cloud
         private async Task BootstrapAsync()
         {
             int ticket = ++generation;
+            ClearLocalSaveReview();
             initialSyncWaiting = false;
             State = PlayerSessionState.Initializing; loginNotice = AccountLoginNotice.None;
             try
@@ -116,14 +141,14 @@ namespace HayChoriYPaty.Cloud
                 var asset = Resources.Load<TextAsset>("player-firebase-config");
                 if (asset == null) throw new InvalidOperationException("Firebase configuration is not installed");
                 config = JsonUtility.FromJson<PlayerFirebaseConfig>(asset.text);
-                if (config == null || config.projectId != ProjectId || string.IsNullOrEmpty(config.appId) ||
-                    string.IsNullOrEmpty(config.apiKey) || string.IsNullOrEmpty(config.webClientId))
+                if (config == null || config.projectId != ProjectId || string.IsNullOrEmpty(config.PlatformAppId) ||
+                    string.IsNullOrEmpty(config.PlatformApiKey) || string.IsNullOrEmpty(config.SignInClientId))
                     throw new InvalidOperationException("Invalid Firebase target/OAuth configuration");
                 var dependency = await Within(FirebaseApp.CheckAndFixDependenciesAsync());
                 if (ticket != generation || this == null) return;
                 if (dependency != DependencyStatus.Available) throw new InvalidOperationException("Firebase dependencies unavailable");
                 if (app == null) app = FirebaseApp.GetInstance("HayChoriYPatyPlayer") ?? FirebaseApp.Create(
-                    new AppOptions { ProjectId = config.projectId, AppId = config.appId, ApiKey = config.apiKey }, "HayChoriYPatyPlayer");
+                    new AppOptions { ProjectId = config.projectId, AppId = config.PlatformAppId, ApiKey = config.PlatformApiKey }, "HayChoriYPatyPlayer");
                 if (app.Options.ProjectId != ProjectId) throw new InvalidOperationException("Firebase project mismatch");
                 if (auth == null) { auth = FirebaseAuth.GetAuth(app); auth.StateChanged += OnAuthChanged; }
                 firestore = FirebaseFirestore.GetInstance(app);
@@ -154,7 +179,7 @@ namespace HayChoriYPaty.Cloud
             loginNotice = AccountLoginNotice.None;
             try
             {
-                string idToken = await Within(google.SignInAsync(config.webClientId), 65);
+                string idToken = await Within(google.SignInAsync(config.SignInClientId), 65);
                 if (ticket != generation) return;
                 await Within(auth.SignInWithCredentialAsync(GoogleAuthProvider.GetCredential(idToken, null)));
                 idToken = null;
@@ -186,9 +211,27 @@ namespace HayChoriYPaty.Cloud
         }
         private async Task ResolvePlayerAsync(int ticket)
         {
+            var owner = auth?.CurrentUser;
+            if (ticket != generation || !IsGoogleUser(owner)) return;
             State = PlayerSessionState.Recovering;
-            string uid = auth.CurrentUser.UserId;
-            local = new PlayerLocalRepository(root, uid); remote = new FirestorePlayerRepository(firestore, uid);
+            ClearLocalSaveReview();
+            string uid = owner.UserId;
+            try { local = new PlayerLocalRepository(root, uid); }
+            catch (Exception error) when (error is IOException || error is InvalidDataException ||
+                                          error is UnauthorizedAccessException || error is ArgumentException)
+            {
+                LogFailure("local-save-open", error);
+                var current = auth?.CurrentUser;
+                if (ticket != generation || !IsGoogleUser(current) || current.UserId != uid) return;
+                local = null; remote = null; conflictRemote = null;
+                initialSyncWaiting = false; offline = false;
+                localSaveReviewUid = uid;
+                State = PlayerSessionState.LocalSaveReview;
+                RefreshLocalBackupReview();
+                OpenAccountMenu();
+                return; // A local fault must not fall through to cloud adoption, play or a new profile.
+            }
+            remote = new FirestorePlayerRepository(firestore, uid);
             leaderboardNickname = null; publishedPoints = -1; publishedWonLevels = -1;
             RemotePlayerState cloud;
             try { cloud = await Within(remote.ReadAsync()); }
@@ -644,14 +687,36 @@ namespace HayChoriYPaty.Cloud
                 Fail("No pudimos guardar. Tu cuenta sigue abierta para proteger la partida.", "NO CERRAMOS TU SESIÓN");
                 return;
             }
+            ClearLocalSaveReview();
+            HayChoriYPaty.Ads.AdsPrivacy.ResetSession();
             generation++; google.Cancel(); auth?.SignOut(); google.SignOut(); local = null; remote = null; conflictRemote = null;
             leaderboardNickname = null; publishedPoints = -1; publishedWonLevels = -1; // never carry one account's ranking row to the next
             accountOpen = true; initialSyncWaiting = false; State = PlayerSessionState.LoginRequired;
             accountEntry = AccountEntry.General; loginNotice = AccountLoginNotice.None; confirmAccountChange = confirmSignOut = false;
             FindAnyObjectByType<StreetView>()?.ReturnToHubAfterAuthenticationRequired();
         }
+        private void RefreshLocalBackupReview()
+        {
+            if (!CanReviewLocalSave()) return;
+            localBackupPreview = PlayerLocalRepository.TryReadBackupPreview(root, localSaveReviewUid, out var preview)
+                ? preview : (LocalBackupPreview?)null;
+        }
+        private void ClearLocalSaveReview()
+        {
+            localSaveReviewUid = null;
+            localBackupPreview = null;
+        }
+        internal static bool SameLocalReviewOwner(string reviewUid, string currentGoogleUid) =>
+            !string.IsNullOrEmpty(reviewUid) && string.Equals(reviewUid, currentGoogleUid, StringComparison.Ordinal);
+        private bool CanReviewLocalSave()
+        {
+            var current = auth?.CurrentUser;
+            return State == PlayerSessionState.LocalSaveReview &&
+                SameLocalReviewOwner(localSaveReviewUid, IsGoogleUser(current) ? current.UserId : null);
+        }
         private void Fail(string text, string heading = "NO PUDIMOS CONTINUAR")
         {
+            ClearLocalSaveReview();
             State = PlayerSessionState.Error;
             errorTitle = heading;
             message = text;
@@ -724,6 +789,17 @@ namespace HayChoriYPaty.Cloud
                     dialog.PrimaryLabel = "USAR NUBE Y CONSERVAR COPIA LOCAL";
                     dialog.Primary = UseRemotePreservingLocal;
                     break;
+                case PlayerSessionState.LocalSaveReview:
+                    bool currentOwner = CanReviewLocalSave();
+                    dialog = LocalSaveReviewDialog(currentOwner ? localBackupPreview : null);
+                    dialog.Back = CloseAccountMenu;
+                    if (currentOwner)
+                    {
+                        dialog.PrimaryLabel = "REVISAR RESPALDO";
+                        dialog.Primary = RefreshLocalBackupReview;
+                        dialog.ChangeAccount = () => { if (CanReviewLocalSave()) confirmAccountChange = true; };
+                    }
+                    break;
                 case PlayerSessionState.Error:
                     dialog.Title = errorTitle;
                     dialog.Body = message;
@@ -744,6 +820,16 @@ namespace HayChoriYPaty.Cloud
             return dialog;
         }
 
+        internal static AccountDialog LocalSaveReviewDialog(LocalBackupPreview? preview) => new AccountDialog
+        {
+            Title = "REVISÁ TU GUARDADO",
+            Body = preview.HasValue
+                ? "No pudimos abrir tu guardado actual. Este respaldo puede no incluir tus últimos cambios. Todavía no restauramos nada."
+                : "No pudimos leer tu guardado ni verificar un respaldo local. No reemplazamos tu partida.",
+            BackLabel = "VOLVER AL BARRIO",
+            Symbol = AccountSymbol.Profile,
+            LocalBackup = preview
+        };
         internal static AccountDialog LoginDialog(AccountEntry entry, AccountLoginNotice notice)
         {
             var dialog = new AccountDialog { BackLabel = "VOLVER AL BARRIO", Google = true, PrimaryLabel = "INICIAR SESIÓN CON GOOGLE" };

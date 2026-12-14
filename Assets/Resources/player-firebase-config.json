@@ -2,5 +2,8 @@
   "projectId": "haychoriypaty",
   "appId": "1:800088676868:android:6b4b55811e38665dd57351",
   "apiKey": "AIzaSyC98WNUmDt1Klj2jExCzcXDijCdlDQpp3Y",
-  "webClientId": "800088676868-t6ateda5df71jd94qsurb599vu361od6.apps.googleusercontent.com"
+  "webClientId": "800088676868-t6ateda5df71jd94qsurb599vu361od6.apps.googleusercontent.com",
+  "iosAppId": "1:800088676868:ios:17548598940afd08d57351",
+  "iosApiKey": "AIzaSyDY63SQI-8fAb0W2Ddgz6Yg0erw9DagIv4",
+  "iosClientId": "800088676868-1sci8pc2m855aguhvu3ndk6ptr0rshur.apps.googleusercontent.com"
 }
