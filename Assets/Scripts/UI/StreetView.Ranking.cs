@@ -290,8 +290,11 @@ namespace HayChoriYPaty
             DrawRankingLevelArrow(next, "›", RankingNextLevelAction);
             string club = StreetSimulation.LevelDisplayNames[levelId].Split('/')[0].Trim().ToUpperInvariant();
             club = CampaignLevelCaption(levelId) + " · " + club;
-            RankingPill(RankingLevelHeaderBounds(panel), new Color(0f, 0f, 0f, .42f));
-            MarketText(RankingLevelHeaderBounds(panel), club, 17, RankingGold);
+            // Chapa style (2026-12-15): the level name sits on a dark plank between two light-plank arrows.
+            Rect header = RankingLevelHeaderBounds(panel);
+            DrawChapaPlank(header, ChapaDarkPlankFace, false);
+            RankingOutlined(new Rect(header.x + 8f, header.y, header.width - 16f, header.height - 5f), club, 18,
+                RankingGold, ChapaGoldOutline);
 
             if (levelRankingState == RankingState.Loading || levelRankingState == RankingState.Idle)
             {
@@ -357,15 +360,15 @@ namespace HayChoriYPaty
                 DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true, towerDefense);
             else
             {
-                RankingPill(ownRow, RankingMine);
-                MarketText(ownRow, noRecord, 16, MarketInk);
+                DrawChapaBrass(ownRow);
+                MarketText(new Rect(ownRow.x + 24f, ownRow.y, ownRow.width - 48f, ownRow.height - 6f), noRecord, 16, ChapaBrassInk);
             }
         }
 
         private void DrawRankingLevelArrow(Rect bounds, string glyph, int action)
         {
-            RankingPill(bounds, new Color(.72f, .43f, .10f));
-            RankingOutlined(bounds, glyph, 34, Color.white, MarketInk);
+            DrawChapaPlank(bounds, ChapaPlankFace, false);
+            RankingOutlined(new Rect(bounds.x, bounds.y - 2f, bounds.width, bounds.height - 3f), glyph, 34, Color.white, ChapaGoldOutline);
             if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
         }
 
@@ -389,23 +392,47 @@ namespace HayChoriYPaty
         private void DrawRankingLevelColumnHeaders(Rect panel, int index, bool towerDefense)
         {
             Rect header = RankingLevelColumnHeaderBounds(panel, index);
+            header.width -= 10f; // same right inset as the plank rows' times
             var columns = RankingLevelRowColumns(header, towerDefense, 1);
             Color ink = new Color(.98f, .90f, .74f);
             int size = header.width < 300f ? 13 : 15;
-            MarketText(columns.name, "NOMBRE", size, ink, TextAnchor.MiddleLeft);
-            MarketText(columns.metric, towerDefense ? "CLIENTES · TIEMPO" : "TIEMPO", size, ink, TextAnchor.MiddleRight);
+            RankingOutlined(columns.name, "NOMBRE", size, ink, ChapaGoldOutline, TextAnchor.MiddleLeft);
+            RankingOutlined(columns.metric, towerDefense ? "CLIENTES · TIEMPO" : "TIEMPO", size, ink, ChapaGoldOutline, TextAnchor.MiddleRight);
         }
 
         private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine, bool towerDefense)
         {
-            RankingPill(row, mine ? RankingMine : rank >= 1 && rank <= 3 ? RankingMetal((int)rank - 1) : RankingRowFace);
+            // Same planks as the general table (2026-12-15): podium on light planks with a metal coin, the rest on dark
+            // planks, and the player's own mark on the brass bar.
+            bool top3 = !mine && rank >= 1 && rank <= 3;
+            bool rivets = top3 && row.height >= 44f;
+            if (mine) DrawChapaBrass(row);
+            else DrawChapaPlank(row, top3 ? ChapaPlankFace : ChapaDarkPlankFace, rivets);
             int font = row.width < 300f ? 13 : 17;
-            string place = rank > 0 ? rank.ToString() : "—";
+            string place = rank > 0 ? (mine ? "#" : "") + rank : "—";
             string name = string.IsNullOrEmpty(entry.nickname) ? "HINCHA" : entry.nickname;
-            var columns = RankingLevelRowColumns(row, towerDefense, place.Length);
-            MarketText(columns.place, place, font, MarketInk);
-            MarketText(columns.name, name, font, MarketInk, TextAnchor.MiddleLeft);
-            MarketText(columns.metric, LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds), font, MarketInk, TextAnchor.MiddleRight);
+            // The brass bar has a screw at each end: its text starts and ends clear of them.
+            Rect face = mine ? new Rect(row.x + 14f, row.y, row.width - 32f, row.height - 6f)
+                : new Rect(row.x, row.y, row.width - (rivets ? 22f : 10f), row.height - 7f); // clear of the iron rim and rivets
+            var columns = RankingLevelRowColumns(face, towerDefense, place.Length);
+            string mark = LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds);
+            if (top3)
+            {
+                float coin = Mathf.Min(columns.place.width - 4f, face.height - 6f);
+                DrawChapaPlaceCoin(new Rect(columns.place.center.x - coin * .5f, face.y + (face.height - coin) * .5f + 1f, coin, coin), (int)rank);
+            }
+            else if (mine) MarketText(columns.place, place, font, ChapaBrassInk);
+            else RankingOutlined(columns.place, place, font + 2, rank > 0 ? RankingGold : new Color(.85f, .76f, .62f), ChapaGoldOutline);
+            if (mine)
+            {
+                MarketText(columns.name, name, font, ChapaBrassInk, TextAnchor.MiddleLeft);
+                MarketText(columns.metric, mark, font, ChapaBrassInk, TextAnchor.MiddleRight);
+            }
+            else
+            {
+                RankingOutlined(columns.name, name, font, Color.white, ChapaGoldOutline, TextAnchor.MiddleLeft);
+                RankingOutlined(columns.metric, mark, font, RankingGold, ChapaGoldOutline, TextAnchor.MiddleRight);
+            }
         }
 
         // Title in outlined gold between two stars, and the "Puntos de Liga" chip underneath.

@@ -174,6 +174,44 @@ namespace HayChoriYPaty.Tests
             Texture2D shortCapture = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(folder, "ranking-ready-1080x1920.png"), shortCapture.EncodeToPNG());
             UnityEngine.Object.Destroy(shortCapture);
+
+            // 2026-12-15: "POR NIVEL" tab in the chapa style — full Top 10, two players, a Tower Defense level and 16:9.
+            Type levelSnapshotType = Type.GetType("HayChoriYPaty.Cloud.LevelLeaderboardSnapshot, Assembly-CSharp", true);
+            Type levelEntryType = Type.GetType("HayChoriYPaty.Cloud.LevelLeaderboardEntry, Assembly-CSharp", true);
+            Type tabType = vt.GetNestedType("RankingTab", BindingFlags.NonPublic);
+            Func<string, string, long, long, object> levelEntry = (uid, nick, ms, customers) =>
+            {
+                object e = Activator.CreateInstance(levelEntryType);
+                Set(e, "uid", uid); Set(e, "nickname", nick); Set(e, "milliseconds", ms); Set(e, "customers", customers); return e;
+            };
+            Func<int, int, object> levelBoard = (count, myIndex) =>
+            {
+                object board = Activator.CreateInstance(levelSnapshotType);
+                IList rows = (IList)Get(board, "top");
+                for (int i = 0; i < count; i++)
+                    rows.Add(levelEntry(i == myIndex ? "me" : "u" + i, i == myIndex ? "Ricky" : nicks[i], 75945 + i * 5157, 340 - i * 12));
+                Set(board, "me", myIndex >= 0 ? rows[myIndex] : levelEntry("me", "Ricky", 140000, 120));
+                Set(board, "myRank", myIndex >= 0 ? (long)(myIndex + 1) : 37L);
+                return board;
+            };
+            Type simType = Type.GetType("HayChoriYPaty.StreetSimulation, Assembly-CSharp", true);
+            int[] order = (int[])simType.GetField("CampaignOrder", BindingFlags.Public | BindingFlags.Static).GetValue(null);
+            MethodInfo isTd = simType.GetMethod("IsTowerDefenseLevel", BindingFlags.Public | BindingFlags.Static);
+            int tdPosition = Array.FindIndex(order, id => (bool)isTd.Invoke(null, new object[] { id }));
+            Portrait(575, 1280); yield return null; yield return null;
+            Set(view, "rankingTab", Enum.ToObject(tabType, 1));
+            foreach (var shot in new[] { ("level-full", 10, -1, 0, 575, 1280), ("level-sparse", 2, 0, 0, 575, 1280),
+                ("level-td", 10, 3, tdPosition, 575, 1280), ("level-full-1080x1920", 10, -1, 0, 1080, 1920) })
+            {
+                if (shot.Item5 != 575) { Portrait(shot.Item5, shot.Item6); yield return null; yield return null; }
+                Set(view, "rankingLevelPosition", shot.Item4);
+                Set(view, "levelRankingSnapshot", levelBoard(shot.Item2, shot.Item3));
+                Set(view, "levelRankingState", Enum.ToObject(stateType, 2));
+                yield return null; yield return new WaitForEndOfFrame();
+                Texture2D levelCapture = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder, "ranking-" + shot.Item1 + ".png"), levelCapture.EncodeToPNG());
+                UnityEngine.Object.Destroy(levelCapture);
+            }
         }
         // 2026-11-26: the badges trophy vitrina with mixed progress, at the top, half-way and the end of the scroll.
         [UnityTest, Explicit("Captures the badges vitrina to Logs/Acceptance/Badges-20261126")]
