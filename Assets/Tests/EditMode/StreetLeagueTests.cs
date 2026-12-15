@@ -101,14 +101,26 @@ namespace HayChoriYPaty.Tests
         [TestCase("a<b>c")] [TestCase("hola!")] [TestCase("a@b.com")] [TestCase("😀😀😀")]
         public void InvalidApodosAreRejected(string raw) => Assert.IsFalse(Nick(raw, out _));
 
-        [Test] public void PublicRankingRulesDenyReadsAndWrites()
+        // 2026-12-12 (firebase-player.md, «Reapertura del ranking comunitario»): Google players read the rankings and each one
+        // writes only their own row; nobody deletes, and everything else stays closed. Replaces the 2026-12-11 "deny all" check.
+        [Test] public void PublicRankingRulesAllowGoogleReadsAndOnlyOwnWrites()
         {
             string rules = File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "../firebase/firestore.rules")));
+            StringAssert.IsMatch(@"function signedIn\(\)\s*\{\s*return request\.auth != null && request\.auth\.token\.firebase\.sign_in_provider == 'google\.com';", rules);
             foreach (string path in new[] { "/leaderboard/{uid}", "/levelLeaderboards/{board}/scores/{uid}" })
             {
-                StringAssert.IsMatch("match " + System.Text.RegularExpressions.Regex.Escape(path) +
-                    @"\s*\{\s*allow read, write: if false;\s*\}", rules);
+                string block = System.Text.RegularExpressions.Regex.Match(rules,
+                    "match " + System.Text.RegularExpressions.Regex.Escape(path) + @"\s*\{(.*?)\n    \}",
+                    System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+                Assert.IsNotEmpty(block, path);
+                StringAssert.IsMatch(@"allow read: if signedIn\(\)", block, path);
+                StringAssert.IsMatch(@"allow create: if owner\(uid\)", block, path);
+                StringAssert.IsMatch(@"allow update: if owner\(uid\)", block, path);
+                StringAssert.Contains("allow delete: if false;", block, path);
+                StringAssert.DoesNotContain("allow write", block, path);
             }
+            StringAssert.IsMatch(@"request\.resource\.data\.points >= resource\.data\.points", rules);
+            StringAssert.IsMatch(@"match /\{document=\*\*\} \{ allow read, write: if false; \}", rules);
         }
     }
 }
