@@ -1,3 +1,9 @@
+# Android — 2026-12-15: APK Development de `494c4db` (velocidad +10 %/+6 %, hinchas de Chicago, caminata en diagonal) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-35c264f757`, Android Development, `arm64-v8a`: **Succeeded en 398 s, 0 errores / 11 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-hinchas-20261215.apk`, **300880079 bytes**, SHA-256 `b4d9f08e6b649618b5434ff577512bb7e527f00b72cc8c217d4a5c845db2a8d5`. **PASS:** `aapt` (`com.haychoriypaty.game`, `0.2.83`/code `85`, min API 26, target API 36), firma Android Debug y `zipalign`. No es una release de Play Store.
+
+**Pruebas:** EditMode completa 1706: 1678 aprobadas, 24 salteadas y 4 fallas previas (tres medidas de mural a 610×1356 y la prueba de reglas de la Liga). PlayMode de La Renga, proyección de trabajadores, Ayuda y colocación en Tower Defense, 164: 116 aprobadas, 44 salteadas y 4 fallas en capturas o trazas marcadas como explícitas, fuera de la suite normal y sin investigar. No se instaló ni se probó en un teléfono.
+
 # Android — 2026-12-14: APK Development de `2432ae0` (Ayuda agrupada, Barrio sin engranaje, metas nuevas de Ferro) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
 
 Unity 6000.6.3f1 BuildPipeline por MCP, job `build-ac875368c3`, Android Development, `arm64-v8a`: **Succeeded en 466 s, 0 errores / 7 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-barrio-20261214.apk`, **300885727 bytes**, SHA-256 `5eb32f4f417ae8bc9af047a220639ae7bc6acd5986e6c321f1bbe311fbac9340`. `com.haychoriypaty.game` 0.2.83 / código 85, API 26–36, firma **Android Debug**: solo para pruebas, no distribuir. Compilada con los ajustes locales sin commit de `ProjectSettings` y `PC_RPAsset`. No instalada ni probada en un celular.
