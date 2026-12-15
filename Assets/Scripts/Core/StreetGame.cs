@@ -597,7 +597,53 @@ namespace HayChoriYPaty
             save.legacyRacingUnlocked = racing;
         }
 
+        // Insignias ganadas por la partida que se acaba de sumar, para festejarlas sobre la persiana de COBRAR (2026-12-15, a pedido).
+        // Solo en memoria: si la app se cierra antes de cobrar, la insignia queda ganada igual, sin festejo.
+        private readonly System.Collections.Generic.List<int> pendingBadgeCelebrations = new System.Collections.Generic.List<int>();
+        /// <summary>Badge ids: product * TierCount + tier for sales badges; then the two campaign cups (all levels, without extras).</summary>
+        public const int CampaignBadgeCelebrationId = StreetSalesBadges.BadgeCount, BadgeCelebrationIdCount = StreetSalesBadges.BadgeCount + 2;
+
+        private bool[] EarnedBadgeSnapshot()
+        {
+            var earned = new bool[BadgeCelebrationIdCount];
+            for (int product = 0; product < StreetSalesBadges.ProductCount; product++)
+                for (int tier = 0; tier < StreetSalesBadges.TierCount; tier++)
+                    earned[product * StreetSalesBadges.TierCount + tier] = HasProductSalesBadge(product, tier);
+            earned[CampaignBadgeCelebrationId] = HasCampaignBadge(false);
+            earned[CampaignBadgeCelebrationId + 1] = HasCampaignBadge(true);
+            return earned;
+        }
+
+        public static System.Collections.Generic.List<int> NewlyEarnedBadges(bool[] before, bool[] after)
+        {
+            var earned = new System.Collections.Generic.List<int>();
+            if (after == null) return earned;
+            for (int id = 0; id < after.Length; id++)
+                if (after[id] && (before == null || id >= before.Length || !before[id])) earned.Add(id);
+            return earned;
+        }
+
+        public bool HasPendingBadgeCelebrations => pendingBadgeCelebrations.Count > 0;
+
+        /// <summary>Hands the queued celebrations to the view once, keeping only badges the current player still holds.</summary>
+        public int[] TakeBadgeCelebrations()
+        {
+            bool[] earned = EarnedBadgeSnapshot();
+            var result = new System.Collections.Generic.List<int>(pendingBadgeCelebrations.Count);
+            foreach (int id in pendingBadgeCelebrations)
+                if (id >= 0 && id < earned.Length && earned[id] && !result.Contains(id)) result.Add(id);
+            pendingBadgeCelebrations.Clear();
+            return result.ToArray();
+        }
+
         private void ApplyCampaignMatchStatistics(StreetMatchRecord record)
+        {
+            bool[] before = EarnedBadgeSnapshot();
+            ApplyCampaignMatchStatisticsAndLeague(record);
+            pendingBadgeCelebrations.AddRange(NewlyEarnedBadges(before, EarnedBadgeSnapshot()));
+        }
+
+        private void ApplyCampaignMatchStatisticsAndLeague(StreetMatchRecord record)
         {
             if (IsLegacyTraditionalLosRedondosPending(record))
             {
