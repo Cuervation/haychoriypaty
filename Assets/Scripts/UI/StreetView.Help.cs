@@ -23,38 +23,12 @@ namespace HayChoriYPaty
         // The prize tiles use a coral face; the game's standard red reads as pink at this size.
         private static readonly Color[] HelpCoralPalette = { Hex(0xFF9B7A), Hex(0xEE5B42), Hex(0xC9361F), Hex(0x74180C) };
 
-        // Second button of the top-right column, under music.
+        // Second button of the top-right row, next to music (rightmost).
         private static Rect HubHelpButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
             HubTopControlBounds(screenSize, safeArea, 1);
 
         private static Rect HubHelpButtonLayoutBounds(Vector2 screenSize, Rect safeArea) =>
             HubScreenRectToLayout(HubHelpButtonScreenBounds(screenSize, safeArea), screenSize, safeArea);
-
-        private void DrawHubHelpButton()
-        {
-            Vector2 screen = new Vector2(Screen.width, Screen.height);
-            Rect bounds = HubHelpButtonScreenBounds(screen, Screen.safeArea);
-            if (bounds.width <= 0f) return;
-            Matrix4x4 previousMatrix = GUI.matrix;
-            float previousScale = layoutVerticalScale;
-            try
-            {
-                GUI.matrix = Matrix4x4.identity;
-                layoutVerticalScale = 1f;
-                DrawStandardButton(bounds, HelpOpenAction, string.Empty);
-                Rect drawn = StandardButtonVisualBounds(bounds, pressedAction == HelpOpenAction);
-                float unit = drawn.width / 64f;
-                RankingOutlined(new Rect(drawn.x, drawn.y + 2f * unit, drawn.width, drawn.height * .62f), "?",
-                    Mathf.RoundToInt(38f * unit), Color.white, MarketInk);
-                RankingOutlined(new Rect(drawn.x, drawn.y + drawn.height * .60f, drawn.width, drawn.height * .30f), "AYUDA",
-                    Mathf.RoundToInt(15f * unit), RankingGold, MarketInk);
-            }
-            finally
-            {
-                GUI.matrix = previousMatrix;
-                layoutVerticalScale = previousScale;
-            }
-        }
 
         private void OpenHelp()
         {

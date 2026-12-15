@@ -335,7 +335,7 @@ namespace HayChoriYPaty
         private const int BadgeBackAction = 205, RankingBackAction = 206;
         private const int HubTopMusicAction = 210;
         private const string HubMusicEnabledPlayerPrefKey = "HayChoriYPaty.Hub.MusicEnabled";
-        private const float HubTopButtonSize = 64f; // Music and help share one size.
+        private const float HubTopButtonSize = 54f; // Music and help: square, as high as the profile sign (2026-12-15, a pedido).
         // Shared with FirebasePlayerSession so CUENTA and the music control stay aligned.
         private enum HubControlIconKind { Music, Muted }
         private static readonly GUIContent HubMusicOnButtonContent = new GUIContent("", "Silenciar música");

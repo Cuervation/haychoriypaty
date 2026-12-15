@@ -33,13 +33,17 @@ namespace HayChoriYPaty
         // Canvas-logical bounds (y in logicalCanvasHeight units), at the top left.
         private Rect HubProfileCardBounds()
         {
-            Rect card = new Rect(10f, 8f, 300f, 54f);
-            // Never cover the button column on the right.
-            Rect top = HubTopMusicButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            top.y *= layoutVerticalScale; top.height *= layoutVerticalScale;
-            if (top.width > 0f && top.yMin < card.yMax + 2f && top.yMax > card.yMin - 2f && top.xMin < card.xMax + 8f && top.xMax > card.x)
-                card.width = Mathf.Max(210f, top.xMin - 8f - card.x);
+            Rect card = new Rect(10f, 8f, 300f, HubTopButtonSize);
+            // Never cover the music and help row on the right.
+            card.width = Mathf.Min(card.width, HubTopControlCanvasBounds(0).x - 8f - card.x);
             return card;
+        }
+
+        private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
         }
 
         private LeaderboardEntryView ProfileEntry() => new LeaderboardEntryView {
@@ -52,15 +56,27 @@ namespace HayChoriYPaty
             layoutVerticalScale = 1f;
             try
             {
-                DrawRankingRowBase(card, RankingRowKind.Normal, 0f);
-                DrawRankingMedallion(new Rect(card.x + 7, card.y + 5, 42, 42), RankingGold, ProfileEntry(), false);
+                // 2026-12-15 (a pedido, opción B «Persiana azul»): same shutter panel as the Perfil screen, the apodo and only the league points.
+                DrawPersianaPanel(card);
+                DrawRankingMedallion(new Rect(card.x + 12, card.y + 8, 38, 38), RankingGold, ProfileEntry(), false);
                 string name = ProfileNickname ?? (ProfileSignedIn && FirebasePlayerSession.PublicRankingsEnabled ? "ELEGÍ TU APODO" : "MI PERFIL");
-                RankingOutlined(new Rect(card.x + 58, card.y + 3, card.width - 68, 28), name, 22, Color.white, MarketInk, TextAnchor.MiddleLeft);
+                float textRight = card.xMax - 40f;
+                RankingOutlined(new Rect(card.x + 58, card.y + 3, textRight - card.x - 58, 29), name, 23, Color.white, PersianaBlueOutline,
+                    TextAnchor.MiddleLeft, 1.3f);
                 StreetPlayerStatistics stats = game?.PlayerStatistics;
-                DrawRankingStar(new Rect(card.x + 58, card.y + 30, 16, 16));
-                MarketText(new Rect(card.x + 78, card.y + 29, card.width - 90, 18),
-                    ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS · " + StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels + " CANCHAS",
-                    13, MarketInk, TextAnchor.MiddleLeft);
+                RankingOutlined(new Rect(card.x + 58, card.y + 29, textRight - card.x - 58, 20), ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS", 16,
+                    PersianaGoldText, PersianaBlueOutline, TextAnchor.MiddleLeft, 1.3f);
+                // Tap affordance: a cream disc with an arrow, as the level arrows of the ranking.
+                Rect arrow = new Rect(card.xMax - 34f, card.center.y - 11f, 22f, 22f);
+                RankingDraw(arrow, RankingDisc(), PersianaNavyRim);
+                RankingDraw(new Rect(arrow.x + 2f, arrow.y + 2f, 18f, 18f), RankingDisc(), PersianaCream);
+                Texture2D chevron = RankingTexture("hubProfileChevron", 32, 32, (x, y) =>
+                {
+                    Vector2 p = new Vector2(x + .5f, y + .5f), a = new Vector2(11f, 7f), b = new Vector2(22f, 16f), c = new Vector2(11f, 25f);
+                    float d = Mathf.Min(DistanceToSegment(p, a, b), DistanceToSegment(p, b, c));
+                    return new Color(1f, 1f, 1f, Mathf.Clamp01(3.3f - d));
+                });
+                RankingDraw(new Rect(arrow.x + 3f, arrow.y + 3f, 16f, 16f), chevron, PersianaNavyRim);
                 if (GUI.Button(card, "", invisible)) NativeAction(HubProfileAction);
             }
             finally { layoutVerticalScale = previousScale; }

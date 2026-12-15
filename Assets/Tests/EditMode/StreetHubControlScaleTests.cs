@@ -30,7 +30,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void MusicAndHelpStackAtTheTopRightWithOneSize()
+        public void MusicAndHelpShareOneRowAtTheTopRightAsHighAsTheProfileSign()
         {
             var screen = new Vector2(1080, 2400);
             var safe = new Rect(0f, 80f, 1080f, 2200f); // bottom-left origin: 120 px reserved at the top
@@ -38,14 +38,15 @@ namespace HayChoriYPaty.Tests
             MethodInfo musicBounds = View.GetMethod("HubTopMusicButtonScreenBounds", Static);
             var music = (Rect)musicBounds.Invoke(null, new object[] { screen, safe });
             var help = (Rect)View.GetMethod("HubHelpButtonScreenBounds", Static).Invoke(null, new object[] { screen, safe });
-            Assert.AreEqual(136f, music.yMin, .01f, "Below the reserved top of the screen.");
+            // The sign is 54 canvas units high; the viewport is 2 px per unit and the row starts 8 units below its top.
             foreach (Rect button in new[] { music, help })
             {
-                Assert.AreEqual(1064f, button.xMax, .01f);
-                Assert.AreEqual(128f, button.width, .01f);
-                Assert.AreEqual(128f, button.height, .01f);
+                Assert.AreEqual(136f, button.yMin, .01f, "Same top as the profile sign, below the reserved top of the screen.");
+                Assert.AreEqual(108f, button.width, .01f);
+                Assert.AreEqual(108f, button.height, .01f, "As high as the profile sign.");
             }
-            Assert.AreEqual(music.yMax + 16f, help.yMin, .01f);
+            Assert.AreEqual(1060f, help.xMax, .01f);
+            Assert.AreEqual(music.xMax + 16f, help.xMin, .01f, "Side by side, music to the left of help.");
         }
 
         [TestCase(540, 960)]

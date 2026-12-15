@@ -22,52 +22,45 @@ namespace HayChoriYPaty
             DrawHubHotspot(HubBadgesAction);
             DrawHubHotspot(HubMarketAction);
             DrawHubHotspot(HubPlayAction);
-            DrawHubTopMusicButton();
-            DrawHubHelpButton();
             DrawHubProfileCard();
+            DrawHubTopControls();
         }
 
-        private void DrawHubTopMusicButton()
+        // 2026-12-15 (a pedido): music and help sit in one row at the top right, side by side, as high as the profile sign (54),
+        // icon only, on the same blue shutter as the sign. They are drawn in the sign's canvas space so the heights always match.
+        private void DrawHubTopControls()
         {
-            bool musicEnabled = HubMusicEnabled();
-            DrawHubTopControl(HubTopMusicButtonScreenBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea),
-                HubTopMusicAction,
-                GetHubControlIcon(musicEnabled ? HubControlIconKind.Music : HubControlIconKind.Muted),
-                musicEnabled ? HubMusicOnButtonContent : HubMusicOffButtonContent);
-        }
-
-        private void DrawHubTopControl(Rect screenBounds, int action, Texture2D icon, GUIContent content)
-        {
-            Matrix4x4 previousMatrix = GUI.matrix;
             float previousVerticalScale = layoutVerticalScale;
             try
             {
-                GUI.matrix = Matrix4x4.identity;
                 layoutVerticalScale = 1f;
-                DrawHubIconButton(screenBounds, action, icon, content);
+                bool musicEnabled = HubMusicEnabled();
+                DrawHubTopControl(0, HubTopMusicAction, GetHubControlIcon(musicEnabled ? HubControlIconKind.Music : HubControlIconKind.Muted),
+                    musicEnabled ? HubMusicOnButtonContent : HubMusicOffButtonContent);
+                DrawHubTopControl(1, HelpOpenAction, null, new GUIContent("", "Ayuda"));
             }
-            finally
-            {
-                GUI.matrix = previousMatrix;
-                layoutVerticalScale = previousVerticalScale;
-            }
+            finally { layoutVerticalScale = previousVerticalScale; }
         }
 
-        private void DrawHubIconButton(Rect bounds, int action, Texture2D icon, GUIContent buttonContent)
+        private void DrawHubTopControl(int slot, int action, Texture2D icon, GUIContent content)
         {
-            if (bounds.width <= 0f || bounds.height <= 0f) return;
-            DrawStandardButton(bounds, action, string.Empty, true, null, null, buttonContent);
-            if (icon == null) return;
-            Rect drawn = StandardButtonVisualBounds(bounds, pressedAction == action);
-            float iconSize = Mathf.Min(drawn.width, drawn.height) * .72f;
-            Color previousColor = GUI.color;
-            try
+            Rect bounds = HubTopControlCanvasBounds(slot);
+            float scale = pressedAction == action ? .94f : 1f;
+            Rect drawn = new Rect(bounds.center.x - bounds.width * scale * .5f, bounds.center.y - bounds.height * scale * .5f,
+                bounds.width * scale, bounds.height * scale);
+            DrawPersianaPanel(drawn);
+            if (icon != null)
             {
-                GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(drawn.center.x - iconSize * .5f, drawn.center.y - iconSize * .5f,
-                    iconSize, iconSize), icon, ScaleMode.ScaleToFit, true);
+                float iconSize = drawn.height * .64f;
+                GUI.DrawTexture(LayoutRect(new Rect(drawn.center.x - iconSize * .5f, drawn.center.y - iconSize * .5f, iconSize, iconSize)),
+                    icon, ScaleMode.ScaleToFit, true);
             }
-            finally { GUI.color = previousColor; }
+            else
+                RankingOutlined(new Rect(drawn.x, drawn.y + 1f, drawn.width, drawn.height), "?", Mathf.RoundToInt(drawn.height * .72f),
+                    Color.white, PersianaBlueOutline, TextAnchor.MiddleCenter, 1.4f);
+            if (GUI.Button(LayoutRect(bounds), content, invisible) && !SuppressHelpNativeTap && !SuppressLevelSelectorNativeTap &&
+                !SuppressMarketNativeTap && !SuppressBadgesNativeTap)
+                NativeAction(action);
         }
 
         private void DrawHubHotspot(int action)
@@ -98,15 +91,19 @@ namespace HayChoriYPaty
         private static Rect HubTopMusicButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
             HubTopControlBounds(screenSize, safeArea, 0);
 
-        // Music and help stack in one column at the top right of the safe area (2026-12-14, on request);
-        // the hub art has no controls painted into it.
-        private static Rect HubTopControlBounds(Vector2 screenSize, Rect safeArea, int row)
+        // Slot 0 = music, slot 1 = help (rightmost), in canvas units: 10 from the right edge, 8 from the top, 8 between them, so the
+        // row lines up with the profile sign (10, 8, 300 × 54).
+        private static Rect HubTopControlCanvasBounds(int slot) =>
+            new Rect(W - 10f - HubTopButtonSize * (2 - slot) - 8f * (1 - slot), 8f, HubTopButtonSize, HubTopButtonSize);
+
+        private static Rect HubTopControlBounds(Vector2 screenSize, Rect safeArea, int slot)
         {
             Rect viewport = CanvasViewport(screenSize, safeArea);
-            float scale = HubControlScale(screenSize), size = HubTopButtonSize * scale, margin = 8f * scale;
-            float top = margin + row * (size + margin);
-            if (viewport.width < size + margin * 2f || viewport.height < top + size + margin) return Rect.zero;
-            return new Rect(viewport.xMax - margin - size, viewport.yMin + top, size, size);
+            if (viewport.width <= 0f) return Rect.zero;
+            float scale = viewport.width / W;
+            Rect canvas = HubTopControlCanvasBounds(slot);
+            Rect result = new Rect(viewport.xMin + canvas.x * scale, viewport.yMin + canvas.y * scale, canvas.width * scale, canvas.height * scale);
+            return result.yMax > viewport.yMax ? Rect.zero : result;
         }
 
         private static Rect HubTopMusicButtonLayoutBounds(Vector2 screenSize, Rect safeArea) =>
