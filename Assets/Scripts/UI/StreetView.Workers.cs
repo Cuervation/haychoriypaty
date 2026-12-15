@@ -30,8 +30,10 @@ namespace HayChoriYPaty
             public CrewChant(float started, string text) { Started = started; Text = text; }
         }
 
+        // 2026-12-15 (a pedido): with an active kitchen everyone who delivers calls out (the Mozo, the Cocacolero and the Fernetero); the cooks stay quiet.
         private static bool CanGiveCrewChant(StreetWorkerRole role, bool activeCooks) =>
-            activeCooks ? role == StreetWorkerRole.Mozo : role != StreetWorkerRole.Mozo;
+            activeCooks ? role == StreetWorkerRole.Mozo || role == StreetWorkerRole.Cocacolero || role == StreetWorkerRole.Fernetero
+                : role != StreetWorkerRole.Mozo;
 
         private static string MozoCrewChantText(bool sellsChoriAndPaty, bool sellsBondioAndVacio, bool choosePremium)
         {
@@ -42,7 +44,7 @@ namespace HayChoriYPaty
         private static string CampaignCrewChantTextFor(StreetSimulation sim, StreetWorkerRole role, bool choosePremium)
         {
             if (!CanGiveCrewChant(role, sim.UsesActiveCooks)) return null;
-            if (sim.UsesActiveCooks)
+            if (sim.UsesActiveCooks && role == StreetWorkerRole.Mozo)
                 return MozoCrewChantText(sim.IsProductAvailable(0) && sim.IsProductAvailable(1),
                     sim.IsProductAvailable(2) && sim.IsProductAvailable(3), choosePremium);
 
@@ -68,8 +70,10 @@ namespace HayChoriYPaty
         {
             chant = default;
             // A new hire, a cook walking to a grill, or a worker whose home position changes is not a completed trip.
-            if (worker.CarriedItemId > 0 && (worker.State == StreetWorkerState.ToCounter || worker.State == StreetWorkerState.Handoff ||
-                worker.State == StreetWorkerState.ToTable || worker.State == StreetWorkerState.Deposit))
+            bool drinkRole = worker.Role == StreetWorkerRole.Cocacolero || worker.Role == StreetWorkerRole.Fernetero;
+            if ((worker.CarriedItemId > 0 && (worker.State == StreetWorkerState.ToCounter || worker.State == StreetWorkerState.Handoff ||
+                worker.State == StreetWorkerState.ToTable || worker.State == StreetWorkerState.Deposit)) ||
+                (drinkRole && (worker.State == StreetWorkerState.ToCounter || worker.State == StreetWorkerState.Handoff)))
                 campaignCrewChantWorked.Add(worker.Id);
             if (!StreetWorkerProjection.IsWaitingAtPost(worker))
             {
@@ -78,7 +82,8 @@ namespace HayChoriYPaty
             }
             if (campaignCrewChantWorked.Remove(worker.Id))
             {
-                string line = CampaignCrewChantTextFor(sim, worker.Role, sim.UsesActiveCooks && crewChantRandom.Next(2) == 1);
+                string line = CampaignCrewChantTextFor(sim, worker.Role,
+                    sim.UsesActiveCooks && worker.Role == StreetWorkerRole.Mozo && crewChantRandom.Next(2) == 1);
                 if (line != null) campaignCrewChantStart[worker.Id] = new CrewChant(now, line);
             }
             if (!campaignCrewChantStart.TryGetValue(worker.Id, out chant)) return false;

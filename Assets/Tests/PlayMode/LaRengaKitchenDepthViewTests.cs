@@ -1277,15 +1277,17 @@ namespace HayChoriYPaty.Tests
                 Set(mozo, "ServiceStage", 0);
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                object mozoId = Get(mozo, "Id");
-                CollectionAssert.AreEquivalent(new[] { mozoId }, starts.Keys, "Only the Mozo has finished and returned.");
+                object mozoId = Get(mozo, "Id"), fernetId = Get(fernetero, "Id");
+                // 2026-12-15 (a pedido): with an active kitchen the Fernetero calls out too once it returns; the cooks and the Cocacolero (still at its barrels) stay quiet.
+                CollectionAssert.AreEquivalent(new[] { mozoId, fernetId }, starts.Keys, "The Mozo and the Fernetero have finished and returned.");
+                Assert.AreEqual("¡Hay Fernet!", Get(starts[fernetId], "Text"));
 
                 Set(cocacolero, "ServiceStage", 0);
                 colaPosition.SetValue(cocacolero, Call(mode, "WaitSpot", cocacolero));
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 object cocacoleroId = Get(cocacolero, "Id");
-                CollectionAssert.AreEquivalent(new[] { mozoId, cocacoleroId }, starts.Keys);
+                CollectionAssert.AreEquivalent(new[] { mozoId, fernetId, cocacoleroId }, starts.Keys);
                 Assert.AreEqual("¡Hay coca\ny birra!", Get(starts[cocacoleroId], "Text"));
                 float started = (float)Get(starts[mozoId], "Started");
                 Assert.AreEqual("¡Hay\nchori y Paty!", Get(starts[mozoId], "Text"));
@@ -1756,7 +1758,8 @@ namespace HayChoriYPaty.Tests
             // 2026-12-09 (1e90dbe, VQA-03: the C route's right lane moved from 31 to 16 px and the top follows the screen height):
             // now 236/242 fans and 765/830 units, and still loses (pins refreshed on 2026-12-14).
             // 2026-12-14: beverages are back to +10 % per speed upgrade (cooks +6 %), so the audited run matches that one.
-            var expected = new[] { ("540x960", false, 236, 765), ("610x1356", false, 242, 830) };
+            // 2026-12-15 (a pedido): cooks also walk, grab and hand over at +10 % (only their cooking is +6 %), so the same run serves and delivers more.
+            var expected = new[] { ("540x960", false, 294, 1097), ("610x1356", false, 258, 910) };
             var observed = new System.Collections.Generic.List<(string, bool, int, int)>();
             foreach (var (width, height) in new[] { (540, 960), (610, 1356) })
             {

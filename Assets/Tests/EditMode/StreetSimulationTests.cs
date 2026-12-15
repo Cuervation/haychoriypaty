@@ -60,8 +60,12 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual("¡Hay\nchori y Paty!", Line("Mozo"));
                 // Argentinos (2026-12-09) sells no Vacío, so its Mozo never chants the Bondiola-and-Vacío line.
                 Assert.AreEqual(level == 12 ? "¡Hay\nchori y Paty!" : "¡Hay Bondio\ny Vacío!", Line("Mozo", true));
+                // 2026-12-15 (a pedido): the drink workers call out too in an active kitchen; the cooks stay quiet.
+                Assert.AreEqual(Sells(4), Line("Cocacolero")?.Contains("coca") == true);
+                Assert.AreEqual(Sells(6), Line("Cocacolero")?.Contains("birra") == true);
+                Assert.AreEqual(Sells(5), Line("Fernetero")?.Contains("Fernet") == true);
                 foreach (string namedRole in Enum.GetNames(role))
-                    if (namedRole != "Mozo")
+                    if (namedRole != "Mozo" && namedRole != "Cocacolero" && namedRole != "Fernetero")
                     {
                         Assert.IsNull(Line(namedRole), namedRole);
                         Assert.IsNull(Line(namedRole, true), namedRole);

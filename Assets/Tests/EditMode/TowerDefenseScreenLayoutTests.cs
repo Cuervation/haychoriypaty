@@ -41,8 +41,8 @@ namespace HayChoriYPaty.Tests
         [TestCase("ParrilleroPremium", false, false, false, "¡Hay Bondio!")]
         [TestCase("ParrilleroPremium", false, true, false, "¡Hay Bondio\ny Vacío!")]
         [TestCase("ParrilleroPremium", true, true, true, null)]
-        [TestCase("Cocacolero", true, true, false, null)]
-        [TestCase("Fernetero", true, true, true, null)]
+        [TestCase("Cocacolero", true, true, false, "¡Hay coca\ny birra!")] // 2026-12-15: with an active kitchen the drink workers call out too
+        [TestCase("Fernetero", true, true, true, "¡Hay Fernet!")]
         [TestCase("Cocacolero", false, true, false, "¡Hay coca\ny birra!")]
         [TestCase("Fernetero", false, true, false, "¡Hay Fernet!")]
         public void CrewChantMatchesTheRoleAndKitchen(string roleName, bool activeCooks, bool sellsVacio, bool choosePremium, string expected)
