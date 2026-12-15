@@ -97,7 +97,7 @@ User photo is appearance reference, not graphic style: very overweight adult, da
 
 New transparent16-pose atlas and hire portrait: Assets/Art/Street/Resources/street-parrillero{,-icon}.png. Reviewed independent bounds in Assets/Art/Street/parrillero-poses.json; exact built-in prompts in ParrilleroGenerationPrompts.md. Real MCP import16namedSprite, original dimensions/alpha/AndroidRGBA32 and foot pivots verified;3/3art and1/1affected pointer checks passed. Actual editor Game-view capture reviewed in Logs/Acceptance/Parrillero/parrillero-final.png: profile walk and matching portrait/Parrillero label. Native visual check pending; no device-performance claim.
 
-Diagonal walking extends this same identity through a separately versioned transparent4×2atlas: four quarter-view directions, each with opposing leg phases, while the original sixteen-pose sheet and its GUID stay unchanged. Bounds/import settings and gait selection are tracked in the [street-automation feature spec](features/street-automation.md); in-engine visual confirmation remains pending.
+Diagonal walking extends this same identity through a separately versioned transparent4×2atlas: four quarter-view directions, while the original sixteen-pose sheet and its GUID stay unchanged. (2026-12-14, on request: the cook coming back diagonally looked like he was skating) Both strides of each direction are drawn with the same foot forward, so the free-hand diagonal walk goes stride → feet together under the hips → stride → feet together, for parrillero, premium and mozo. The in-between sheet `street-parrillero-diagonal-passing-v1.png` keeps the source layout and is derived from the same art (no AI) by `tools/art/make_cook_diagonal_passing.swift`. Drinks servers already had their own in-between step; carrying poses are unchanged. Bounds/import settings and gait selection are tracked in the [street-automation feature spec](features/street-automation.md); in-engine visual confirmation remains pending.
 
 Face references: user supplied four photos and explicitly selected the drawn adult-face variant; retain its eyes/nose/toothy smile while making cheeks/jaw fuller and matching face/neck skin palette to body. Do not revert to giant-eyed alternate or photographic head. Selected sheet1315x1197 and portrait1315x1196; previous character files and GUIDs retained.
 
@@ -313,6 +313,10 @@ The previous full-screen `street-riot-defeat-v1` plate alone did not meet the us
 - [ ] Unity import/compile and actual Game-view/device review confirm face/pose alignment, staging, legibility and final break timing.
 
 **Validation:** Source/assets/spec review only. User's standing no-test instruction remains in effect; no tests, Unity run, APK or device work was performed for this update.
+
+## Hinchas de Nueva Chicago: los ocho visibles (2026-12-14, a pedido)
+
+Las planillas de Chicago tienen 8 hinchas en 9 celdas (festejo y caminata, 3×3) y el juego las leía por filas de abajo hacia arriba: una variante caía en la celda vacía (globo de pedido sin hincha), otra no aparecía nunca y algunos cambiaban de persona en los disturbios. Ahora Chicago lee las filas de arriba hacia abajo en las tres planillas. `ClubFanContractTests` exige que ninguna variante de ningún club apunte a una celda vacía.
 
 ## Nueva Chicago level mural, bottle and barrel — 2026-10-04
 

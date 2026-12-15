@@ -129,8 +129,8 @@ namespace HayChoriYPaty
                 "Tocá la tarjeta de abajo. Cada contratación del mismo puesto sale más cara. El equipo se arma de " +
                 "nuevo en cada partido; en muchas canchas ya empezás con alguien gratis.")
             .Add(HelpIcon.Coin, 0, "VELOCIDAD",
-                "Cada mejora hace a TODOS un 6 % más rápidos: cocinar, servir, caminar y entregar. Hay 9 mejoras " +
-                "(llegás a ×1,54). Valen solo para ese partido.")
+                "Cada mejora hace a tu equipo un 10 % más rápido; a los que cocinan, un 6 %. Vale para cocinar, servir, " +
+                "caminar y entregar. Hay 9 mejoras. Valen solo para ese partido.")
             .Add(HelpIcon.Product, 1, "DOS COCINAS",
                 "COCINA PASIVA: la parrilla cocina sola y las mesas están siempre llenas.\n" +
                 "COCINA ACTIVA (Racing, San Lorenzo, River, Boca, Los Redondos y Luján): el parrillero cocina cada " +

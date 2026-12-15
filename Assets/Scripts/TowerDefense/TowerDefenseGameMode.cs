@@ -822,7 +822,7 @@ namespace HayChoriYPaty
         private void StepSlice(float deltaTime)
         {
             elapsed += deltaTime; // Audit only: Tower Defense has no round deadline.
-            float cookRate = SpeedWorkRate; // Uniform per-role step since 2026-12-14 (a pedido).
+            float cookRate = CookSpeedRate; // Cooks +6 % per upgrade, everyone else +10 % (2026-12-14, a pedido).
             float beverageRate = SpeedWorkRate;
             bool freeBuild = config.FreeConstruction;
             bool normalCook = workerCounts[(int)StreetWorkerRole.Parrillero] > 0 && (!freeBuild || HasStation(TowerDefenseStationKind.NormalGrill));

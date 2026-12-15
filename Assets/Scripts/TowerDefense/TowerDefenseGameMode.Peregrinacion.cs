@@ -326,8 +326,10 @@ namespace HayChoriYPaty
         // level's speed upgrade, the grab and the hand-over each last pickupSeconds / workRate (0.28 s at base speed),
         // nothing waits between deliveries and the customer takes 0.3 s to receive. Luján keeps its own service timing.
         private const float ChicagoReceiveSeconds = .3f;
-        // 2026-12-14 (a pedido): the same +6 % step (sourceBalance.speedIncrease) for every role, as in the normal levels.
-        private float ChicagoWorkRate(StreetWorkerRole role) => SpeedWorkRate;
+        // 2026-12-14 (a pedido): as in the normal levels, cooks take +6 % per upgrade and everyone else +10 %.
+        private float ChicagoWorkRate(StreetWorkerRole role) =>
+            role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium ? CookSpeedRate : SpeedWorkRate;
+        private float CookSpeedRate => 1f + speedLevel * StreetBalance.CookSpeedIncrease;
         private float SpeedWorkRate => 1f + speedLevel * Mathf.Max(.01f, sourceBalance.speedIncrease);
         // Both active campaign kitchens also use the normal per-role walking upgrades.
         private float FreeWorkerSpeed(StreetWorkerRole role) =>

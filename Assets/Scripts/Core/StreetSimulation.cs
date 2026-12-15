@@ -62,10 +62,12 @@ namespace HayChoriYPaty
         public int[] florestaHireCosts = { 15, 30, 60, 100 };
         [HideInInspector, Tooltip("Legacy serialized field retained only for scene compatibility; runtime costs come from upgradeCostProfiles.")]
         public int[] florestaSpeedUpgradeCosts = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
-        /// <summary>Uniform per-upgrade speed step for every role and level (2026-12-14, a pedido; antes +10 %, cocineros +6 %).</summary>
-        public const float UnifiedSpeedIncrease = .06f;
-        [Min(.01f), Tooltip("Same +6% per speed upgrade for every role in every level, Tower Defense included.")]
-        public float speedIncrease = UnifiedSpeedIncrease;
+        // Per-upgrade speed steps in every level, Tower Defense included (2026-12-14, a pedido): whoever cooks
+        // (Parrillero and Premium) gets +6 %, every other worker +10 %.
+        public const float WorkerSpeedIncrease = .10f;
+        public const float CookSpeedIncrease = .06f;
+        [Min(.01f), Tooltip("Per speed upgrade for every worker who does not cook (+10%). Cooks always get +6%.")]
+        public float speedIncrease = WorkerSpeedIncrease;
         [Min(0.1f)] public float customerArrivalSeconds = 0.16f;
         [Min(0.1f)] public float workerSpeed = 300f;
         [Min(10f)] public float customerSpeed = 300f;
@@ -121,10 +123,10 @@ namespace HayChoriYPaty
         public void OnBeforeSerialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); RepairLegacySpeedIncrease(); }
         public void OnAfterDeserialize() { RepairLegacyArgentinosBalance(); RepairLegacyIndependienteGoals(); RepairLegacySpeedIncrease(); }
 
-        // The former shared +10 % step (0.1) is the only legacy value migrated to the unified +6 %.
+        // The short-lived shared +6 % step (0.06) is the only stored value migrated back to +10 %.
         private void RepairLegacySpeedIncrease()
         {
-            if (Mathf.Abs(speedIncrease - .10f) < .0001f) speedIncrease = UnifiedSpeedIncrease;
+            if (Mathf.Abs(speedIncrease - CookSpeedIncrease) < .0001f) speedIncrease = WorkerSpeedIncrease;
         }
 
         private void RepairLegacyIndependienteGoals()
@@ -622,12 +624,16 @@ namespace HayChoriYPaty
         public bool CanHire { get { return CanHireParrillero; } }
         public bool CanUpgradeSpeed { get { return (Phase == RoundPhase.Ready || Phase == RoundPhase.Playing) && SpeedLevel < MaxSpeedLevel && Coins >= SpeedCost; } }
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
-        // 2026-12-14 (a pedido): every role in every level gets the same +6 % per speed upgrade (×1.54 at nine),
-        // covering cooking, drink prep, walking, pickup and handoff. Before, cooks got +6 % and the rest +10 %
-        // (Argentinos +10 % for everyone).
-        public float SpeedIncreasePerUpgrade => balance.speedIncrease;
-        public float CookWorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
-        private float BaseRateFor(StreetWorkerRole role) => 1f + SpeedLevel * balance.speedIncrease;
+        // 2026-12-14 (a pedido): in every level each speed upgrade gives cooks +6 % (×1.54 at nine) and everyone else
+        // +10 % (×1.90), covering cooking, drink prep, walking, pickup and handoff.
+        // A level that only hires cooks shows their step on the speed card.
+        private bool HasNonCookRoles => UsesActiveCooks || IsProductAvailable(4) || IsProductAvailable(5) || IsProductAvailable(6);
+        public float SpeedIncreasePerUpgrade => HasNonCookRoles ? balance.speedIncrease : StreetBalance.CookSpeedIncrease;
+        public float SpeedCardRate => HasNonCookRoles ? WorkRate : CookWorkRate;
+        public float CookWorkRate { get { return (1f + SpeedLevel * StreetBalance.CookSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
+        private float BaseRateFor(StreetWorkerRole role) => 1f + SpeedLevel *
+            (role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
+                ? StreetBalance.CookSpeedIncrease : balance.speedIncrease);
 
         private float WorkRateFor(StreetWorkerRole role) =>
             BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);

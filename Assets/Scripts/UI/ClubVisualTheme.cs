@@ -163,7 +163,7 @@ namespace HayChoriYPaty
             new ClubVisualTheme("Floresta / All Boys", new Color32(245, 242, 234, 255), new Color32(0, 0, 0, 255),
                 muralResource: "street-mural-allboys-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid3("street-allboys-fans-front-v1", "street-allboys-fans-walk-v1", "street-allboys-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Nueva Chicago", new Color32(0, 122, 61, 255), new Color32(0, 0, 0, 255),
-                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-mural-chicago-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4)),
+                sceneryTint: new Color(1f, .97f, .92f), muralResource: "street-mural-chicago-master-v1", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid3("street-chicago-fans-front-v1", "street-chicago-fans-walk-v1", "street-chicago-riot-fans-v2", 8, 3, 4, 4, topRowFirst: true)),
             new ClubVisualTheme("Liniers - Velez Sarsfield", new Color32(8, 48, 132, 255), new Color32(245, 242, 234, 255),
                 sceneryTint: new Color(1f, .99f, .95f), muralResource: "street-mural-velez-master-v2", muralSource: new Rect(0, 0, 1, 1), muralFitWhole: true, fans: Grid3("street-velez-fans-front-v1", "street-velez-fans-walk-v1", "street-velez-riot-fans-v1", 9, 3, 6, 3)),
             new ClubVisualTheme("Ferro Carril Oeste", new Color32(0, 105, 63, 255), new Color32(245, 242, 234, 255),
@@ -354,8 +354,12 @@ namespace HayChoriYPaty
             return new ClubFanDefinition("street-argentinos-fans-paired-v2", "street-argentinos-fans-paired-v2",
                 "street-argentinos-riot-fans-v2", 12, 3, frontAndWalk, frontAndWalk, riot);
         }
-        private static ClubFanDefinition Grid3(string front, string walk, string riot, int variants, int columns, int riotColumns, int riotRows) =>
-            new ClubFanDefinition(front, walk, riot, variants, columns, Grid(columns, 3), Grid(columns, 3), new FanAtlasLayout(riotColumns, riotRows, FanAtlasLayoutKind.PairedColumns), 2, riotColumns == 4 ? 2 : 3);
+        // By default variants take the atlas rows from the bottom up. A sheet with fewer supporters than cells must read them
+        // from the top (topRowFirst), or one variant lands on the empty cell and shows only its order bubble.
+        private static ClubFanDefinition Grid3(string front, string walk, string riot, int variants, int columns, int riotColumns, int riotRows,
+            bool topRowFirst = false) =>
+            new ClubFanDefinition(front, walk, riot, variants, columns, Grid(columns, 3, topRowFirst), Grid(columns, 3, topRowFirst),
+                new FanAtlasLayout(riotColumns, riotRows, FanAtlasLayoutKind.PairedColumns, topRowFirst), 2, riotColumns == 4 ? 2 : 3);
         private static ClubFanDefinition Grid4(string front, string walk, string riot, int variants) =>
             new ClubFanDefinition(front, walk, riot, variants, 3, Grid(3, 4), Grid(3, 4), new FanAtlasLayout(6, 4, FanAtlasLayoutKind.PairedColumns));
         private static ClubFanDefinition Paired(string paired, string riot, bool river = false)

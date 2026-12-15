@@ -79,12 +79,20 @@ namespace HayChoriYPaty
         private readonly Texture2D extensionPassing, fernetExtensionPassing;
         private Texture2D drinkPassing, fernetPassing;
         private bool drinkPassingMatched;
+        // Same idea for the cooks' and waiter's diagonal walk (tools/art/make_cook_diagonal_passing.swift): both authored
+        // strides have the same foot forward, so between them the feet come back under the hips.
+        private readonly Texture2D diagonalPassing;
+        private Texture2D premiumDiagonalPassing, mozoDiagonalPassing;
         public bool Ready => normal != null && diagonal != null && drink != null && extension != null;
         internal StreetWorkerProjection(Transform parent, Material material)
         {
             this.parent = parent; this.material = material;
             extension = Resources.Load<Texture2D>("street-worker-direction-extension-v1");
             extensionPassing = Resources.Load<Texture2D>("street-worker-direction-extension-passing-v1");
+            diagonalPassing = Resources.Load<Texture2D>("street-parrillero-diagonal-passing-v1");
+            if (diagonalPassing != null)
+                premiumDiagonalPassing = StreetWorkerAppearance.CreateVariant(diagonalPassing, StreetWorkerRole.ParrilleroPremium,
+                    PassingRecolorBounds(), new Vector2(1536,1024));
             cookingPoses = Resources.Load<Texture2D>("street-parrillero-cooking-arms-v1");
             if (cookingPoses != null)
                 premiumCookingPoses = StreetWorkerAppearance.CreateVariant(cookingPoses, StreetWorkerRole.ParrilleroPremium,
@@ -100,6 +108,13 @@ namespace HayChoriYPaty
                     fernetExtensionPassing = StreetWorkerAppearance.CreateVariant(extensionPassing, StreetWorkerRole.Fernetero, beverage, size);
             }
         }
+        // The role tint covers 36%..88% of a pose and reaches the soles of the raised feet of a stride. With both feet down the
+        // soles sit lower, so stretch the band to the bottom of the cell (same upper edge) and they do not flicker white.
+        private static Rect[] PassingRecolorBounds() => Array.ConvertAll(StreetView.WorkerDiagonalPoseBounds, pose =>
+        {
+            float height = pose.height * (1f - .36f) / (.88f - .36f);
+            return new Rect(pose.x, pose.y + .36f * (pose.height - height), pose.width, height);
+        });
         public void SetArt(Texture2D normal, Texture2D diagonal, Texture2D premium, Texture2D premiumDiagonal,
             Texture2D drink, Texture2D fernet, bool matched)
         {
@@ -122,6 +137,8 @@ namespace HayChoriYPaty
             {
                 if (mozoDiagonal != null) UnityEngine.Object.Destroy(mozoDiagonal);
                 mozoDiagonalSource = diagonal; mozoDiagonal = StreetWorkerAppearance.CreateVariant(diagonal, StreetWorkerRole.Mozo, StreetView.WorkerDiagonalPoseBounds, new Vector2(1536,1024));
+                if (diagonalPassing != null && mozoDiagonalPassing == null)
+                    mozoDiagonalPassing = StreetWorkerAppearance.CreateVariant(diagonalPassing, StreetWorkerRole.Mozo, PassingRecolorBounds(), new Vector2(1536,1024));
             }
             if (extension != null && mozoExtension == null)
                 mozoExtension = StreetWorkerAppearance.CreateVariant(extension, StreetWorkerRole.Mozo, new[] { ExtensionBounds[0], ExtensionBounds[1], ExtensionBounds[2], ExtensionBounds[3] }, new Vector2(extension.width, extension.height));
@@ -432,7 +449,8 @@ namespace HayChoriYPaty
         private Art Passing(Art stride)
         {
             Texture2D texture = stride.Texture == drink ? drinkPassing : stride.Texture == fernet ? fernetPassing
-                : stride.Texture == extension ? extensionPassing : stride.Texture == fernetExtension ? fernetExtensionPassing : null;
+                : stride.Texture == diagonal ? diagonalPassing : stride.Texture == premiumDiagonal ? premiumDiagonalPassing
+                : stride.Texture == mozoDiagonal ? mozoDiagonalPassing : stride.Texture == extension ? extensionPassing : stride.Texture == fernetExtension ? fernetExtensionPassing : null;
             if (texture != null) stride.Texture = texture;
             return stride;
         }
@@ -458,7 +476,11 @@ namespace HayChoriYPaty
                 else upper = legs;
             }
             else if (carrying) { if (passing) legs = upper; }
-            else if (moving && Diagonal(facing)) legs = upper; // the diagonal walk alternates its two whole drawings
+            else if (moving && Diagonal(facing))
+            {
+                if (passing) upper = Passing(upper);
+                legs = upper; // one whole drawing per step: stride, feet together, stride, feet together
+            }
             else if (passing) upper = legs; // cardinal passing step and standing: the whole standing figure
         }
         private Art Carry(StreetWorker w, StreetFacing facing) => Carry(w.Role, facing, w.State == StreetWorkerState.ToTable);
@@ -834,6 +856,8 @@ namespace HayChoriYPaty
             if (angryCueTexture != null) UnityEngine.Object.Destroy(angryCueTexture);
             if (fernetExtension != null) UnityEngine.Object.Destroy(fernetExtension);
             if (fernetExtensionPassing != null) UnityEngine.Object.Destroy(fernetExtensionPassing);
+            if (premiumDiagonalPassing != null) UnityEngine.Object.Destroy(premiumDiagonalPassing);
+            if (mozoDiagonalPassing != null) UnityEngine.Object.Destroy(mozoDiagonalPassing);
             if (fernetPassing != null) UnityEngine.Object.Destroy(fernetPassing);
             DestroyMozoVariants();
             workers.Clear();sprites.Clear();

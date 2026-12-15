@@ -1167,6 +1167,43 @@ namespace HayChoriYPaty.Tests
             yield return null;
         }
 
+        [Test]
+        public void DiagonalWalkBringsTheFeetTogetherBetweenStrides()
+        {
+            var root = new GameObject("diagonal-walk");
+            object projection = null;
+            try
+            {
+                Type type = T("StreetWorkerProjection");
+                projection = Activator.CreateInstance(type, Instance, null, new object[] { root.transform, null }, null);
+                Texture2D normal = Resources.Load<Texture2D>("street-parrillero");
+                Texture2D diagonal = Resources.Load<Texture2D>("street-parrillero-diagonal-v1");
+                Texture2D between = Resources.Load<Texture2D>("street-parrillero-diagonal-passing-v1");
+                Texture2D beverage = Resources.Load<Texture2D>("street-cocacolero-levels3-5-v1");
+                Assert.NotNull(between);
+                Assert.AreEqual(new Vector2(diagonal.width, diagonal.height), new Vector2(between.width, between.height),
+                    "Both diagonal sheets share the pose rectangles.");
+                Call(projection, "SetArt", normal, diagonal, normal, diagonal, beverage, beverage, true);
+                foreach (string role in new[] { "Parrillero", "Mozo" })
+                    foreach (string facing in new[] { "DownLeft", "DownRight", "UpLeft", "UpRight" })
+                        for (int frame = 0; frame < 4; frame++)
+                        {
+                            var args = new object[] { Enum.Parse(T("StreetWorkerRole"), role), Enum.Parse(T("StreetFacing"), facing),
+                                true, frame, false, false, false, false, 0f, 0f, 0f, false, null, null, null, null, null, false };
+                            Assert.IsTrue((bool)type.GetMethod("TrySampleBody", Instance).Invoke(projection, args));
+                            string art = ((Sprite)Field(args[12], "Sprite")).texture.name;
+                            Assert.AreEqual(frame % 2 == 1, art.Contains("diagonal-passing"), role + " " + facing + " " + frame + ": " + art);
+                            Assert.AreSame(((Sprite)Field(args[12], "Sprite")).texture, ((Sprite)Field(args[13], "Sprite")).texture,
+                                "Torso and legs come from the same drawing.");
+                        }
+            }
+            finally
+            {
+                if (projection != null) Call(projection, "Dispose");
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static int CountActive(IDictionary views)
         {
             int count = 0;
