@@ -29,11 +29,60 @@ namespace HayChoriYPaty.Editor
             Directory.CreateDirectory(adaptive);
             Directory.CreateDirectory(values);
 
-            // Copy the original bytes. Native XML supplies padding/scale, never modifies the logo.
-            File.Copy(logo, Path.Combine(artwork, "hay_chori_paty_logo.png"), true);
+            // Native XML supplies padding/scale. The logo art is unchanged, only its launcher copy is downsampled:
+            // the 108 dp adaptive canvas is 432 px at xxxhdpi and the badge fills 60% of it (~260 px), so the
+            // 1274 px original (1.7 MB in the APK) is shipped at 512 px wide (2026-12-15).
+            File.WriteAllBytes(Path.Combine(artwork, "hay_chori_paty_logo.png"), LauncherLogoPng(File.ReadAllBytes(logo)));
             File.WriteAllText(Path.Combine(drawables, "hay_chori_paty_foreground.xml"), ForegroundXml);
             File.WriteAllText(Path.Combine(values, "hay_chori_paty_icon.xml"), BackgroundXml);
             File.WriteAllText(Path.Combine(adaptive, "app_icon.xml"), AdaptiveXml);
+        }
+
+        internal const int LauncherLogoWidth = 512;
+
+        /// <summary>Area-averaged (box filter, premultiplied alpha) copy of the logo at most LauncherLogoWidth wide.
+        /// CPU only, so it also works in batch builds without a graphics device.</summary>
+        internal static byte[] LauncherLogoPng(byte[] sourcePng)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!source.LoadImage(sourcePng)) throw new BuildFailedException("Hay Chori y Paty app icon: logo PNG unreadable.");
+                int sw = source.width, sh = source.height;
+                if (sw <= LauncherLogoWidth) return sourcePng;
+                int tw = LauncherLogoWidth, th = Mathf.Max(1, Mathf.RoundToInt(sh * (float)tw / sw));
+                Color32[] src = source.GetPixels32();
+                var dst = new Color32[tw * th];
+                float sx = (float)sw / tw, sy = (float)sh / th;
+                for (int y = 0; y < th; y++)
+                {
+                    float y0 = y * sy, y1 = y0 + sy;
+                    for (int x = 0; x < tw; x++)
+                    {
+                        float x0 = x * sx, x1 = x0 + sx, r = 0f, g = 0f, b = 0f, a = 0f, weight = 0f;
+                        for (int py = (int)y0; py < Mathf.Min(sh, Mathf.CeilToInt(y1)); py++)
+                        {
+                            float wy = Mathf.Min(y1, py + 1) - Mathf.Max(y0, py);
+                            for (int px = (int)x0; px < Mathf.Min(sw, Mathf.CeilToInt(x1)); px++)
+                            {
+                                float w = wy * (Mathf.Min(x1, px + 1) - Mathf.Max(x0, px));
+                                Color32 c = src[py * sw + px];
+                                float alpha = c.a / 255f * w;
+                                r += c.r * alpha; g += c.g * alpha; b += c.b * alpha; a += alpha; weight += w;
+                            }
+                        }
+                        float outA = weight > 0f ? a / weight : 0f;
+                        dst[y * tw + x] = a > 0f
+                            ? new Color32((byte)Mathf.Clamp(Mathf.RoundToInt(r / a), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(g / a), 0, 255),
+                                (byte)Mathf.Clamp(Mathf.RoundToInt(b / a), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(outA * 255f), 0, 255))
+                            : new Color32(0, 0, 0, 0);
+                    }
+                }
+                var result = new Texture2D(tw, th, TextureFormat.RGBA32, false);
+                try { result.SetPixels32(dst); result.Apply(false); return result.EncodeToPNG(); }
+                finally { Object.DestroyImmediate(result); }
+            }
+            finally { Object.DestroyImmediate(source); }
         }
 
         // A 60% wide inset preserves the entire circular badge within the adaptive mask.

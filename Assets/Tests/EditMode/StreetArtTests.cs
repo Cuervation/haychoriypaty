@@ -1631,29 +1631,21 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse(importer.mipmapEnabled);
             Assert.AreEqual(TextureImporterNPOTScale.None, importer.npotScale);
             Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression);
-            Assert.AreEqual(TextureImporterFormat.RGBA32, importer.GetPlatformTextureSettings("Android").format);
+            // ASTC on Android like its street-cocacolero-v1 sibling sheet (was RGBA32 until 2026-12-15: 1.3 MB in the APK).
+            AssertCompressedAndroidAlphaFormat(importer.GetPlatformTextureSettings("Android").format);
         }
 
         [Test]
         public void ChicagoLocationLoadsItsMuralCrestBottleAndBlueBarrelWithSidePickupLayout()
         {
-            foreach (string name in new[] { "street-background-chicago-v2", "street-new-chicago-crest-v1", "street-coca-bottle-v1", "street-beverage-barrel-v1" })
+            foreach (string name in new[] { "street-background-chicago-v2", "street-new-chicago-crest-v1", "street-coca-bottle-v1" })
                 Assert.NotNull(Resources.Load<Texture2D>(name), "Missing Nueva Chicago art: " + name);
             Assert.AreEqual("street-new-chicago-crest-v1", View.GetField("ChicagoCrestResource", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
             Texture2D bottle = Resources.Load<Texture2D>("street-coca-bottle-v1");
-            Texture2D barrel = Resources.Load<Texture2D>("street-beverage-barrel-v1");
             Assert.AreEqual(1024, bottle.width); Assert.AreEqual(1536, bottle.height);
-            Assert.AreEqual(1024, barrel.width); Assert.AreEqual(1536, barrel.height);
-            Texture2D chicagoGrill = Resources.Load<Texture2D>("street-parrilla-large-v4");
-            Assert.NotNull(chicagoGrill, "Chicago needs its four-row grill artwork");
-            Assert.AreEqual(2170, chicagoGrill.width); Assert.AreEqual(725, chicagoGrill.height);
-            TextureImporter chicagoGrillImporter = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Street/Resources/street-parrilla-large-v4.png");
-            Assert.NotNull(chicagoGrillImporter); Assert.IsTrue(chicagoGrillImporter.DoesSourceTextureHaveAlpha());
-            Assert.IsTrue(chicagoGrillImporter.alphaIsTransparency); Assert.IsFalse(chicagoGrillImporter.mipmapEnabled);
-            Assert.AreEqual(TextureImporterCompression.Uncompressed, chicagoGrillImporter.textureCompression);
-            Assert.AreEqual(TextureImporterNPOTScale.None, chicagoGrillImporter.npotScale);
-            AssertCompressedAndroidAlphaFormat(chicagoGrillImporter.GetPlatformTextureSettings("Android").format);
-            foreach (string name in new[] { "street-new-chicago-crest-v1", "street-coca-bottle-v1", "street-beverage-barrel-v1" })
+            // The four-row Chicago grill and blue bottle barrel were drawn by the retired IMGUI kitchen; the modular
+            // kitchen draws its own grill and barrel, so both moved to Assets/Archive on 2026-12-15.
+            foreach (string name in new[] { "street-new-chicago-crest-v1", "street-coca-bottle-v1" })
             {
                 TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Street/Resources/" + name + ".png");
                 Assert.IsTrue(importer.DoesSourceTextureHaveAlpha());
@@ -1733,21 +1725,72 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void PanFrancesStreetGrillPreservesAlphaAndOriginalResolution()
+        public void RetiredStationArtAndOldMuralsNoLongerShipInResources()
         {
-            const string path = "Assets/Art/Street/Resources/street-parrilla-large-v2.png";
-            Texture2D texture = Resources.Load<Texture2D>("street-parrilla-large-v2");
-            Assert.NotNull(texture);
-            Assert.AreEqual(2172, texture.width); Assert.AreEqual(724, texture.height);
-            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            Assert.IsTrue(importer.DoesSourceTextureHaveAlpha());
-            Assert.IsTrue(importer.alphaIsTransparency); Assert.IsFalse(importer.mipmapEnabled);
-            Assert.AreEqual(TextureImporterNPOTScale.None, importer.npotScale);
-            Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression);
-            var android = importer.GetPlatformTextureSettings("Android");
-            Assert.IsTrue(android.overridden); AssertCompressedAndroidAlphaFormat(android.format);
-            Assert.GreaterOrEqual(android.maxTextureSize, texture.width);
+            // 2026-12-15: art the game never draws moved to Assets/Archive/Street (GUIDs kept) so it leaves the APK:
+            // the IMGUI-era grills and blue barrel (the modular kitchen draws its own) and the replaced v1 murals.
+            string[] retired = { "street-parrilla-large-v2", "street-parrilla-large-v4", "street-parrilla-velez-v1",
+                "street-grill-four-zones-v1", "street-beverage-barrel-v1", "street-mural-huracan-master-v1",
+                "street-mural-river-master-v1", "street-mural-velez-master-v1" };
+            foreach (string name in retired)
+            {
+                Assert.IsNull(Resources.Load<Texture2D>(name), name + " must not ship in the APK");
+                Assert.IsFalse(string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID("Assets/Archive/Street/" + name + ".png")),
+                    name + " stays archived with its GUID");
+            }
             Assert.NotNull(Resources.Load<Texture2D>("street-items"), "Keep original fallback and drinks");
+            // The hub's layered environment (not drawn since 2026-11-02) and its paused character rigs keep their code
+            // but their art lives in Assets/Archive/Street until a redesign moves it back.
+            foreach (string resource in new[] { "StreetHubEnvironment/hub-environment-clean-v1", "StreetHubEnvironment/hub-environment-flags-v1",
+                "StreetHubEnvironment/hub-environment-shirts-v1", "StreetHubEnvironment/hub-environment-awnings-v1",
+                "StreetHubCharacters/Police/PartsAtlas", "StreetHubCharacters/Seller/PartsAtlas", "StreetHubCharacters/StoreCharacter/PartsAtlas",
+                "StreetHubCharacters/Boy/PartsAtlas", "StreetHubCharacters/Girl/PartsAtlas" })
+            {
+                Assert.IsNull(Resources.Load<Texture2D>(resource), resource + " must not ship in the APK");
+                Assert.IsFalse(string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID("Assets/Archive/Street/" + resource + ".png")),
+                    resource + " stays archived with its GUID");
+            }
+        }
+
+        [Test]
+        public void LauncherIconCopyIsDownsampledWithoutChangingTheLogoAsset()
+        {
+            Type icon = Type.GetType("HayChoriYPaty.Editor.StreetAppIcon, Assembly-CSharp-Editor");
+            if (icon == null) Assert.Ignore("StreetAppIcon only compiles with the Android build target active.");
+            const string logoPath = "Assets/Art/Street/Resources/street-logo.png";
+            byte[] original = System.IO.File.ReadAllBytes(logoPath);
+            byte[] launcher = (byte[])icon.GetMethod("LauncherLogoPng", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+                .Invoke(null, new object[] { original });
+            var source = new Texture2D(2, 2); var copy = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(source.LoadImage(original)); Assert.IsTrue(copy.LoadImage(launcher));
+                Assert.AreEqual(512, copy.width, "Adaptive icon foreground needs ~260 px; 512 keeps 2x headroom");
+                Assert.AreEqual(source.height / (float)source.width, copy.height / (float)copy.width, .01f);
+                Assert.Less(launcher.Length, original.Length / 3, "The launcher copy must shrink the APK resource");
+                Assert.Less(copy.GetPixel(0, 0).a, .05f, "Transparent corners must stay transparent");
+                Color center = copy.GetPixel(copy.width / 2, copy.height / 2);
+                Assert.Greater(center.a, .9f, "The badge itself stays opaque");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(source); UnityEngine.Object.DestroyImmediate(copy); }
+        }
+
+        [Test]
+        public void MipmappedNonPowerOfTwoResourcesShipAtMost1024OnAndroid()
+        {
+            // Unity cannot ASTC-compress a mipmapped NPOT texture: it ships raw RGBA32 (8 MB at 2048). Such art either
+            // drops its mipmaps (and compresses) or keeps them for anti-sparkle at a 1024 Android cap (2026-12-15).
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.Contains("/Resources/") || path.Contains("/Editor/")) continue;
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer) || !importer.mipmapEnabled) continue;
+                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                bool powerOfTwo = Mathf.IsPowerOfTwo(width) && Mathf.IsPowerOfTwo(height);
+                if (powerOfTwo || importer.npotScale != TextureImporterNPOTScale.None || Math.Max(width, height) <= 1024) continue;
+                Assert.LessOrEqual(importer.GetPlatformTextureSettings("Android").maxTextureSize, 1024,
+                    path + " would ship as uncompressed RGBA32 at full size");
+            }
         }
 
         [Test]
@@ -1880,10 +1923,10 @@ namespace HayChoriYPaty.Tests
         [Test]
         public void ThemedMuralsImportAtTheirAuthoredNonPowerOfTwoDimensions()
         {
-            string[] names = { "street-mural-velez-master-v1", "street-mural-ferro-master-v1",
+            string[] names = { "street-mural-ferro-master-v1",
                 "street-mural-independiente-master-v1", "street-background-sanlorenzo-v1", "street-background-boca-v1",
                 "street-background-cgt-mural-v1", "street-background-losredondos-v1" };
-            Vector2Int[] dimensions = { new Vector2Int(2116, 743), new Vector2Int(1774, 887), new Vector2Int(1774, 887),
+            Vector2Int[] dimensions = { new Vector2Int(1774, 887), new Vector2Int(1774, 887),
                 new Vector2Int(887, 1774), new Vector2Int(887, 1774), new Vector2Int(2048, 1024), new Vector2Int(941, 1672) };
             for (int i = 0; i < names.Length; i++)
             {
@@ -2926,19 +2969,16 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
             Texture2D front = Resources.Load<Texture2D>("street-velez-fans-front-v1");
             Texture2D walk = Resources.Load<Texture2D>("street-velez-fans-walk-v1");
             Texture2D riot = Resources.Load<Texture2D>("street-velez-riot-fans-v1");
-            Texture2D grill = Resources.Load<Texture2D>("street-parrilla-velez-v1");
-            Assert.NotNull(background); Assert.NotNull(crest); Assert.NotNull(front); Assert.NotNull(walk); Assert.NotNull(riot); Assert.NotNull(grill);
+            Assert.NotNull(background); Assert.NotNull(crest); Assert.NotNull(front); Assert.NotNull(walk); Assert.NotNull(riot);
             Assert.AreEqual(941, background.width); Assert.AreEqual(1672, background.height);
             Assert.AreEqual(1254, front.width); Assert.AreEqual(1254, front.height);
             Assert.AreEqual(front.width, walk.width); Assert.AreEqual(front.height, walk.height);
             Assert.AreEqual(1536, riot.width); Assert.AreEqual(1024, riot.height);
-            Assert.AreEqual(2172, grill.width); Assert.AreEqual(724, grill.height);
 
             foreach (string path in new[] {
                 "Assets/Art/Street/Resources/street-velez-fans-front-v1.png",
                 "Assets/Art/Street/Resources/street-velez-fans-walk-v1.png",
                 "Assets/Art/Street/Resources/street-velez-riot-fans-v1.png",
-                "Assets/Art/Street/Resources/street-parrilla-velez-v1.png",
                 "Assets/Art/Street/Resources/street-velez-crest-v1.png"
             })
             {
@@ -3169,7 +3209,7 @@ Rect bar = (Rect)View.GetField("HudBar", BindingFlags.Static | BindingFlags.NonP
         {
             // The v1 Ferro/Independiente backgrounds and fan atlases were moved out of Resources on 2026-12-04: the game uses
             // the v2/v3 sheets from ClubVisualTheme (covered by ClubFanContractTests), so they no longer ship in the APK.
-            string[] resources = { "street-grill-four-zones-v1", "street-beer-barrel-v1", "street-fernet-table-v1", "street-coca-bottle-v1" };
+            string[] resources = { "street-beer-barrel-v1", "street-fernet-table-v1", "street-coca-bottle-v1" };
             foreach (string resource in resources) Assert.NotNull(Resources.Load<Texture2D>(resource), "Missing Resources asset: " + resource);
             Assert.AreEqual(9, (int)View.GetField("TeamFanVariantCount", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue());
         }

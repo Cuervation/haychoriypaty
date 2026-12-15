@@ -827,8 +827,9 @@ namespace HayChoriYPaty.Tests
                 string spritePath = "Assets/Resources/ModularKitchen/Sprites/" + artNames[i] + "/" + artNames[i] + ".asset";
                 Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
                 Assert.NotNull(sprite, spritePath);
-                Assert.AreEqual(decoded.width, sprite.texture.width, spritePath);
-                Assert.AreEqual(decoded.height, sprite.texture.height, spritePath);
+                // The texture may be capped (1024 px on Android, 2026-12-15) but keeps the source shape.
+                Assert.LessOrEqual(sprite.texture.width, decoded.width, spritePath);
+                Assert.AreEqual(decoded.width / (float)decoded.height, sprite.texture.width / (float)sprite.texture.height, .01f, spritePath);
                 Assert.Greater(sprite.rect.width, 0f, spritePath);
                 Assert.Greater(sprite.rect.height, 0f, spritePath);
                 if (i == 1)

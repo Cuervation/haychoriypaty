@@ -137,7 +137,7 @@ Built-in `image_gen` only (not a paid external API/CLI). Original PNGs saved und
 
 Four-cell source strips are texture-sharing only: each imported cell has its own reusable Sprite resource. The fourth black-char cell remains a source-art asset but is no longer selected by the renderer; passed food uses the warm cooked frame with a mild tint. PNG pixels remain unchanged; the import/build step trims only alpha bounding rectangles. Existing art/metas remain intact.
 
-Texture sources use NPOTScale.None to preserve original dimensions, mipmaps and Trilinear minification to prevent sparkle in live mobile-sized views. Sprite.Create assets share the unchanged original texture; the final selected Chori variant corrects the initial diagonal pose while retaining the new resource GUID.
+Texture sources use NPOTScale.None to preserve original dimensions, mipmaps and Trilinear minification to prevent sparkle in live mobile-sized views. Unity cannot compress a mipmapped NPOT texture, so since 2026-12-15 the Android override caps these sources at 1024 px (`StreetKitchenPrefabBuilder.AndroidMaxTextureSize`; sprites are cut at full size and keep normalized UVs): they ship as RGBA32 at 1024 (or ASTC 6x6 when the cap lands on a power of two) instead of 8 MB raw copies. Sprite.Create assets share the unchanged original texture; the final selected Chori variant corrects the initial diagonal pose while retaining the new resource GUID.
 
 ## Verified acceptance —2026-10-07
 

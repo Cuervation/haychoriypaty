@@ -4,6 +4,8 @@ namespace HayChoriYPaty
 {
     public sealed partial class StreetView
     {
+        // Not drawn since 2026-11-02 (the hub shows the complete reference artwork); the layer art moved to
+        // Assets/Archive/Street/StreetHubEnvironment on 2026-12-15 so it no longer ships in the APK.
         private const string HubLayeredResourceRoot = "StreetHubEnvironment/";
         private const int HubLayeredCanvasWidth = 841;
         private const int HubLayeredCanvasHeight = 1870;

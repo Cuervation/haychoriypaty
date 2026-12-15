@@ -10,6 +10,8 @@ namespace HayChoriYPaty
         private HubCharacterScene hubCharacterScene;
         // The segmented neighborhood character rigs are temporarily paused while their movement is redesigned.
         // The original characters remain visible, still, in the hub master artwork.
+        // Their rig art left the APK on 2026-12-15 (Assets/Archive/Street/StreetHubCharacters, GUIDs kept):
+        // move that folder back under Art/Street/Resources before enabling the rigs again.
         private bool hubCharacterAnimationLayersEnabled = false;
 #if UNITY_EDITOR
         private bool bypassHubCharactersForTesting;

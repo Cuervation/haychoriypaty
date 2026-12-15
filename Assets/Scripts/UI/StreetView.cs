@@ -36,7 +36,6 @@ namespace HayChoriYPaty
             SanLorenzoCrestResource, RiverCrestResource, BocaCrestResource,
             CamionerosCrestResource, LosRedondosCrestResource, HuracanCrestResource, ArgentinosCrestResource, LaRengaCrestResource, "street-peregrinacion-crest-v1"
         };
-        private const string VelezGrillResource = "street-parrilla-velez-v1";
         private const string FerroBackgroundResource = "street-background-ferro-v2";
         private const string IndependienteBackgroundResource = "street-background-independiente-v2";
         private const string RacingBackgroundResource = "street-background-racing-v1";
@@ -46,7 +45,6 @@ namespace HayChoriYPaty
         private const string RiverHeaderExtensionResource = "street-river-header-extension-v1";
         private const string CamionerosBackgroundResource = "street-background-cgt-mural-v1";
         private const string LosRedondosBackgroundResource = "street-background-losredondos-v1";
-        private const string FourZoneGrillResource = "street-grill-four-zones-v1";
         private const string BeerBarrelResource = "street-beer-barrel-v1";
         private const string FernetTableResource = "street-fernet-table-v1";
         private const int VelezFanVariantCount = 9;
@@ -59,7 +57,6 @@ namespace HayChoriYPaty
         private const int LosRedondosFanAtlasColumns = 3;
         private const int TeamFanAtlasColumns = 3;
         private const string CocaBottleResource = "street-coca-bottle-v1";
-        private const string BeverageBarrelResource = "street-beverage-barrel-v1";
         private const string LaterCocacoleroResource = "street-cocacolero-levels3-5-v1";
         // Nine monochrome All Boys outfits stay integrated in front, walk, and timeout poses.
         // All three atlases use the same customer-ID variant so apparel persists across contexts.
@@ -129,7 +126,6 @@ namespace HayChoriYPaty
         private const int HudQuotaCounterFontSize = HudCounterFontSize;
         private const float CustomerHiddenLegHeight = StreetSceneLayout.CustomerHiddenLegHeight;
         // Standard station dimensions come from live Floresta, not per-level fitting.
-        private const string ChicagoGrillResource = "street-parrilla-large-v4";
         private static readonly Rect ServingTableRect = StreetWorkstationLayout.FoodTableBounds;
         private static readonly Rect ChicagoBarrelRect = StreetWorkstationLayout.CocaBounds;
         private static readonly Rect VelezBarrelRect = StreetWorkstationLayout.CocaBounds;
@@ -433,7 +429,7 @@ namespace HayChoriYPaty
         private bool hubMusicLoadWarningLogged;
         private Texture2D hubMusicOnIcon, hubMusicOffIcon;
         private int VisualLevelIndex => game != null && game.Sim != null ? game.Sim.LevelIndex : 0;
-        private Texture2D backdrop, chicagoBackground, velezBackground, velezGrill, people, items, parrillero, parrilleroDiagonal, cocacolero, laterCocacolero, parrilleroIcon, upgradeWood, speedArrows, largeGrill, gameCoin, muralArt, allBoysCrest, chicagoCrest, cocaBottle, beverageBarrel, chicagoGrill;
+        private Texture2D backdrop, chicagoBackground, velezBackground, people, items, parrillero, parrilleroDiagonal, cocacolero, laterCocacolero, parrilleroIcon, upgradeWood, speedArrows, gameCoin, muralArt, allBoysCrest, chicagoCrest, cocaBottle;
         private Texture2D[] levelCrests;
         private readonly System.Collections.Generic.Dictionary<Texture2D, Rect> crestVisibleUvs =
             new System.Collections.Generic.Dictionary<Texture2D, Rect>();
@@ -458,7 +454,7 @@ namespace HayChoriYPaty
         private Texture2D riverMural, riverHeaderExtension, riverFans;
         private Texture2D camionerosBackground;
         private Texture2D losRedondosBackground, losRedondosFrontFans, losRedondosWalkingFans;
-        private Texture2D fourZoneGrill, premiumGrill, beerBarrel, fernetTable;
+        private Texture2D premiumGrill, beerBarrel, fernetTable;
         private Texture2D premiumWorker, premiumDiagonal, fernetWorker, fernetWorkerLater;
         private Texture2D mozoWorker;
         private Texture2D victoryPopup, clubColoredVictoryPopup;
@@ -766,7 +762,7 @@ namespace HayChoriYPaty
                 ? levelCrests[levelIndex] : null;
         }
 
-        private const int TotalStartupResourceRequests = 69;
+        private const int TotalStartupResourceRequests = 64;
         private Coroutine startupResourceRoutine;
         private int startupResourcesCompleted;
         private float startupLoadProgress, startupLoadStartedAt;
@@ -833,7 +829,6 @@ namespace HayChoriYPaty
             yield return LoadLevelCrestsAsync();
             yield return LoadStartupResourceAsync<Texture2D>(ChicagoBackgroundResource, loaded => chicagoBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(VelezBackgroundResource, loaded => velezBackground = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>(VelezGrillResource, loaded => velezGrill = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(FerroBackgroundResource, loaded => ferroBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(IndependienteBackgroundResource, loaded => independienteBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(RacingBackgroundResource, loaded => racingBackground = loaded);
@@ -843,11 +838,9 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Texture2D>(RiverHeaderExtensionResource, loaded => riverHeaderExtension = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(CamionerosBackgroundResource, loaded => camionerosBackground = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(LosRedondosBackgroundResource, loaded => losRedondosBackground = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>(FourZoneGrillResource, loaded => fourZoneGrill = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(BeerBarrelResource, loaded => beerBarrel = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(FernetTableResource, loaded => fernetTable = loaded);
             yield return LoadStartupResourceAsync<Texture2D>(CocaBottleResource, loaded => cocaBottle = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>(BeverageBarrelResource, loaded => beverageBarrel = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-characters", loaded => people = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-items", loaded => items = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-parrillero", loaded => parrillero = loaded);
@@ -857,8 +850,6 @@ namespace HayChoriYPaty
             yield return LoadStartupResourceAsync<Texture2D>("street-parrillero-icon", loaded => parrilleroIcon = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-upgrade-wood-v1", loaded => upgradeWood = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-speed-arrows-v1", loaded => speedArrows = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>("street-parrilla-large-v2", loaded => largeGrill = loaded);
-            yield return LoadStartupResourceAsync<Texture2D>(ChicagoGrillResource, loaded => chicagoGrill = loaded);
             yield return LoadStartupResourceAsync<Texture2D>("street-coin-gold-v2", loaded => gameCoin = loaded);
 
             string[] marketArt = { "meat-chori/meat-chori_Raw", "sandwich-chori/sandwich-chori",

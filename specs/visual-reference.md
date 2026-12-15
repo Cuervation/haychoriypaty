@@ -111,7 +111,7 @@ User supplied two real crowded sidewalk-grill photographs as ambience/object-sca
 
 Integrated original2172x724RGBA Resources/street-parrilla-large.png with NPOT/mipmaps off, uncompressed4096/AndroidRGBA32. Real9art checks passed in41-case targetedEditMode job;11pointer checks passed. Actual1080x1920Game-view captures reviewed for Ready/FlorestaPlaying/seven-products: loaded full-width grill, clear HUD/buttons and drink stations, unchanged worker anchors; exact editor progress restored after stoppingPlay. Evidence ignored under Logs/Acceptance/LargeGrill/. Exact prompt retained in Assets/Art/Street/GenerationPrompts.md.
 
-Current pan-francés art is the versioned `street-parrilla-large-v2.png` (same2172x724 canvas and Android importer settings); the original asset/GUID remains preserved. The four round buns were replaced by four long French rolls, and the first-product floating badge above the grill was removed. Later product badges/name labels remain only where they do not overlap the serving table added below.
+*(Histórico: desde el 2026-12-15 `street-parrilla-large-v2.png` está en `Assets/Archive/Street`; la cocina modular dibuja su propia parrilla.)* Current pan-francés art is the versioned `street-parrilla-large-v2.png` (same2172x724 canvas and Android importer settings); the original asset/GUID remains preserved. The four round buns were replaced by four long French rolls, and the first-product floating badge above the grill was removed. Later product badges/name labels remain only where they do not overlap the serving table added below.
 
 APK0.2.3/code5 succeeded363.11s,0errors/3warnings; signature/package/ABI verified. Not installed or run natively by explicit user request; physical visual/FPS validation remains pending.
 
@@ -322,7 +322,7 @@ Las planillas de Chicago tienen 8 hinchas en 9 celdas (festejo y caminata, 3×3)
 
 Level 2 uses the full-portrait original cartoon scene `street-background-chicago-v1.png` (940×1673 RGB) based on the supplied Mataderos mural/corner references. The wall has a Chicago black/green/cream treatment with stars, an arch labelled MATADEROS and a C.A.N.CH. shield; the same street/counter/lower blank control band is kept in its established full-screen layout. The separately generated transparent `street-new-chicago-crest-v1.png` is shown beside the Nueva Chicago footer label, while All Boys art remains selected only for Floresta.
 
-The 600 ml Coca bottle (`street-coca-bottle-v1.png`) replaces the old cup artwork at catalog/save ID4. One blue ice barrel containing bottles (`street-beverage-barrel-v1.png`) sits to the left of the centered L2 grill. Chicago now permanently places the barrel left, parrilla centered and finished-chori table right, at a common y=686 baseline with 56-pixel visible gaps; original sprite proportions are retained. Level-2 automatic demand remains chori-only, bottled-Coca-only, or both, and the bottle uses its full-height sprite rather than the former cup icon. The shared order model and two-line bubble window described below serve every level; normal order generation is unchanged. User visual review on an actual Game View/phone remains separate from resource/import and layout tests.
+The 600 ml Coca bottle (`street-coca-bottle-v1.png`) replaces the old cup artwork at catalog/save ID4. One blue ice barrel containing bottles (`street-beverage-barrel-v1.png`, archivado en `Assets/Archive/Street` el 2026-12-15: la cocina modular usa `blue-barrel`) sits to the left of the centered L2 grill. Chicago now permanently places the barrel left, parrilla centered and finished-chori table right, at a common y=686 baseline with 56-pixel visible gaps; original sprite proportions are retained. Level-2 automatic demand remains chori-only, bottled-Coca-only, or both, and the bottle uses its full-height sprite rather than the former cup icon. The shared order model and two-line bubble window described below serve every level; normal order generation is unchanged. User visual review on an actual Game View/phone remains separate from resource/import and layout tests.
 
 ### Definitive Chicago kitchen arrangement — 2026-10-06
 
@@ -409,7 +409,7 @@ Reuse original wood/iron card, chevrons, Parrillero portrait and red-apron Cocac
 
 ## Nueva Chicago parrilla capacity refresh — 2026-10-06
 
-Use `street-parrilla-large-v4.png` for Chicago: one original, transparent iron parrilla, a little longer horizontally (+10% at its current centered station footprint), exactly four distinct rows of chorizos, and three small individual bread rolls approximately the length/thickness of one chorizo. Keep the established barrel-left / grill-center / finished-chori-table-right row, its common bottom line and side clearances. Do not make the rolls oversized baguettes or enlarge the grill out of proportion. The four-row sprite is 2170×725 RGBA with actual alpha; uncompressed, mipmaps/NPOT resize off and Android RGBA32.
+*(Histórico: archivado en `Assets/Archive/Street` el 2026-12-15; Chicago usa la parrilla de la cocina modular.)* Use `street-parrilla-large-v4.png` for Chicago: one original, transparent iron parrilla, a little longer horizontally (+10% at its current centered station footprint), exactly four distinct rows of chorizos, and three small individual bread rolls approximately the length/thickness of one chorizo. Keep the established barrel-left / grill-center / finished-chori-table-right row, its common bottom line and side clearances. Do not make the rolls oversized baguettes or enlarge the grill out of proportion. The four-row sprite is 2170×725 RGBA with actual alpha; uncompressed, mipmaps/NPOT resize off and Android RGBA32.
 
 ## Definitive ordinary button standard — 2026-10-06
 
@@ -779,3 +779,15 @@ Correcciones pedidas tras revisar el juego a esa resolución en el editor. Las t
 ## Mural de cabecera del selector — 2026-12-14, a pedido
 
 La cabecera del selector, titulado «LA RUTA DEL CHORI» (antes «ELEGÍ TU CANCHA»), muestra el mural de la cancha desbloqueada más avanzada según `CampaignOrder`, Bonus Track incluidos (`StreetView.SelectorHeaderLevelId`). Un perfil nuevo ve All Boys. Se dibuja entero, centrado en la banda de 161 unidades y con las paredes laterales existentes. No cambian las tarjetas, el orden ni los desbloqueos.
+
+## Importación de texturas y peso de la APK — 2026-12-15, a pedido
+
+Todo lo que está en una carpeta `Resources` entra en la APK, se use o no. Unity no puede comprimir (ASTC ni ETC2) una textura con mipmaps y tamaño que no sea potencia de 2: la guarda en RGBA32 crudo (8 MB a 2048 px). La APK del 2026-12-09 llevaba unas 30 así (~95 MB de 212 MB). Reglas vigentes:
+
+- Arte que se ve a tamaño casi natural (fondos, murales, hinchadas, hojas de personajes): sin mipmaps, NPOT «None», ASTC 6x6 en Android. Así quedaron los fondos de Boca, San Lorenzo y Los Redondos y las hojas `street-worker-direction-extension-v1`, `street-worker-direction-extension-passing-v1` y `street-parrillero-cooking-arms-v1`.
+- Arte de la cocina modular que se achica mucho (comida, parrillas, mesas, barriles, bebidas, humo, calor): conserva los mipmaps contra el chispeo y en Android tiene tope de 1024 px ([modular-kitchen](features/modular-kitchen.md)).
+- Escudos grandes que se dibujan chicos (La Renga y Peregrinación, 1254 px) conservan RGBA32 sin pérdida pero con tope de 512 px en Android; `street-cocacolero-barrel-reach-v1` pasa a ASTC 6x6 como su hoja hermana `street-cocacolero-v1` (2026-12-15).
+- El barrio por capas (`StreetHubEnvironment`, sin dibujarse desde el 2026-11-02) y los personajes animados pausados (`StreetHubCharacters`) se archivaron en `Assets/Archive/Street` con su código intacto ([home-hub](features/home-hub.md)). Los respaldos `street-characters` y `street-riot-fans-v1` se conservan: solo se ven si falta el atlas de un club, y son seguros baratos (~0,7 MB).
+- El ícono adaptativo usa una copia de 512 px del logo generada al compilar ([android-prototype](features/android-prototype.md)).
+- `StreetArtTests.MipmappedNonPowerOfTwoResourcesShipAtMost1024OnAndroid` impide que vuelva una textura así a tamaño completo.
+- El arte que el juego ya no dibuja se mueve a `Assets/Archive/Street` (fuera de `Resources`, con su GUID). El 2026-12-15 se archivaron `street-parrilla-large-v2`, `street-parrilla-large-v4`, `street-parrilla-velez-v1`, `street-grill-four-zones-v1`, `street-beverage-barrel-v1` (dibujos de la cocina IMGUI anterior) y los murales reemplazados `street-mural-huracan-master-v1`, `street-mural-river-master-v1` y `street-mural-velez-master-v1`.
