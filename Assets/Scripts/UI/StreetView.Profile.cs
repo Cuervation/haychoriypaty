@@ -69,56 +69,48 @@ namespace HayChoriYPaty
         }
 
         // ---- Profile screen layout (canvas-logical, drawn with layoutVerticalScale = 1) ----
-        private static Rect ProfilePanelBounds(float height) => new Rect(12, 16, W - 24, height - 16 - 92);
-        // The card shrinks on short screens (an unfolded foldable's near-square canvas is ~670 px tall) and everything inside scales with it
-        // (k = card height / 170), so the six tiles and the Google account still fit (2026-11-26 resolution review).
-        private static float ProfileCardHeight(float height) => Mathf.Clamp(170f - (780f - height) * .5f, 124f, 170f);
-        private static Rect ProfileCardBounds(float height) { Rect p = ProfilePanelBounds(height); return new Rect(p.x + 14, p.y + 70, p.width - 28, ProfileCardHeight(height)); }
-        private static float ProfileCardScale(float height) => ProfileCardHeight(height) / 170f;
-        private static Rect ProfileNameBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.x + 150 * k, c.y + 30 * k, c.width - 166 * k, 54 * k); }
-        private static Rect ProfileEditBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.xMax - 138, c.y + 100 * k, 120, 40 * k); }
-        private static Rect ProfileSaveBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.x + 150 * k, c.y + 100 * k, 150, 42 * k); }
-        private static Rect ProfileCancelEditBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.x + 150 * k + 160, c.y + 100 * k, 150, 42 * k); }
-        // The tiles take the room left between the card and the Google account (2026-11-26 resolution review): shorter on 3:4 tablets, where
-        // they used to run under the mail row. The "next objective" row was removed on 2026-12-15 (a pedido).
-        private static float ProfileTileRoom(float height)
-        {
-            Rect c = ProfileCardBounds(height), email = ProfileEmailBounds(height);
-            return (email.y - 34f) - (c.yMax + 34f);
-        }
-        // 2026-12-15 (a pedido, opción A): where the room allows, CANCHAS GANADAS is one wide hero tile (1,3 units tall) above a row of
-        // three (jugadas, ganadas, insignias) and a row of two (vendidos, clientes). Short screens keep the former 3 x 2 grid.
-        private const float ProfileHeroUnits = 1.3f, ProfileMinUnit = 60f;
-        private const int ProfileHeroIndex = 2;
-        private static bool ProfileUsesHero(float height) => (ProfileTileRoom(height) - 24f) / (2f + ProfileHeroUnits) >= ProfileMinUnit;
-        private static float ProfileTileHeight(float height)
-        {
-            float room = ProfileTileRoom(height);
-            return ProfileUsesHero(height) ? Mathf.Min(124f, (room - 24f) / (2f + ProfileHeroUnits)) : Mathf.Clamp((room - 12f) * .5f, 60f, 100f);
-        }
+        // 2026-12-15 (a pedido, opción 2 «Chapa de madera»): no outer frame. The gold title over the darkened barrio, the chapa
+        // (medallion in the porthole, Liga points over the planks, apodo on the brass plate), four riveted planks (jugadas,
+        // ganadas, vendidos, clientes), two brass bars (canchas ganadas, insignias) and the Google account at the foot.
+        // Everything scales with k = unit (0,5 – 1) so it fits from an unfolded foldable (~670) to 20:9 phones; spare height is
+        // shared between the gaps.
+        private const float ProfileContentTop = 74f, ProfileChapaHeight = 248f, ProfileTileUnit = 96f, ProfileBarUnit = 50f;
+        private const float ProfileNoteGap = 26f, ProfileFixedGaps = ProfileNoteGap + 12f + 16f + 10f;
+        private const float ProfileScaledHeight = ProfileChapaHeight + ProfileTileUnit * 2f + ProfileBarUnit * 2f;
+        private static Rect ProfileSignOutBounds(float height) => new Rect(W * .5f - 150f, height - 148f, 300f, 56f);
+        private static Rect ProfileEmailBounds(float height) { Rect s = ProfileSignOutBounds(height); return new Rect(24f, s.y - 10f - 46f, W - 48f, 46f); }
+        private static float ProfileContentBottom(float height) => ProfileEmailBounds(height).y - 36f;
+        private static float ProfileUnit(float height) =>
+            Mathf.Clamp((ProfileContentBottom(height) - ProfileContentTop - ProfileFixedGaps) / ProfileScaledHeight, .5f, 1f);
+        private static float ProfileSpare(float height) =>
+            Mathf.Max(0f, ProfileContentBottom(height) - ProfileContentTop - ProfileFixedGaps - ProfileScaledHeight * ProfileUnit(height)) * .25f;
+        private static Rect ProfileChapaBounds(float height) =>
+            ChapaFit(new Rect(12f, ProfileContentTop + ProfileSpare(height), W - 24f, ProfileChapaHeight * ProfileUnit(height)));
+        private static Rect ProfileNoteBounds(float height) { Rect c = ProfileChapaBounds(height); return new Rect(24f, c.yMax + 2f, W - 48f, 22f); }
+        private static float ProfileTilesTop(float height) => ProfileChapaBounds(height).yMax + ProfileNoteGap + ProfileSpare(height);
+        // 0 jugadas, 1 ganadas, 2 productos vendidos, 3 clientes atendidos.
         private static Rect ProfileTileBounds(float height, int index)
         {
-            Rect c = ProfileCardBounds(height);
-            float tile = ProfileTileHeight(height), top = c.yMax + 34f;
-            if (ProfileUsesHero(height)) top += Mathf.Max(0f, ProfileTileRoom(height) - (tile * (2f + ProfileHeroUnits) + 24f)) * .5f; // centred in the room
-            if (!ProfileUsesHero(height))
-            {
-                float third = (c.width - 20f) / 3f;
-                return new Rect(c.x + (index % 3) * (third + 10f), top + (index / 3) * (tile + 12f), third, tile);
-            }
-            float hero = tile * ProfileHeroUnits;
-            if (index == ProfileHeroIndex) return new Rect(c.x, top, c.width, hero);
-            if (index == 4 || index == 5)
-            {
-                float half = (c.width - 10f) * .5f;
-                return new Rect(c.x + (index - 4) * (half + 10f), top + hero + tile + 24f, half, tile);
-            }
-            float width = (c.width - 20f) / 3f, column = index == 3 ? 2 : index;
-            return new Rect(c.x + column * (width + 10f), top + hero + 12f, width, tile);
+            float tile = ProfileTileUnit * ProfileUnit(height), width = (W - 36f) * .5f;
+            return new Rect(12f + (index % 2) * (width + 12f), ProfileTilesTop(height) + (index / 2) * (tile + 12f), width, tile);
         }
-        // The Google account sits at the foot of the panel, below the stats.
-        private static Rect ProfileSignOutBounds(float height) { Rect p = ProfilePanelBounds(height); return new Rect(W * .5f - 150f, p.yMax - 24f - 56f, 300f, 56f); }
-        private static Rect ProfileEmailBounds(float height) { Rect s = ProfileSignOutBounds(height); Rect c = ProfileCardBounds(height); return new Rect(c.x, s.y - 16f - 50f, c.width, 50f); }
+        // 0 canchas ganadas, 1 insignias.
+        private static Rect ProfileBarBounds(float height, int index)
+        {
+            float k = ProfileUnit(height), bar = ProfileBarUnit * k;
+            float top = ProfileTilesTop(height) + ProfileTileUnit * k * 2f + 12f + 16f + ProfileSpare(height);
+            return new Rect(12f, top + index * (bar + 10f), W - 24f, bar);
+        }
+        private static Rect ProfileNameBounds(float height) => ChapaPlate(ProfileChapaBounds(height));
+        private static Rect ProfileEditBounds(float height)
+        {
+            Rect upper = ChapaUpper(ProfileChapaBounds(height));
+            float h = Mathf.Min(38f, upper.height * .44f);
+            return new Rect(upper.x, upper.y + upper.height * .04f, 118f, h);
+        }
+        // While editing, GUARDAR / CANCELAR take the place of the first row of planks.
+        private static Rect ProfileSaveBounds(float height) { Rect t = ProfileTileBounds(height, 0); return new Rect(W * .5f - 160f, t.y + 6f, 150f, 52f); }
+        private static Rect ProfileCancelEditBounds(float height) { Rect s = ProfileSaveBounds(height); return new Rect(s.xMax + 20f, s.y, 150f, 52f); }
         private static Rect ProfileConfirmPanelBounds(float height) => new Rect(36, height * .5f - 130f, W - 72, 250);
         private static Rect ProfileConfirmYesBounds(float height) { Rect p = ProfileConfirmPanelBounds(height); return new Rect(p.x + 22, p.yMax - 80, (p.width - 56) * .5f, 56); }
         private static Rect ProfileConfirmNoBounds(float height) { Rect y = ProfileConfirmYesBounds(height); return new Rect(y.xMax + 12, y.y, y.width, y.height); }
@@ -141,33 +133,37 @@ namespace HayChoriYPaty
             DrawIntroScreen(hubBackdrop, new Color(.42f, .42f, .42f, 1f), ScaleMode.ScaleAndCrop);
             DrawIntroScreen(Texture2D.whiteTexture, new Color(.025f, .018f, .012f, .72f), ScaleMode.StretchToFill);
             float height = logicalCanvasHeight;
-            Rect panel = ProfilePanelBounds(height);
-            DrawMarketWoodPanel(panel, new Color(.11f, .065f, .036f, .97f));
-            float star = 30f;
-            DrawRankingStar(new Rect(panel.x + 22, panel.y + 22, star, star));
-            DrawRankingStar(new Rect(panel.xMax - 22 - star, panel.y + 22, star, star));
-            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), "PERFIL", 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
-
+            DrawChapaTitle("MI PERFIL");
             DrawProfileCard(height);
-            DrawProfileStats(height);
+            if (!profileEditing) DrawProfileStats(height);
             DrawProfileAccount(height);
             DrawStandardButton(BadgeBackBounds(height), ProfileBackAction, "VOLVER AL BARRIO", !profileConfirmSignOut);
             if (profileConfirmSignOut) DrawProfileSignOutConfirm(height);
         }
 
-        // Sky card like the ranking podium: medallion with laurels, the apodo (tap to edit) and the Liga points.
+        // Gold outlined title between two stars, over the darkened barrio (shared with the Ranking).
+        private void DrawChapaTitle(string title)
+        {
+            float star = 32f;
+            DrawRankingStar(new Rect(34f, 22f, star, star));
+            DrawRankingStar(new Rect(W - 34f - star, 22f, star, star));
+            RankingOutlined(new Rect(74f, 12f, W - 148f, 52f), title, 40, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
+        }
+
+        // The chapa: medallion in the porthole, the Liga points over the planks and the apodo on the brass plate (tap to edit).
         private void DrawProfileCard(float height)
         {
-            Rect card = ProfileCardBounds(height);
-            DrawRankingPodiumCard(card);
-            float k = ProfileCardScale(height);
-            DrawRankingMedallion(new Rect(card.x + 28 * k, card.y + 34 * k, 104 * k, 104 * k), RankingGold, ProfileEntry(), true);
-            Rect name = ProfileNameBounds(height);
+            Rect chapa = ProfileChapaBounds(height);
             StreetPlayerStatistics stats = game?.PlayerStatistics;
+            string nickname = ProfileNickname;
+            string plate = nickname ?? (ProfileSignedIn && FirebasePlayerSession.PublicRankingsEnabled ? "SIN APODO" : "HINCHA");
+            bool canEdit = !profileEditing && ProfileSession?.LeaderboardReady == true;
+            string points = ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA";
+            DrawChapaCard(chapa, ProfileEntry(), RankingGold, profileEditing ? "" : plate, points);
+            Rect name = ProfileNameBounds(height);
             if (profileEditing)
             {
-                RankingPill(new Rect(name.x - 3, name.y - 3, name.width + 6, name.height + 6), RankingGold, 12f);
-                RankingPill(name, RankingRowFace, 10f);
+                RankingPill(name, RankingRowFace, 8f);
                 bool nativeKeyboard = profileKeyboard != null;
                 if (nativeKeyboard || profileSaving)
                 {
@@ -194,28 +190,19 @@ namespace HayChoriYPaty
                 DrawProfilePillButton(ProfileSaveBounds(height), ProfileSaveAction, profileSaving ? "GUARDANDO…" : "GUARDAR", ProfileGreen, !profileSaving);
                 DrawProfilePillButton(ProfileCancelEditBounds(height), ProfileCancelEditAction, "CANCELAR", new Color(.30f, .22f, .15f), !profileSaving);
             }
-            else
+            else if (canEdit)
             {
-                string nickname = ProfileNickname;
-                RankingOutlined(name, nickname ?? (ProfileSignedIn && FirebasePlayerSession.PublicRankingsEnabled ? "SIN APODO" : "HINCHA"), Mathf.RoundToInt(38 * k), Color.white, MarketNavy, TextAnchor.MiddleLeft, 1.2f);
-                Rect chip = new Rect(name.x, card.y + 104 * k, 196, 32 * k);
-                RankingPill(chip, new Color(0f, .03f, .12f, .55f));
-                DrawRankingStar(new Rect(chip.x + 8, chip.y + (chip.height - 20f) * .5f, 20, 20));
-                MarketText(new Rect(chip.x + 32, chip.y, chip.width - 40, chip.height), ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA", 14, Color.white, TextAnchor.MiddleLeft);
-                if (ProfileSession?.LeaderboardReady == true)
-                {
-                    DrawProfilePillButton(ProfileEditBounds(height), ProfileEditAction, nickname == null ? "ELEGIR" : "EDITAR", ProfileGreen, true);
-                    if (GUI.Button(name, "", invisible)) NativeAction(ProfileEditAction);
-                }
+                DrawProfilePillButton(ProfileEditBounds(height), ProfileEditAction, nickname == null ? "ELEGIR" : "EDITAR", ProfileGreen, true);
+                if (GUI.Button(name, "", invisible)) NativeAction(ProfileEditAction);
             }
             string note = profileNicknameError ?? (profileEditing ? "3 a 16 letras, números, espacio, punto o guion. Es el que ven en el Ranking."
                 : ProfileSignedIn && !FirebasePlayerSession.PublicRankingsEnabled
                     ? "Apodos pausados. Tu progreso sigue disponible." : null);
             if (note != null)
-                MarketText(new Rect(card.x, card.yMax + 4, card.width, 22), note, 13, profileNicknameError != null ? new Color(1f, .58f, .48f) : new Color(.98f, .90f, .74f));
+                MarketText(ProfileNoteBounds(height), note, 13, profileNicknameError != null ? new Color(1f, .58f, .48f) : new Color(.98f, .90f, .74f));
         }
 
-        // Six cream tiles: matches, wins, courts, badges, products sold, customers served.
+        // Four riveted planks (jugadas, ganadas, vendidos, clientes) and two brass bars (canchas ganadas, insignias).
         private void DrawProfileStats(float height)
         {
             StreetPlayerStatistics stats = game?.PlayerStatistics;
@@ -223,47 +210,39 @@ namespace HayChoriYPaty
             for (int product = 0; product < StreetSalesBadges.ProductCount; product++) sold += game.GetCumulativeProductSales(product);
             string[] values = {
                 ProfileNumber(stats != null ? stats.attemptsFinished : 0), ProfileNumber(stats != null ? stats.wins : 0),
-                StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels, EarnedBadgeCount() + "/" + TotalBadgeCount,
                 ProfileNumber(sold), ProfileNumber(stats != null ? stats.customersAttended : 0) };
-            string[] labels = { "PARTIDAS JUGADAS", "PARTIDAS GANADAS", "CANCHAS GANADAS", "INSIGNIAS", "PRODUCTOS VENDIDOS", "CLIENTES ATENDIDOS" };
+            string[] labels = { "PARTIDAS JUGADAS", "PARTIDAS GANADAS", "PRODUCTOS VENDIDOS", "CLIENTES ATENDIDOS" };
             for (int i = 0; i < values.Length; i++)
             {
                 Rect tile = ProfileTileBounds(height, i);
-                DrawRankingRowBase(tile, RankingRowKind.Normal, 0f);
-                if (i == ProfileHeroIndex && ProfileUsesHero(height))
-                {
-                    // The hero tile: the progress of the whole campaign, with a bar of won courts.
-                    float unit = tile.height / ProfileHeroUnits, bigScale = Mathf.Clamp(unit / 100f, .7f, 1.3f);
-                    RankingOutlined(new Rect(tile.x + 6, tile.y + tile.height * .06f, tile.width - 12, tile.height * .44f), values[i], Mathf.RoundToInt(52 * bigScale), ProfileNumberFill, ProfileNumberOutline, TextAnchor.MiddleCenter, 1.35f);
-                    MarketText(new Rect(tile.x + 6, tile.y + tile.height * .50f, tile.width - 12, 24), labels[i], 14, MarketInk);
-                    Rect track = new Rect(tile.x + tile.width * .15f, tile.yMax - tile.height * .20f, tile.width * .70f, 10f);
-                    GUI.DrawTexture(LayoutRect(track), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(.20f, .09f, .02f, .85f), 0f, 5f);
-                    float won = StreetLeague.MaxWonLevels > 0 ? Mathf.Clamp01(StreetLeague.WonLevels(stats) / (float)StreetLeague.MaxWonLevels) : 0f;
-                    if (won > 0f)
-                        GUI.DrawTexture(LayoutRect(new Rect(track.x + 2, track.y + 2, (track.width - 4) * won, track.height - 4)), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, RankingGold, 0f, 3f);
-                    continue;
-                }
-                float scale = Mathf.Clamp(tile.height / 100f, .7f, 1.2f);
-                RankingOutlined(new Rect(tile.x + 6, tile.y + tile.height * .1f, tile.width - 12, tile.height * .46f), values[i], Mathf.RoundToInt(34 * scale), ProfileNumberFill, ProfileNumberOutline, TextAnchor.MiddleCenter, 1.35f);
-                MarketText(new Rect(tile.x + 6, tile.y + tile.height * .6f, tile.width - 12, 24), labels[i], 12, MarketInk);
+                DrawChapaPlank(tile, ChapaPlankFace, tile.height >= 60f);
+                float face = tile.height - 7f;
+                RankingOutlined(new Rect(tile.x + 14, tile.y + face * .08f, tile.width - 28, face * .56f), values[i],
+                    Mathf.RoundToInt(Mathf.Clamp(face * .42f, 16f, 40f)), ProfileNumberFill, ProfileNumberOutline, TextAnchor.MiddleCenter, 1.35f);
+                RankingOutlined(new Rect(tile.x + 14, tile.y + face * .62f, tile.width - 28, face * .30f), labels[i],
+                    Mathf.RoundToInt(Mathf.Clamp(face * .16f, 10f, 15f)), Color.white, ChapaGoldOutline);
             }
+            DrawChapaBrassRow(ProfileBarBounds(height, 0), "CANCHAS GANADAS", StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels);
+            DrawChapaBrassRow(ProfileBarBounds(height, 1), "INSIGNIAS", EarnedBadgeCount() + "/" + TotalBadgeCount);
         }
 
-        // The Google account: its mail (only shown to its owner) and CERRAR SESIÓN, or a way to sign in.
+        // The Google account: its mail (only shown to its owner, in the game's body font) and CERRAR SESIÓN, or a way to sign in.
         private void DrawProfileAccount(float height)
         {
             Rect email = ProfileEmailBounds(height);
             MarketText(new Rect(email.x, email.y - 28, email.width, 24), "TU CUENTA DE GOOGLE", 16, RankingGold);
-            DrawRankingRowBase(email, RankingRowKind.Normal, 0f);
+            RankingPill(email, new Color(0f, 0f, 0f, .45f), 14f);
             string mail = ProfileEmail;
             string offlineStatus = ProfileSession?.OfflineProfileStatus;
-            MarketText(new Rect(email.x + 14, email.y + 4, email.width - 28, offlineStatus == null ? email.height - 12 : 20),
+            BoleteriaText(new Rect(email.x + 14, email.y + 3, email.width - 28, offlineStatus == null ? email.height - 6 : 22),
                 !string.IsNullOrEmpty(mail) ? mail : ProfileSignedIn ? "Cuenta de Google sin mail visible" : "Iniciá sesión con Google para ver tu progreso.",
-                !string.IsNullOrEmpty(mail) ? 18 : 13, MarketInk);
+                !string.IsNullOrEmpty(mail) ? 19 : 15, Color.white, true, false);
             if (offlineStatus != null)
-                BoleteriaText(new Rect(email.x + 14, email.y + 24, email.width - 28, 19), offlineStatus, 13, BoleteriaInk, true, false);
-            if (ProfileSignedIn) DrawProfilePillButton(ProfileSignOutBounds(height), ProfileSignOutAction, "CERRAR SESIÓN", ProfileRed, !profileConfirmSignOut && !profileSaving);
-            else DrawProfilePillButton(ProfileSignOutBounds(height), ProfileSignInAction, "INICIAR SESIÓN", ProfileGreen, !profileConfirmSignOut);
+                BoleteriaText(new Rect(email.x + 14, email.y + 24, email.width - 28, 19), offlineStatus, 13, new Color(.98f, .90f, .74f), true, false);
+            if (ProfileSignedIn)
+                DrawStandardButton(ProfileSignOutBounds(height), ProfileSignOutAction, "CERRAR SESIÓN", !profileConfirmSignOut && !profileSaving, null, null, null, buttonRed);
+            else
+                DrawStandardButton(ProfileSignOutBounds(height), ProfileSignInAction, "INICIAR SESIÓN", !profileConfirmSignOut, null, null, null, buttonGreen);
         }
 
         private void DrawProfileSignOutConfirm(float height)
