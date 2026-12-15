@@ -311,7 +311,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void SpeedUpgradesGiveCooksSixPercentAndOtherWorkersTenPercent()
+        public void SpeedUpgradesGiveCookingSixPercentAndEveryMovementTenPercent()
         {
             object sim = MakeActiveSimulation(5, 1000000);
             Call(sim, "StartRound");
@@ -323,7 +323,7 @@ namespace HayChoriYPaty.Tests
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.06f).Within(.0001f));
             MethodInfo workRateFor = simulationType.GetMethod("WorkRateFor", PrivateInstance);
             foreach (string role in new[] { "Parrillero", "ParrilleroPremium" })
-                Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.06f).Within(.0001f));
+                Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.10f).Within(.0001f));
 
             Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.12f).Within(.0001f));
@@ -332,9 +332,7 @@ namespace HayChoriYPaty.Tests
             Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(1.90f).Within(.0001f));
             Assert.That((float)Get(sim, "CookWorkRate"), Is.EqualTo(1.54f).Within(.0001f));
 
-            foreach (string role in new[] { "Parrillero", "ParrilleroPremium" })
-                Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.54f).Within(.0001f));
-            foreach (string role in new[] { "Cocacolero", "Fernetero", "Mozo" })
+            foreach (string role in new[] { "Parrillero", "ParrilleroPremium", "Cocacolero", "Fernetero", "Mozo" })
                 Assert.That((float)workRateFor.Invoke(sim, new[] { EnumValue(roleType, role) }), Is.EqualTo(1.90f).Within(.0001f));
         }
 
@@ -1952,7 +1950,7 @@ namespace HayChoriYPaty.Tests
             MethodInfo moveWorker = simulationType.GetMethod("MoveWorker", PrivateInstance);
             Assert.IsNotNull(moveWorker);
             const float dt = .03f;
-            float expectedCookStep = 900f * (float)Get(sim, "CookWorkRate") * dt;
+            float expectedCookStep = 900f * (float)Get(sim, "WorkRate") * dt;
             float expectedOtherStep = 900f * (float)Get(sim, "WorkRate") * dt;
             float minimumSeparation = float.MaxValue;
             for (int i = 0; i < 200 && ((Vector2)Get(first, "Position") != (Vector2)Get(first, "Target") ||
@@ -1962,7 +1960,7 @@ namespace HayChoriYPaty.Tests
                 moveWorker.Invoke(sim, new object[] { first, dt });
                 Vector2 afterFirst = (Vector2)Get(first, "Position");
                 Assert.That(afterFirst.y, Is.EqualTo(y).Within(.001f), "The Parrillero stays on its direct route.");
-                if (i == 0) Assert.That(afterFirst.x - beforeFirst.x, Is.EqualTo(expectedCookStep).Within(.001f), "Parrillero movement uses CookWorkRate.");
+                if (i == 0) Assert.That(afterFirst.x - beforeFirst.x, Is.EqualTo(expectedCookStep).Within(.001f), "Parrillero movement uses the +10% walking rate, not the cooking one.");
                 minimumSeparation = Mathf.Min(minimumSeparation,
                     Vector2.Distance(afterFirst, (Vector2)Get(second, "Position")));
                 Vector2 beforeSecond = (Vector2)Get(second, "Position");

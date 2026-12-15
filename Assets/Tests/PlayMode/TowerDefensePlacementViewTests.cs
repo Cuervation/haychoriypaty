@@ -2958,9 +2958,11 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(coins - cocaCost, Coins);
             object coca = workers[2];
             Assert.AreEqual("Cocacolero", Get(coca, "Role").ToString());
-            Assert.LessOrEqual(Vector2.Distance((Vector2)Get(coca, "Position"), barrelAccess), .5f * pixel,
-                "The Cocacolero appears at the barrels' post.");
-            Assert.IsFalse((bool)Get(coca, "IsMoving"), "It starts at its post instead of walking in from a tapped spot.");
+            // 2026-12-15 (a pedido): the Cocacolero waits in the Mozos' band, so a new hire appears at its waiting spot, not beside the barrels.
+            Assert.LessOrEqual(Vector2.Distance((Vector2)Get(coca, "Position"), (Vector2)Call(mode, "WaitSpot", coca)), .5f * pixel,
+                "The Cocacolero appears at its waiting spot in the band.");
+            Assert.Greater(Vector2.Distance((Vector2)Get(coca, "Position"), barrelAccess), 40f * pixel, "It no longer waits beside the barrels.");
+            Assert.IsFalse((bool)Get(coca, "IsMoving"), "It starts at its spot instead of walking in from a tapped spot.");
 
             yield return Tap(((Rect)Call(view, "PilgrimCardBounds", 1)).center); // second Parrillero
             Assert.AreEqual(4, workers.Count);

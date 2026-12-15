@@ -375,8 +375,8 @@ namespace HayChoriYPaty.Tests
                     Assert.IsTrue((bool)path.Invoke(mode, new object[] { worker, finish }));
                     advance.Invoke(mode, new object[] { delta });
                     float actual = Vector2.Distance(start, Get<Vector2>(worker, "Position")) / (delta * pixel);
-                    bool cook = role.ToString() == "Parrillero" || role.ToString() == "ParrilleroPremium";
-                    Assert.That(actual, Is.EqualTo(300f * (1f + level * (cook ? .06f : .10f))).Within(.01f),
+                    // 2026-12-15 (a pedido): walking is +10 % per upgrade for every role, cooks included (only their cooking is +6 %).
+                    Assert.That(actual, Is.EqualTo(300f * (1f + level * .10f)).Within(.01f),
                         "Walking at speed level " + level + " for " + role);
                 }
             }

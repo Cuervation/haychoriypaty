@@ -421,8 +421,8 @@ namespace HayChoriYPaty.Tests
                         worker.GetType().GetProperty("Position", PublicInstance).SetValue(worker, start);
                         Assert.IsTrue((bool)Invoke(mode, "QueueFreeWorkerPath", worker, finish));
                         Invoke(mode, "AdvanceWorkers", delta);
-                        bool cook = role.ToString() == "Parrillero" || role.ToString() == "ParrilleroPremium";
-                        float expected = baseSpeed * (1f + level * (cook ? .06f : .1f));
+                        // 2026-12-15 (a pedido): walking is +10 % per upgrade for every role, cooks included (only their cooking is +6 %).
+                        float expected = baseSpeed * (1f + level * .1f);
                         float actual = Vector2.Distance(start, Read<Vector2>(worker, "Position")) / (pixel * delta);
                         Assert.That(actual, Is.EqualTo(expected).Within(.01f), "Walking at speed level " + level + " for " + role);
                     }

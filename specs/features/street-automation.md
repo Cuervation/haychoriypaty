@@ -625,7 +625,7 @@ While the round is Playing, every upgrade card uses the same rounded double-whit
 
 ### Dynamic status ribbon — selected option 1 (2026-10-05)
 
-The user selected a compact status ribbon directly below each card title. Speed displays its current multiplier alongside the next-upgrade indicator (since 2026-12-15: `Cocina ×n` and `Resto ×n` when the level hires both, `×n · +6%` when it only hires cooks; before, it showed only the non-cook figure); the helper card displays the current team size. Remove the redundant standalone team/speed footer. Keep the gold price plate, dynamic prices (including four digits), purchase logic, and touch target unchanged.
+The user selected a compact status ribbon directly below each card title. Speed displays its current multiplier alongside the next-upgrade indicator (the workers' `+10%` figure only, in every level, never the cooking rate; a brief 2026-12-15 variant showing `Cocina`/`Resto` was reverted the same day at the user's request); the helper card displays the current team size. Remove the redundant standalone team/speed footer. Keep the gold price plate, dynamic prices (including four digits), purchase logic, and touch target unchanged.
 
 - [x] Runtime values render inside the corresponding card status row.
 - [x] Existing cost plate and card tap bounds remain unchanged.

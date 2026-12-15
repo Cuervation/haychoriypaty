@@ -626,14 +626,13 @@ namespace HayChoriYPaty
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
         // 2026-12-14 (a pedido): in every level each speed upgrade gives cooks +6 % (×1.54 at nine) and everyone else
         // +10 % (×1.90), covering cooking, drink prep, walking, pickup and handoff.
-        // The speed card shows both rates, or only the cooks' one in a level that only hires cooks.
-        public bool HasNonCookRoles => UsesActiveCooks || IsProductAvailable(4) || IsProductAvailable(5) || IsProductAvailable(6);
-        public float SpeedIncreasePerUpgrade => HasNonCookRoles ? balance.speedIncrease : StreetBalance.CookSpeedIncrease;
-        public float SpeedCardRate => HasNonCookRoles ? WorkRate : CookWorkRate;
+        // 2026-12-15 (a pedido): walking, grabbing and handing over go at +10 % per upgrade for every role, cooks
+        // included; only the cooking itself (CookWorkRate) is +6 %. The speed card shows the +10 % of the workers.
+        public float SpeedIncreasePerUpgrade => balance.speedIncrease;
+        public float SpeedCardRate => WorkRate;
         public float CookWorkRate { get { return (1f + SpeedLevel * StreetBalance.CookSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }
-        private float BaseRateFor(StreetWorkerRole role) => 1f + SpeedLevel *
-            (role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium
-                ? StreetBalance.CookSpeedIncrease : balance.speedIncrease);
+        // Walking, grab and hand-over rate (not cooking): the same +10 % per upgrade for every role.
+        private float BaseRateFor(StreetWorkerRole role) => 1f + SpeedLevel * balance.speedIncrease;
 
         private float WorkRateFor(StreetWorkerRole role) =>
             BaseRateFor(role) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(role) : 1f);
@@ -1639,7 +1638,7 @@ namespace HayChoriYPaty
             {
                 MoveWorker(worker, dt);
                 if (worker.Position == worker.Target && AdvanceWorkerRoute(worker))
-                { worker.State = StreetWorkerState.Deposit; worker.Delay = balance.pickupSeconds / CookWorkRate; }
+                { worker.State = StreetWorkerState.Deposit; worker.Delay = balance.pickupSeconds / WorkRateFor(worker.Role); }
             }
             else if (worker.State == StreetWorkerState.Deposit)
             {

@@ -13,6 +13,8 @@ namespace HayChoriYPaty
         private const int HubProfileAction = 240, ProfileBackAction = 241, ProfileEditAction = 242, ProfileSaveAction = 243,
             ProfileCancelEditAction = 244, ProfileSignOutAction = 245, ProfileConfirmSignOutAction = 246,
             ProfileCancelSignOutAction = 247, ProfileSignInAction = 248;
+        // 2026-12-15 (a pedido): the stat numbers use a more orange gold and a thicker outline, because RankingGold on the cream tiles is 1.05-1.28:1.
+        private static readonly Color ProfileNumberFill = new Color(.95f, .62f, .05f), ProfileNumberOutline = new Color(.20f, .08f, .01f);
         private static readonly Color ProfileRed = new Color(.86f, .20f, .14f), ProfileGreen = new Color(.36f, .74f, .20f);
         private bool profileActive, profileEditing, profileSaving, profileConfirmSignOut;
         private string profileNicknameInput = "", profileNicknameError;
@@ -78,29 +80,45 @@ namespace HayChoriYPaty
         private static Rect ProfileSaveBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.x + 150 * k, c.y + 100 * k, 150, 42 * k); }
         private static Rect ProfileCancelEditBounds(float height) { Rect c = ProfileCardBounds(height); float k = ProfileCardScale(height); return new Rect(c.x + 150 * k + 160, c.y + 100 * k, 150, 42 * k); }
         // The tiles take the room left between the card and the Google account (2026-11-26 resolution review): shorter on 3:4 tablets, where
-        // they used to run under the mail row, and taller on long phones, where the screen looked empty. The next objective needs room for itself.
-        private static float ProfileTileHeight(float height)
+        // they used to run under the mail row. The "next objective" row was removed on 2026-12-15 (a pedido).
+        private static float ProfileTileRoom(float height)
         {
             Rect c = ProfileCardBounds(height), email = ProfileEmailBounds(height);
-            float room = (email.y - 34f) - (c.yMax + 34f);
-            float withObjective = (room - 12f - (64f + 24f)) * .5f;
-            return withObjective >= 80f ? Mathf.Min(124f, withObjective) : Mathf.Clamp((room - 12f) * .5f, 60f, 100f);
+            return (email.y - 34f) - (c.yMax + 34f);
+        }
+        // 2026-12-15 (a pedido, opción A): where the room allows, CANCHAS GANADAS is one wide hero tile (1,3 units tall) above a row of
+        // three (jugadas, ganadas, insignias) and a row of two (vendidos, clientes). Short screens keep the former 3 x 2 grid.
+        private const float ProfileHeroUnits = 1.3f, ProfileMinUnit = 60f;
+        private const int ProfileHeroIndex = 2;
+        private static bool ProfileUsesHero(float height) => (ProfileTileRoom(height) - 24f) / (2f + ProfileHeroUnits) >= ProfileMinUnit;
+        private static float ProfileTileHeight(float height)
+        {
+            float room = ProfileTileRoom(height);
+            return ProfileUsesHero(height) ? Mathf.Min(124f, (room - 24f) / (2f + ProfileHeroUnits)) : Mathf.Clamp((room - 12f) * .5f, 60f, 100f);
         }
         private static Rect ProfileTileBounds(float height, int index)
         {
             Rect c = ProfileCardBounds(height);
-            float width = (c.width - 20f) / 3f, tile = ProfileTileHeight(height);
-            return new Rect(c.x + (index % 3) * (width + 10f), c.yMax + 34f + (index / 3) * (tile + 12f), width, tile);
+            float tile = ProfileTileHeight(height), top = c.yMax + 34f;
+            if (ProfileUsesHero(height)) top += Mathf.Max(0f, ProfileTileRoom(height) - (tile * (2f + ProfileHeroUnits) + 24f)) * .5f; // centred in the room
+            if (!ProfileUsesHero(height))
+            {
+                float third = (c.width - 20f) / 3f;
+                return new Rect(c.x + (index % 3) * (third + 10f), top + (index / 3) * (tile + 12f), third, tile);
+            }
+            float hero = tile * ProfileHeroUnits;
+            if (index == ProfileHeroIndex) return new Rect(c.x, top, c.width, hero);
+            if (index == 4 || index == 5)
+            {
+                float half = (c.width - 10f) * .5f;
+                return new Rect(c.x + (index - 4) * (half + 10f), top + hero + tile + 24f, half, tile);
+            }
+            float width = (c.width - 20f) / 3f, column = index == 3 ? 2 : index;
+            return new Rect(c.x + column * (width + 10f), top + hero + 12f, width, tile);
         }
-        // The Google account sits at the foot of the panel; the next objective fills the space between it and the stats.
+        // The Google account sits at the foot of the panel, below the stats.
         private static Rect ProfileSignOutBounds(float height) { Rect p = ProfilePanelBounds(height); return new Rect(W * .5f - 150f, p.yMax - 24f - 56f, 300f, 56f); }
         private static Rect ProfileEmailBounds(float height) { Rect s = ProfileSignOutBounds(height); Rect c = ProfileCardBounds(height); return new Rect(c.x, s.y - 16f - 50f, c.width, 50f); }
-        private static Rect ProfileObjectiveBounds(float height)
-        {
-            Rect tiles = ProfileTileBounds(height, 5), email = ProfileEmailBounds(height), c = ProfileCardBounds(height);
-            float top = tiles.yMax + 12f, bottom = email.y - 34f;
-            return bottom - top < 64f ? Rect.zero : new Rect(c.x, (top + bottom) * .5f - 32f, c.width, 64f);
-        }
         private static Rect ProfileConfirmPanelBounds(float height) => new Rect(36, height * .5f - 130f, W - 72, 250);
         private static Rect ProfileConfirmYesBounds(float height) { Rect p = ProfileConfirmPanelBounds(height); return new Rect(p.x + 22, p.yMax - 80, (p.width - 56) * .5f, 56); }
         private static Rect ProfileConfirmNoBounds(float height) { Rect y = ProfileConfirmYesBounds(height); return new Rect(y.xMax + 12, y.y, y.width, y.height); }
@@ -212,8 +230,21 @@ namespace HayChoriYPaty
             {
                 Rect tile = ProfileTileBounds(height, i);
                 DrawRankingRowBase(tile, RankingRowKind.Normal, 0f);
+                if (i == ProfileHeroIndex && ProfileUsesHero(height))
+                {
+                    // The hero tile: the progress of the whole campaign, with a bar of won courts.
+                    float unit = tile.height / ProfileHeroUnits, bigScale = Mathf.Clamp(unit / 100f, .7f, 1.3f);
+                    RankingOutlined(new Rect(tile.x + 6, tile.y + tile.height * .06f, tile.width - 12, tile.height * .44f), values[i], Mathf.RoundToInt(52 * bigScale), ProfileNumberFill, ProfileNumberOutline, TextAnchor.MiddleCenter, 1.35f);
+                    MarketText(new Rect(tile.x + 6, tile.y + tile.height * .50f, tile.width - 12, 24), labels[i], 14, MarketInk);
+                    Rect track = new Rect(tile.x + tile.width * .15f, tile.yMax - tile.height * .20f, tile.width * .70f, 10f);
+                    GUI.DrawTexture(LayoutRect(track), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(.20f, .09f, .02f, .85f), 0f, 5f);
+                    float won = StreetLeague.MaxWonLevels > 0 ? Mathf.Clamp01(StreetLeague.WonLevels(stats) / (float)StreetLeague.MaxWonLevels) : 0f;
+                    if (won > 0f)
+                        GUI.DrawTexture(LayoutRect(new Rect(track.x + 2, track.y + 2, (track.width - 4) * won, track.height - 4)), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, RankingGold, 0f, 3f);
+                    continue;
+                }
                 float scale = Mathf.Clamp(tile.height / 100f, .7f, 1.2f);
-                RankingOutlined(new Rect(tile.x + 6, tile.y + tile.height * .1f, tile.width - 12, tile.height * .46f), values[i], Mathf.RoundToInt(34 * scale), RankingGold, new Color(.24f, .10f, .02f));
+                RankingOutlined(new Rect(tile.x + 6, tile.y + tile.height * .1f, tile.width - 12, tile.height * .46f), values[i], Mathf.RoundToInt(34 * scale), ProfileNumberFill, ProfileNumberOutline, TextAnchor.MiddleCenter, 1.35f);
                 MarketText(new Rect(tile.x + 6, tile.y + tile.height * .6f, tile.width - 12, 24), labels[i], 12, MarketInk);
             }
         }
@@ -221,15 +252,6 @@ namespace HayChoriYPaty
         // The Google account: its mail (only shown to its owner) and CERRAR SESIÓN, or a way to sign in.
         private void DrawProfileAccount(float height)
         {
-            Rect objective = ProfileObjectiveBounds(height);
-            if (objective.width > 0f)
-            {
-                DrawRankingRowBase(objective, RankingRowKind.Mine, 64f);
-                DrawRankingStar(new Rect(objective.x + 13, objective.y + 12, 38, 38));
-                MarketText(new Rect(objective.x + 76, objective.y + 6, objective.width - 90, 22), "TU PRÓXIMO OBJETIVO", 13, new Color(.10f, .30f, .06f), TextAnchor.MiddleLeft);
-                RankingOutlined(new Rect(objective.x + 76, objective.y + 26, objective.width - 90, 28), RankingObjectiveText(out int _).Replace("PRÓXIMO OBJETIVO: ", ""), 20,
-                    Color.white, new Color(.08f, .25f, .03f), TextAnchor.MiddleLeft);
-            }
             Rect email = ProfileEmailBounds(height);
             MarketText(new Rect(email.x, email.y - 28, email.width, 24), "TU CUENTA DE GOOGLE", 16, RankingGold);
             DrawRankingRowBase(email, RankingRowKind.Normal, 0f);

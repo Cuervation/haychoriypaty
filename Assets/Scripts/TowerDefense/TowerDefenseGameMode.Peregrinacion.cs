@@ -326,9 +326,9 @@ namespace HayChoriYPaty
         // level's speed upgrade, the grab and the hand-over each last pickupSeconds / workRate (0.28 s at base speed),
         // nothing waits between deliveries and the customer takes 0.3 s to receive. Luján keeps its own service timing.
         private const float ChicagoReceiveSeconds = .3f;
-        // 2026-12-14 (a pedido): as in the normal levels, cooks take +6 % per upgrade and everyone else +10 %.
-        private float ChicagoWorkRate(StreetWorkerRole role) =>
-            role == StreetWorkerRole.Parrillero || role == StreetWorkerRole.ParrilleroPremium ? CookSpeedRate : SpeedWorkRate;
+        // 2026-12-15 (a pedido): as in the normal levels, walking and hand-over go at +10 % per upgrade for every role;
+        // only the cooking itself (CookSpeedRate) is +6 %.
+        private float ChicagoWorkRate(StreetWorkerRole role) => SpeedWorkRate;
         private float CookSpeedRate => 1f + speedLevel * StreetBalance.CookSpeedIncrease;
         private float SpeedWorkRate => 1f + speedLevel * Mathf.Max(.01f, sourceBalance.speedIncrease);
         // Both active campaign kitchens also use the normal per-role walking upgrades.
@@ -567,12 +567,14 @@ namespace HayChoriYPaty
         /// </summary>
         internal float CookGrillContactDepth(TowerDefenseWorkerState worker)
         {
-            if (!CooksAtVisibleGrillBack || worker == null || !IsCookRole(worker.Role) || IsQueuedCook(worker)) return 0f;
+            if ((!CooksAtVisibleGrillBack && !IsLujanLevel) || worker == null || !IsCookRole(worker.Role) || IsQueuedCook(worker)) return 0f;
             if (!IsFinite(worker.PostPosition.x) || !IsFinite(worker.PostPosition.y)) return 0f;
             float blend = Mathf.Clamp01(1f - Vector2.Distance(worker.Position, worker.PostPosition) / (24f * worldUnitsPerLogicalPixel));
             if (blend <= 0f) return 0f;
             int product = worker.Role == StreetWorkerRole.Parrillero ? 0 : 2;
-            return BocaKitchenLayout.GrillVisualContactOffset(product) * BocaKitchenFitScale() * BocaVerticalScale * worldUnitsPerLogicalPixel * blend;
+            // Luján keeps Boca's logical post (grill edge - 2 px), so like Boca's own render it also sinks by the transparent band over the grate.
+            float offset = BocaKitchenLayout.GrillVisualContactOffset(product) + (CooksAtVisibleGrillBack ? 0f : BocaKitchenLayout.GrillVisibleTopInset(product));
+            return offset * BocaKitchenFitScale() * BocaVerticalScale * worldUnitsPerLogicalPixel * blend;
         }
 
         private void AssignRolePosts(StreetWorkerRole role, bool snap)
@@ -590,7 +592,7 @@ namespace HayChoriYPaty
                 worker.PostPosition = post;
                 if (snap)
                 {
-                    bool waitInBand = UsesLujanMozoWaitingBand(worker) ||
+                    bool waitInBand = UsesLujanWaitingBand(worker) ||
                         (IsActiveLosRedondos && UsesWaitingBand(worker) && worker.IsIdle);
                     worker.Position = waitInBand ? WaitSpot(worker) : post;
                 }
@@ -899,9 +901,11 @@ namespace HayChoriYPaty
         internal Vector2 WaitSpot(TowerDefenseWorkerState worker) =>
             UsesWaitingBand(worker) ? CampaignWaitSpot(worker) : worker.PostPosition;
 
-        private bool UsesLujanMozoWaitingBand(TowerDefenseWorkerState worker) =>
-            config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId &&
-            worker.Role == StreetWorkerRole.Mozo;
+        private bool IsLujanLevel => config.SourceCampaignLevelId == TowerDefenseLevelConfig.PeregrinacionLujanCampaignLevelId;
+
+        // 2026-12-15 (a pedido): the Fernetero and the Cocacoleros wait in the same band as the Mozos instead of beside their own table / barrels.
+        private bool UsesLujanWaitingBand(TowerDefenseWorkerState worker) =>
+            IsLujanLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero || worker.Role == StreetWorkerRole.Cocacolero);
 
         private bool IsActiveLosRedondos => IsCShapedLevel && config.ActiveKitchen &&
             config.SourceCampaignLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId;
@@ -909,7 +913,7 @@ namespace HayChoriYPaty
         // In Los Redondos the serving crew waits between the fence and the tables, not at the pickup stations.
         // The cooks still work and wait at their grills.
         private bool UsesWaitingBand(TowerDefenseWorkerState worker) =>
-            UsesLujanMozoWaitingBand(worker) || IsPassiveKitchenLevel ||
+            UsesLujanWaitingBand(worker) || IsPassiveKitchenLevel ||
             (IsCShapedLevel && (worker.Role == StreetWorkerRole.Mozo || worker.Role == StreetWorkerRole.Fernetero)) ||
             (IsActiveLosRedondos && worker.Role == StreetWorkerRole.Cocacolero);
 
@@ -935,7 +939,7 @@ namespace HayChoriYPaty
         {
             int order = workers.IndexOf(worker);
             // In active kitchens only count the workers that actually wait in the band, not the cooks at the grills.
-            if (order >= 0 && (UsesLujanMozoWaitingBand(worker) || (IsCShapedLevel && config.ActiveKitchen && UsesWaitingBand(worker))))
+            if (order >= 0 && (UsesLujanWaitingBand(worker) || (IsCShapedLevel && config.ActiveKitchen && UsesWaitingBand(worker))))
             {
                 int bandOrder = 0;
                 for (int i = 0; i < order; i++) if (UsesWaitingBand(workers[i])) bandOrder++;
@@ -955,9 +959,9 @@ namespace HayChoriYPaty
             float pixel = worldUnitsPerLogicalPixel;
             float column = CocacoleroVisualWidthLogical * pixel, row = ConstructionWorkerHeightLogical * pixel;
             float serviceY = GetFanServiceAnchor(routeGeometry.Centerline[0]).y;
-            bool lujanMozo = UsesLujanMozoWaitingBand(worker);
-            bool checkFernet = IsCShapedLevel && config.ActiveKitchen && worker.Role == StreetWorkerRole.Fernetero;
-            bool checkBarrels = IsActiveLosRedondos && worker.Role == StreetWorkerRole.Cocacolero;
+            bool lujanMozo = UsesLujanWaitingBand(worker);
+            bool checkFernet = ((IsCShapedLevel && config.ActiveKitchen) || IsLujanLevel) && worker.Role == StreetWorkerRole.Fernetero;
+            bool checkBarrels = (IsActiveLosRedondos || IsLujanLevel) && worker.Role == StreetWorkerRole.Cocacolero;
             TowerDefensePlacedStation pickup = checkFernet || checkBarrels ? RoleStation(worker.Role) : null;
             TowerDefensePlacedStation beer = checkBarrels && ContainsProduct(6) ? FindPlacedStation(TowerDefenseStationKind.BeerBarrel) : null;
             // A point can have room for the worker's feet but still be cut off from the pickup stations.

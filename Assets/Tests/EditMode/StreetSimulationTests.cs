@@ -2583,10 +2583,11 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             Assert.AreEqual(250f, durations[12]);
         }
 
-        // 2026-12-14 (a pedido): in every level, Argentinos included, cooks get +6 % per upgrade and the rest +10 %.
+        // 2026-12-15 (a pedido): in every level, Argentinos included, cooking gets +6 % per upgrade; walking, grabbing and
+        // handing over get +10 % for every role, cooks included.
         [TestCase(12, 1.54f)]
         [TestCase(2, 1.54f)]
-        public void SpeedUpgradesGiveCooksSixPercentAndTheRestTenInEveryLevel(int level, float expectedParrilleroMax)
+        public void SpeedUpgradesGiveCookingSixPercentAndEveryMovementTenInEveryLevel(int level, float expectedParrilleroMax)
         {
             object sim = Make(level: level);
             Start(sim);
@@ -2603,7 +2604,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
                 Assert.That((float)Get(sim, "WorkRate"), Is.EqualTo(cocacoleroRate).Within(.0001));
                 foreach (MethodInfo rate in new[] { workRate, movementRate })
                 {
-                    Assert.That((float)rate.Invoke(sim, new[] { parrillero }), Is.EqualTo(parrilleroRate).Within(.0001));
+                    Assert.That((float)rate.Invoke(sim, new[] { parrillero }), Is.EqualTo(cocacoleroRate).Within(.0001));
                     Assert.That((float)rate.Invoke(sim, new[] { cocacolero }), Is.EqualTo(cocacoleroRate).Within(.0001));
                 }
                 if (i < 9) Assert.IsTrue((bool)Call(sim, "TryUpgradeSpeed"));
