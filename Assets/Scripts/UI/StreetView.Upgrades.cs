@@ -41,13 +41,14 @@ namespace HayChoriYPaty
             UpgradeOutline(titleBounds,name,upgradeTitle,new Color(.98f,.99f,1f));
             upgradeTitle.fontSize = titleSize;
             string speedStep = SpeedStepLabel(game.Sim.SpeedIncreasePerUpgrade);
-            string statusText = action == 3
-                ? "×" + game.Sim.SpeedCardRate.ToString("0.00").Replace('.', ',') + "  ·  " + speedStep
-                : "EQUIPO " + game.Sim.WorkerCount(RoleForAction(action));
-            if (compact && action == 3) statusText = "×" + game.Sim.SpeedCardRate.ToString("0.00").Replace('.', ',') + "\n" + speedStep;
+            string statusText = action != 3 ? "EQUIPO " + game.Sim.WorkerCount(RoleForAction(action))
+                : game.Sim.HasNonCookRoles ? SpeedRatesLabel(game.Sim.CookWorkRate, game.Sim.WorkRate)
+                : SpeedRateLabel(game.Sim.SpeedCardRate) + (compact ? "\n" : "  ·  ") + speedStep;
             Rect statusBounds = action == 3 ? UpgradeSpeedStatusBounds(drawn) : UpgradeStatusBounds(drawn);
             int originalStatusSize = upgradePercent.fontSize;
             if (compact) upgradePercent.fontSize = action == 3 ? 12 : 13;
+            // Two lines only fit above the price with a smaller face, also on the wide cards.
+            if (statusText.IndexOf('\n') >= 0) upgradePercent.fontSize = compact ? 12 : 13;
             upgradePercent.fontSize = FitUpgradeStatusFontSize(upgradePercent, statusText, statusBounds.width);
             UpgradeOutline(statusBounds,statusText,upgradePercent,new Color(.55f,.90f,1f));
             upgradePercent.fontSize = originalStatusSize;
@@ -245,6 +246,10 @@ namespace HayChoriYPaty
         private static float UpgradeContentLeft(Rect card) => UpgradeOvalBounds(card).xMax + 6f;
         /// <summary>Next-upgrade label of the speed card, derived from the step of the level's workers.</summary>
         internal static string SpeedStepLabel(float increase) => "+" + Mathf.RoundToInt(increase * 100f) + "%";
+        private static string SpeedRateLabel(float rate) => "×" + rate.ToString("0.00").Replace('.', ',');
+        /// <summary>Cooks and everyone else upgrade at different steps, so the card states both real rates.</summary>
+        internal static string SpeedRatesLabel(float cookRate, float otherRate) =>
+            "Cocina " + SpeedRateLabel(cookRate) + "\nResto " + SpeedRateLabel(otherRate);
 
         private static Rect UpgradeSpeedStatusBounds(Rect card)
         {

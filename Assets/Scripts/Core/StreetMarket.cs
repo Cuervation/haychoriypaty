@@ -43,6 +43,10 @@ namespace HayChoriYPaty
         public bool won, replay;
         public int level;
         public long grossSalesCents, leftoverCents, halfSalesCents, recognizedSalesCents, bonusCents, progressionBonusCents, earnedCents, totalBalanceCents;
+        // Time prize (2026-12-15). It is already inside bonusCents (with the leftover cash), so the wheel, the saved totals
+        // and the cloud match record need no new money field; these two only describe it on the receipt.
+        public long timeBonusCents;
+        public int timeLeftSeconds;
         public int[] consumedUnits, remainingUnits;
         // Additive v4 fields: absent on legacy receipts, which retain their original payout policy.
         public bool chulengoManaged, chulengoPending, chulengoChoiceLocked;
@@ -562,14 +566,17 @@ namespace HayChoriYPaty
             long gross = (long)Math.Max(0, sim.CoinsEarned) * 100L;
             long half = gross / 2L;
             long watermark = Data.highestRecognizedSalesByLevel[level];
-            // Plan D (2026-12-06). Only the persisted attempt ID deduplicates a payout.
-            // Traditional: first victory 50 % of sales, replayed victory 35 %; defeat pays nothing and the
-            // cooked stock and permits stay spent; a victory adds 1 × the level's leftover coins.
-            // Tower Defense pays no coins at all (its reward is tickets, credited by StreetGame).
+            // 2026-12-15 (a pedido). Only the persisted attempt ID deduplicates a payout.
+            // Traditional victory, first or replayed: 30 % of sales + 1 × the level's leftover coins + the time prize
+            // (seconds left on the clock × $2 × the level number). Defeat pays nothing and the cooked stock and permits
+            // stay spent. Tower Defense pays no coins at all (its reward is tickets, credited by StreetGame).
             bool towerDefense = StreetSimulation.IsTowerDefenseLevel(level);
-            int salesPercent = SalesPayoutPercent(level, won, Data.attemptReplay);
+            int salesPercent = SalesPayoutPercent(level, won);
             long recognized = gross / 100L * salesPercent + gross % 100L * salesPercent / 100L;
-            long bonus = won && !towerDefense ? (long)Math.Max(0, sim.Coins) * 100L : 0L;
+            // Rounded up like the match clock, so the receipt shows the seconds the player saw.
+            int secondsLeft = won && !towerDefense ? Math.Max(0, (int)Math.Ceiling(sim.TimeRemaining - .001f)) : 0;
+            long timeBonus = TimeBonusCents(level, secondsLeft);
+            long bonus = won && !towerDefense ? (long)Math.Max(0, sim.Coins) * 100L + timeBonus : 0L;
             long earned = recognized + bonus;
             if (Data.balanceCents > long.MaxValue - earned) return null;
             // 2026-12-09 (a pedido): finishing a normal-level attempt, won or lost, discards ALL the purchased stock. A replay of an
@@ -580,6 +587,7 @@ namespace HayChoriYPaty
             Data.balanceCents += earned;
             Data.lastResult = new StreetMarketResult { won = won, replay = Data.attemptReplay, level = level, grossSalesCents = gross, leftoverCents = (long)Math.Max(0, sim.Coins) * 100L,
                 halfSalesCents = half, recognizedSalesCents = recognized, bonusCents = bonus, earnedCents = earned,
+                timeBonusCents = timeBonus, timeLeftSeconds = secondsLeft,
                 totalBalanceCents = Data.balanceCents, consumedUnits = (int[])attemptConsumed.Clone(), remainingUnits = (int[])Data.stockUnits.Clone() };
             Data.settledAttemptId = Data.attemptId; Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; return Data.lastResult;
         }
@@ -644,8 +652,18 @@ namespace HayChoriYPaty
         }
 
         /// <summary>Plan D (2026-12-06) share of gross sales credited by a settled attempt; Tower Defense pays none.</summary>
-        public static int SalesPayoutPercent(int levelId, bool won, bool replay) =>
-            StreetSimulation.IsTowerDefenseLevel(levelId) ? 0 : !won ? 0 : replay ? 35 : 50;
+        public const int VictorySalesPercent = 30;
+        public const int TimeBonusPesosPerSecondPerLevel = 2;
+
+        public static int SalesPayoutPercent(int levelId, bool won) =>
+            !won || StreetSimulation.IsTowerDefenseLevel(levelId) ? 0 : VictorySalesPercent;
+
+        /// <summary>Pesos per second left on the clock: $2 × the level's position in the selector.</summary>
+        public static long TimeBonusCentsPerSecond(int levelId) => StreetSimulation.IsTowerDefenseLevel(levelId)
+            ? 0L : TimeBonusPesosPerSecondPerLevel * 100L * Math.Max(0, StreetLeague.LevelNumber(levelId));
+
+        public static long TimeBonusCents(int levelId, int secondsLeft) =>
+            Math.Max(0, secondsLeft) * TimeBonusCentsPerSecond(levelId);
 
         public void AbortAttempt() { if (Data.attemptActive) RestoreSnapshot(); Data.attemptActive = false; reservations.Clear(); attemptSimulation = null; }
         /// <summary>A voluntary exit counts as a defeat (Plan C, 2026-12-05): cooked stock is not returned.</summary>

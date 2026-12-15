@@ -17,7 +17,6 @@ namespace HayChoriYPaty
         private TowerDefenseFanState towerDefenseFarewellFan;
         private float towerDefenseFarewellStartedAt;
         private bool towerDefenseFarewellClosing;
-        private string rewardShutterCaption;
         private GUIStyle towerDefenseFarewellStyle;
 
         private bool TowerDefenseFarewellActive => towerDefenseFarewellFan != null;
@@ -54,7 +53,6 @@ namespace HayChoriYPaty
             if (!TowerDefenseFarewellActive || towerDefenseFarewellClosing || RewardShutterActive) return;
             towerDefenseFarewellClosing = true;
             StartRewardShutter(LeaveTowerDefenseForClosing);
-            rewardShutterCaption = "SE CERRÓ EL PUESTO";
         }
 
         private void LeaveTowerDefenseForClosing()
@@ -137,7 +135,7 @@ namespace HayChoriYPaty
                 Matrix4x4.TRS(-anchor, Quaternion.identity, Vector3.one);
             DrawTowerDefenseOrderBubbleArt(bubble, fromLeft);
             GUI.Label(new Rect(bubble.x + 14f, bubble.y + 8f, bubble.width - 28f, bubble.height * .7f),
-                "¡ME VOY SIN COMER!", TowerDefenseFarewellStyle(27));
+                "¡ENTRO SIN COMER!", TowerDefenseFarewellStyle(27));
             GUI.matrix = matrix;
         }
 
@@ -156,23 +154,6 @@ namespace HayChoriYPaty
                     GUI.DrawTexture(new Rect(x, innerY, size - gap, thick), Texture2D.whiteTexture);
                     GUI.DrawTexture(new Rect(innerX, y, thick, size - gap), Texture2D.whiteTexture);
                 }
-            GUI.color = color;
-        }
-
-        private void DrawRewardShutterCaption(float width, float height, float progress)
-        {
-            float logo = Mathf.Min(width * (196f / 432f), height * .38f);
-            float signWidth = Mathf.Min(width * .8f, height * .5f), signHeight = signWidth * .22f;
-            Rect sign = new Rect((width - signWidth) * .5f, height * .5f + logo * .5f + signHeight * .15f, signWidth, signHeight);
-            float alpha = Mathf.Clamp01((progress - .52f) / .32f), border = signHeight * .09f, radius = signHeight * .2f;
-            Color color = GUI.color;
-            GUI.color = Color.white;
-            GUI.DrawTexture(sign, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
-                new Color(.08f, .035f, .018f, alpha), 0f, radius);
-            GUI.DrawTexture(new Rect(sign.x + border, sign.y + border, sign.width - border * 2f, sign.height - border * 2f),
-                Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(.98f, .89f, .62f, alpha), 0f, radius - border);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.Label(sign, rewardShutterCaption, TowerDefenseFarewellStyle(Mathf.RoundToInt(signWidth * .083f)));
             GUI.color = color;
         }
     }

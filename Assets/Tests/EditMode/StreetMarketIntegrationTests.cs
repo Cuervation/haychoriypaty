@@ -315,19 +315,19 @@ namespace HayChoriYPaty.Tests
                 stock[0] = 0; stock[1] = 0; // Consumed by the completed Level 1 match; retain 85 Coca.
                 Set(sim, "CoinsEarned", 1000);
                 Set(sim, "Coins", 0);
-                Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
+                Set(sim, "Elapsed", 90f); Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
 
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
                 Assert.AreEqual(1, Get(game, "UnlockedLevel"));
-                Assert.AreEqual(50000L, Get(market, "BalanceCents"), "Only the victory's own 50 % payout, no unlock allowance.");
+                Assert.AreEqual(34000L, Get(market, "BalanceCents"), "Only the victory's own 30 % and time prize, no unlock allowance.");
                 data = Get(market, "Data");
                 Assert.IsFalse((bool)data.GetType().GetField("legacyTransitionRepairApplied").GetValue(data), "A paid victory never triggers the legacy zero-payout repair.");
 
                 // Reload and navigate as the game does; the transition amount must persist once.
                 gameType.GetMethod("OnEnable", Private).Invoke(game, null);
-                market = Get(game, "Market"); Assert.AreEqual(50000L, Get(market, "BalanceCents"));
+                market = Get(game, "Market"); Assert.AreEqual(34000L, Get(market, "BalanceCents"));
                 Assert.IsTrue((bool)Call(game, "SelectLevel", 1));
                 Assert.AreEqual(100000L, Call(market, "MinimumPurchaseCostCents", Get(game, "Sim")), "2026-12-09: the won attempt discarded the leftover stock, so the next level needs its full purchase.");
                 Assert.IsFalse((bool)Call(market, "HasRequiredStock", Get(game, "Sim")),
@@ -389,7 +389,7 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void FirstWinPaysFiftyPercentReplayThirtyFiveNoTicketAndNoUnlockAllowance()
+        public void FirstWinAndReplayPayThirtyPercentPlusTimeNoTicketAndNoUnlockAllowance()
         {
             Type gameType = Runtime("StreetGame"); string key = (string)gameType.GetField("ProgressKey").GetValue(null);
             bool had = PlayerPrefs.HasKey(key); string prior = had ? PlayerPrefs.GetString(key) : null;
@@ -405,13 +405,13 @@ namespace HayChoriYPaty.Tests
                 int[] stock = (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data"));
                 stock[0] = 0; stock[1] = 0;
                 Set(sim, "CoinsEarned", 1000); Set(sim, "Coins", 0);
-                Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
+                Set(sim, "Elapsed", 90f); Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
                 market = Get(game, "Market");
                 // Plan D (2026-12-06): $1.000 opening wallet + 50 % of $1.000; no unlock allowance.
                 long firstUnlockBalance = (long)Get(market, "BalanceCents");
-                Assert.AreEqual(100000L + 50000L, firstUnlockBalance);
+                Assert.AreEqual(100000L + 30000L + 4000L, firstUnlockBalance);
                 Assert.AreEqual(0L, (long)Get(market, "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(market, "LastResult")));
                 Assert.AreEqual(0L, Get(game, "TicketBalance"), "Plan D: a normal level pays only coins, never a ticket.");
 
@@ -422,10 +422,10 @@ namespace HayChoriYPaty.Tests
                 stock = (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data"));
                 stock[0] = 0; stock[1] = 0;
                 Set(sim, "CoinsEarned", 1000); Set(sim, "Coins", 0);
-                Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
+                Set(sim, "Elapsed", 90f); Set(sim, "Phase", Enum.Parse(Runtime("RoundPhase"), "Won"));
                 Assert.IsTrue((bool)Call(game, "ProcessRoundResult"));
                 if ((bool)Get(game, "HasPendingChulengo")) Assert.IsTrue((bool)Call(game, "TryCollectVictoryReward"), "Explicit normal reward claim preserves legacy payout assertions.");
-                Assert.AreEqual(firstUnlockBalance + 35000L, Get(Get(game, "Market"), "BalanceCents"), "A replay pays 35 % of its sales.");
+                Assert.AreEqual(firstUnlockBalance + 30000L + 4000L, Get(Get(game, "Market"), "BalanceCents"), "A replay pays the same 30 % plus its time prize.");
                 Assert.AreEqual(0L, Get(game, "TicketBalance"), "A replay earns no ticket.");
                 Assert.AreEqual(0L, Get(Get(game, "Market"), "LastResult").GetType().GetField("progressionBonusCents").GetValue(Get(Get(game, "Market"), "LastResult")));
             }

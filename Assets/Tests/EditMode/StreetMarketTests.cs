@@ -356,9 +356,9 @@ namespace HayChoriYPaty.Tests
             Call(market,"SettleAttempt",sim);
             CollectionAssert.AreEqual(before,Stock(market),"A free replay of a won level never touches the stock.");
         }
-        // Plan D (2026-12-06): defeat pays nothing; first victory 50 % + 1 × leftover; replay 35 % + 1 × leftover;
+        // 2026-12-15: defeat pays nothing; every victory 30 % + 1 × leftover + seconds left × $2 × level number;
         // Tower Defense pays no coins, won or lost (its reward is tickets).
-        [Test] public void SettlementPaysPlanDSharesForLossFirstWinReplayAndTowerDefense()
+        [Test] public void SettlementPaysSalesLeftoverAndTimeOnlyOnVictory()
         {
             Type phase=Type.GetType("HayChoriYPaty.RoundPhase, Assembly-CSharp",true);
             object market=Market(), sim=Sim(); Call(market,"Initialize",0);
@@ -376,17 +376,22 @@ namespace HayChoriYPaty.Tests
             Assert.IsNotNull(dataType.GetField("lastResult").GetValue(persisted));
             Array.Copy(before,(int[])dataType.GetField("stockUnits").GetValue(Get(market,"Data")),before.Length); // the player re-buys the whole stock the defeat discarded
             object first=Sim(); Assert.IsTrue((bool)Call(market,"BeginAttempt",first));
-            Set(first,"CoinsEarned",60); Set(first,"Coins",4); Set(first,"Phase",Enum.Parse(phase,"Won"));
+            Set(first,"CoinsEarned",60); Set(first,"Coins",4); Set(first,"Elapsed",80f); Set(first,"Phase",Enum.Parse(phase,"Won"));
             object win=Call(market,"SettleAttempt",first);
-            Assert.AreEqual(3000L,win.GetType().GetField("recognizedSalesCents",Public).GetValue(win));
-            Assert.AreEqual(400L,win.GetType().GetField("bonusCents",Public).GetValue(win));
+            // All Boys (level 1): 110 s clock, so 30 s are left and each one is worth $2.
+            Assert.AreEqual(1800L,win.GetType().GetField("recognizedSalesCents",Public).GetValue(win));
+            Assert.AreEqual(30,win.GetType().GetField("timeLeftSeconds",Public).GetValue(win));
+            Assert.AreEqual(6000L,win.GetType().GetField("timeBonusCents",Public).GetValue(win));
+            Assert.AreEqual(6400L,win.GetType().GetField("bonusCents",Public).GetValue(win));
+            Assert.AreEqual(8200L,win.GetType().GetField("earnedCents",Public).GetValue(win));
             Assert.IsFalse((bool)win.GetType().GetField("replay",Public).GetValue(win));
             Assert.AreSame(win,Call(market,"SettleAttempt",first));
             object replay=Sim();
             Assert.IsTrue((bool)marketType.GetMethod("BeginReplayAttempt",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(market,new[]{replay}));
-            Set(replay,"CoinsEarned",80); Set(replay,"Coins",9); Set(replay,"Phase",Enum.Parse(phase,"Won"));
+            Set(replay,"CoinsEarned",80); Set(replay,"Coins",9); Set(replay,"Elapsed",110f); Set(replay,"Phase",Enum.Parse(phase,"Won"));
             object replayWin=Call(market,"SettleAttempt",replay);
-            Assert.AreEqual(2800L,replayWin.GetType().GetField("recognizedSalesCents",Public).GetValue(replayWin));
+            Assert.AreEqual(2400L,replayWin.GetType().GetField("recognizedSalesCents",Public).GetValue(replayWin));
+            Assert.AreEqual(0L,replayWin.GetType().GetField("timeBonusCents",Public).GetValue(replayWin),"No time left, no time prize.");
             Assert.AreEqual(900L,replayWin.GetType().GetField("bonusCents",Public).GetValue(replayWin));
             Assert.IsTrue((bool)replayWin.GetType().GetField("replay",Public).GetValue(replayWin));
             foreach (bool won in new[]{false,true})

@@ -181,9 +181,9 @@ namespace HayChoriYPaty
                     "• SALDO DEL MERCADO: tu plata guardada, para mercadería y permisos. Arrancás con " +
                     HelpMoney(game.Balance.market.startingBalanceCents) + ".")
                 .Add(HelpIcon.Star, 0, "CUANDO GANÁS",
-                    "Primera victoria en la cancha: cobrás el " + StreetMarket.SalesPayoutPercent(0, true, false) + " % de todo lo que " +
-                    "vendiste, más las monedas que te sobraron.\nSi la repetís: el " + StreetMarket.SalesPayoutPercent(0, true, true) +
-                    " %, más las que sobraron.")
+                    "Cobrás el " + StreetMarket.VictorySalesPercent + " % de todo lo que vendiste, más las monedas que te sobraron, " +
+                    "más el TIEMPO: cada segundo que quede en el reloj vale $" + StreetMarket.TimeBonusPesosPerSecondPerLevel +
+                    " × el número de la cancha.\nRepetir una cancha paga igual.")
                 .Add(HelpIcon.Coin, 0, "LA RULETA",
                     "Al ganar podés tocar COBRAR, o MULTIPLICAR: mirás un video y frenás la aguja. Puede salir " +
                     string.Join(", ", multipliers) + ". Nunca perdés lo ganado.")

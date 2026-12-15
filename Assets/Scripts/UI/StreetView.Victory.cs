@@ -838,16 +838,24 @@ namespace HayChoriYPaty
         {
             StreetMarketResult r=game.Market!=null?game.Market.LastResult:null;
             if(r==null)return;
-            int salesPercent=StreetMarket.SalesPayoutPercent(r.level,r.won,r.replay);
+            int salesPercent=StreetMarket.SalesPayoutPercent(r.level,r.won);
             string line1=salesPercent>0?"VENTAS "+FormatMarketMoney(r.grossSalesCents)+" → "+salesPercent+"% "+FormatMarketMoney(r.grossSalesCents/100L*salesPercent+r.grossSalesCents%100L*salesPercent/100L)
                 :"VENTAS "+FormatMarketMoney(r.grossSalesCents)+" → DERROTA: no se cobra";
-            string line2=r.won?"BONO SOBRANTE: "+FormatMarketMoney(r.leftoverCents)+" → "+FormatMarketMoney(r.bonusCents):"DERROTA: sin bono por sobrante";
+            // bonusCents holds the leftover cash plus the time prize, both already multiplied by the wheel once it resolves.
+            long leftoverShare=r.timeBonusCents<=0?r.bonusCents
+                :r.chulengoPending?r.leftoverCents:StreetChulengo.ScaleCents(r.leftoverCents,r.chulengoMultiplierNumerator);
+            string line2=r.won?"BONO SOBRANTE: "+FormatMarketMoney(r.leftoverCents)+" → "+FormatMarketMoney(leftoverShare):"DERROTA: sin bono por sobrante";
+            string timeLine=!r.won?"DERROTA: sin premio por tiempo"
+                :r.timeLeftSeconds<=0?"TIEMPO: no sobró nada"
+                :"TIEMPO: "+r.timeLeftSeconds+" s × "+FormatMarketMoney(StreetMarket.TimeBonusCentsPerSecond(r.level))+" → "+FormatMarketMoney(r.bonusCents-leftoverShare);
             string line3="VENTAS RECONOCIDAS: "+FormatMarketMoney(r.recognizedSalesCents);
             string line4="REPOSICIÓN: "+FormatMarketMoney(r.progressionBonusCents);
             string line5="INGRESO NUEVO: "+FormatMarketMoney(r.earnedCents);
             string line6="SALDO ACTUAL: "+FormatMarketMoney(r.totalBalanceCents);
             string line7=game.TicketRewardAppliedForCurrentVictory?"¡GANASTE 1 TICKET! · SALDO: "+game.TicketBalance:"";
-            string[] lines={line1,line2,line4,line3,line5,line6,line7};
+            // The legacy restocking top-up only takes a row in the old receipts that have one.
+            string[] lines=r.progressionBonusCents>0?new[]{line1,line2,timeLine,line4,line3,line5,line6,line7}
+                :new[]{line1,line2,timeLine,line3,line5,line6,line7};
             int oldSize=small.fontSize;
             TextAnchor oldAlignment=small.alignment;
             bool oldWordWrap=small.wordWrap;
@@ -862,7 +870,7 @@ namespace HayChoriYPaty
                 Rect lineBounds=new Rect(textX,bounds.y+row*i,textWidth,row);
                 small.fontSize=13;
                 while(small.fontSize>10 && small.CalcSize(new GUIContent(lines[i])).x>lineBounds.width) small.fontSize--;
-                small.normal.textColor = i == 6 && !string.IsNullOrEmpty(lines[i]) ? new Color(.08f,.42f,.17f) : new Color(.24f,.10f,.035f);
+                small.normal.textColor = i == lines.Length-1 && !string.IsNullOrEmpty(lines[i]) ? new Color(.08f,.42f,.17f) : new Color(.24f,.10f,.035f);
                 Label(lineBounds,lines[i],small);
             }
             small.normal.textColor=oldColor;

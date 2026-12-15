@@ -312,13 +312,15 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        // Plan D (2026-12-06): first victory 50 % of sales, replay 35 %, plus 1 × the leftover cash.
+        // 2026-12-15: every victory pays 30 % of sales, plus 1 × the leftover cash and the time prize.
         private static void AssertFullPayout(object result)
         {
             long gross = (long)Get(result, "grossSalesCents");
-            int percent = (bool)Get(result, "replay") ? 35 : 50;
+            const int percent = 30;
             long share = gross / 100L * percent + gross % 100L * percent / 100L;
-            long leftover = (long)Get(result, "leftoverCents");
+            long leftover = (long)Get(result, "leftoverCents") + (long)Get(result, "timeBonusCents");
+            long perSecond = (long)Runtime("StreetMarket").GetMethod("TimeBonusCentsPerSecond").Invoke(null, new object[] { (int)Get(result, "level") });
+            Assert.AreEqual((int)Get(result, "timeLeftSeconds") * perSecond, Get(result, "timeBonusCents"));
             Assert.AreEqual(share, Get(result, "recognizedSalesCents"));
             Assert.AreEqual(leftover, Get(result, "bonusCents"));
             Assert.AreEqual(share + leftover + (long)Get(result, "progressionBonusCents"), Get(result, "earnedCents"));

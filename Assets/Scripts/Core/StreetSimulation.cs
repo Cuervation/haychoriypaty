@@ -626,8 +626,8 @@ namespace HayChoriYPaty
         public float WorkRate { get { return (1f + SpeedLevel * balance.speedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Cocacolero) : 1f); } }
         // 2026-12-14 (a pedido): in every level each speed upgrade gives cooks +6 % (×1.54 at nine) and everyone else
         // +10 % (×1.90), covering cooking, drink prep, walking, pickup and handoff.
-        // A level that only hires cooks shows their step on the speed card.
-        private bool HasNonCookRoles => UsesActiveCooks || IsProductAvailable(4) || IsProductAvailable(5) || IsProductAvailable(6);
+        // The speed card shows both rates, or only the cooks' one in a level that only hires cooks.
+        public bool HasNonCookRoles => UsesActiveCooks || IsProductAvailable(4) || IsProductAvailable(5) || IsProductAvailable(6);
         public float SpeedIncreasePerUpgrade => HasNonCookRoles ? balance.speedIncrease : StreetBalance.CookSpeedIncrease;
         public float SpeedCardRate => HasNonCookRoles ? WorkRate : CookWorkRate;
         public float CookWorkRate { get { return (1f + SpeedLevel * StreetBalance.CookSpeedIncrease) * (IsBonusTrack && bonusTrack != null ? bonusTrack.ProductionMultiplier(StreetWorkerRole.Parrillero) : 1f); } }

@@ -232,11 +232,9 @@ namespace HayChoriYPaty
 
         private void DrawPilgrimSpeedCard(Rect bounds, int cost, int speedLevel, bool available)
         {
-            float increase = game.Balance.speedIncrease;
-            string multiplier = (1f + speedLevel * increase).ToString("0.00").Replace('.', ',');
-            string speedStep = SpeedStepLabel(increase);
-            // Same text as Boca's Upgrade(): one line on the wide cards, two on the compact ones.
-            string status = bounds.width < 200f ? "×" + multiplier + "\n" + speedStep : "×" + multiplier + "  ·  " + speedStep;
+            // Same text as Boca's Upgrade(): every Tower Defense hires cooks and others, so both rates are shown.
+            string status = SpeedRatesLabel(1f + speedLevel * StreetBalance.CookSpeedIncrease,
+                1f + speedLevel * game.Balance.speedIncrease);
             DrawPilgrimUpgradeCard(bounds, TowerDefenseSpeedAction, true, false, "VELOCIDAD", status,
                 cost, available, speedArrows, SpeedArrowBounds);
         }
@@ -266,6 +264,7 @@ namespace HayChoriYPaty
             Rect statusBounds = speed ? UpgradeSpeedStatusBounds(r) : UpgradeStatusBounds(r);
             int statusSize = upgradePercent.fontSize;
             if (compact) upgradePercent.fontSize = speed ? 12 : 13;
+            if (status.IndexOf('\n') >= 0) upgradePercent.fontSize = compact ? 12 : 13;
             upgradePercent.fontSize = FitUpgradeStatusFontSize(upgradePercent, status, statusBounds.width);
             UpgradeOutline(statusBounds, status, upgradePercent, new Color(.55f, .90f, 1f));
             upgradePercent.fontSize = statusSize;

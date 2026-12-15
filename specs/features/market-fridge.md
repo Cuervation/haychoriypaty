@@ -331,6 +331,23 @@ Permisos por posición (habilitación + contribución): All Boys $0 · Chicago $
 
 El puente de permisos antes de la primera victoria (más arriba) sigue vigente pero queda sin efecto práctico, porque All Boys ya no pide permisos. El recibo de resultado muestra el porcentaje aplicado («VENTAS $x → 35 % $y» o «DERROTA: no se cobra»). El pie de PERMISOS avisa que se pierden al cambiar de cancha o perder; en niveles exentos dice «Este nivel no pide permisos».
 
+## Premio de la victoria: ventas, caja y tiempo — 2026-12-15 (vigente)
+
+Pedido del usuario. **Reemplaza solo el cobro de victoria del Plan D** (50 % / 35 %); el resto del Plan D sigue igual.
+
+| Pieza | Regla |
+|---|---|
+| Ventas | **30 %** de las ventas brutas, igual la primera vez que repitiendo (`StreetMarket.VictorySalesPercent`). |
+| Caja | 1 × las monedas sobrantes. |
+| Tiempo | segundos que quedan en el reloj (redondeados hacia arriba, como los muestra el reloj) × **$2** × número de la cancha en el selector, de 1 a 15 (`StreetMarket.TimeBonusCents`). |
+| Derrota o abandono | No cobra nada. |
+| Tower Defense | Sin cambios: ninguna moneda (no tienen reloj). |
+| Chulengo | Multiplica el total, tiempo incluido. |
+
+El premio por tiempo viaja dentro de `bonusCents` (y de `leftoverBonusCents` en la partida guardada en la nube), así las reglas de Firestore no cambian; `timeBonusCents` y `timeLeftSeconds` solo describen el recibo, que muestra una fila TIEMPO.
+
+Riesgo aceptado, sin medir con partidas: comparado con el 50 % anterior, con poco tiempo sobrante se cobra menos, y en las canchas iniciales también con tiempo (All Boys con 22 s: $344 contra $500, sin contar la caja). Quien no llegue a pagar la cancha siguiente puede repetir una ganada, que no pide mercadería.
+
 ## Economía Plan D «TD dan tickets y niveles normales dan monedas» — 2026-12-06 (vigente)
 
 Pedido y aprobado por el usuario el 2026-12-06 («Sí, implementalo») sobre la propuesta [ECONOMIA_PLAN_D_2026-12-06](../../docs/design/ECONOMIA_PLAN_D_2026-12-06.md). Supersede de Plan C el cobro de victoria, el cobro TD, los permisos y los tickets; el resto de Plan C sigue igual. Las cifras son de un modelo, no de partidas con personas.

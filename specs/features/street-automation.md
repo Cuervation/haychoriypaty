@@ -625,7 +625,7 @@ While the round is Playing, every upgrade card uses the same rounded double-whit
 
 ### Dynamic status ribbon — selected option 1 (2026-10-05)
 
-The user selected a compact status ribbon directly below each card title. Speed displays its current multiplier alongside the next-upgrade indicator (`+10%`, or `+6%` in a level that only hires cooks); the helper card displays the current team size. Remove the redundant standalone team/speed footer. Keep the gold price plate, dynamic prices (including four digits), purchase logic, and touch target unchanged.
+The user selected a compact status ribbon directly below each card title. Speed displays its current multiplier alongside the next-upgrade indicator (since 2026-12-15: `Cocina ×n` and `Resto ×n` when the level hires both, `×n · +6%` when it only hires cooks; before, it showed only the non-cook figure); the helper card displays the current team size. Remove the redundant standalone team/speed footer. Keep the gold price plate, dynamic prices (including four digits), purchase logic, and touch target unchanged.
 
 - [x] Runtime values render inside the corresponding card status row.
 - [x] Existing cost plate and card tap bounds remain unchanged.
@@ -916,7 +916,7 @@ Validation: 25 distinct focused EditMode cases and 8 distinct PlayMode cases pas
 
 ## Chicago parrilla capacity refresh — 2026-10-06
 
-The established station order stays Coca barrel left → centered parrilla → finished-chori table right. Chicago now uses `street-parrilla-large-v4`, with four clear chorizo rows (one more than the former three-row art), small bread rolls matching chorizo scale, and a modest 10% increase in displayed width. The grill stays centered on the shared y=686 baseline with 56.08px visible side gaps; barrel/table offsets and their side approach/pickup points remain paired so each worker can reach its own station without crossing the grill. No recipes, quantities, prices, goals, timers, hiring, FIFO, order handling or HUD behavior changed.
+The established station order stays Coca barrel left → centered parrilla → finished-chori table right. Chicago used `street-parrilla-large-v4` (archived 2026-12-15; the modular kitchen draws its grill), with four clear chorizo rows (one more than the former three-row art), small bread rolls matching chorizo scale, and a modest 10% increase in displayed width. The grill stays centered on the shared y=686 baseline with 56.08px visible side gaps; barrel/table offsets and their side approach/pickup points remain paired so each worker can reach its own station without crossing the grill. No recipes, quantities, prices, goals, timers, hiring, FIFO, order handling or HUD behavior changed.
 
 - [x] Four-row transparent artwork imported at 2170×725, no baked checkerboard, Android RGBA32.
 - [x] Focused Game-view and pickup-route checks pass; visual screenshot: `Logs/Acceptance/ChicagoGrill-20261006/chicago-four-row-grill-review.png`.
