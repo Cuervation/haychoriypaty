@@ -1,3 +1,13 @@
+# Android — 2026-12-15: APK Development de `f5a7b4b` (premio con tiempo, tarjeta de velocidad, despedida de TD y APK más liviana) (**BUILD/ARTEFACTO/INSTALACIÓN PASS**)
+
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-77746d0551`, Android Development, `arm64-v8a`, **compilación limpia** (`clean_build`): **Succeeded en 698 s, 0 errores / 11 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-premio-20261215.apk`, **153111131 bytes** (antes 300880079), SHA-256 `01f2c26b52063fd6c76b01622efea566dd93f1b723364037c109e6c0dc8bb72f`. **PASS:** `aapt` (`com.haychoriypaty.game`, `0.2.83`/code `85`), firma Android Debug y `zipalign`. No es una release de Play Store.
+
+La compilación incremental deja huecos dentro del archivo: la primera APK de este mismo commit pesó 300879224 bytes con 153 MB de contenido. Para medir o entregar el peso real hay que compilar limpio.
+
+**Instalación:** `adb install -r` en el Motorola Edge 60 Fusion, **Success**, con los datos conservados. No se abrió ni se probó en el teléfono.
+
+**Pruebas:** EditMode completa 1708: 1679 aprobadas, 24 salteadas y 5 fallas (cuatro previas: tres medidas de mural a 610×1356 y la prueba de reglas de la Liga; y una nueva por el premio: `FreshLevelOneVictoryMustFundLevelTwoMinimumRestock`, donde la primera victoria deja $1454 y armar Nueva Chicago pide $1500; queda a decisión). PlayMode de Ayuda, campaña y colocación en Tower Defense, 140: 88 aprobadas, 51 salteadas y 1 falla previa en una captura (`LosRedondosCocacoleroCrouchFrames`).
+
 # Android — 2026-12-15: APK Development de `494c4db` (velocidad +10 %/+6 %, hinchas de Chicago, caminata en diagonal) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
 
 Unity 6000.6.3f1 BuildPipeline por MCP, job `build-35c264f757`, Android Development, `arm64-v8a`: **Succeeded en 398 s, 0 errores / 11 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-hinchas-20261215.apk`, **300880079 bytes**, SHA-256 `b4d9f08e6b649618b5434ff577512bb7e527f00b72cc8c217d4a5c845db2a8d5`. **PASS:** `aapt` (`com.haychoriypaty.game`, `0.2.83`/code `85`, min API 26, target API 36), firma Android Debug y `zipalign`. No es una release de Play Store.
