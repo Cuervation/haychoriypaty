@@ -1,3 +1,9 @@
+# Android — 2026-12-14: APK Development de `2432ae0` (Ayuda agrupada, Barrio sin engranaje, metas nuevas de Ferro) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
+
+Unity 6000.6.3f1 BuildPipeline por MCP, job `build-ac875368c3`, Android Development, `arm64-v8a`: **Succeeded en 466 s, 0 errores / 7 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-barrio-20261214.apk`, **300885727 bytes**, SHA-256 `5eb32f4f417ae8bc9af047a220639ae7bc6acd5986e6c321f1bbe311fbac9340`. `com.haychoriypaty.game` 0.2.83 / código 85, API 26–36, firma **Android Debug**: solo para pruebas, no distribuir. Compilada con los ajustes locales sin commit de `ProjectSettings` y `PC_RPAsset`. No instalada ni probada en un celular.
+
+Pruebas previas: EditMode completo 1704 casos, 1674 PASS, 24 omitidos, 6 FAIL; uno era una prueba que todavía pedía el ícono del engranaje (corregida y repetida: 5/5 PASS) y los otros cinco ya fallaban antes (tres medidas de mural, una auditoría de Racing y la prueba de reglas de ranking).
+
 # Android — 2026-12-14: APK Development de `e890002` (Ayuda del Barrio, mesas llenas, despedida en Tower Defense, permisos juntos) (**BUILD/ARTEFACTO PASS; INSTALACIÓN NOT_RUN**)
 
 Unity 6000.6.3f1 BuildPipeline por MCP, job `build-7667c5e556`, Android Development, `arm64-v8a`: **Succeeded en 487 s, 0 errores / 7 advertencias**. APK ignorada por Git: `Builds/Android/Archive/HayChoriYPaty-0.2.83-code85-ayuda-20261214.apk`, **300879514 bytes**, SHA-256 `83d628fee57ce8f72bc23c3249a88be3a3fbb00aeea13988b4de3c02d77bec05`. `com.haychoriypaty.game` 0.2.83 / código 85, target API 36, firma **Android Debug**: solo para pruebas, no distribuir. Compilada con los ajustes locales sin commit de `ProjectSettings` y `PC_RPAsset`. No instalada ni probada en un celular.
