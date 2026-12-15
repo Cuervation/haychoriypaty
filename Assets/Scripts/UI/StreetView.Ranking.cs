@@ -222,13 +222,14 @@ namespace HayChoriYPaty
         private void DrawRankingScreen()
         {
             DrawIntroScreen(hubBackdrop, new Color(.42f, .42f, .42f, 1f), ScaleMode.ScaleAndCrop);
-            DrawIntroScreen(Texture2D.whiteTexture, new Color(.025f, .018f, .012f, .72f), ScaleMode.StretchToFill);
+            DrawIntroScreen(Texture2D.whiteTexture, new Color(.025f, .018f, .012f, .55f), ScaleMode.StretchToFill);
             float height = logicalCanvasHeight;
             // Screens with a main button keep room for it above "VOLVER AL BARRIO" instead of overlapping the frame.
             bool mainButton = rankingTab == RankingTab.General &&
                 (rankingState == RankingState.NeedNickname || rankingState == RankingState.Unavailable || rankingState == RankingState.Error);
             Rect panel = RankingBoardBounds(height);
             if (mainButton) panel.height -= 64f;
+            DrawPersianaPanel(panel);
             DrawRankingHeader(panel);
             if (rankingState != RankingState.Paused) DrawRankingTabs(panel);
 
@@ -258,12 +259,12 @@ namespace HayChoriYPaty
                 RankingLevelTabAction);
         }
 
+        // Orange capsule for the selected tab and navy for the other, as in the «Persiana» design (2026-12-15).
         private void DrawRankingTab(Rect bounds, string label, bool selected, int action)
         {
-            // Orange for the selected tab and dark plank for the other, as in the chapa design (2026-12-15).
-            RankingPill(bounds, selected ? new Color(.97f, .62f, .11f) : Srgb(.43f, .24f, .12f, .95f));
-            RankingOutlined(new Rect(bounds.x + 6, bounds.y, bounds.width - 12, bounds.height), label,
-                17, selected ? Color.white : new Color(.98f, .88f, .70f), ChapaGoldOutline);
+            DrawPersianaCap(bounds, selected ? PersianaOrange : PersianaNavy, selected ? PersianaOrangeRim : PersianaNavyRim);
+            RankingOutlined(new Rect(bounds.x + 6, bounds.y - 1, bounds.width - 12, bounds.height), label, 17, Color.white,
+                selected ? PersianaOutline : PersianaBlueOutline);
             if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
         }
 
@@ -290,11 +291,11 @@ namespace HayChoriYPaty
             DrawRankingLevelArrow(next, "›", RankingNextLevelAction);
             string club = StreetSimulation.LevelDisplayNames[levelId].Split('/')[0].Trim().ToUpperInvariant();
             club = CampaignLevelCaption(levelId) + " · " + club;
-            // Chapa style (2026-12-15): the level name sits on a dark plank between two light-plank arrows.
+            // «Persiana» style (2026-12-15): the level name sits on a navy plate between two orange arrows.
             Rect header = RankingLevelHeaderBounds(panel);
-            DrawChapaPlank(header, ChapaDarkPlankFace, false);
-            RankingOutlined(new Rect(header.x + 8f, header.y, header.width - 16f, header.height - 5f), club, 18,
-                RankingGold, ChapaGoldOutline);
+            DrawPersianaPlate(header);
+            RankingOutlined(new Rect(header.x + 8f, header.y, header.width - 16f, header.height - 4f), club, 18,
+                PersianaGoldText, PersianaOutline);
 
             if (levelRankingState == RankingState.Loading || levelRankingState == RankingState.Idle)
             {
@@ -360,15 +361,15 @@ namespace HayChoriYPaty
                 DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true, towerDefense);
             else
             {
-                DrawChapaBrass(ownRow);
-                MarketText(new Rect(ownRow.x + 24f, ownRow.y, ownRow.width - 48f, ownRow.height - 6f), noRecord, 16, ChapaBrassInk);
+                DrawPersianaPlate(ownRow);
+                RankingOutlined(new Rect(ownRow.x + 24f, ownRow.y, ownRow.width - 48f, ownRow.height - 6f), noRecord, 16, PersianaGoldText, PersianaOutline);
             }
         }
 
         private void DrawRankingLevelArrow(Rect bounds, string glyph, int action)
         {
-            DrawChapaPlank(bounds, ChapaPlankFace, false);
-            RankingOutlined(new Rect(bounds.x, bounds.y - 2f, bounds.width, bounds.height - 3f), glyph, 34, Color.white, ChapaGoldOutline);
+            DrawPersianaCap(bounds, PersianaOrange, PersianaOrangeRim);
+            RankingOutlined(new Rect(bounds.x, bounds.y - 2f, bounds.width, bounds.height), glyph, 34, Color.white, PersianaOutline);
             if (GUI.Button(LayoutRect(bounds), GUIContent.none, invisible)) NativeAction(action);
         }
 
@@ -392,97 +393,83 @@ namespace HayChoriYPaty
         private void DrawRankingLevelColumnHeaders(Rect panel, int index, bool towerDefense)
         {
             Rect header = RankingLevelColumnHeaderBounds(panel, index);
-            header.width -= 10f; // same right inset as the plank rows' times
+            header.width -= 12f; // same right inset as the rows' times
             var columns = RankingLevelRowColumns(header, towerDefense, 1);
             Color ink = new Color(.98f, .90f, .74f);
             int size = header.width < 300f ? 13 : 15;
-            RankingOutlined(columns.name, "NOMBRE", size, ink, ChapaGoldOutline, TextAnchor.MiddleLeft);
-            RankingOutlined(columns.metric, towerDefense ? "CLIENTES · TIEMPO" : "TIEMPO", size, ink, ChapaGoldOutline, TextAnchor.MiddleRight);
+            RankingOutlined(columns.name, "NOMBRE", size, ink, PersianaBlueOutline, TextAnchor.MiddleLeft);
+            RankingOutlined(columns.metric, towerDefense ? "CLIENTES · TIEMPO" : "TIEMPO", size, ink, PersianaBlueOutline, TextAnchor.MiddleRight);
         }
 
+        // Same cards as the general table (2026-12-15, «Persiana»): podium cards with a metal rim and coin, cream cards for
+        // the rest, and the player's own mark on the navy plate.
         private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine, bool towerDefense)
         {
-            // Same planks as the general table (2026-12-15): podium on light planks with a metal coin, the rest on dark
-            // planks, and the player's own mark on the brass bar.
             bool top3 = !mine && rank >= 1 && rank <= 3;
-            bool rivets = top3 && row.height >= 44f;
-            if (mine) DrawChapaBrass(row);
-            else DrawChapaPlank(row, top3 ? ChapaPlankFace : ChapaDarkPlankFace, rivets);
+            if (mine) DrawPersianaPlate(row);
+            else DrawPersianaCard(row, top3 ? PersianaMetalRim[(int)rank - 1] : PersianaCardRim, false);
             int font = row.width < 300f ? 13 : 17;
             string place = rank > 0 ? (mine ? "#" : "") + rank : "—";
             string name = string.IsNullOrEmpty(entry.nickname) ? "HINCHA" : entry.nickname;
-            // The brass bar has a screw at each end: its text starts and ends clear of them.
-            Rect face = mine ? new Rect(row.x + 14f, row.y, row.width - 32f, row.height - 6f)
-                : new Rect(row.x, row.y, row.width - (rivets ? 22f : 10f), row.height - 7f); // clear of the iron rim and rivets
+            Rect face = new Rect(row.x + (mine ? 8f : 0f), row.y, row.width - (mine ? 20f : 12f), row.height - 6f);
             var columns = RankingLevelRowColumns(face, towerDefense, place.Length);
             string mark = LevelRankingMarkText(towerDefense, entry.customers, entry.milliseconds);
             if (top3)
             {
                 float coin = Mathf.Min(columns.place.width - 4f, face.height - 6f);
-                DrawChapaPlaceCoin(new Rect(columns.place.center.x - coin * .5f, face.y + (face.height - coin) * .5f + 1f, coin, coin), (int)rank);
+                DrawPersianaCoin(new Rect(columns.place.center.x - coin * .5f, face.y + (face.height - coin) * .5f, coin, coin), (int)rank);
             }
-            else if (mine) MarketText(columns.place, place, font, ChapaBrassInk);
-            else RankingOutlined(columns.place, place, font + 2, rank > 0 ? RankingGold : new Color(.85f, .76f, .62f), ChapaGoldOutline);
+            else if (mine) RankingOutlined(columns.place, place, font, PersianaGoldText, PersianaOutline);
+            else MarketText(columns.place, place, font, PersianaLabel);
             if (mine)
             {
-                MarketText(columns.name, name, font, ChapaBrassInk, TextAnchor.MiddleLeft);
-                MarketText(columns.metric, mark, font, ChapaBrassInk, TextAnchor.MiddleRight);
+                RankingOutlined(columns.name, name, font, PersianaGoldText, PersianaOutline, TextAnchor.MiddleLeft);
+                RankingOutlined(columns.metric, mark, font, PersianaGoldText, PersianaOutline, TextAnchor.MiddleRight);
             }
             else
             {
-                RankingOutlined(columns.name, name, font, Color.white, ChapaGoldOutline, TextAnchor.MiddleLeft);
-                RankingOutlined(columns.metric, mark, font, RankingGold, ChapaGoldOutline, TextAnchor.MiddleRight);
+                MarketText(columns.name, name, font, top3 ? PersianaInk : PersianaLabel, TextAnchor.MiddleLeft);
+                MarketText(columns.metric, mark, font, PersianaAmber, TextAnchor.MiddleRight);
             }
         }
 
-        // Title in outlined gold between two stars, and the "Puntos de Liga" chip underneath.
+        // Title on its navy plate and the caption chip underneath (2026-12-15, «Persiana»).
         private void DrawRankingHeader(Rect panel)
         {
-            float star = 30f;
-            DrawRankingStar(new Rect(panel.x + 22, panel.y + 22, star, star));
-            DrawRankingStar(new Rect(panel.xMax - 22 - star, panel.y + 22, star, star));
             string title = rankingTab == RankingTab.Level ? "RANKING POR NIVEL" : "RANKING GENERAL";
-            RankingOutlined(new Rect(panel.x + 58, panel.y + 14, panel.width - 116, 46), title, 32, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
-            Rect chip = new Rect(panel.center.x - 150, panel.y + 62, 300, 24);
-            RankingPill(chip, new Color(0f, 0f, 0f, .42f));
+            DrawPersianaTitle(new Rect(panel.center.x - 210f, panel.y + 12f, 420f, 52f), title, 30);
+            Rect chip = new Rect(panel.center.x - 150, panel.y + 66, 300, 22);
+            RankingPill(chip, new Color(0f, .02f, .08f, .55f));
             string caption = rankingTab == RankingTab.Level ? "TOP 10 · RÉCORD PERSONAL" : "PUNTOS DE LIGA · TODOS LOS TIEMPOS";
-            MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), caption, 14, new Color(.98f, .90f, .74f));
+            MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), caption, 13, new Color(.98f, .90f, .74f));
         }
 
-        // 2026-12-15 (a pedido, opción 2 «Chapa de madera»): the 1st place takes the chapa (medallion in the porthole, place and
-        // points over the planks, apodo on the plate); 2nd to 10th are riveted planks (darker from the 4th), the player's own
-        // row is a brass bar fixed at the foot. Short screens show fewer rows instead of shrinking them below 36 units.
+        // 2026-12-15 (a pedido, opción 6 «Persiana metálica»): ten cream cards, the podium with a metal rim and coin, and the
+        // player's own row on the navy plate fixed at the foot. Short screens show fewer rows instead of shrinking them below 36.
         private void DrawRankingBoard(Rect panel)
         {
             LeaderboardSnapshot snapshot = rankingSnapshot;
-            const float ownRowHeight = 62f;
-            float ownRowTop = panel.yMax - 14 - ownRowHeight;
-            float top = panel.y + 134, bottom = ownRowTop - 36f;
-            Rect chapa = ChapaFit(new Rect(panel.x + 14, top, panel.width - 28, Mathf.Clamp((bottom - top) * .30f, 120f, 220f)));
-            LeaderboardEntryView leader = LeaderboardEntryView.From(snapshot.top.Count > 0 ? snapshot.top[0] : null);
-            DrawChapaCard(chapa, leader, RankingGold, leader.empty ? "LIBRE" : leader.nickname,
-                leader.empty ? null : RankingNumber(leader.points), leader.empty ? null : "1º");
-
-            float rowsTop = chapa.yMax + 10;
-            const int listed = LeaderboardSnapshot.TopSize - 1;
-            float pitch = Mathf.Clamp((bottom - rowsTop) / listed, 36f, 70f);
-            int fit = Mathf.Clamp(Mathf.FloorToInt((bottom - rowsTop + 6f) / pitch), 0, listed);
+            const float ownRowHeight = 58f;
+            float ownRowTop = panel.yMax - 18 - ownRowHeight;
+            float rowsTop = panel.y + 140, bottom = snapshot.me != null ? ownRowTop - 36f : panel.yMax - 14f;
+            const int listed = LeaderboardSnapshot.TopSize;
+            float pitch = Mathf.Clamp((bottom - rowsTop) / listed, 36f, 74f);
+            int fit = Mathf.Clamp(Mathf.FloorToInt((bottom - rowsTop + 7f) / pitch), 0, listed);
             for (int i = 0; i < fit; i++)
             {
-                int index = 1 + i;
-                Rect row = new Rect(panel.x + 14, rowsTop + i * pitch, panel.width - 28, pitch - 6f);
-                LeaderboardEntry entry = index < snapshot.top.Count ? snapshot.top[index] : null;
+                Rect row = new Rect(panel.x + 18, rowsTop + i * pitch, panel.width - 36, pitch - 7f);
+                LeaderboardEntry entry = i < snapshot.top.Count ? snapshot.top[i] : null;
                 // Unused places stay visible as "puesto libre" so the table reads as a table, never as made-up players.
-                DrawRankingRow(row, index + 1, LeaderboardEntryView.From(entry), entry != null && entry.uid == snapshot.me?.uid);
+                DrawRankingRow(row, i + 1, LeaderboardEntryView.From(entry), entry != null && entry.uid == snapshot.me?.uid);
             }
             if (snapshot.me != null)
             {
                 string gap = RankingGapText(snapshot);
                 float gapWidth = Mathf.Min(panel.width - 40, 22f + gap.Length * 9.2f);
                 Rect chip = new Rect(panel.center.x - gapWidth * .5f, ownRowTop - 32, gapWidth, 26);
-                RankingPill(chip, new Color(0f, 0f, 0f, .55f));
+                RankingPill(chip, new Color(0f, .02f, .08f, .65f));
                 MarketText(new Rect(chip.x + 10, chip.y, chip.width - 20, chip.height), gap, 15, new Color(.52f, 1f, .47f));
-                DrawRankingRow(new Rect(panel.x + 8, ownRowTop, panel.width - 16, ownRowHeight), snapshot.myRank, LeaderboardEntryView.From(snapshot.me), true);
+                DrawRankingRow(new Rect(panel.x + 14, ownRowTop, panel.width - 28, ownRowHeight), snapshot.myRank, LeaderboardEntryView.From(snapshot.me), true);
             }
         }
 
@@ -505,49 +492,40 @@ namespace HayChoriYPaty
 
         private void DrawRankingRow(Rect row, long rank, LeaderboardEntryView entry, bool mine)
         {
-            bool top3 = !entry.empty && rank >= 1 && rank <= 3;
-            if (mine) DrawChapaBrass(row);
-            else DrawChapaPlank(row, top3 ? ChapaPlankFace : ChapaDarkPlankFace, top3 && row.height >= 44f);
-            if (entry.empty && !mine) RankingPill(new Rect(row.x + 4, row.y + 4, row.width - 8, row.height - 11), new Color(0f, 0f, 0f, .35f), 9f);
+            bool top3 = !entry.empty && !mine && rank >= 1 && rank <= 3;
+            if (mine) DrawPersianaPlate(row);
+            else DrawPersianaCard(row, top3 ? PersianaMetalRim[(int)rank - 1] : PersianaCardRim, false, entry.empty ? .55f : 1f);
+            float face = row.height - 6f;
             string place = rank > 0 ? (mine ? "#" : "") + rank : "—";
-            // Positions into the thousands (a long way down the table) get a wider block so they never touch the avatar.
-            float faceHeight = row.height - 7f;
-            float block = place.Length > 4 ? 96f : place.Length > 3 ? 80f : 58f;
-            Color ink = mine ? ChapaBrassInk : Color.white;
-            if (top3 && !mine)
+            // Positions into the thousands (a long way down the table) get a wider block.
+            float block = place.Length > 4 ? 92f : place.Length > 3 ? 76f : 54f;
+            if (top3)
             {
-                float coin = Mathf.Min(38f, faceHeight - 8f);
-                DrawChapaPlaceCoin(new Rect(row.x + 14, row.y + (faceHeight - coin) * .5f + 1f, coin, coin), (int)rank);
+                float coin = Mathf.Min(40f, face - 8f);
+                DrawPersianaCoin(new Rect(row.x + 12, row.y + (face - coin) * .5f, coin, coin), (int)rank);
             }
-            else if (mine) MarketText(new Rect(row.x + 14, row.y, block - 14, faceHeight), place, faceHeight > 50 ? 26 : 22, ChapaBrassInk);
-            else RankingOutlined(new Rect(row.x + 10, row.y, block - 14, faceHeight), place, faceHeight > 50 ? 28 : 22,
-                entry.empty ? new Color(.85f, .76f, .62f) : RankingGold, ChapaGoldOutline, TextAnchor.MiddleCenter, 1.2f);
+            else if (mine) RankingOutlined(new Rect(row.x + 10, row.y, block - 8, face), place, face > 46 ? 24 : 20, PersianaGoldText, PersianaOutline);
+            else MarketText(new Rect(row.x + 8, row.y, block - 10, face), place, face > 46 ? 24 : 20, entry.empty ? PersianaLabel * new Color(1f, 1f, 1f, .7f) : PersianaLabel);
 
-            float avatar = Mathf.Min(42f, faceHeight - 8f);
-            Rect medallion = new Rect(row.x + block + 8, row.y + (faceHeight - avatar) * .5f + 1, avatar, avatar);
-            Color ring = mine ? new Color(.30f, .78f, .22f) : entry.empty ? new Color(.52f, .42f, .30f) : top3 ? RankingMetal((int)rank - 1) : new Color(.94f, .88f, .74f);
-            DrawRankingMedallion(medallion, ring, entry, false);
-
-            float nameX = medallion.xMax + 10, nameWidth = row.xMax - nameX - 118;
+            float nameX = row.x + block + 10, nameWidth = row.xMax - nameX - 132;
             if (entry.empty)
             {
-                MarketText(new Rect(nameX, row.y, nameWidth, faceHeight), "PUESTO LIBRE", 17, new Color(.86f, .76f, .62f), TextAnchor.MiddleLeft);
+                MarketText(new Rect(nameX, row.y, nameWidth, face), "PUESTO LIBRE", 16, PersianaLabel * new Color(1f, 1f, 1f, .7f), TextAnchor.MiddleLeft);
                 return;
             }
-            bool twoLines = faceHeight >= 40f;
-            Rect nameRect = twoLines ? new Rect(nameX, row.y + 2, nameWidth, faceHeight * .60f) : new Rect(nameX, row.y, nameWidth, faceHeight);
-            int nameSize = faceHeight > 50 ? 22 : 19;
-            if (mine) MarketText(nameRect, "VOS · " + entry.nickname, nameSize, ChapaBrassInk, TextAnchor.MiddleLeft);
-            else RankingOutlined(nameRect, entry.nickname, nameSize, Color.white, ChapaGoldOutline, TextAnchor.MiddleLeft);
+            bool twoLines = face >= 40f;
+            Rect nameRect = twoLines ? new Rect(nameX, row.y + 3, nameWidth, face * .58f) : new Rect(nameX, row.y, nameWidth, face);
+            int nameSize = face > 46 ? 22 : 18;
+            if (mine) RankingOutlined(nameRect, "VOS · " + entry.nickname, nameSize, PersianaGoldText, PersianaOutline, TextAnchor.MiddleLeft);
+            else MarketText(nameRect, entry.nickname, top3 ? nameSize : nameSize - 2, top3 ? PersianaInk : PersianaLabel, TextAnchor.MiddleLeft);
             if (twoLines)
-                MarketText(new Rect(nameX, row.y + faceHeight * .60f, nameWidth, faceHeight * .34f),
-                    entry.wonLevels + " / " + StreetLeague.MaxWonLevels + " CANCHAS", 12, mine ? ChapaBrassInk : new Color(.98f, .88f, .70f), TextAnchor.MiddleLeft);
-            // The brass bar has a screw at each end: keep the points clear of it.
-            float right = row.xMax - (mine ? 34 : 16), star = Mathf.Min(22f, faceHeight * .45f);
+                MarketText(new Rect(nameX, row.y + face * .60f, nameWidth, face * .32f),
+                    entry.wonLevels + " / " + StreetLeague.MaxWonLevels + " CANCHAS", 12, mine ? new Color(.98f, .90f, .74f) : PersianaBlue, TextAnchor.MiddleLeft);
+            float right = row.xMax - 16, star = Mathf.Min(22f, face * .45f);
             string points = RankingNumber(entry.points);
-            if (mine) MarketText(new Rect(right - 100, row.y, 100, faceHeight), points, 22, ChapaBrassInk, TextAnchor.MiddleRight);
-            else RankingOutlined(new Rect(right - 100, row.y, 100, faceHeight), points, 21, RankingGold, ChapaGoldOutline, TextAnchor.MiddleRight);
-            DrawRankingStar(new Rect(right - 100 - star, row.y + (faceHeight - star) * .5f, star, star));
+            if (mine) RankingOutlined(new Rect(right - 100, row.y, 100, face), points, 22, PersianaGoldText, PersianaOutline, TextAnchor.MiddleRight);
+            else MarketText(new Rect(right - 100, row.y, 100, face), points, top3 ? 22 : 20, PersianaAmber, TextAnchor.MiddleRight);
+            DrawRankingStar(new Rect(right - 104 - star, row.y + (face - star) * .5f, star, star));
         }
 
         private void DrawRankingNicknameForm(Rect panel, float height)
@@ -575,40 +553,44 @@ namespace HayChoriYPaty
             DrawStandardButton(RankingPrimaryBounds(height), RankingNicknameSaveAction, "ENTRAR AL RANKING", true, null, null, null, buttonOrange);
         }
 
-        // Paused, offline or failed: the player's own chapa and progress (2026-12-15, opción 2 «Chapa de madera»).
+        // Paused, offline or failed: the player's own card and progress (2026-12-15, opción 6 «Persiana metálica»).
         private void DrawRankingUnavailable(Rect panel, float height)
         {
             bool paused = rankingState == RankingState.Paused;
             bool failed = rankingState == RankingState.Error;
             StreetPlayerStatistics stats = game?.PlayerStatistics;
-            float top = panel.y + (paused ? 100f : 134f);
-            float room = panel.yMax - 14f - top;
-            // Paused (the usual case): three brass bars of personal progress; offline/failed keep one and the retry objective.
+            float top = panel.y + (paused ? 100f : 140f);
+            float room = panel.yMax - 18f - top;
+            // Paused (the usual case): three cards of personal progress; offline/failed keep one and the retry objective.
             int bars = paused ? 3 : 1;
-            float reserved = 102f + bars * 60f - 10f + (paused ? 0f : 46f);
-            Rect chapa = ChapaFit(new Rect(panel.x + 14, top, panel.width - 28, Mathf.Clamp(room - reserved, 110f, 236f)));
-            chapa.y += Mathf.Max(0f, room - reserved - chapa.height) * .4f;
+            float reserved = 102f + bars * 62f - 10f + (paused ? 0f : 46f);
+            float cardHeight = Mathf.Clamp(room - reserved, 92f, 128f);
+            Rect card = new Rect(panel.x + 18, top + Mathf.Max(0f, room - reserved - cardHeight) * .2f, panel.width - 36, cardHeight);
             FirebasePlayerSession session = FirebasePlayerSession.Instance;
             string nickname = session != null ? session.LeaderboardNickname : profilePreviewNickname;
             var own = new LeaderboardEntryView { uid = session?.AccountUid ?? "local", nickname = nickname ?? "?" };
-            DrawChapaCard(chapa, own, RankingGold, nickname ?? "HINCHA", RankingNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA");
+            DrawPersianaPlayerCard(card, own, nickname ?? "HINCHA", RankingNumber(StreetLeague.Points(stats)) + " PUNTOS DE LIGA", card.xMax - 16f);
 
-            float y = chapa.yMax + 10f;
+            float y = card.yMax + 12f;
             string title = paused ? "RANKING PAUSADO" : failed ? "NO PUDIMOS CARGAR EL RANKING" : "RANKING SIN CONEXIÓN";
-            RankingOutlined(new Rect(panel.x + 22, y, panel.width - 44, 36), title, 26, Color.white, MarketInk);
-            MarketText(new Rect(panel.x + 28, y + 38, panel.width - 56, 48),
+            RankingOutlined(new Rect(panel.x + 22, y, panel.width - 44, 36), title, 26, Color.white, PersianaBlueOutline);
+            Rect message = new Rect(panel.x + 28, y + 38, panel.width - 56, 48);
+            RankingPill(new Rect(message.x - 6, message.y, message.width + 12, message.height), new Color(0f, .02f, .08f, .5f), 10f);
+            MarketText(message,
                 paused
                     ? "El ranking público está pausado mientras protegemos las marcas. Tu progreso personal sigue disponible."
                     : failed ? "Revisá tu conexión y probá de nuevo." : "Necesitás conexión y tu sesión de Google para ver las posiciones.",
-                16, new Color(.95f, .87f, .72f));
+                16, new Color(.98f, .92f, .80f));
             string[] captions = { "CANCHAS GANADAS", "PARTIDAS GANADAS", "INSIGNIAS" };
             string[] values = { StreetLeague.WonLevels(stats) + "/" + StreetLeague.MaxWonLevels,
                 RankingNumber(stats != null ? stats.wins : 0), EarnedBadgeCount() + "/" + TotalBadgeCount };
             for (int i = 0; i < bars; i++)
-                DrawChapaBrassRow(new Rect(panel.x + 14, y + 92 + i * 60f, panel.width - 28, 50), captions[i], values[i]);
+                DrawPersianaStatRow(new Rect(panel.x + 18, y + 94 + i * 62f, panel.width - 36, 52), captions[i], values[i]);
             if (!paused)
             {
-                MarketText(new Rect(panel.x + 26, y + 148, panel.width - 52, 40), RankingObjectiveText(out int _), 16, new Color(.52f, 1f, .47f));
+                Rect objective = new Rect(panel.x + 26, y + 152, panel.width - 52, 40);
+                RankingPill(objective, new Color(0f, .02f, .08f, .5f), 10f);
+                MarketText(objective, RankingObjectiveText(out int _), 16, new Color(.52f, 1f, .47f));
                 DrawStandardButton(RankingPrimaryBounds(height), RankingRetryAction, "REINTENTAR", true, null, null, null, buttonOrange);
             }
         }
