@@ -11,7 +11,7 @@
 | CAMPO-08A | Final natural de Los Redondos y conservación de la mejor marca tras una ronda inferior. | PASS | [Ronda 32/560 a 1:17](evidencia/motorola-redondos-bonus-32-560.jpg); el ranking mantuvo 333 / 05:43.030. |
 | CAMPO-08B | Misma marca después de cerrar y reabrir el juego. | PASS | [Registro físico](evidencia/android-motorola-redondos-bonus.txt): proceso distinto y marca intacta en el Top y en la fila propia; una sola cuenta y un Motorola, sin reinstalar. |
 | CAMPO-08C | Volver a niveles tras el bonus sin perder acceso al siguiente nivel antes disponible. | PASS | Volvió al selector y San Lorenzo seguía disponible. |
-| CAMPO-08D | Pasar por el bonus sin ganar cuando el nivel siguiente aún está bloqueado. | NOT_RUN | La cuenta del Motorola ya tenía disponible San Lorenzo. El código común abre el sucesor bajo condición de victoria; hay que reproducir el caso en Unity con un guardado de prueba aislado antes de declarar bloqueo o aceptación. |
+| CAMPO-08D | Pasar por el bonus sin ganar cuando el nivel siguiente aún está bloqueado. | NOT_RUN | La cuenta del Motorola ya tenía disponible San Lorenzo; sigue sin verificarse físicamente con sucesora bloqueada. [La auditoría de Unity del 2/12](unity-autonomo-2026-12-02.md#1-avance-tras-bonus-track--fail-bloqueo-reproducido) sí reprodujo el bloqueo de progreso en tres guardados aislados. |
 
 APK de esta tanda: **0.2.83/85**, SHA-256 **d9632db3…**, coincide con `Builds/HayChoriYPaty.apk`; no es la APK `f38d115` de las pruebas anteriores. No se consultaron recibos del servidor.
 

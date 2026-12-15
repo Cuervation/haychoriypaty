@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.1439514">
+  <test-suite type="TestSuite" id="1000" name="HCYPAudit20261202" fullname="HCYPAudit20261202" runstate="Runnable" testcasecount="1470" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.143951" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="2687" name="HayChoriYPaty.EditModeTests.dll" fullname="/private/tmp/hcyp-unity-audit-20261202.nNVSTn/Project/Library/ScriptAssemblies/HayChoriYPaty.EditModeTests.dll" runstate="Runnable" testcasecount="1470" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.134161" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15445" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="2688" name="HayChoriYPaty" fullname="HayChoriYPaty" runstate="Runnable" testcasecount="1448" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.132628" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="SetUpFixture" id="1035" name="Tests" fullname="HayChoriYPaty.Tests.CloudTestSetup" classname="HayChoriYPaty.Tests.CloudTestSetup" runstate="Runnable" testcasecount="1448" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.130755" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1097" name="LaRengaCampaignTests" fullname="HayChoriYPaty.Tests.LaRengaCampaignTests" classname="HayChoriYPaty.Tests.LaRengaCampaignTests" runstate="Runnable" testcasecount="17" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.094568" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="ParameterizedMethod" id="1109" name="AuditRealBonusRoundSettlementAndNextNormalAccess" fullname="HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess" classname="HayChoriYPaty.Tests.LaRengaCampaignTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:03:05Z" duration="54.092518" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1106" name="AuditRealBonusRoundSettlementAndNextNormalAccess(9,2,&quot;Camioneros-PlazaDeMayo&quot;)" fullname="HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess(9,2,&quot;Camioneros-PlazaDeMayo&quot;)" methodname="AuditRealBonusRoundSettlementAndNextNormalAccess" classname="HayChoriYPaty.Tests.LaRengaCampaignTests" runstate="Runnable" seed="447628894" result="Failed" start-time="2026-12-02 04:02:11Z" end-time="2026-12-02 04:02:14Z" duration="2.748437" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+  Expected: True
+  But was:  False
+]]></message>
+                  <stack-trace><![CDATA[at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in /private/tmp/hcyp-unity-audit-20261202.nNVSTn/Project/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[[UNITY-AUDIT] realBonus=9; next=2; orders=32; rankingMs=111200; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+]]></output>
+              </test-case>
+              <test-case id="1107" name="AuditRealBonusRoundSettlementAndNextNormalAccess(13,11,&quot;LaRenga-AutodromoBuenosAires&quot;)" fullname="HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess(13,11,&quot;LaRenga-AutodromoBuenosAires&quot;)" methodname="AuditRealBonusRoundSettlementAndNextNormalAccess" classname="HayChoriYPaty.Tests.LaRengaCampaignTests" runstate="Runnable" seed="1341204326" result="Failed" start-time="2026-12-02 04:02:14Z" end-time="2026-12-02 04:02:16Z" duration="1.993849" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+  Expected: True
+  But was:  False
+]]></message>
+                  <stack-trace><![CDATA[at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in /private/tmp/hcyp-unity-audit-20261202.nNVSTn/Project/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[[UNITY-AUDIT] realBonus=13; next=11; orders=57; rankingMs=78770; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+]]></output>
+              </test-case>
+              <test-case id="1108" name="AuditRealBonusRoundSettlementAndNextNormalAccess(10,6,&quot;LosRedondos-Tandil&quot;)" fullname="HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess(10,6,&quot;LosRedondos-Tandil&quot;)" methodname="AuditRealBonusRoundSettlementAndNextNormalAccess" classname="HayChoriYPaty.Tests.LaRengaCampaignTests" runstate="Runnable" seed="2007651563" result="Failed" start-time="2026-12-02 04:02:16Z" end-time="2026-12-02 04:03:05Z" duration="49.336837" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+  Expected: True
+  But was:  False
+]]></message>
+                  <stack-trace><![CDATA[at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in /private/tmp/hcyp-unity-audit-20261202.nNVSTn/Project/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[[UNITY-AUDIT] realBonus=10; next=6; orders=72; rankingMs=122140; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/celestino/Library/Application Support/HCYPAuditSandbox/HCYPAudit20261202/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,695 @@
+// TEMPORARY (2026-12-15): headless campaign simulation of learning players. Not part of the game; delete after the run.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace HayChoriYPaty.EditorTools
+{
+    public static class TmpPlayerSimulation
+    {
+        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private const int MaxAttemptsPerLevel = 20, MaxBocaAttempts = 20, MaxFarmInARow = 20;
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        private static readonly string[] RoleNames = { "parrillero", "premium", "cocacolero", "fernetero", "mozo" };
+        private static readonly StreetWorkerRole[] Roles =
+        {
+            StreetWorkerRole.Parrillero, StreetWorkerRole.ParrilleroPremium, StreetWorkerRole.Cocacolero,
+            StreetWorkerRole.Fernetero, StreetWorkerRole.Mozo
+        };
+
+        private static IEnumerator run;
+        private static StreetBalance balance;
+        private static StreamWriter attempts, players;
+        private static string outDir;
+        private static readonly Dictionary<int, TdDraft> drafts = new Dictionary<int, TdDraft>();
+        public static string Status = "idle";
+
+        private sealed class TdDraft
+        {
+            public TowerDefenseLevelConfig Config; public TowerDefenseRouteGeometryConfig Route;
+            public float Pixel; public Vector2 First, Second;
+        }
+
+        private enum Style { AlAzar, LoMasBarato, VelocidadPrimero, EquipoPrimero, Equilibrado, CuelloDeBotella, PlanPropio }
+
+        // A player's own plan: what they hire first, how early they buy speed and when they save up. Tuned by trial and error.
+        private sealed class Plan
+        {
+            public float[] Weight = { 1f, 1f, 1f, 1f, .5f };
+            public int SpeedEarly = 2; public float SpeedPull = .8f, Save = 2f, Backlog = .1f;
+            public Plan Clone() => new Plan { Weight = (float[])Weight.Clone(), SpeedEarly = SpeedEarly, SpeedPull = SpeedPull, Save = Save, Backlog = Backlog };
+            public Plan Mutate(System.Random r, float size)
+            {
+                Plan n = Clone();
+                for (int i = 0; i < n.Weight.Length; i++)
+                    if (r.NextDouble() < .45) n.Weight[i] = Mathf.Clamp(n.Weight[i] * Mathf.Exp(((float)r.NextDouble() * 2f - 1f) * size), .1f, 6f);
+                if (r.NextDouble() < .5) n.SpeedEarly = Mathf.Clamp(n.SpeedEarly + (r.NextDouble() < .5 ? -1 : 1), 0, 9);
+                if (r.NextDouble() < .4) n.SpeedPull = Mathf.Clamp(n.SpeedPull * Mathf.Exp(((float)r.NextDouble() * 2f - 1f) * size), .1f, 5f);
+                if (r.NextDouble() < .3) n.Save = Mathf.Clamp(n.Save * Mathf.Exp(((float)r.NextDouble() * 2f - 1f) * size), 1f, 6f);
+                if (r.NextDouble() < .3) n.Backlog = Mathf.Clamp(n.Backlog + ((float)r.NextDouble() * 2f - 1f) * size * .3f, 0f, 1f);
+                return n;
+            }
+        }
+
+        private sealed class Player
+        {
+            public int Id; public System.Random Rng; public Style Style; public string StartStyle;
+            public float Reaction, StartReaction, Floor, Learn, Explore, Notice;
+            public bool Spins, UsesTickets; public int TdPatience, TdWins, TdSkipped, TicketRuns;
+            public readonly Dictionary<Style, float> Score = new Dictionary<Style, float>();
+            public readonly Dictionary<Style, int> Uses = new Dictionary<Style, int>();
+            public readonly Dictionary<int, float> Memory = new Dictionary<int, float>(); // level*10+role: shortage seen there
+            public int Attempts, Wins, Losses, Farms, StyleChanges;
+            public Plan General = new Plan(), Current;
+            public readonly Dictionary<int, Plan> Best = new Dictionary<int, Plan>();
+            public readonly Dictionary<int, float> BestScore = new Dictionary<int, float>();
+            public readonly Dictionary<int, Style> LevelStyle = new Dictionary<int, Style>();
+            public readonly Dictionary<int, Style> WonStyle = new Dictionary<int, Style>();
+            public readonly Dictionary<int, float> WinValue = new Dictionary<int, float>(); // pesos per second of the last win in each normal level
+            public double PlaySeconds;
+            public float U(float a, float b) => a + (float)Rng.NextDouble() * (b - a);
+        }
+
+        private sealed class Row
+        {
+            public int Position, Level, AttemptOnLevel; public bool Td, Replay, Won; public string Name, Style, Reason = "";
+            public float Reaction, Elapsed, Remaining, Duration, Progress;
+            public long Before, Permits, Ingredients, AfterRound, After, Sales, Leftover, PrizeSales, PrizeLeft, PrizeTime;
+            public float Wheel = 1f; public int Speed, Customers, TotalCustomers; public long Tickets;
+            public int[] Hires = new int[5]; public float[] Missing = new float[5];
+        }
+
+        // ------------------------------------------------------------------ entry points
+        public static void Begin(string directory, int fromUser, int toUser)
+        {
+            Stop();
+            outDir = directory;
+            Directory.CreateDirectory(outDir);
+            foreach (var f in new[] { "done.txt", "error.txt" }) if (File.Exists(Path.Combine(outDir, f))) File.Delete(Path.Combine(outDir, f));
+            Prepare();
+            attempts = new StreamWriter(Path.Combine(outDir, "intentos.csv"), false, new UTF8Encoding(true));
+            players = new StreamWriter(Path.Combine(outDir, "jugadores.csv"), false, new UTF8Encoding(true));
+            attempts.WriteLine("jugador;intento_global;posicion;cancha;tipo;intento_en_cancha;repeticion_para_juntar;estilo;reaccion_s;resultado;" +
+                "saldo_antes;gasto_permisos;gasto_ingredientes;ventas;caja_sobrante;segundos_jugados;segundos_que_sobraron;reloj_de_la_cancha;" +
+                "premio_30pct_ventas;premio_caja;premio_tiempo;ruleta;premio_total;saldo_final;avance_pct;velocidad_nivel;" +
+                "parrilleros_contratados;premium_contratados;cocacoleros_contratados;ferneteros_contratados;mozos_contratados;clientes_atendidos;clientes_del_nivel;tickets");
+            players.WriteLine("jugador;estilo_inicial;estilo_final;cambios_de_estilo;reaccion_inicial_s;reaccion_final_s;usa_ruleta;usa_tickets;resultado;" +
+                "canchas_ganadas;posicion_alcanzada;td_ganados;td_pasados_sin_ganar;paciencia_td;intentos;victorias;derrotas;repeticiones_por_plata;partidas_de_tickets;intentos_en_boca;saldo_final;tickets_finales;horas_de_juego");
+            run = RunAll(fromUser, toUser);
+            EditorApplication.update += Pump;
+            Status = "running";
+        }
+
+        public static string Probe(int level, int tries, int seed)
+        {
+            Prepare();
+            var rng = new System.Random(seed);
+            Plan best = new Plan(); float bestScore = -1f; int wins = 0; var line = new StringBuilder();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int t = 0; t < tries && clock.Elapsed.TotalSeconds < 15; t++)
+            {
+                Plan plan = t < 40 || bestScore < 0 ? new Plan().Mutate(rng, 1.2f).Mutate(rng, 1.2f).Mutate(rng, 1.2f) : best.Mutate(rng, .35f);
+                var sim = new StreetSimulation(balance, level, 5f);
+                var p = new Player { Rng = new System.Random(seed + t), Style = Style.PlanPropio, Current = plan, Notice = 1f, Reaction = .5f, Attempts = 10 };
+                sim.StartRound();
+                float time = 0f, next = .5f; int guard = 0;
+                while (sim.Phase == RoundPhase.Playing && guard++ < 20000)
+                {
+                    sim.Step(.25f); time += .25f;
+                    if (time < next) continue;
+                    next = time + .5f;
+                    var roles = new List<Option>();
+                    for (int r = 0; r < Roles.Length; r++)
+                    {
+                        if (!sim.HasRole(Roles[r])) continue;
+                        var o = new Option { Role = r, Cost = sim.HireCostForRole(Roles[r]), Count = sim.WorkerCount(Roles[r]) };
+                        for (int product = 0; product < 7; product++)
+                            if (RoleServes(Roles[r], product, sim.UsesActiveCooks)) o.Goal += Math.Max(0, sim.GetProductGoal(product) - sim.GetProductDelivered(product));
+                        roles.Add(o);
+                    }
+                    Choose(p, roles, time, sim.CanUpgradeSpeed, sim.SpeedLevel, sim.MaxSpeedLevel, sim.Coins,
+                        o => sim.CanHireRole(Roles[o.Role]), o => sim.TryHire(Roles[o.Role]), () => sim.TryUpgradeSpeed());
+                }
+                var missing = new float[Roles.Length];
+                float progress = Progress(sim.GetProductGoal, sim.GetProductDelivered, missing);
+                bool won = sim.Phase == RoundPhase.Won;
+                if (won) wins++;
+                float score = progress + (won ? 1f + sim.TimeRemaining / sim.LevelDurationSeconds(level) : 0f);
+                if (score > bestScore)
+                {
+                    bestScore = score; best = plan;
+                    line.AppendLine("try " + t + " progress " + progress.ToString("0.000") + (won ? " WON left " + sim.TimeRemaining.ToString("0") : "") +
+                        " early " + plan.SpeedEarly + " w " + string.Join(",", plan.Weight.Select(w => w.ToString("0.0"))) + " pull " + plan.SpeedPull.ToString("0.0") +
+                        " save " + plan.Save.ToString("0.0") + " speed " + sim.SpeedLevel);
+                }
+            }
+            return "level " + level + " wins " + wins + "\n" + line;
+        }
+
+        public static void Stop()
+        {
+            EditorApplication.update -= Pump;
+            run = null;
+            attempts?.Dispose(); attempts = null;
+            players?.Dispose(); players = null;
+        }
+
+        private static void Pump()
+        {
+            if (run == null) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                while (clock.ElapsedMilliseconds < 400)
+                    if (!run.MoveNext())
+                    {
+                        File.WriteAllText(Path.Combine(outDir, "done.txt"), "ok");
+                        Status = "done"; Stop(); return;
+                    }
+                attempts.Flush(); players.Flush();
+            }
+            catch (Exception e)
+            {
+                File.WriteAllText(Path.Combine(outDir, "error.txt"), e.ToString());
+                Status = "error: " + e.Message; Stop();
+            }
+        }
+
+        // ------------------------------------------------------------------ setup from the real scene
+        private static void Prepare()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Main.unity", OpenSceneMode.Additive);
+            GameObject camObject = null;
+            RenderTexture target = null;
+            try
+            {
+                StreetGame sceneGame = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<StreetGame>(true)).First();
+                balance = JsonUtility.FromJson<StreetBalance>(JsonUtility.ToJson(typeof(StreetGame).GetField("balance", Any).GetValue(sceneGame)));
+                Camera sceneCamera = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>(true)).First();
+                camObject = UnityEngine.Object.Instantiate(sceneCamera.gameObject);
+                Camera camera = camObject.GetComponent<Camera>();
+                target = new RenderTexture(610, 1356, 16);
+                camera.targetTexture = target;
+                Type view = typeof(StreetView);
+                Vector2 size = new Vector2(610f, 1356f);
+                Rect viewport = (Rect)view.GetMethod("CanvasViewport", Any).Invoke(null, new object[] { size, new Rect(0, 0, size.x, size.y) });
+                float width = Convert.ToSingle(view.GetField("W", Any).GetRawConstantValue());
+                float height = (float)view.GetMethod("CanvasLogicalHeight", Any).Invoke(null, new object[] { viewport });
+                drafts.Clear();
+                foreach (int level in StreetSimulation.CampaignOrder.Where(StreetSimulation.IsTowerDefenseLevel))
+                {
+                    var source = Resources.Load<TowerDefenseLevelConfig>(TowerDefenseLevelConfig.ResourcesPathForCampaignLevel(level));
+                    var d = new TdDraft();
+                    if (!TowerDefenseResponsiveLayout.TryCreate(source, camera, viewport, width, height, out d.Config, out d.Route,
+                            out d.Pixel, out d.First, out d.Second, out string error))
+                        throw new InvalidOperationException("TD layout " + level + ": " + error);
+                    drafts[level] = d;
+                }
+            }
+            finally
+            {
+                if (camObject != null) { camObject.GetComponent<Camera>().targetTexture = null; UnityEngine.Object.DestroyImmediate(camObject); }
+                if (target != null) UnityEngine.Object.DestroyImmediate(target);
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        // ------------------------------------------------------------------ campaign
+        private static IEnumerator RunAll(int from, int to)
+        {
+            for (int id = from; id <= to; id++)
+            {
+                IEnumerator one = RunPlayer(NewPlayer(id));
+                while (true)
+                {
+                    bool more;
+                    try { more = one.MoveNext(); }
+                    catch (Exception e)
+                    {
+                        File.AppendAllText(Path.Combine(outDir, "fallas.txt"), "jugador " + id + ": " + e + "\n");
+                        more = false;
+                    }
+                    if (!more) break;
+                    yield return null;
+                }
+                TowerDefenseGameMode.SetCampaignStepSuspended(false);
+            }
+        }
+
+        private static Player NewPlayer(int id)
+        {
+            var p = new Player { Id = id, Rng = new System.Random(7919 * id + 13) };
+            double roll = p.Rng.NextDouble();
+            p.Style = roll < .25 ? Style.AlAzar : roll < .45 ? Style.LoMasBarato : roll < .65 ? Style.VelocidadPrimero :
+                roll < .85 ? Style.EquipoPrimero : roll < .95 ? Style.Equilibrado : Style.CuelloDeBotella;
+            p.StartStyle = p.Style.ToString();
+            p.Reaction = p.StartReaction = p.U(1.2f, 4.5f);
+            p.Floor = p.U(.35f, 1.2f);
+            p.Learn = p.U(.02f, .09f);
+            p.Explore = p.U(.15f, .55f);
+            p.Notice = p.U(.45f, .85f);
+            p.Spins = p.Rng.NextDouble() < .9;
+            p.UsesTickets = p.Rng.NextDouble() < .6;
+            p.General = new Plan().Mutate(p.Rng, .9f).Mutate(p.Rng, .9f);
+            p.TdPatience = 1 + p.Rng.Next(6); // tries at a Tower Defense before just moving on (finishing it unlocks the next level)
+            return p;
+        }
+
+        private static IEnumerator RunPlayer(Player p)
+        {
+            var root = new GameObject("TmpSimGame") { hideFlags = HideFlags.HideAndDontSave };
+            var game = root.AddComponent<StreetGame>();
+            typeof(StreetGame).GetField("balance", Any).SetValue(game, balance);
+            if (!game.ActivatePlayer(null, (json, match) => true)) throw new InvalidOperationException("ActivatePlayer failed");
+            string outcome = "campeón";
+            int reached = 0, wonLevels = 0, bocaAttempts = 0;
+            var order = StreetSimulation.CampaignOrder;
+            for (int position = 0; position < order.Length && outcome == "campeón"; position++)
+            {
+                int level = order[position];
+                bool boca = position == order.Length - 1;
+                int limit = boca ? MaxBocaAttempts : MaxAttemptsPerLevel;
+                reached = position + 1;
+                bool won = false;
+                int farms = 0, lossStreak = 0, ticketRunsHere = 0;
+                for (int attempt = 1; attempt <= limit && !won; )
+                {
+                    if (!game.SelectLevel(level)) throw new InvalidOperationException("SelectLevel " + level + " player " + p.Id);
+                    var row = new Row { Position = position + 1, Level = level, Name = StreetSimulation.LevelNames[level], AttemptOnLevel = attempt,
+                        Td = StreetSimulation.IsTowerDefenseLevel(level), Style = p.Style.ToString(), Reaction = p.Reaction,
+                        Before = game.Market.BalanceCents };
+                    // Stuck on a normal level: the player finds out that Tower Defense plays pay tickets, and tickets pay extra workers.
+                    if (lossStreak >= 5) p.UsesTickets = true;
+                    if (!row.Td && position >= 5 && lossStreak >= 5 && ticketRunsHere < 8 && game.TicketBalance < 3)
+                    {
+                        int tdLevel = order.Take(position).LastOrDefault(l => StreetSimulation.IsTowerDefenseLevel(l) && game.IsLevelUnlocked(l));
+                        if (StreetSimulation.IsTowerDefenseLevel(tdLevel) && game.SelectLevel(tdLevel))
+                        {
+                            var tdRow = new Row { Position = Array.IndexOf(order, tdLevel) + 1, Level = tdLevel, Name = StreetSimulation.LevelNames[tdLevel],
+                                AttemptOnLevel = ++ticketRunsHere, Td = true, Reason = "tickets", Style = p.Style.ToString(), Reaction = p.Reaction,
+                                Before = game.Market.BalanceCents };
+                            StartPlan(p, tdLevel);
+                            PlayTowerDefense(game, p, tdRow);
+                            p.TicketRuns++;
+                            Write(p, tdRow);
+                            yield return null;
+                            continue;
+                        }
+                    }
+                    if (!row.Td && !CanAfford(game))
+                    {
+                        // No money for this level: replay the best won normal level, which needs no stock.
+                        // They replay the level that paid the most for the time it took; before any win is known, the last normal one.
+                        int farm = -1;
+                        float bestValue = -1f;
+                        for (int back = position - 1; back >= 0; back--)
+                        {
+                            if (StreetSimulation.IsTowerDefenseLevel(order[back])) continue;
+                            float value = p.WinValue.TryGetValue(order[back], out float v) ? v : 0f;
+                            if (farm < 0 || value > bestValue) { farm = order[back]; bestValue = value; }
+                        }
+                        if (farm < 0 || ++farms > MaxFarmInARow) { outcome = "sin plata"; break; }
+                        if (!game.SelectLevel(farm)) throw new InvalidOperationException("farm select " + farm);
+                        var farmRow = new Row { Position = Array.IndexOf(order, farm) + 1, Level = farm, Name = StreetSimulation.LevelNames[farm],
+                            AttemptOnLevel = farms, Replay = true, Reason = "plata", Style = p.Style.ToString(), Reaction = p.Reaction, Before = game.Market.BalanceCents };
+                        StartPlan(p, farm);
+                        PlayNormal(game, p, farmRow);
+                        p.Farms++;
+                        Write(p, farmRow);
+                        Learn(p, farmRow);
+                        yield return null;
+                        continue;
+                    }
+                    farms = 0;
+                    StartPlan(p, level);
+                    if (row.Td) PlayTowerDefense(game, p, row); else PlayNormal(game, p, row);
+                    Write(p, row);
+                    Learn(p, row);
+                    if (boca) bocaAttempts++;
+                    won = row.Won;
+                    lossStreak = won ? 0 : lossStreak + 1;
+                    attempt++;
+                    yield return null;
+                    // A finished Tower Defense opens the next level even when lost: the player may stop insisting.
+                    if (!won && row.Td && !boca && attempt > p.TdPatience && game.IsLevelUnlocked(order[position + 1])) break;
+                }
+                if (won) { wonLevels++; if (StreetSimulation.IsTowerDefenseLevel(level)) p.TdWins++; }
+                else if (outcome == "campeón" && StreetSimulation.IsTowerDefenseLevel(level) && !boca && game.IsLevelUnlocked(order[position + 1]))
+                    p.TdSkipped++;
+                else if (outcome == "campeón")
+                    outcome = boca ? "eliminado en Boca (20 intentos)" : "abandonó en " + StreetSimulation.LevelNames[level];
+            }
+            if (outcome == "sin plata") outcome = "sin plata en " + StreetSimulation.LevelNames[order[reached - 1]];
+            players.WriteLine(string.Join(";", new[] { p.Id.ToString(), p.StartStyle, p.Style.ToString(), p.StyleChanges.ToString(),
+                F(p.StartReaction), F(p.Reaction), p.Spins ? "sí" : "no", p.UsesTickets ? "sí" : "no", outcome, wonLevels.ToString(),
+                reached.ToString(), p.TdWins.ToString(), p.TdSkipped.ToString(), p.TdPatience.ToString(), p.Attempts.ToString(), p.Wins.ToString(), p.Losses.ToString(), p.Farms.ToString(), p.TicketRuns.ToString(), bocaAttempts.ToString(),
+                Money(game.Market.BalanceCents), game.TicketBalance.ToString(), F((float)(p.PlaySeconds / 3600d)) }));
+            Status = "running, player " + p.Id + " finished";
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+
+        private static bool CanAfford(StreetGame game)
+        {
+            if (game.IsReplayingCompletedLevel) return true;
+            if (game.Market.CanMeetRequiredStockWithLevelOneFloor(game.Sim) && game.MissingPreparationPermitsCostCents <= game.Market.BalanceCents) return true;
+            return game.MissingPreparationPermitsCostCents + game.Market.MinimumPurchaseCostCents(game.Sim) <= game.Market.BalanceCents;
+        }
+
+        // ------------------------------------------------------------------ one normal round
+        private static void PlayNormal(StreetGame game, Player p, Row row)
+        {
+            row.Replay = row.Replay || game.IsReplayingCompletedLevel;
+            if (!row.Replay)
+            {
+                long money = game.Market.BalanceCents;
+                game.TryBuyMissingPreparationPermits();
+                row.Permits = money - game.Market.BalanceCents;
+                money = game.Market.BalanceCents;
+                game.TryBuyMissingIngredients();
+                row.Ingredients = money - game.Market.BalanceCents;
+            }
+            if (p.UsesTickets) RedeemTickets(game, p);
+            if (!game.TryStartRound())
+                throw new InvalidOperationException("TryStartRound failed: player " + p.Id + " level " + row.Level + " balance " + game.Market.BalanceCents);
+            StreetSimulation sim = game.Sim;
+            float clock = 0f, next = p.U(.3f, 1f) * p.Reaction;
+            float duration = sim.LevelDurationSeconds(sim.LevelIndex);
+            int guard = 0;
+            while (sim.Phase == RoundPhase.Playing && guard++ < 20000)
+            {
+                sim.Step(.25f);
+                clock += .25f;
+                if (clock < next) continue;
+                next = clock + p.Reaction * p.U(.7f, 1.3f);
+                DecideNormal(game, sim, p, clock);
+            }
+            row.Duration = duration;
+            row.Elapsed = sim.Elapsed;
+            row.Remaining = sim.TimeRemaining;
+            row.Won = sim.Phase == RoundPhase.Won;
+            row.Sales = sim.CoinsEarned * 100L;
+            row.Leftover = sim.Coins * 100L;
+            row.Speed = sim.SpeedLevel;
+            row.Customers = sim.CustomersAttended;
+            for (int i = 0; i < Roles.Length; i++) row.Hires[i] = sim.WorkerCount(Roles[i]);
+            row.Progress = Progress(sim.GetProductGoal, sim.GetProductDelivered, row.Missing);
+            long beforeResult = game.Market.BalanceCents;
+            game.ProcessRoundResult();
+            var result = game.Market.Data.lastResult;
+            if (row.Won && game.HasPendingChulengo)
+            {
+                if (p.Spins) game.TryMultiplyVictoryRewardAtPosition((float)p.Rng.NextDouble());
+                if (game.HasPendingChulengo && !game.TryCollectVictoryReward())
+                    throw new InvalidOperationException("Reward not collected, player " + p.Id);
+                result = game.Market.Data.lastResult;
+            }
+            row.After = game.Market.BalanceCents;
+            if (row.Won && result != null)
+            {
+                row.PrizeSales = result.recognizedSalesCents;
+                row.PrizeTime = result.timeBonusCents;
+                row.PrizeLeft = result.leftoverCents;
+                long basePrize = row.PrizeSales + row.PrizeTime + row.PrizeLeft;
+                row.Wheel = result.chulengoMultiplierNumerator / 2f;
+            }
+            row.Tickets = game.TicketBalance;
+        }
+
+        private static void RedeemTickets(StreetGame game, Player p)
+        {
+            foreach (StreetWorkerRole role in Roles.OrderBy(_ => p.Rng.Next()))
+                for (int i = 0; i < 4 && game.CanRedeemTicketWorker(role); i++)
+                    if (!game.TryRedeemTicketWorker(role, game.TicketRedemptionOperationId(role))) break;
+        }
+
+        private static float Progress(Func<int, int> goal, Func<int, int> delivered, float[] missing)
+        {
+            float total = 0f, done = 0f;
+            var roleGoal = new float[Roles.Length]; var roleDone = new float[Roles.Length];
+            for (int product = 0; product < 7; product++)
+            {
+                int g = goal(product);
+                if (g <= 0) continue;
+                int d = Math.Min(g, delivered(product));
+                total += g; done += d;
+                int r = Array.IndexOf(Roles, StreetSpecialties.GetRequiredWorkerRole(product));
+                if (r >= 0) { roleGoal[r] += g; roleDone[r] += d; }
+            }
+            for (int r = 0; r < missing.Length; r++) missing[r] = roleGoal[r] > 0 ? 1f - roleDone[r] / roleGoal[r] : 0f;
+            return total > 0 ? done / total : 0f;
+        }
+
+        // ------------------------------------------------------------------ decisions
+        private sealed class Option
+        {
+            public int Role = -1; public int Cost; public int Count; public float Goal, Backlog, Memory;
+        }
+
+        private static void DecideNormal(StreetGame game, StreetSimulation sim, Player p, float clock)
+        {
+            var roles = new List<Option>();
+            for (int r = 0; r < Roles.Length; r++)
+            {
+                if (!sim.HasRole(Roles[r])) continue;
+                var o = new Option { Role = r, Cost = sim.HireCostForRole(Roles[r]), Count = sim.WorkerCount(Roles[r]) };
+                for (int product = 0; product < 7; product++)
+                {
+                    if (!RoleServes(Roles[r], product, sim.UsesActiveCooks)) continue;
+                    o.Goal += Math.Max(0, sim.GetProductGoal(product) - sim.GetProductDelivered(product));
+                    foreach (var customer in sim.Customers)
+                        foreach (var line in customer.OrderLines)
+                            if (line.Product == product) o.Backlog += line.Remaining;
+                }
+                o.Memory = p.Memory.TryGetValue(sim.LevelIndex * 10 + r, out float m) ? m : 0f;
+                roles.Add(o);
+            }
+            bool speedOk = sim.CanUpgradeSpeed;
+            Choose(p, roles, clock, speedOk, sim.SpeedLevel, sim.MaxSpeedLevel, sim.Coins,
+                o => sim.CanHireRole(Roles[o.Role]),
+                o => game.TryHire(Roles[o.Role]),
+                () => game.TryUpgradeSpeed());
+        }
+
+        private static bool RoleServes(StreetWorkerRole role, int product, bool activeCooks) =>
+            role == StreetWorkerRole.Mozo ? activeCooks && product <= 3 && StreetSpecialties.GetRequiredWorkerRole(product) != role
+                : StreetSpecialties.GetRequiredWorkerRole(product) == role;
+
+        // One decision: at most one purchase, or two for someone who already taps fast.
+        private static void Choose(Player p, List<Option> roles, float clock, bool speedOk, int speed, int maxSpeed, int coins,
+            Func<Option, bool> canHire, Func<Option, bool> hire, Func<bool> upgrade)
+        {
+            if (p.Rng.NextDouble() > p.Notice) return;
+            // A product nobody serves: the customers make it obvious sooner or later.
+            Option uncovered = roles.Where(o => o.Count == 0 && o.Goal > 0 && o.Role != 4)
+                .OrderByDescending(o => o.Goal * (1f + 2f * o.Memory)).FirstOrDefault();
+            bool noticesGap = uncovered != null && (p.Attempts > 2 || clock > 12f || p.Style >= Style.EquipoPrimero);
+            if (noticesGap)
+            {
+                if (canHire(uncovered)) { hire(uncovered); return; }
+                if (p.Style == Style.EquipoPrimero || p.Style == Style.CuelloDeBotella || p.Style == Style.Equilibrado) return; // saves up
+            }
+            var affordable = roles.Where(canHire).ToList();
+            Option best = null;
+            switch (p.Style)
+            {
+                case Style.AlAzar:
+                    int choices = affordable.Count + (speedOk ? 1 : 0);
+                    if (choices == 0) return;
+                    int pick = p.Rng.Next(choices);
+                    if (pick < affordable.Count) hire(affordable[pick]); else upgrade();
+                    return;
+                case Style.LoMasBarato:
+                    best = affordable.OrderBy(o => o.Cost).FirstOrDefault();
+                    if (speedOk && (best == null || p.Rng.NextDouble() < .45)) upgrade(); else if (best != null) hire(best);
+                    return;
+                case Style.VelocidadPrimero:
+                    if (speedOk && speed < 6) { upgrade(); return; }
+                    if (speed < 3 && speed < maxSpeed) return;
+                    best = affordable.OrderByDescending(o => o.Goal / Math.Max(1, o.Count) * (1f + o.Memory)).FirstOrDefault();
+                    if (best != null) hire(best); else if (speedOk) upgrade();
+                    return;
+                case Style.EquipoPrimero:
+                    best = affordable.OrderByDescending(o => o.Goal / Math.Max(1, o.Count) * (1f + 2f * o.Memory)).FirstOrDefault();
+                    if (best != null && best.Count < 6) hire(best); else if (speedOk) upgrade(); else if (best != null) hire(best);
+                    return;
+                case Style.Equilibrado:
+                    best = affordable.OrderByDescending(o => o.Goal / Math.Max(1, o.Count) * (1f + 2f * o.Memory)).FirstOrDefault();
+                    if (speedOk && (speed < 2 || speed % 2 == 0)) upgrade(); else if (best != null) hire(best); else if (speedOk) upgrade();
+                    return;
+                case Style.PlanPropio:
+                    Plan plan = p.Current;
+                    if (speedOk && speed < plan.SpeedEarly) { upgrade(); return; }
+                    float Need(Option o) => (o.Goal + o.Backlog * plan.Backlog * 20f) / (o.Count + 1) * plan.Weight[o.Role] * (1f + o.Memory);
+                    Option wanted = roles.OrderByDescending(Need).FirstOrDefault();
+                    best = affordable.OrderByDescending(Need).FirstOrDefault();
+                    float people = Math.Max(1, roles.Sum(o => o.Count));
+                    float speedNeed = roles.Sum(o => o.Goal) / people * plan.SpeedPull;
+                    if (speedOk && speedNeed > (best != null ? Need(best) : 0f)) { upgrade(); return; }
+                    if (best == null) return;
+                    if (wanted != null && Need(wanted) > Need(best) * plan.Save) return; // saving up for what they want
+                    hire(best);
+                    return;
+                default: // CuelloDeBotella: looks at who is piling up right now.
+                    Option jam = roles.OrderByDescending(o => (o.Backlog + o.Goal * .05f) / Math.Max(1, o.Count) * (1f + 2f * o.Memory)).FirstOrDefault();
+                    if (speedOk && (speed < 2 || (jam != null && jam.Backlog / Math.Max(1, jam.Count) < 3f))) { upgrade(); return; }
+                    if (jam != null && canHire(jam)) { hire(jam); return; }
+                    if (speedOk) upgrade();
+                    return;
+            }
+        }
+
+        // ------------------------------------------------------------------ one Tower Defense round
+        private static void PlayTowerDefense(StreetGame game, Player p, Row row)
+        {
+            row.Replay = game.IsReplayingCompletedLevel;
+            if (!game.TryStartTowerDefenseRound()) throw new InvalidOperationException("TD start failed " + row.Level + " player " + p.Id);
+            TdDraft d = drafts[row.Level];
+            int startingCoins = StreetSimulation.GetStartingCoinsForLevel(game.Balance, d.Config.SourceCampaignLevelId);
+            var mode = new TowerDefenseGameMode(d.Config, game.Balance, d.Route, d.Pixel, d.First, d.Second, null, null, startingCoins);
+            mode.ReseedOrders(p.Rng.Next());
+            mode.Begin();
+            if (!game.AttachTowerDefenseRuntime(mode)) throw new InvalidOperationException("TD attach failed " + row.Level);
+            float clock = 0f, next = p.U(.3f, 1f) * p.Reaction;
+            int guard = 0;
+            while (mode.Phase == TowerDefenseRunPhase.Playing && guard++ < 12000)
+            {
+                mode.Step(.25f);
+                clock += .25f;
+                if (clock < next) continue;
+                next = clock + p.Reaction * p.U(.7f, 1.3f);
+                DecideTowerDefense(game, mode, p, row.Level, clock);
+            }
+            bool finished = mode.Phase == TowerDefenseRunPhase.Finished;
+            row.Won = finished && mode.HasWon;
+            row.Elapsed = mode.Elapsed;
+            row.Customers = mode.CustomersAttended;
+            row.TotalCustomers = mode.TotalFanCount;
+            row.Progress = mode.TotalFanCount > 0 ? (float)mode.ServedFans / mode.TotalFanCount : 0f;
+            row.Speed = mode.SpeedLevel;
+            row.Sales = mode.CoinsEarned * 100L;
+            row.Leftover = mode.Coins * 100L;
+            int[] counts = mode.WorkerCountsByRole;
+            for (int i = 0; i < Roles.Length; i++) row.Hires[i] = counts[(int)Roles[i]];
+            var pending = new float[Roles.Length]; float all = 0f;
+            foreach (var fan in mode.Fans)
+                foreach (var line in fan.Order)
+                {
+                    int r = Array.IndexOf(Roles, StreetSpecialties.GetRequiredWorkerRole(line.Product));
+                    if (r >= 0) { pending[r] += line.Remaining; all += line.Remaining; }
+                }
+            for (int r = 0; r < pending.Length; r++) row.Missing[r] = all > 0 ? pending[r] / all : 0f;
+            if (finished) game.CompleteTowerDefenseRound(mode);
+            else throw new InvalidOperationException("TD did not finish: level " + row.Level + " player " + p.Id + " t=" + mode.Elapsed);
+            game.DetachTowerDefenseRuntime(mode);
+            mode.Stop();
+            if (row.Won && p.Spins) game.TryMultiplyCurrentTowerDefenseTickets(out _);
+            row.After = game.Market.BalanceCents;
+            row.Tickets = game.TicketBalance;
+        }
+
+        private static void DecideTowerDefense(StreetGame game, TowerDefenseGameMode mode, Player p, int level, float clock)
+        {
+            var roles = new List<Option>();
+            for (int r = 0; r < Roles.Length; r++)
+            {
+                if (!mode.IsRoleAvailable(Roles[r])) continue;
+                var o = new Option { Role = r, Cost = mode.HireCost(Roles[r]), Count = mode.WorkersCount(Roles[r]) };
+                if (o.Cost <= 0) continue; // capped
+                foreach (var fan in mode.Fans)
+                    foreach (var line in fan.Order)
+                        if (RoleServes(Roles[r], line.Product, true)) o.Backlog += line.Remaining;
+                o.Goal = o.Backlog;
+                o.Memory = p.Memory.TryGetValue(level * 10 + r, out float m) ? m : 0f;
+                roles.Add(o);
+            }
+            int speedCost = mode.SpeedUpgradeCost;
+            Choose(p, roles, clock, speedCost > 0 && mode.Coins >= speedCost, mode.SpeedLevel, 9, mode.Coins,
+                o => mode.CanHireAtPost(Roles[o.Role]),
+                o => game.TryHireTowerDefenseAtPost(mode, Roles[o.Role]),
+                () => game.TryUpgradeTowerDefenseSpeed(mode));
+        }
+
+        // ------------------------------------------------------------------ learning
+        private static void StartPlan(Player p, int level)
+        {
+            // What worked in this level is what they do again.
+            if (p.WonStyle.TryGetValue(level, out Style wonStyle)) p.Style = wonStyle;
+            else if (p.LevelStyle.TryGetValue(level, out Style levelStyle)) p.Style = levelStyle;
+            if (!p.Best.TryGetValue(level, out Plan best)) { p.Current = p.General.Mutate(p.Rng, .15f); return; }
+            // A plan that already won here is repeated almost as it was; one that did not is varied boldly.
+            bool won = p.WonStyle.ContainsKey(level);
+            p.Current = won ? (p.Rng.NextDouble() < .8 ? best.Clone() : best.Mutate(p.Rng, .08f))
+                : (p.Rng.NextDouble() < .25 ? best.Clone() : best.Mutate(p.Rng, .25f + p.Explore));
+        }
+
+        private static void Learn(Player p, Row row)
+        {
+            float score = row.Progress + (row.Won ? 1f + (row.Duration > 0 ? row.Remaining / row.Duration : 0f) : 0f);
+            if (row.Won && !row.Td && row.Elapsed > 0)
+                p.WinValue[row.Level] = (row.After - (row.Before - row.Permits - row.Ingredients)) / 100f / row.Elapsed;
+            if (row.Won) p.WonStyle[row.Level] = p.Style;
+            if (p.Style == Style.PlanPropio && (!p.BestScore.TryGetValue(row.Level, out float top) || score >= top))
+            {
+                p.BestScore[row.Level] = score;
+                p.Best[row.Level] = p.Current.Clone();
+                if (row.Won) p.General = p.Current.Clone(); // what worked here is what they try next door
+            }
+            p.Uses.TryGetValue(p.Style, out int uses);
+            p.Score.TryGetValue(p.Style, out float old);
+            p.Uses[p.Style] = uses + 1;
+            p.Score[p.Style] = old + (score - old) / (uses + 1);
+            // Faster hands and eyes with every round.
+            p.Reaction = p.Floor + (p.Reaction - p.Floor) * (1f - p.Learn);
+            p.Notice = Math.Min(.98f, p.Notice + p.Learn * .5f);
+            // Remembers what was short in this level; a win fades the memory.
+            for (int r = 0; r < Roles.Length; r++)
+            {
+                int key = row.Level * 10 + r;
+                p.Memory.TryGetValue(key, out float m);
+                p.Memory[key] = row.Won ? m * .8f : Math.Min(2f, m + row.Missing[r]);
+            }
+            if (row.Won) { p.LevelStyle[row.Level] = p.Style; return; }
+            // Sooner or later they stop improvising and start playing with a plan of their own.
+            if (p.Style == Style.PlanPropio) { p.LevelStyle[row.Level] = p.Style; return; }
+            if (p.Rng.NextDouble() < Math.Min(.8f, p.Attempts / 25f)) { p.Style = Style.PlanPropio; p.StyleChanges++; p.LevelStyle[row.Level] = p.Style; return; }
+            // After a defeat they may change the way they play.
+            if (p.Rng.NextDouble() > .5) return;
+            Style next;
+            if (p.Rng.NextDouble() < p.Explore)
+                next = (Style)p.Rng.Next(6);
+            else
+                next = ((Style[])Enum.GetValues(typeof(Style))).Where(s => s != Style.PlanPropio)
+                    .OrderByDescending(s => p.Score.TryGetValue(s, out float v) ? v : (s == Style.CuelloDeBotella ? .8f : .9f) + p.U(0f, .4f))
+                    .First();
+            p.Explore *= .93f;
+            if (next != p.Style) { p.Style = next; p.StyleChanges++; }
+            p.LevelStyle[row.Level] = p.Style;
+        }
+
+        // ------------------------------------------------------------------ output
+        private static void Write(Player p, Row r)
+        {
+            p.Attempts++;
+            if (r.Won) p.Wins++; else p.Losses++;
+            p.PlaySeconds += r.Elapsed;
+            attempts.WriteLine(string.Join(";", new[] { p.Id.ToString(), p.Attempts.ToString(), r.Position.ToString(), r.Name,
+                r.Td ? "Tower Defense" : "normal", r.AttemptOnLevel.ToString(), (r.Reason != "" ? r.Reason : "no"), r.Style, F(r.Reaction),
+                r.Won ? "ganó" : "perdió", Money(r.Before), Money(r.Permits), Money(r.Ingredients), Money(r.Sales), Money(r.Leftover),
+                F(r.Elapsed), r.Td ? "" : F(r.Remaining), r.Td ? "" : F(r.Duration), Money(r.PrizeSales), Money(r.PrizeLeft), Money(r.PrizeTime),
+                F(r.Wheel), Money(r.After - (r.Before - r.Permits - r.Ingredients)), Money(r.After), F(r.Progress * 100f), r.Speed.ToString(),
+                r.Hires[0].ToString(), r.Hires[1].ToString(), r.Hires[2].ToString(), r.Hires[3].ToString(), r.Hires[4].ToString(),
+                r.Customers.ToString(), r.TotalCustomers > 0 ? r.TotalCustomers.ToString() : "", r.Tickets.ToString() }));
+        }
+
+        private static string F(float value) => value.ToString("0.##", Inv);
+        private static string Money(long cents) => (cents / 100m).ToString("0.##", Inv);
+    }
+}

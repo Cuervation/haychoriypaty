@@ -5,6 +5,8 @@
 
 > **Seguimiento del mismo día:** [fase Android y campaña con jugadores](campo-android.md). Las reglas remotas activas ya se compararon en solo lectura; el resultado original de emulador se conserva. El Motorola ya confirmó cierres online/offline, sincronización tras reiniciar y una ronda normal real; se detectó falta de semántica en el selector. La validación integral sigue pendiente.
 
+> **Seguimiento Unity del 02/12:** [correcciones focales](unity-correcciones-2026-12-02.md) · [recuperación local tras cierre real: 4/4 PASS](unity-recuperacion-proceso-2026-12-02.md). [Estabilidad prolongada y revisión visual](unity-estabilidad-2026-12-02.md): soak bloqueado por el banco, 4/4 visuales focales. No cierra los gates de Android ni de sincronización real.
+
 ## 1. Resumen ejecutivo
 
 El principal bloqueo confirmado está **al guardar el resultado**, no en el balance: con las reglas de HEAD, el emulador Firestore rechazó **8 de 8** finales válidos sintéticos (victoria y derrota de cada uno de los cuatro Tower Defense). El snapshot previo se aceptó y el log apunta al **límite de 1000 expresiones**. La corrección que ya existía en el árbol local aceptó **8 de 8** casos equivalentes, tres controles positivos de preparación/variantes y el reintento tras controles negativos; también rechazó los doce casos negativos de esa segunda serie. **No se comprobó qué reglas están activas**, no se modificó Firebase y no se certificaron login, ranking ni reenvío de cola desde Android.

@@ -1,0 +1,839 @@
+t=0.1 served=0 table=0,0,0,0,12,45,12
+  W1 Parrillero pos=(0.28, 0.32) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=70 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.01, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=71 handoff=-1
+  F1 res= prog=0.02/14.76 order=0x1 
+t=2.0 served=0 table=0,0,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=73 handoff=-1
+  W2 ParrilleroPremium pos=(-1.27, 0.41) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=70 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=71 handoff=-1
+  W5 Parrillero pos=(-0.33, 0.32) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=72 handoff=-1
+  W6 Cocacolero pos=(1.10, 2.41) post=(1.12, 1.11) mov=True cook=False stage=2 fan=2 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.51) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.32) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F1 res= prog=0.78/14.76 order=0x1 
+  F2 res=Cocacolero:6 prog=0.20/14.76 order=6x1 
+t=4.0 served=1 table=1,0,1,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=78 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=77 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=76 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=75 handoff=-1
+  W6 Cocacolero pos=(-1.69, 3.24) post=(1.12, 1.11) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.12, 1.54) post=(0.09, 0.36) mov=True cook=False stage=2 fan=3 prod=0 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.85, 3.05) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=1 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F1 res=Mozo:9 prog=1.55/14.76 order=0x1 
+  F3 res=Mozo:8 prog=0.38/14.76 order=0x1 1x1 
+t=6.1 served=2 table=1,2,1,1,12,45,12
+  W1 Parrillero pos=(0.42, 0.32) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-1.14, 0.50) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=81 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=80 handoff=-1
+  W6 Cocacolero pos=(0.50, 2.77) post=(1.12, 1.11) mov=True cook=False stage=2 fan=4 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.20, 2.52) post=(0.09, 0.36) mov=True cook=False stage=1 fan=3 prod=1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.35) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F3 res=Mozo:8 prog=1.15/14.76 order=0x0 1x1 
+  F4 res=Cocacolero:6 prog=0.57/14.76 order=6x1 
+t=8.1 served=3 table=0,2,1,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=82 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=83 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.00, 0.54) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=81 handoff=-1
+  W5 Parrillero pos=(0.28, 0.49) post=(-0.35, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=80 handoff=0.16 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.49) path=True
+  W6 Cocacolero pos=(-0.50, 3.00) post=(1.12, 1.11) mov=True cook=False stage=1 fan=6 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.74, 3.28) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.86, 3.28) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F6 res=Cocacolero:6 prog=0.17/14.76 order=6x1 
+t=10.1 served=5 table=2,2,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=87 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=88 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=85 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=84 handoff=-1
+  W6 Cocacolero pos=(-0.69, 3.07) post=(1.12, 1.11) mov=True cook=False stage=2 fan=6 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.73) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(0.02, 1.35) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=7 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F6 res=Cocacolero:6 prog=0.94/14.76 order=6x1 
+  F7 res=Mozo:9 prog=0.35/14.76 order=0x1 
+t=12.1 served=7 table=2,4,2,2,12,45,12
+  W1 Parrillero pos=(0.57, 0.32) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-0.78, 0.77) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=90 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=89 handoff=-1
+  W6 Cocacolero pos=(1.04, 2.93) post=(1.12, 1.11) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.89, 2.26) post=(0.09, 0.36) mov=True cook=False stage=2 fan=8 prod=1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.08, 3.10) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F8 res=Mozo:8 prog=0.54/14.76 order=1x1 
+t=14.1 served=8 table=3,4,1,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=91 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=92 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.27, 0.92) post=(0.16, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=90 handoff=0.21 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.27, 0.92) path=True
+  W5 Parrillero pos=(-0.25, 0.34) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W6 Cocacolero pos=(1.08, 2.92) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.92, 1.83) post=(0.09, 0.36) mov=True cook=False stage=1 fan=10 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.79, 3.23) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=9 prod=2 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F9 res=Mozo:9 prog=0.72/14.76 order=2x1 
+  F10 res=Mozo:8 prog=0.14/14.76 order=3x1 
+t=16.1 served=10 table=5,4,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=95 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=96 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=94 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=93 handoff=-1
+  W6 Cocacolero pos=(1.12, 1.36) post=(1.12, 1.11) mov=True cook=False stage=2 fan=11 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.34) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.86, 3.28) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.69) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F11 res=Cocacolero:6 prog=0.32/14.76 order=4x1 
+t=18.1 served=10 table=5,7,1,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=101 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=96 handoff=0.07999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=100 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=98 handoff=-1
+  W6 Cocacolero pos=(-1.63, 3.28) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.86, 3.28) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.08, 2.33) post=(0.09, 0.36) mov=True cook=False stage=2 fan=12 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.69) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F12 res=Mozo:8 prog=0.51/14.76 order=5x0 2x1 
+t=20.0 served=12 table=6,7,1,2,12,45,12
+  W1 Parrillero pos=(0.59, 0.32) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=101 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=102 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.20, 0.82) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=103 handoff=-1
+  W6 Cocacolero pos=(1.08, 2.63) post=(1.12, 1.11) mov=True cook=False stage=2 fan=13 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.30, 1.83) post=(0.09, 0.36) mov=True cook=False stage=1 fan=14 prod=0 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.69) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F13 res=Cocacolero:6 prog=0.69/14.76 order=6x1 
+  F14 res=Mozo:8 prog=0.11/14.76 order=0x1 
+t=22.0 served=13 table=7,6,2,2,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=106 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=107 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=105 handoff=-1
+  W5 Parrillero pos=(0.28, 0.49) post=(-0.35, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=103 handoff=0.21 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.49) path=True
+  W6 Cocacolero pos=(-0.71, 3.16) post=(1.12, 1.11) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.82, 3.28) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.15, 1.35) post=(-0.08, 0.36) mov=False cook=False stage=1 fan=15 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F15 res=Mozo:9 prog=0.29/14.76 order=1x1 
+t=24.0 served=15 table=7,9,1,2,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=110 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=107 handoff=0.26 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=109 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=108 handoff=-1
+  W6 Cocacolero pos=(1.08, 2.89) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.08, 2.35) post=(0.09, 0.36) mov=True cook=False stage=2 fan=16 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.25, 3.04) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F16 res=Mozo:8 prog=0.48/14.76 order=2x1 
+t=26.0 served=16 table=9,9,1,2,12,45,12
+  W1 Parrillero pos=(0.44, 0.32) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=110 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=111 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=113 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=112 handoff=-1
+  W6 Cocacolero pos=(1.09, 2.42) post=(1.12, 1.11) mov=True cook=False stage=1 fan=18 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.63) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.62, 3.05) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=17 prod=3 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F17 res=Mozo:9 prog=0.66/14.76 order=3x1 
+  F18 res=Cocacolero:6 prog=0.08/14.76 order=4x1 6x1 
+t=28.0 served=17 table=10,10,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=115 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=116 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.13, 0.36) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=113 handoff=-1
+  W5 Parrillero pos=(-0.13, 0.38) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W6 Cocacolero pos=(-1.01, 3.13) post=(1.12, 1.11) mov=True cook=False stage=2 fan=18 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.63) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.97, 1.30) post=(-0.08, 0.36) mov=False cook=False stage=1 fan=19 prod=3 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F18 res=Cocacolero:6 prog=0.84/14.76 order=4x1 6x1 
+  F19 res=Mozo:9 prog=0.26/14.76 order=3x1 
+t=30.0 served=18 table=10,12,2,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=119 handoff=-1
+  W2 ParrilleroPremium pos=(-0.89, 0.69) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=116 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=118 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=117 handoff=-1
+  W6 Cocacolero pos=(1.07, 2.63) post=(1.12, 1.11) mov=True cook=False stage=1 fan=18 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.10, 2.19) post=(0.09, 0.36) mov=True cook=False stage=2 fan=20 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.17, 2.93) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F18 res=Cocacolero:6 prog=1.61/14.76 order=4x0 6x1 
+  F20 res=Mozo:8 prog=0.45/14.76 order=6x1 3x1 
+t=32.0 served=19 table=12,11,2,1,12,45,12
+  W1 Parrillero pos=(0.39, 0.44) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=119 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=121 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=123 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=122 handoff=-1
+  W6 Cocacolero pos=(-0.32, 3.22) post=(1.12, 1.11) mov=True cook=False stage=1 fan=20 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.76) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.46, 2.92) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=21 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F20 res=Cocacolero:6 prog=1.21/14.76 order=6x1 3x0 
+  F21 res=Mozo:9 prog=0.68/14.76 order=1x1 6x1 
+  F22 res= prog=0.10/14.76 order=6x1 
+t=34.0 served=19 table=13,12,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=124 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=127 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.25, 0.89) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=123 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=126 handoff=-1
+  W6 Cocacolero pos=(-0.61, 3.28) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.74, 1.30) post=(0.09, 0.36) mov=False cook=False stage=1 fan=23 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.93) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F21 res= prog=1.51/14.76 order=1x0 6x1 
+  F22 res= prog=0.92/14.76 order=6x1 
+  F23 res=Mozo:8 prog=0.34/14.76 order=2x1 
+t=36.0 served=21 table=12,14,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=130 handoff=-1
+  W2 ParrilleroPremium pos=(-1.25, 0.42) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=127 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=128 handoff=-1
+  W5 Parrillero pos=(0.28, 0.49) post=(-0.35, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=126 handoff=0.26 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.49) path=True
+  W6 Cocacolero pos=(0.97, 2.69) post=(1.12, 1.11) mov=True cook=False stage=2 fan=21 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.90) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.93, 2.96) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.93) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.81, 2.27) post=(-0.26, 0.36) mov=True cook=False stage=2 fan=24 prod=0 cookUnit=0 handoff=-1
+  F21 res=Cocacolero:6 prog=2.34/14.76 order=1x0 6x1 
+  F22 res= prog=1.75/14.76 order=6x1 
+  F24 res=Mozo:10 prog=0.58/14.76 order=6x1 0x2 
+  F25 res= prog=0.00/14.76 order=5x1 
+t=38.0 served=23 table=13,14,2,2,12,45,12
+  W1 Parrillero pos=(0.36, 0.59) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=130 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=133 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=134 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=132 handoff=-1
+  W6 Cocacolero pos=(1.12, 2.04) post=(1.12, 1.11) mov=True cook=False stage=2 fan=22 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.30, 2.81) post=(-1.71, 1.42) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.87) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.93) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.36, 1.81) post=(-0.26, 0.36) mov=True cook=False stage=1 fan=24 prod=0 cookUnit=0 handoff=-1
+  F22 res=Cocacolero:6 prog=2.58/14.76 order=6x1 
+  F24 res=Mozo:10 prog=1.41/14.76 order=6x1 0x1 
+  F26 res= prog=0.21/14.76 order=4x1 
+t=40.0 served=24 table=14,15,2,2,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=136 handoff=-1
+  W2 ParrilleroPremium pos=(-1.16, 0.49) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.27, 0.92) post=(0.16, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=134 handoff=0.03999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.27, 0.92) path=True
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=137 handoff=-1
+  W6 Cocacolero pos=(1.12, 1.89) post=(1.12, 1.11) mov=True cook=False stage=1 fan=24 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.87, 1.71) post=(0.09, 0.36) mov=True cook=False stage=2 fan=27 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.93) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.58, 3.28) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F24 res=Cocacolero:6 prog=2.24/14.76 order=6x1 0x0 
+  F26 res= prog=1.04/14.76 order=4x1 
+  F27 res=Mozo:8 prog=0.45/14.76 order=4x1 2x1 
+t=42.0 served=25 table=15,15,2,2,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=141 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=139 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=140 handoff=-1
+  W5 Parrillero pos=(-0.01, 0.41) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W6 Cocacolero pos=(1.09, 2.56) post=(1.12, 1.11) mov=True cook=False stage=1 fan=26 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.53) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.35, 2.81) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=28 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.17, 2.29) post=(-0.26, 0.36) mov=True cook=False stage=1 fan=29 prod=1 cookUnit=0 handoff=-1
+  F26 res=Cocacolero:6 prog=1.87/14.76 order=4x1 
+  F27 res= prog=1.28/14.76 order=4x1 2x0 
+  F28 res=Mozo:9 prog=0.70/14.76 order=1x1 
+  F29 res=Mozo:10 prog=0.11/14.76 order=1x1 
+t=44.0 served=26 table=16,15,2,2,12,45,12
+  W1 Parrillero pos=(0.33, 0.73) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=141 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=144 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=145 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=142 handoff=-1
+  W6 Cocacolero pos=(0.00, 3.28) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.98, 1.36) post=(0.09, 0.36) mov=True cook=False stage=2 fan=30 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.93) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-1.77, 3.28) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F27 res= prog=2.11/14.76 order=4x1 2x0 
+  F30 res=Mozo:8 prog=0.36/14.76 order=3x1 
+t=46.0 served=29 table=17,16,2,2,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=146 handoff=-1
+  W2 ParrilleroPremium pos=(-0.80, 0.76) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.05, 0.47) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=147 handoff=-1
+  W6 Cocacolero pos=(1.10, 2.46) post=(1.12, 1.11) mov=True cook=False stage=2 fan=27 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.91, 2.57) post=(0.09, 0.36) mov=True cook=False stage=1 fan=32 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.88, 2.23) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=31 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.82) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F27 res=Cocacolero:6 prog=2.94/14.76 order=4x1 2x0 
+  F31 res=Mozo:9 prog=0.60/14.76 order=1x1 3x1 
+  F32 res=Mozo:8 prog=0.02/14.76 order=2x2 
+t=48.0 served=30 table=18,17,2,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=151 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=150 handoff=-1
+  W3 Mozo pos=(-1.86, 2.68) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=149 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=152 handoff=-1
+  W6 Cocacolero pos=(1.10, 2.36) post=(1.12, 1.11) mov=True cook=False stage=2 fan=33 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.83, 3.28) post=(0.09, 0.36) mov=False cook=False stage=4 fan=32 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.00, 1.37) post=(-0.08, 0.36) mov=True cook=False stage=1 fan=31 prod=3 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.82) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F31 res=Mozo:9 prog=1.43/14.76 order=1x0 3x1 
+  F32 res=Mozo:8 prog=0.85/14.76 order=2x1 
+  F33 res=Cocacolero:6 prog=0.26/14.76 order=6x1 
+t=50.0 served=32 table=19,17,1,1,12,45,12
+  W1 Parrillero pos=(0.29, 0.88) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=151 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=155 handoff=-1
+  W3 Mozo pos=(-1.08, 2.04) post=(0.27, 0.36) mov=True cook=False stage=2 fan=34 prod=3 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=154 handoff=-1
+  W5 Parrillero pos=(0.22, 0.48) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=152 handoff=-1
+  W6 Cocacolero pos=(-1.59, 3.23) post=(1.12, 1.11) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.74, 2.35) post=(0.09, 0.36) mov=True cook=False stage=2 fan=32 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.14, 2.92) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.82) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F32 res=Mozo:8 prog=1.67/14.76 order=2x1 
+  F34 res=Mozo:3 prog=0.51/14.76 order=3x2 1x1 
+t=52.0 served=33 table=19,19,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=157 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=155 handoff=0.06999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(-1.05, 1.54) post=(0.27, 0.36) mov=True cook=False stage=1 fan=34 prod=3 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=158 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=156 handoff=-1
+  W6 Cocacolero pos=(1.08, 2.39) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.72, 1.71) post=(0.09, 0.36) mov=True cook=False stage=1 fan=36 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.44, 2.93) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=35 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.82) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F34 res=Mozo:3 prog=1.33/14.76 order=3x1 1x1 
+  F35 res=Mozo:9 prog=0.75/14.76 order=0x1 
+  F36 res=Mozo:8 prog=0.17/14.76 order=2x1 
+t=54.0 served=35 table=19,19,1,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=161 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=159 handoff=-1
+  W3 Mozo pos=(-0.61, 2.75) post=(0.27, 0.36) mov=True cook=False stage=1 fan=34 prod=1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.12, 0.70) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=158 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=160 handoff=-1
+  W6 Cocacolero pos=(1.08, 2.39) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.81, 3.25) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.33) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.00, 1.47) post=(-0.26, 0.36) mov=True cook=False stage=2 fan=37 prod=0 cookUnit=0 handoff=-1
+  F34 res=Mozo:3 prog=2.16/14.76 order=3x0 1x1 
+  F37 res=Mozo:10 prog=0.41/14.76 order=0x1 
+t=56.0 served=36 table=20,20,1,0,12,45,12
+  W1 Parrillero pos=(0.28, 0.92) post=(0.67, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=161 handoff=0.24 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.92) path=True
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=163 handoff=-1
+  W3 Mozo pos=(0.30, 3.28) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=162 handoff=-1
+  W5 Parrillero pos=(0.11, 0.45) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W6 Cocacolero pos=(1.09, 1.99) post=(1.12, 1.11) mov=True cook=False stage=1 fan=39 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.00, 1.60) post=(0.09, 0.36) mov=True cook=False stage=2 fan=38 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.33) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.89, 3.01) post=(-0.26, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F38 res=Mozo:8 prog=0.65/14.76 order=3x1 
+  F39 res=Cocacolero:6 prog=0.07/14.76 order=4x2 
+t=58.0 served=38 table=21,21,1,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=166 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=163 handoff=0.25 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(-1.86, 2.93) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=167 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=164 handoff=-1
+  W6 Cocacolero pos=(-1.42, 3.23) post=(1.12, 1.11) mov=True cook=False stage=2 fan=39 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.40) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.33) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F39 res=Cocacolero:6 prog=0.90/14.76 order=4x2 
+  F40 res= prog=0.32/14.76 order=4x1 
+t=60.0 served=38 table=21,22,1,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=170 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=168 handoff=-1
+  W3 Mozo pos=(-1.86, 2.93) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.27, 0.92) post=(0.16, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=167 handoff=0.13 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.27, 0.92) path=True
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=169 handoff=-1
+  W6 Cocacolero pos=(1.10, 2.23) post=(1.12, 1.11) mov=True cook=False stage=1 fan=39 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.69, 2.33) post=(0.09, 0.36) mov=True cook=False stage=1 fan=42 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.96, 2.39) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=41 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F39 res=Cocacolero:6 prog=1.73/14.76 order=4x1 
+  F40 res= prog=1.14/14.76 order=4x1 
+  F41 res=Mozo:9 prog=0.60/14.76 order=0x1 
+  F42 res=Mozo:8 prog=0.02/14.76 order=4x1 2x2 
+t=62.0 served=39 table=22,22,1,1,12,45,12
+  W1 Parrillero pos=(0.28, 0.92) post=(0.67, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=170 handoff=0.18 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.92) path=True
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=173 handoff=-1
+  W3 Mozo pos=(-1.86, 2.93) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=171 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=174 handoff=-1
+  W6 Cocacolero pos=(-0.17, 3.28) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.84, 3.28) post=(0.09, 0.36) mov=False cook=False stage=4 fan=42 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.59) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.19, 1.35) post=(-0.26, 0.36) mov=False cook=False stage=1 fan=43 prod=1 cookUnit=0 handoff=-1
+  F40 res= prog=1.97/14.76 order=4x1 
+  F42 res=Mozo:8 prog=0.91/14.76 order=4x1 2x1 
+  F43 res=Mozo:10 prog=0.32/14.76 order=1x2 
+t=64.0 served=40 table=22,22,0,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=175 handoff=-1
+  W2 ParrilleroPremium pos=(-0.87, 0.71) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=173 handoff=-1
+  W3 Mozo pos=(-1.86, 2.93) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=176 handoff=-1
+  W5 Parrillero pos=(0.10, 0.44) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=174 handoff=-1
+  W6 Cocacolero pos=(1.09, 2.51) post=(1.12, 1.11) mov=True cook=False stage=2 fan=40 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.70, 2.77) post=(0.09, 0.36) mov=True cook=False stage=2 fan=42 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.91, 2.46) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=44 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-1.44, 2.90) post=(-0.26, 0.36) mov=True cook=False stage=1 fan=43 prod=1 cookUnit=0 handoff=-1
+  F40 res=Cocacolero:6 prog=2.80/14.76 order=4x1 
+  F42 res=Mozo:8 prog=1.80/14.76 order=4x1 2x1 
+  F43 res=Mozo:10 prog=1.22/14.76 order=1x1 
+  F44 res=Mozo:9 prog=0.63/14.76 order=0x1 1x2 
+  F45 res= prog=0.05/14.76 order=2x2 6x1 
+t=66.0 served=41 table=24,22,0,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=180 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=179 handoff=-1
+  W3 Mozo pos=(-1.09, 2.58) post=(0.27, 0.36) mov=True cook=False stage=2 fan=45 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.08, 0.66) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=178 handoff=-1
+  W6 Cocacolero pos=(1.12, 1.22) post=(1.12, 1.11) mov=True cook=False stage=1 fan=42 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.78) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.65) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.35, 1.51) post=(-0.08, 0.36) mov=True cook=False stage=1 fan=44 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.52, 3.28) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F42 res=Cocacolero:6 prog=2.69/14.76 order=4x1 2x0 
+  F44 res=Mozo:9 prog=1.52/14.76 order=0x0 1x2 
+  F45 res=Mozo:3 prog=0.94/14.76 order=2x2 6x1 
+  F46 res= prog=0.36/14.76 order=2x2 4x3 
+t=68.0 served=43 table=24,22,0,1,12,45,12
+  W1 Parrillero pos=(0.28, 0.92) post=(0.67, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=180 handoff=0.12 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.92) path=True
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=184 handoff=-1
+  W3 Mozo pos=(-1.86, 2.73) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=182 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=183 handoff=-1
+  W6 Cocacolero pos=(1.09, 2.57) post=(1.12, 1.11) mov=True cook=False stage=1 fan=45 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.47, 2.41) post=(-1.71, 1.42) mov=True cook=False stage=1 fan=48 prod=5 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.77, 2.24) post=(0.09, 0.36) mov=True cook=False stage=1 fan=48 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.45, 2.76) post=(-0.08, 0.36) mov=True cook=False stage=1 fan=44 prod=1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.64) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F44 res=Mozo:9 prog=2.41/14.76 order=0x0 1x1 
+  F45 res=Cocacolero:6 prog=1.83/14.76 order=2x1 6x1 
+  F46 res= prog=1.25/14.76 order=2x2 4x3 
+  F47 res= prog=0.66/14.76 order=6x2 
+  F48 res=Mozo:8,Fernetero:7 prog=0.08/14.76 order=3x2 5x1 
+t=70.0 served=43 table=26,22,0,1,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=187 handoff=-1
+  W2 ParrilleroPremium pos=(-1.23, 0.44) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=184 handoff=-1
+  W3 Mozo pos=(-1.86, 2.73) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=188 handoff=-1
+  W5 Parrillero pos=(0.23, 0.48) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W6 Cocacolero pos=(0.19, 3.08) post=(1.12, 1.11) mov=True cook=False stage=1 fan=46 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.80, 3.28) post=(0.09, 0.36) mov=False cook=False stage=4 fan=48 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(0.62, 3.28) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.21, 1.30) post=(-0.26, 0.36) mov=False cook=False stage=1 fan=49 prod=1 cookUnit=0 handoff=-1
+  F45 res= prog=2.72/14.76 order=2x1 6x0 
+  F46 res=Cocacolero:6 prog=2.14/14.76 order=2x2 4x3 
+  F47 res= prog=1.55/14.76 order=6x2 
+  F48 res=Mozo:8 prog=0.97/14.76 order=3x1 5x0 
+  F49 res=Mozo:10 prog=0.39/14.76 order=1x1 
+t=72.0 served=45 table=27,23,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=192 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=191 handoff=-1
+  W3 Mozo pos=(-0.11, 2.13) post=(0.27, 0.36) mov=True cook=False stage=2 fan=45 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=193 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=189 handoff=-1
+  W6 Cocacolero pos=(0.45, 3.28) post=(1.12, 1.11) mov=False cook=False stage=4 fan=46 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.71, 3.03) post=(0.09, 0.36) mov=True cook=False stage=2 fan=48 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.38) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-1.00, 3.06) post=(-0.26, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F45 res=Mozo:3 prog=3.61/14.76 order=2x1 6x0 
+  F46 res=Cocacolero:6 prog=3.03/14.76 order=2x2 4x2 
+  F47 res= prog=2.44/14.76 order=6x2 
+  F48 res=Mozo:8 prog=1.86/14.76 order=3x1 5x0 
+  F50 res= prog=0.69/14.76 order=3x2 
+  F51 res= prog=0.11/14.76 order=2x3 4x2 
+t=74.0 served=47 table=27,24,0,0,12,45,12
+  W1 Parrillero pos=(0.28, 0.92) post=(0.67, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=192 handoff=0.05999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.92) path=True
+  W2 ParrilleroPremium pos=(-1.18, 0.47) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-0.34, 2.91) post=(0.27, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.01, 0.52) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=193 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=194 handoff=-1
+  W6 Cocacolero pos=(1.18, 2.08) post=(1.12, 1.11) mov=True cook=False stage=2 fan=46 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.89, 1.63) post=(0.09, 0.36) mov=True cook=False stage=1 fan=50 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.38) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res=Cocacolero:6 prog=3.92/14.76 order=2x2 4x2 
+  F47 res= prog=3.33/14.76 order=6x2 
+  F50 res=Mozo:8 prog=1.58/14.76 order=3x2 
+  F51 res= prog=1.00/14.76 order=2x3 4x2 
+  F52 res= prog=0.42/14.76 order=3x3 
+t=76.1 served=47 table=28,25,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=197 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=196 handoff=-1
+  W3 Mozo pos=(-1.86, 2.46) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=198 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=199 handoff=-1
+  W6 Cocacolero pos=(1.13, 1.16) post=(1.12, 1.11) mov=True cook=False stage=2 fan=46 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.59, 2.88) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.52, 2.99) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=53 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res=Cocacolero:6 prog=4.81/14.76 order=2x2 4x1 
+  F47 res= prog=4.22/14.76 order=6x2 
+  F50 res= prog=2.48/14.76 order=3x1 
+  F51 res= prog=1.89/14.76 order=2x3 4x2 
+  F52 res= prog=1.31/14.76 order=3x3 
+  F53 res=Mozo:9 prog=0.73/14.76 order=4x3 0x1 
+  F54 res= prog=0.14/14.76 order=4x1 
+t=78.1 served=47 table=29,26,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=202 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=201 handoff=-1
+  W3 Mozo pos=(-1.86, 2.46) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=203 handoff=-1
+  W5 Parrillero pos=(-0.02, 0.41) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=199 handoff=-1
+  W6 Cocacolero pos=(1.22, 2.63) post=(1.12, 1.11) mov=True cook=False stage=2 fan=47 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.07, 2.19) post=(0.09, 0.36) mov=True cook=False stage=2 fan=46 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.43) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res=Mozo:8 prog=5.70/14.76 order=2x2 4x0 
+  F47 res=Cocacolero:6 prog=5.12/14.76 order=6x2 
+  F50 res= prog=3.37/14.76 order=3x1 
+  F51 res= prog=2.78/14.76 order=2x3 4x2 
+  F52 res= prog=2.20/14.76 order=3x3 
+  F53 res= prog=1.62/14.76 order=4x3 0x0 
+  F54 res= prog=1.03/14.76 order=4x1 
+  F55 res= prog=0.45/14.76 order=4x2 
+t=80.1 served=48 table=29,27,0,0,12,45,12
+  W1 Parrillero pos=(0.28, 0.92) post=(0.67, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-0.82, 0.74) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W3 Mozo pos=(-1.64, 2.26) post=(0.27, 0.36) mov=True cook=False stage=1 fan=50 prod=3 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.27, 0.92) post=(0.16, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=203 handoff=0.22 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.27, 0.92) path=True
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=205 handoff=-1
+  W6 Cocacolero pos=(1.24, 2.64) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.38, 2.63) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-1.53, 3.02) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=56 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res= prog=6.59/14.76 order=2x1 4x0 
+  F50 res=Mozo:3 prog=4.26/14.76 order=3x1 
+  F51 res= prog=3.67/14.76 order=2x3 4x2 
+  F52 res= prog=3.09/14.76 order=3x3 
+  F53 res= prog=2.51/14.76 order=4x3 0x0 
+  F54 res= prog=1.92/14.76 order=4x1 
+  F55 res= prog=1.34/14.76 order=4x2 
+  F56 res=Mozo:9 prog=0.76/14.76 order=0x2 
+  F57 res= prog=0.17/14.76 order=6x1 
+t=82.1 served=48 table=29,28,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=208 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=207 handoff=-1
+  W3 Mozo pos=(1.24, 2.81) post=(0.27, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=209 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=211 handoff=-1
+  W6 Cocacolero pos=(1.24, 3.28) post=(1.12, 1.11) mov=False cook=False stage=2 fan=51 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.50) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(0.11, 1.30) post=(-0.08, 0.36) mov=False cook=False stage=1 fan=56 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res= prog=7.48/14.76 order=2x1 4x0 
+  F51 res=Cocacolero:6 prog=4.56/14.76 order=2x3 4x2 
+  F52 res= prog=3.98/14.76 order=3x3 
+  F53 res= prog=3.40/14.76 order=4x3 0x0 
+  F54 res= prog=2.81/14.76 order=4x1 
+  F55 res= prog=2.23/14.76 order=4x2 
+  F56 res=Mozo:9 prog=1.65/14.76 order=0x1 
+  F57 res= prog=1.06/14.76 order=6x1 
+  F58 res= prog=0.48/14.76 order=3x2 
+t=84.1 served=50 table=29,29,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=212 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=213 handoff=-1
+  W3 Mozo pos=(-0.57, 1.56) post=(0.27, 0.36) mov=True cook=False stage=2 fan=46 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=214 handoff=-1
+  W5 Parrillero pos=(0.28, 0.49) post=(-0.35, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=211 handoff=0.02999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.49) path=True
+  W6 Cocacolero pos=(1.18, 1.96) post=(1.12, 1.11) mov=True cook=False stage=2 fan=51 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-1.39, 2.97) post=(0.09, 0.36) mov=True cook=False stage=2 fan=59 prod=0 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.11, 2.36) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res=Mozo:3 prog=8.37/14.76 order=2x1 4x0 
+  F51 res=Cocacolero:6 prog=5.45/14.76 order=2x3 4x1 
+  F52 res= prog=4.87/14.76 order=3x3 
+  F53 res= prog=4.29/14.76 order=4x3 0x0 
+  F54 res= prog=3.70/14.76 order=4x1 
+  F55 res= prog=3.12/14.76 order=4x2 
+  F57 res= prog=1.95/14.76 order=6x1 
+  F58 res= prog=1.37/14.76 order=3x2 
+  F59 res=Mozo:8 prog=0.79/14.76 order=0x1 
+  F60 res= prog=0.20/14.76 order=6x1 
+t=86.1 served=51 table=29,31,0,0,12,45,12
+  W1 Parrillero pos=(0.32, 0.78) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=213 handoff=0.05999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(1.21, -0.20) post=(0.27, 0.36) mov=True cook=False stage=2 fan=46 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.21, 0.84) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=216 handoff=-1
+  W6 Cocacolero pos=(1.19, 2.03) post=(1.12, 1.11) mov=True cook=False stage=2 fan=53 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.29) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.62, 2.13) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=61 prod=0 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F46 res=Mozo:3 prog=9.26/14.76 order=2x1 4x0 
+  F51 res= prog=6.34/14.76 order=2x3 4x0 
+  F52 res= prog=5.76/14.76 order=3x3 
+  F53 res=Cocacolero:6 prog=5.18/14.76 order=4x3 0x0 
+  F54 res= prog=4.59/14.76 order=4x1 
+  F55 res= prog=4.01/14.76 order=4x2 
+  F57 res= prog=2.84/14.76 order=6x1 
+  F58 res= prog=2.26/14.76 order=3x2 
+  F60 res= prog=1.10/14.76 order=6x1 
+  F61 res=Mozo:9 prog=0.55/14.76 order=0x1 
+t=88.1 served=53 table=30,31,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=219 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=220 handoff=-1
+  W3 Mozo pos=(1.13, 1.58) post=(0.27, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=218 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=221 handoff=-1
+  W6 Cocacolero pos=(1.22, 2.01) post=(1.12, 1.11) mov=True cook=False stage=2 fan=53 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(1.18, 2.08) post=(0.09, 0.36) mov=True cook=False stage=2 fan=52 prod=3 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.91) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res= prog=7.23/14.76 order=2x3 4x0 
+  F52 res=Mozo:8 prog=6.65/14.76 order=3x3 
+  F53 res=Cocacolero:6 prog=6.07/14.76 order=4x2 0x0 
+  F54 res= prog=5.48/14.76 order=4x1 
+  F55 res= prog=4.90/14.76 order=4x2 
+  F57 res= prog=3.74/14.76 order=6x1 
+  F58 res= prog=3.15/14.76 order=3x2 
+  F60 res= prog=1.99/14.76 order=6x1 
+  F62 res= prog=0.91/14.76 order=6x1 3x1 
+  F63 res= prog=0.33/14.76 order=3x1 
+t=90.1 served=54 table=31,33,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=225 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=226 handoff=-1
+  W3 Mozo pos=(-0.66, 1.45) post=(0.27, 0.36) mov=True cook=False stage=2 fan=51 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=223 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=227 handoff=-1
+  W6 Cocacolero pos=(1.24, 1.67) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.81) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.91) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res=Mozo:3 prog=8.12/14.76 order=2x3 4x0 
+  F52 res= prog=7.54/14.76 order=3x2 
+  F54 res= prog=6.37/14.76 order=4x1 
+  F55 res= prog=5.79/14.76 order=4x2 
+  F57 res= prog=4.63/14.76 order=6x1 
+  F58 res= prog=4.04/14.76 order=3x2 
+  F60 res= prog=2.88/14.76 order=6x1 
+  F62 res= prog=1.87/14.76 order=6x1 3x1 
+  F63 res= prog=1.28/14.76 order=3x1 
+  F64 res= prog=0.69/14.76 order=6x3 
+  F65 res= prog=0.11/14.76 order=2x2 
+t=92.1 served=55 table=32,33,0,0,12,45,12
+  W1 Parrillero pos=(0.35, 0.63) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-0.58, 0.92) post=(-1.39, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=226 handoff=0.24 unit=Cooked@Carried slot=-1 p=1 handoffAt=(-0.58, 0.92) path=True
+  W3 Mozo pos=(1.21, -0.05) post=(0.27, 0.36) mov=True cook=False stage=2 fan=51 prod=2 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W5 Parrillero pos=(-0.14, 0.38) post=(-0.35, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=227 handoff=-1
+  W6 Cocacolero pos=(1.24, 1.81) post=(1.12, 1.11) mov=False cook=False stage=4 fan=55 prod=4 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.29, 1.38) post=(0.09, 0.36) mov=True cook=False stage=2 fan=66 prod=1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.91) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res=Mozo:3 prog=9.01/14.76 order=2x3 4x0 
+  F52 res= prog=8.43/14.76 order=3x2 
+  F55 res=Cocacolero:6 prog=6.68/14.76 order=4x1 
+  F57 res= prog=5.52/14.76 order=6x1 
+  F58 res= prog=4.93/14.76 order=3x2 
+  F60 res= prog=3.77/14.76 order=6x1 
+  F62 res= prog=2.82/14.76 order=6x1 3x1 
+  F63 res= prog=2.23/14.76 order=3x1 
+  F64 res= prog=1.65/14.76 order=6x3 
+  F65 res= prog=1.06/14.76 order=2x2 
+  F66 res=Mozo:8 prog=0.48/14.76 order=1x1 
+t=94.1 served=57 table=33,31,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=231 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=232 handoff=-1
+  W3 Mozo pos=(1.12, 1.94) post=(0.27, 0.36) mov=True cook=False stage=1 fan=68 prod=1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.14, 0.34) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=230 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=234 handoff=-1
+  W6 Cocacolero pos=(1.24, 2.09) post=(1.12, 1.11) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.68, 2.87) post=(0.09, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(0.40, 2.63) post=(-0.08, 0.36) mov=True cook=False stage=2 fan=52 prod=3 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-1.33, 2.94) post=(-0.26, 0.36) mov=True cook=False stage=2 fan=67 prod=1 cookUnit=0 handoff=-1
+  F51 res= prog=9.91/14.76 order=2x2 4x0 
+  F52 res=Mozo:9 prog=9.32/14.76 order=3x2 
+  F58 res= prog=5.82/14.76 order=3x2 
+  F60 res= prog=4.66/14.76 order=6x1 
+  F62 res= prog=3.77/14.76 order=6x1 3x1 
+  F63 res= prog=3.18/14.76 order=3x1 
+  F64 res= prog=2.60/14.76 order=6x3 
+  F65 res= prog=2.01/14.76 order=2x2 
+  F67 res=Mozo:10 prog=0.84/14.76 order=6x3 1x1 
+  F68 res=Mozo:3 prog=0.26/14.76 order=1x2 0x3 
+t=96.1 served=59 table=34,33,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=238 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=240 handoff=-1
+  W3 Mozo pos=(-0.83, 2.53) post=(0.27, 0.36) mov=True cook=False stage=2 fan=68 prod=1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=237 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=239 handoff=-1
+  W6 Cocacolero pos=(1.16, 2.11) post=(1.12, 1.11) mov=True cook=False stage=2 fan=62 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.74, 1.35) post=(0.09, 0.36) mov=False cook=False stage=1 fan=51 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(1.24, -1.25) post=(-0.08, 0.36) mov=False cook=False stage=2 fan=52 prod=3 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res=Mozo:8 prog=10.80/14.76 order=2x2 4x0 
+  F52 res=Mozo:9 prog=10.21/14.76 order=3x2 
+  F58 res= prog=6.71/14.76 order=3x2 
+  F62 res=Cocacolero:6 prog=4.72/14.76 order=6x1 3x1 
+  F63 res= prog=4.14/14.76 order=3x1 
+  F64 res= prog=3.55/14.76 order=6x3 
+  F65 res= prog=2.96/14.76 order=2x2 
+  F67 res= prog=1.79/14.76 order=6x3 1x0 
+  F68 res=Mozo:3 prog=1.21/14.76 order=1x2 0x3 
+  F69 res= prog=0.62/14.76 order=3x3 
+  F70 res= prog=0.04/14.76 order=4x2 
+t=98.1 served=59 table=35,33,0,0,12,45,12
+  W1 Parrillero pos=(0.38, 0.49) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-0.85, 0.72) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=240 handoff=-1
+  W3 Mozo pos=(-0.20, 1.26) post=(0.27, 0.36) mov=False cook=False stage=1 fan=68 prod=1 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=243 handoff=-1
+  W5 Parrillero pos=(0.28, 0.49) post=(-0.35, 0.32) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=239 handoff=0.07999998 unit=Cooked@Carried slot=-1 p=1 handoffAt=(0.28, 0.49) path=True
+  W6 Cocacolero pos=(1.19, 2.63) post=(1.12, 1.11) mov=True cook=False stage=2 fan=64 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(1.09, 0.64) post=(0.09, 0.36) mov=True cook=False stage=2 fan=51 prod=2 cookUnit=0 handoff=-1
+  W9 Mozo pos=(1.15, 1.02) post=(-0.08, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.49, 2.59) post=(-0.26, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res=Mozo:8 prog=11.69/14.76 order=2x2 4x0 
+  F52 res= prog=11.10/14.76 order=3x1 
+  F58 res= prog=7.60/14.76 order=3x2 
+  F62 res= prog=5.67/14.76 order=6x0 3x1 
+  F63 res= prog=5.09/14.76 order=3x1 
+  F64 res=Cocacolero:6 prog=4.50/14.76 order=6x3 
+  F65 res= prog=3.92/14.76 order=2x2 
+  F67 res= prog=2.75/14.76 order=6x3 1x0 
+  F68 res=Mozo:3 prog=2.16/14.76 order=1x1 0x3 
+  F69 res= prog=1.58/14.76 order=3x3 
+  F70 res= prog=0.99/14.76 order=4x2 
+  F71 res= prog=0.40/14.76 order=3x1 
+t=100.1 served=59 table=35,33,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=244 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=246 handoff=-1
+  W3 Mozo pos=(0.06, 2.30) post=(0.27, 0.36) mov=True cook=False stage=1 fan=68 prod=0 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(-0.23, 0.87) post=(0.16, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=243 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=245 handoff=-1
+  W6 Cocacolero pos=(1.24, 2.81) post=(1.12, 1.11) mov=False cook=False stage=4 fan=64 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.27, 2.89) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(0.88, -0.61) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.10, 2.78) post=(-0.08, 0.36) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W10 Mozo pos=(-0.09, 2.24) post=(-0.26, 0.36) mov=True cook=False stage=2 fan=52 prod=3 cookUnit=0 handoff=-1
+  F51 res= prog=12.58/14.76 order=2x1 4x0 
+  F52 res=Mozo:10 prog=11.99/14.76 order=3x1 
+  F58 res= prog=8.49/14.76 order=3x2 
+  F62 res= prog=6.62/14.76 order=6x0 3x1 
+  F63 res= prog=6.04/14.76 order=3x1 
+  F64 res=Cocacolero:6 prog=5.45/14.76 order=6x1 
+  F65 res= prog=4.87/14.76 order=2x2 
+  F67 res= prog=3.70/14.76 order=6x3 1x0 
+  F68 res=Mozo:3 prog=3.11/14.76 order=1x0 0x3 
+  F69 res= prog=2.53/14.76 order=3x3 
+  F70 res= prog=1.94/14.76 order=4x2 
+  F71 res= prog=1.36/14.76 order=3x1 
+  F72 res= prog=0.77/14.76 order=2x1 
+  F73 res= prog=0.19/14.76 order=3x3 
+t=102.1 served=60 table=36,35,0,0,12,45,12
+  W1 Parrillero pos=(0.67, 0.32) post=(0.67, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=250 handoff=-1
+  W2 ParrilleroPremium pos=(-1.39, 0.32) post=(-1.39, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=253 handoff=-1
+  W3 Mozo pos=(1.24, 3.28) post=(0.27, 0.36) mov=False cook=False stage=4 fan=68 prod=0 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=248 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=251 handoff=-1
+  W6 Cocacolero pos=(1.14, 1.96) post=(1.12, 1.11) mov=True cook=False stage=2 fan=67 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.86, 3.28) post=(-1.71, 1.42) mov=False cook=False stage=4 fan=74 prod=5 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.53, 2.46) post=(0.09, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(-0.60, 1.66) post=(-0.08, 0.36) mov=True cook=False stage=1 fan=65 prod=2 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.54, -0.65) post=(-0.26, 0.36) mov=True cook=False stage=2 fan=52 prod=3 cookUnit=0 handoff=-1
+  F51 res= prog=13.47/14.76 order=2x1 4x0 
+  F52 res=Mozo:10 prog=12.88/14.76 order=3x1 
+  F58 res= prog=9.38/14.76 order=3x2 
+  F62 res= prog=7.58/14.76 order=6x0 3x1 
+  F63 res= prog=6.99/14.76 order=3x1 
+  F65 res=Mozo:9 prog=5.82/14.76 order=2x2 
+  F67 res=Cocacolero:6 prog=4.65/14.76 order=6x3 1x0 
+  F68 res=Mozo:3 prog=4.06/14.76 order=1x0 0x2 
+  F69 res= prog=3.48/14.76 order=3x3 
+  F70 res= prog=2.89/14.76 order=4x2 
+  F71 res= prog=2.31/14.76 order=3x1 
+  F72 res= prog=1.72/14.76 order=2x1 
+  F73 res= prog=1.14/14.76 order=3x3 
+  F74 res=Fernetero:7 prog=0.55/14.76 order=5x1 
+t=104.1 served=61 table=37,35,0,0,12,45,12
+  W1 Parrillero pos=(0.42, 0.34) post=(0.67, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W2 ParrilleroPremium pos=(-1.21, 0.45) post=(-1.39, 0.32) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=253 handoff=-1
+  W3 Mozo pos=(0.21, 2.12) post=(0.27, 0.36) mov=True cook=False stage=2 fan=68 prod=0 cookUnit=0 handoff=-1
+  W4 Parrillero pos=(0.16, 0.32) post=(0.16, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=256 handoff=-1
+  W5 Parrillero pos=(-0.35, 0.32) post=(-0.35, 0.32) mov=False cook=True stage=0 fan=0 prod=-1 cookUnit=258 handoff=-1
+  W6 Cocacolero pos=(1.18, 2.26) post=(1.12, 1.11) mov=True cook=False stage=2 fan=67 prod=6 cookUnit=0 handoff=-1
+  W7 Fernetero pos=(-1.17, 3.28) post=(-1.71, 1.42) mov=False cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  W8 Mozo pos=(-0.19, 1.26) post=(0.09, 0.36) mov=False cook=False stage=1 fan=76 prod=1 cookUnit=0 handoff=-1
+  W9 Mozo pos=(1.24, 1.73) post=(-0.08, 0.36) mov=False cook=False stage=4 fan=65 prod=2 cookUnit=0 handoff=-1
+  W10 Mozo pos=(0.67, -0.60) post=(-0.26, 0.36) mov=True cook=False stage=0 fan=0 prod=-1 cookUnit=0 handoff=-1
+  F51 res= prog=14.36/14.76 order=2x1 4x0 
+  F58 res= prog=10.27/14.76 order=3x2 
+  F62 res= prog=8.53/14.76 order=6x0 3x1 
+  F63 res= prog=7.94/14.76 order=3x1 
+  F65 res=Mozo:9 prog=6.77/14.76 order=2x1 
+  F67 res=Cocacolero:6 prog=5.60/14.76 order=6x2 1x0 
+  F68 res=Mozo:3 prog=5.02/14.76 order=1x0 0x2 
+  F69 res= prog=4.43/14.76 order=3x3 
+  F70 res= prog=3.85/14.76 order=4x2 
+  F71 res= prog=3.26/14.76 order=3x1 
+  F72 res= prog=2.67/14.76 order=2x1 
+  F73 res= prog=2.09/14.76 order=3x3 
+  F75 res= prog=0.92/14.76 order=5x1 
+  F76 res=Mozo:8 prog=0.33/14.76 order=1x1 
+END phase=Finished served=62 t=105.0018

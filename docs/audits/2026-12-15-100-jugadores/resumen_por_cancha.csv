@@ -1,0 +1,16 @@
+﻿posicion;cancha;tipo;jugadores_que_llegaron;jugadores_que_la_ganaron;partidas;partidas_ganadas;gano_al_primer_intento;intentos_hasta_ganar_mediana;segundos_jugados_al_ganar_mediana;segundos_que_sobraron_mediana;ventas_mediana;premio_total_mediana;saldo_al_terminar_mediana
+1;Floresta / All Boys;normal;100;100;107;100;94;1.0;93.53;16.47;1000.0;591.0;1591.0
+2;Nueva Chicago;normal;100;100;110;100;90;1.0;118.22;16.78;2010.0;870.75;1454.0
+3;CGT - Plaza de Mayo;Tower Defense;100;74;174;74;46;1.0;476.54999999999995;;7170.0;0.0;1454.0
+4;Liniers - Velez Sarsfield;normal;100;100;100;100;100;1.0;147.14;22.86;2520.0;1312.5;1969.875
+5;Argentinos Juniors / La Paternal;normal;100;100;144;100;76;1.0;175.115;4.885;3661.0;1454.7;2254.7
+6;Ferro Carril Oeste;normal;100;97;236;97;75;1;191.08;3.92;5044.0;2198.4;3065.9
+7;La Renga – Autódromo Bs. As.;Tower Defense;97;0;317;0;0;;;;;;
+8;Huracán / Parque Patricios;normal;96;91;205;91;85;1;193.04;16.96;6047.0;2756.0;3866.9
+9;Independiente de Avellaneda;normal;90;90;98;90;88;1.0;216.065;23.935000000000002;7462.5;3498.75;5238.55
+10;Racing Club / Avellaneda;normal;90;85;177;85;82;1;244.31;15.69;7980.0;3425.6;5327.0
+11;Los Redondos / Tandil;Tower Defense;85;0;274;0;0;;;;;;
+12;San Lorenzo / Boedo;normal;84;24;1277;24;6;6.0;288.095;6.905;9212.5;3541.3500000000004;5882.775
+13;River Plate / Núñez;normal;24;15;147;15;4;4;331.53;8.47;9612.0;4427.5;6732.25
+14;Peregrinación a Luján — Moreno;Tower Defense;15;0;49;0;0;;;;;;
+15;Boca Juniors / La Boca;normal;15;0;172;0;0;;;;;;

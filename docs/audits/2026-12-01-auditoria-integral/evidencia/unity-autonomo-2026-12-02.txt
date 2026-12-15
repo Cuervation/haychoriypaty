@@ -1,0 +1,310 @@
+Auditoría Unity autónoma · 2026-12-02 ART
+Editor 6000.6.3f1 · checkout original d492d5323c30a2ff1eb74e5001d5b74ecdc43d68
+EditMode sin gráficos salvo verificación HUD; PlayMode batch con Metal. Evidencia de usuario no tocada.
+Los FAIL intermedios de sondas se conservan; ver informe para clasificación. No sumar repruebas como casos distintos.
+
+Secuencia (EXIT 2 equivale a casos FAIL cuando hay XML):
+01-bonus-gate	START
+01-bonus-gate	END	2	127.1s	total=3 passed=0 failed=3 skipped=0 result=Failed(Child)
+02-service-domain	START
+02-service-domain	END	2	20.7s	total=76 passed=65 failed=2 skipped=9 result=Failed(Child)
+03-regression-domain	START
+03-regression-domain	END	2	21.2s	total=348 passed=346 failed=1 skipped=1 result=Failed(Child)
+01b-bonus-gate-retest	START
+01b-bonus-gate-retest	END	2	20.3s	total=3 passed=0 failed=3 skipped=0 result=Failed(Child)
+03b-stress-domain	START
+03b-stress-domain	END	2	20.6s	total=4 passed=1 failed=3 skipped=0 result=Failed(Child)
+04-normal-play	START
+04-normal-play	END	2	120.4s	total=3 passed=2 failed=1 skipped=0 result=Failed(Child)
+05-td-play	START
+05-td-play	END	0	67.2s	total=3 passed=3 failed=0 skipped=0 result=Passed
+05b-redondos-trace	START
+05b-redondos-trace	END	2	22.3s	total=1 passed=0 failed=1 skipped=0 result=Failed(Child)
+06-stress	START
+06-stress	END	2	82.3s	total=1 passed=0 failed=1 skipped=0 result=Failed(Child)
+07-regression-play	START
+07-regression-play	END	2	31.4s	total=7 passed=4 failed=3 skipped=0 result=Failed(Child)
+08-real-gate	START
+08-real-gate	END	2	73.1s	total=3 passed=0 failed=3 skipped=0 result=Failed(Child)
+09-ramp-current	START
+09-ramp-current	END	0	16.0s	total=14 passed=14 failed=0 skipped=0 result=Passed
+10-td-soak-bounded	START
+10-td-soak-bounded	END	0	74.9s	total=4 passed=4 failed=0 skipped=0 result=Passed
+11-normal-retest	START
+11-normal-retest	END	0	79.4s	total=1 passed=1 failed=0 skipped=0 result=Passed
+12-editor-soak-retest	START
+12-editor-soak-retest	END	0	408.3s	total=1 passed=1 failed=0 skipped=0 result=Passed
+13-profile-and-badges	START
+13-profile-and-badges	END	0	28.2s	total=2 passed=2 failed=0 skipped=0 result=Passed
+14-redondos-trace-retest	START
+14-redondos-trace-retest	END	0	47.6s	total=1 passed=1 failed=0 skipped=0 result=Passed
+15-hud-style-metal	START
+15-hud-style-metal	END	2	16.0s	total=1 passed=0 failed=1 skipped=0 result=Failed(Child)
+16-retest-market	START
+16-retest-market	END	2	33.1s	total=2 passed=1 failed=1 skipped=0 result=Failed(Child)
+17-retest-chants-logic	START
+17-retest-chants-logic	END	0	22.6s	total=1 passed=1 failed=0 skipped=0 result=Passed
+
+## 01-bonus-gate · EditMode
+  {'total': '3', 'passed': '0', 'failed': '3', 'skipped': '0', 'start-time': '2026-12-02 03:54:54Z', 'end-time': '2026-12-02 03:54:55Z'}
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(9,2) (0.116222 s)
+    Bonus 9 finished and saved, but normal level 2 is unavailable (unlocked=False, canAdvance=False, canSelect=False).
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00245] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:176
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(13,11) (0.010403 s)
+    Expected: 1
+    But was:  2
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00170] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:169
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(10,6) (0.002044 s)
+    Expected: 1
+    But was:  3
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00170] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:169
+    bonus=9 successor=2 resultPersisted=1 unlocked=False canAdvance=False returned=True canSelect=False
+
+## 01b-bonus-gate-retest · EditMode
+  {'total': '3', 'passed': '0', 'failed': '3', 'skipped': '0', 'start-time': '2026-12-02 03:56:05Z', 'end-time': '2026-12-02 03:56:05Z'}
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(9,2) (0.086452 s)
+    Bonus 9 finished and saved, but normal level 2 is unavailable (unlocked=False, canAdvance=False, canSelect=False).
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00250] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:177
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(13,11) (0.002115 s)
+    Bonus 13 finished and saved, but normal level 11 is unavailable (unlocked=False, canAdvance=False, canSelect=False).
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00250] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:177
+  Failed AuditBonusTerminalWithoutWinReportsCampaignGate(10,6) (0.001778 s)
+    Bonus 10 finished and saved, but normal level 6 is unavailable (unlocked=False, canAdvance=False, canSelect=False).
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditBonusTerminalWithoutWinReportsCampaignGate (System.Int32 bonusId, System.Int32 nextNormalId) [0x00250] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:177
+    bonus=9 successor=2 resultPersisted=1 unlocked=False canAdvance=False returned=True canSelect=False
+    bonus=13 successor=11 resultPersisted=1 unlocked=False canAdvance=False returned=True canSelect=False
+    bonus=10 successor=6 resultPersisted=1 unlocked=False canAdvance=False returned=True canSelect=False
+
+## 02-service-domain · EditMode
+  {'total': '76', 'passed': '65', 'failed': '2', 'skipped': '9', 'start-time': '2026-12-02 03:55:14Z', 'end-time': '2026-12-02 03:55:16Z'}
+  Passed LosRedondosIdleServingCrewKeepsTheSharedBandWhenPostsAreReassigned(960.0f) (0.144106 s)
+  Passed LosRedondosIdleServingCrewKeepsTheSharedBandWhenPostsAreReassigned(1200.393f) (0.057489 s)
+  Failed LosRedondosRollsTheCumulativeProductChances(439,99,3,3) (0.036310 s)
+    Expected: 3
+    But was:  1
+    at HayChoriYPaty.Tests.LosRedondosRightLayoutTests.LosRedondosRollsTheCumulativeProductChances (System.Int32 spawnIndex, System.Int32 roll, System.Int32 expectedProducts, System.Int32 expectedUnits) [0x00099] in <proyecto QA>/Assets/Tests/EditMode/LosRedondosRightLayoutTests.cs:360
+  Passed TowerDefenseFanExitClearsReservationsAndCarriedUnitsWithoutNewSales (0.073030 s)
+  Passed TowerDefenseMissingSandwichAndCancelledDrinkDoNotBlockOtherSpecialties (0.082110 s)
+  Failed LiveCamionerosConfigSpawns120FansThirtyPercentFasterAndRedondosKeepsIts60FanBaseline (0.001364 s)
+    Expected: 440
+    But was:  560
+    at HayChoriYPaty.Tests.TowerDefenseGameModeTests.LiveCamionerosConfigSpawns120FansThirtyPercentFasterAndRedondosKeepsIts60FanBaseline () [0x0003f] in <proyecto QA>/Assets/Tests/EditMode/TowerDefenseGameModeTests.cs:277
+
+## 03-regression-domain · EditMode
+  {'total': '348', 'passed': '346', 'failed': '1', 'skipped': '1', 'start-time': '2026-12-02 03:55:33Z', 'end-time': '2026-12-02 03:55:37Z'}
+  Failed HudQuotaCountersShareOneFitFontSizeAcrossAllValues (0.005486 s)
+    System.NullReferenceException : Object reference not set to an instance of an object
+      at HayChoriYPaty.Tests.StreetArtTests.HudQuotaCountersShareOneFitFontSizeAcrossAllValues () [0x00012] in <proyecto QA>/Assets/Tests/EditMode/StreetArtTests.cs:2357 
+  Passed CampaignBadgeEvidenceTracksActualTicketWorkersAndStaysOutOfFirestoreMatchShape (0.012753 s)
+  Passed CampaignBadgesSurviveTheUidSnapshotOutboxAcknowledgementAndReload (0.185634 s)
+  Passed CampaignGoldRequiresOneVerifiedUnassistedWinInEachLevel (0.001752 s)
+  Passed ProductSalesBadgesSurviveUidSnapshotOutboxAckAndReactivation (0.036069 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(0) (0.003063 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(1) (0.001262 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(2) (0.001504 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(3) (0.001196 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(4) (0.001597 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(5) (0.001715 s)
+  Passed ProductSalesBadgesUseInclusiveIndependentCumulativeThresholds(6) (0.001171 s)
+
+## 03b-stress-domain · EditMode
+  {'total': '4', 'passed': '1', 'failed': '3', 'skipped': '0', 'start-time': '2026-12-02 03:56:21Z', 'end-time': '2026-12-02 03:56:27Z'}
+  Passed AuditTowerDefenseSustainedMaximumCrewAndSpeed("Camioneros-PlazaDeMayo") (5.264131 s)
+  Failed AuditTowerDefenseSustainedMaximumCrewAndSpeed("LaRenga-AutodromoBuenosAires") (0.016876 s)
+    The hire cap must be bounded.
+    Expected: False
+    But was:  True
+    at HayChoriYPaty.Tests.LosRedondosRightLayoutTests.AuditTowerDefenseSustainedMaximumCrewAndSpeed (System.String resource) [0x000aa] in <proyecto QA>/Assets/Tests/EditMode/LosRedondosRightLayoutTests.cs:866
+  Failed AuditTowerDefenseSustainedMaximumCrewAndSpeed("LosRedondos-Tandil") (0.028640 s)
+    The hire cap must be bounded.
+    Expected: False
+    But was:  True
+    at HayChoriYPaty.Tests.LosRedondosRightLayoutTests.AuditTowerDefenseSustainedMaximumCrewAndSpeed (System.String resource) [0x000aa] in <proyecto QA>/Assets/Tests/EditMode/LosRedondosRightLayoutTests.cs:866
+  Failed AuditTowerDefenseSustainedMaximumCrewAndSpeed("Peregrinacion-LujanMoreno") (0.025801 s)
+    The hire cap must be bounded.
+    Expected: False
+    But was:  True
+    at HayChoriYPaty.Tests.LosRedondosRightLayoutTests.AuditTowerDefenseSustainedMaximumCrewAndSpeed (System.String resource) [0x000aa] in <proyecto QA>/Assets/Tests/EditMode/LosRedondosRightLayoutTests.cs:866
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=1 elapsed=241.46s steps=4829 workers=8 hires=8 upgrades=9 peakFans=7 receipts=748 serviceStepP95ms=0.6170 wall=1.06s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=2 elapsed=247.41s steps=4948 workers=8 hires=8 upgrades=9 peakFans=9 receipts=736 serviceStepP95ms=0.8500 wall=1.58s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=3 elapsed=241.46s steps=4829 workers=8 hires=8 upgrades=9 peakFans=7 receipts=748 serviceStepP95ms=0.5578 wall=0.97s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=4 elapsed=247.41s steps=4948 workers=8 hires=8 upgrades=9 peakFans=9 receipts=736 serviceStepP95ms=0.8390 wall=1.49s phase=Finished
+
+## 04-normal-play · PlayMode
+  {'total': '3', 'passed': '2', 'failed': '1', 'skipped': '0', 'start-time': '2026-12-02 03:56:43Z', 'end-time': '2026-12-02 03:58:27Z'}
+  Passed OperationalSmoke_AllBoys_InMemoryWithoutWinRequirement (18.411462 s)
+  Failed OperationalSmoke_AuditNormalLongRound (66.350182 s)
+    Base reward was collected by pointer.
+    Expected: False
+    But was:  True
+    at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<AuditNormalRounds>d__46.MoveNext () [0x00a4c] in <proyecto QA>/Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:289
+  Passed OperationalSmoke_Racing_InMemoryWithoutWinRequirement (19.122903 s)
+    [UNITY-AUDIT] normal mode=batch:True gfx=Metal; intervals are Editor loop, not Android or rendered FPS.
+    [UNITY-AUDIT] sample round=1 phase=Lost elapsed=120 speed=0 crew=1 wallSeconds=29.60 loop_ms=(n=2489 p50=11.01 p95=11.80 p99=13.08) main_ms=(n=2489 p50=10.99 p95=11.84 p99=14.09) gc_bytes=(n=2489 p50=43872.00 p95=47352.00 p99=51848.00) gpu_ms=(n=2489 p50=4.41 p95=4.59 p99=4.77) managed=93544448
+    [UNITY-AUDIT] returned round=1 wins=0 losses=1 saves=6
+    [UNITY-AUDIT] sample round=2 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=10.65 loop_ms=(n=646 p50=13.01 p95=15.09 p99=22.01) main_ms=(n=646 p50=13.05 p95=15.28 p99=19.68) gc_bytes=(n=646 p50=59733.00 p95=282169.00 p99=313919.00) gpu_ms=(n=646 p50=4.53 p95=4.88 p99=5.14) managed=72855552
+
+## 05-td-play · PlayMode
+  {'total': '3', 'passed': '3', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 03:58:42Z', 'end-time': '2026-12-02 03:59:34Z'}
+  Passed LaRengaRealWaveKeepsTheAuditedOutcomeAndDeliveryCount (15.673117 s)
+  Passed LosRedondosCooksNeverHoldASandwichAndMozosServeWhatIsOnTheTable (31.491054 s)
+  Passed LujanCocacoleroFacesFrontAndReachesIntoBothBarrelsBeforeTakingTheRealDrink (4.455380 s)
+
+## 05b-redondos-trace · PlayMode
+  {'total': '1', 'passed': '0', 'failed': '1', 'skipped': '0', 'start-time': '2026-12-02 03:59:49Z', 'end-time': '2026-12-02 03:59:56Z'}
+  Failed LosRedondosCrewStallTrace (6.361117 s)
+    System.InvalidCastException : Specified cast is not valid.
+      at HayChoriYPaty.Tests.LaRengaKitchenDepthViewTests.FormatSpecialtyReservations (System.Object fan) [0x00000] in <proyecto QA>/Assets/Tests/PlayMode/LaRengaKitchenDepthViewTests.cs:107 
+
+## 06-stress · PlayMode
+  {'total': '1', 'passed': '0', 'failed': '1', 'skipped': '0', 'start-time': '2026-12-02 04:00:12Z', 'end-time': '2026-12-02 04:01:19Z'}
+  Failed OperationalSmoke_AuditGameViewSoak (66.854475 s)
+    Base reward was collected by pointer.
+    Expected: False
+    But was:  True
+    at HayChoriYPaty.Tests.StreetAutonomousCampaignUiTests+<AuditNormalRounds>d__46.MoveNext () [0x00a4c] in <proyecto QA>/Assets/Tests/PlayMode/StreetAutonomousCampaignUiTests.cs:289
+    [UNITY-AUDIT] normal mode=batch:True gfx=Metal; intervals are Editor loop, not Android or rendered FPS.
+    [UNITY-AUDIT] sample round=1 phase=Won elapsed=45.08844 speed=9 crew=15 wallSeconds=43.56 loop_ms=(n=3311 p50=12.34 p95=13.74 p99=20.24) main_ms=(n=3311 p50=12.32 p95=13.91 p99=17.70) gc_bytes=(n=3311 p50=53023.00 p95=101939.00 p99=132343.00) gpu_ms=(n=3311 p50=4.46 p95=4.83 p99=5.08) managed=50761728
+
+## 07-regression-play · PlayMode
+  {'total': '7', 'passed': '4', 'failed': '3', 'skipped': '0', 'start-time': '2026-12-02 04:01:34Z', 'end-time': '2026-12-02 04:01:50Z'}
+  Failed LosRedondosAndLujanShowCrewChantsAtTheirExistingPosts (5.848283 s)
+    Unhandled log message: '[Exception] Exception: UnityTest yielded WaitForEndOfFrame, which is not evoked in batchmode.'. Use UnityEngine.TestTools.LogAssert.Expect
+  Passed LosRedondosServingCrewWaitsFacingTheUpperFence (4.236430 s)
+  Passed LoginRequiredHubActionOpensAccountAndReadyJugarOpensSelector (0.054059 s)
+  Passed RankingNeedsAnActualBocaWinBeforeShowingTheCampaignComplete (2.456483 s)
+  Failed ExtrasStaysDisabledForIncompatiblePreparationsEvenWithTickets (3.059369 s)
+    Unhandled log message: '[Exception] Exception: UnityTest yielded WaitForEndOfFrame, which is not evoked in batchmode.'. Use UnityEngine.TestTools.LogAssert.Expect
+  Passed MarketTabsAndExtrasCardsRemainInTheScrollableSafeViewportAtPortraitHeights (0.033632 s)
+  Failed PlayIsStockGatedCashOnlyRestockAndRetryIsGone (0.033324 s)
+    Expected string length 7 but was 5. Strings differ at index 0.
+    Expected: "Playing"
+    But was:  "Ready"
+    -----------^
+    at HayChoriYPaty.Tests.StreetMarketViewTests+<PlayIsStockGatedCashOnlyRestockAndRetryIsGone>d__31.MoveNext () [0x003d2] in <proyecto QA>/Assets/Tests/PlayMode/StreetMarketViewTests.cs:318
+
+## 08-real-gate · EditMode
+  {'total': '3', 'passed': '0', 'failed': '3', 'skipped': '0', 'start-time': '2026-12-02 04:02:11Z', 'end-time': '2026-12-02 04:03:05Z'}
+  Failed AuditRealBonusRoundSettlementAndNextNormalAccess(9,2,"Camioneros-PlazaDeMayo") (2.748437 s)
+    Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+  Failed AuditRealBonusRoundSettlementAndNextNormalAccess(13,11,"LaRenga-AutodromoBuenosAires") (1.993849 s)
+    Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+  Failed AuditRealBonusRoundSettlementAndNextNormalAccess(10,6,"LosRedondos-Tandil") (49.336837 s)
+    Actual natural scoring TD close saved a v2 mark, but the next normal level is still blocked.
+    Expected: True
+    But was:  False
+    at HayChoriYPaty.Tests.LaRengaCampaignTests.AuditRealBonusRoundSettlementAndNextNormalAccess (System.Int32 bonusId, System.Int32 nextNormalId, System.String config) [0x00390] in <proyecto QA>/Assets/Tests/EditMode/LaRengaCampaignTests.cs:221
+    [UNITY-AUDIT] realBonus=9; next=2; orders=32; rankingMs=111200; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+    [UNITY-AUDIT] realBonus=13; next=11; orders=57; rankingMs=78770; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+    [UNITY-AUDIT] realBonus=10; next=6; orders=72; rankingMs=122140; acceptedRecords=1; unlocked=False; canAdvance=False; canSelect=False
+
+## 09-ramp-current · EditMode
+  {'total': '14', 'passed': '14', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:03:20Z', 'end-time': '2026-12-02 04:03:21Z'}
+  Passed LosRedondosRollsTheCumulativeProductChances(199,44,2,3) (0.133534 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(199,45,1,3) (0.023426 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(199,55,1,2) (0.027196 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(199,95,1,1) (0.030169 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(200,4,3,3) (0.030813 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(200,5,2,3) (0.030291 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(200,49,2,3) (0.030302 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(200,50,1,3) (0.031534 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(240,9,3,3) (0.023517 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(240,10,2,3) (0.026923 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(439,99,1,1) (0.030538 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(539,99,2,3) (0.030978 s)
+  Passed LosRedondosRollsTheCumulativeProductChances(559,99,3,3) (0.030709 s)
+  Passed LiveCamionerosConfigSpawns120FansThirtyPercentFasterAndRedondosKeepsIts60FanBaseline (0.003675 s)
+
+## 10-td-soak-bounded · EditMode
+  {'total': '4', 'passed': '4', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:03:36Z', 'end-time': '2026-12-02 04:04:36Z'}
+  Passed AuditTowerDefenseSustainedMaximumCrewAndSpeed("Camioneros-PlazaDeMayo") (5.360089 s)
+  Passed AuditTowerDefenseSustainedMaximumCrewAndSpeed("LaRenga-AutodromoBuenosAires") (5.950622 s)
+  Passed AuditTowerDefenseSustainedMaximumCrewAndSpeed("LosRedondos-Tandil") (36.644273 s)
+  Passed AuditTowerDefenseSustainedMaximumCrewAndSpeed("Peregrinacion-LujanMoreno") (12.033856 s)
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=1 elapsed=241.46s steps=4829 workers=8 hires=8 upgrades=9 peakFans=7 receipts=748 serviceStepP95ms=0.6002 wall=1.08s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=2 elapsed=247.41s steps=4948 workers=8 hires=8 upgrades=9 peakFans=9 receipts=736 serviceStepP95ms=0.8788 wall=1.60s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=3 elapsed=241.46s steps=4829 workers=8 hires=8 upgrades=9 peakFans=7 receipts=748 serviceStepP95ms=0.6030 wall=0.99s phase=Finished
+    [UNITY-AUDIT] Camioneros-PlazaDeMayo wave=4 elapsed=247.41s steps=4948 workers=8 hires=8 upgrades=9 peakFans=9 receipts=736 serviceStepP95ms=0.8342 wall=1.53s phase=Finished
+    [UNITY-AUDIT] LaRenga-AutodromoBuenosAires wave=1 elapsed=261.66s steps=5233 workers=25 hires=24 upgrades=9 peakFans=12 receipts=881 serviceStepP95ms=0.7000 wall=1.45s phase=Finished
+    [UNITY-AUDIT] LaRenga-AutodromoBuenosAires wave=2 elapsed=246.41s steps=4928 workers=25 hires=24 upgrades=9 peakFans=12 receipts=763 serviceStepP95ms=0.7041 wall=1.46s phase=Finished
+    [UNITY-AUDIT] LaRenga-AutodromoBuenosAires wave=3 elapsed=261.66s steps=5233 workers=25 hires=24 upgrades=9 peakFans=12 receipts=881 serviceStepP95ms=0.7392 wall=1.48s phase=Finished
+    [UNITY-AUDIT] LaRenga-AutodromoBuenosAires wave=4 elapsed=246.41s steps=4928 workers=25 hires=24 upgrades=9 peakFans=12 receipts=763 serviceStepP95ms=0.6892 wall=1.42s phase=Finished
+    [UNITY-AUDIT] LosRedondos-Tandil wave=1 elapsed=356.54s steps=7131 workers=43 hires=40 upgrades=9 peakFans=14 receipts=1191 serviceStepP95ms=4.1551 wall=8.82s phase=Finished
+    [UNITY-AUDIT] LosRedondos-Tandil wave=2 elapsed=361.04s steps=7221 workers=43 hires=40 upgrades=9 peakFans=15 receipts=1197 serviceStepP95ms=4.2167 wall=9.43s phase=Finished
+    [UNITY-AUDIT] LosRedondos-Tandil wave=3 elapsed=356.54s steps=7131 workers=43 hires=40 upgrades=9 peakFans=14 receipts=1191 serviceStepP95ms=4.3205 wall=8.87s phase=Finished
+    [UNITY-AUDIT] LosRedondos-Tandil wave=4 elapsed=361.04s steps=7221 workers=43 hires=40 upgrades=9 peakFans=15 receipts=1197 serviceStepP95ms=4.4014 wall=9.25s phase=Finished
+    [UNITY-AUDIT] Peregrinacion-LujanMoreno wave=1 elapsed=354.94s steps=7099 workers=42 hires=40 upgrades=9 peakFans=5 receipts=500 serviceStepP95ms=0.6393 wall=2.85s phase=Finished
+    [UNITY-AUDIT] Peregrinacion-LujanMoreno wave=2 elapsed=378.68s steps=7574 workers=42 hires=40 upgrades=9 peakFans=6 receipts=498 serviceStepP95ms=0.6338 wall=3.10s phase=Finished
+    [UNITY-AUDIT] Peregrinacion-LujanMoreno wave=3 elapsed=354.94s steps=7099 workers=42 hires=40 upgrades=9 peakFans=5 receipts=500 serviceStepP95ms=0.5781 wall=2.81s phase=Finished
+    [UNITY-AUDIT] Peregrinacion-LujanMoreno wave=4 elapsed=378.68s steps=7574 workers=42 hires=40 upgrades=9 peakFans=6 receipts=498 serviceStepP95ms=0.6654 wall=3.13s phase=Finished
+
+## 11-normal-retest · PlayMode
+  {'total': '1', 'passed': '1', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:04:51Z', 'end-time': '2026-12-02 04:05:55Z'}
+  Passed OperationalSmoke_AuditNormalLongRound (63.602032 s)
+    [UNITY-AUDIT] normal mode=batch:True gfx=Metal; intervals are Editor loop, not Android or rendered FPS.
+    [UNITY-AUDIT] sample round=1 phase=Lost elapsed=120 speed=0 crew=1 wallSeconds=29.60 loop_ms=(n=2466 p50=11.08 p95=12.00 p99=14.16) main_ms=(n=2466 p50=11.05 p95=12.07 p99=14.72) gc_bytes=(n=2466 p50=43218.00 p95=46810.00 p99=51246.00) gpu_ms=(n=2466 p50=4.39 p95=4.59 p99=4.84) managed=43515904
+    [UNITY-AUDIT] returned round=1 wins=0 losses=1 saves=6
+    [UNITY-AUDIT] sample round=2 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=10.64 loop_ms=(n=636 p50=13.21 p95=15.40 p99=23.31) main_ms=(n=636 p50=13.17 p95=15.87 p99=20.10) gc_bytes=(n=636 p50=58607.00 p95=282987.00 p99=312892.00) gpu_ms=(n=636 p50=4.47 p95=4.90 p99=5.12) managed=43929600
+    [UNITY-AUDIT] returned round=2 wins=1 losses=1 saves=36
+
+## 12-editor-soak-retest · PlayMode
+  {'total': '1', 'passed': '1', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:06:10Z', 'end-time': '2026-12-02 04:12:43Z'}
+  Passed OperationalSmoke_AuditGameViewSoak (392.485534 s)
+    [UNITY-AUDIT] normal mode=batch:True gfx=Metal; intervals are Editor loop, not Android or rendered FPS.
+    [UNITY-AUDIT] sample round=1 phase=Won elapsed=45.08844 speed=9 crew=15 wallSeconds=43.56 loop_ms=(n=3285 p50=12.47 p95=13.70 p99=19.17) main_ms=(n=3285 p50=12.47 p95=13.80 p99=17.34) gc_bytes=(n=3285 p50=53173.00 p95=103398.00 p99=133431.00) gpu_ms=(n=3285 p50=4.50 p95=4.90 p99=5.11) managed=42176512
+    [UNITY-AUDIT] returned round=1 wins=1 losses=0 saves=31
+    [UNITY-AUDIT] sample round=2 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=43.76 loop_ms=(n=3304 p50=12.50 p95=13.50 p99=15.61) main_ms=(n=3304 p50=12.48 p95=13.62 p99=16.60) gc_bytes=(n=3304 p50=52160.00 p95=57509.00 p99=59402.00) gpu_ms=(n=3304 p50=4.49 p95=4.87 p99=5.08) managed=45260800
+    [UNITY-AUDIT] returned round=2 wins=2 losses=0 saves=61
+    [UNITY-AUDIT] sample round=3 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=43.78 loop_ms=(n=3278 p50=12.56 p95=13.78 p99=18.64) main_ms=(n=3278 p50=12.55 p95=13.87 p99=17.42) gc_bytes=(n=3278 p50=52154.00 p95=57573.00 p99=59430.00) gpu_ms=(n=3278 p50=4.50 p95=4.95 p99=5.16) managed=45223936
+    [UNITY-AUDIT] returned round=3 wins=3 losses=0 saves=91
+    [UNITY-AUDIT] sample round=4 phase=Won elapsed=45.50837 speed=9 crew=15 wallSeconds=44.12 loop_ms=(n=3325 p50=12.52 p95=13.57 p99=15.84) main_ms=(n=3325 p50=12.51 p95=13.65 p99=16.65) gc_bytes=(n=3325 p50=52133.00 p95=57445.00 p99=59246.00) gpu_ms=(n=3325 p50=4.49 p95=4.89 p99=5.12) managed=45666304
+    [UNITY-AUDIT] returned round=4 wins=4 losses=0 saves=121
+    [UNITY-AUDIT] sample round=5 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=43.79 loop_ms=(n=3293 p50=12.51 p95=13.60 p99=17.95) main_ms=(n=3293 p50=12.51 p95=13.71 p99=17.26) gc_bytes=(n=3293 p50=52153.00 p95=57483.00 p99=59221.00) gpu_ms=(n=3293 p50=4.49 p95=4.90 p99=5.10) managed=46256128
+    [UNITY-AUDIT] returned round=5 wins=5 losses=0 saves=151
+    [UNITY-AUDIT] sample round=6 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=43.78 loop_ms=(n=3281 p50=12.53 p95=13.60 p99=18.93) main_ms=(n=3281 p50=12.52 p95=13.72 p99=17.78) gc_bytes=(n=3281 p50=52123.00 p95=57428.00 p99=59395.00) gpu_ms=(n=3281 p50=4.49 p95=4.91 p99=5.10) managed=46415872
+    [UNITY-AUDIT] returned round=6 wins=6 losses=0 saves=181
+    [UNITY-AUDIT] sample round=7 phase=Won elapsed=45.16843 speed=9 crew=15 wallSeconds=43.76 loop_ms=(n=3292 p50=12.54 p95=13.56 p99=16.35) main_ms=(n=3292 p50=12.53 p95=13.67 p99=16.66) gc_bytes=(n=3292 p50=52147.00 p95=57364.00 p99=59202.00) gpu_ms=(n=3292 p50=4.49 p95=4.91 p99=5.10) managed=47808512
+    [UNITY-AUDIT] returned round=7 wins=7 losses=0 saves=211
+
+## 13-profile-and-badges · PlayMode
+  {'total': '2', 'passed': '2', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:12:59Z', 'end-time': '2026-12-02 04:13:11Z'}
+  Passed AuditProfileCardOpensActualProfileAndReturns (4.832774 s)
+  Passed AutomaticIntroThenHubPointerDestinationsAndBack (8.006475 s)
+
+## 14-redondos-trace-retest · PlayMode
+  {'total': '1', 'passed': '1', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:13:27Z', 'end-time': '2026-12-02 04:13:58Z'}
+  Passed LosRedondosCrewStallTrace (31.760783 s)
+
+## 15-hud-style-metal · EditMode
+  {'total': '1', 'passed': '0', 'failed': '1', 'skipped': '0', 'start-time': '2026-12-02 04:14:15Z', 'end-time': '2026-12-02 04:14:15Z'}
+  Failed HudQuotaCountersShareOneFitFontSizeAcrossAllValues (0.009968 s)
+    System.NullReferenceException : Object reference not set to an instance of an object
+      at HayChoriYPaty.Tests.StreetArtTests.HudQuotaCountersShareOneFitFontSizeAcrossAllValues () [0x00012] in <proyecto QA>/Assets/Tests/EditMode/StreetArtTests.cs:2357 
+
+## 16-retest-market · PlayMode
+  {'total': '2', 'passed': '1', 'failed': '1', 'skipped': '0', 'start-time': '2026-12-02 04:14:36Z', 'end-time': '2026-12-02 04:14:51Z'}
+  Passed ExtrasStaysDisabledForIncompatiblePreparationsEvenWithTickets (5.045982 s)
+  Failed PlayIsStockGatedCashOnlyRestockAndRetryIsGone (10.059988 s)
+    Expected string length 7 but was 5. Strings differ at index 0.
+    Expected: "Playing"
+    But was:  "Ready"
+    -----------^
+    at HayChoriYPaty.Tests.StreetMarketViewTests+<PlayIsStockGatedCashOnlyRestockAndRetryIsGone>d__31.MoveNext () [0x00445] in <proyecto QA>/Assets/Tests/PlayMode/StreetMarketViewTests.cs:321
+
+## 17-retest-chants-logic · PlayMode
+  {'total': '1', 'passed': '1', 'failed': '0', 'skipped': '0', 'start-time': '2026-12-02 04:15:06Z', 'end-time': '2026-12-02 04:15:13Z'}
+  Passed LosRedondosAndLujanShowCrewChantsAtTheirExistingPosts (6.681949 s)
