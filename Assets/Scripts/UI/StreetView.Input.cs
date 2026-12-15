@@ -230,15 +230,6 @@ namespace HayChoriYPaty
             if (rankingActive) { p.y *= layoutVerticalScale; return HitRankingAction(p); }
             if (hubActive && !marketActive)
             {
-                if (settingsActive)
-                {
-                    Vector2 canvas = new Vector2(p.x, p.y * layoutVerticalScale);
-                    if (HubSettingsMusicButtonCanvasBounds.Contains(canvas)) return HubSettingsMusicAction;
-                    if (HubSettingsBackButtonCanvasBounds.Contains(canvas)) return HubSettingsBackAction;
-                    return 0;
-                }
-                if (HubSettingsButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea).Contains(p))
-                    return HubSettingsAction;
                 if (HubHelpButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea).Contains(p))
                     return HelpOpenAction;
                 if (HubProfileCardBounds().Contains(new Vector2(p.x, p.y * layoutVerticalScale))) return HubProfileAction;
@@ -417,12 +408,11 @@ namespace HayChoriYPaty
         {
             if (RewardShutterActive || RoundPriceBoardActive || VictoryTransitionActive || victorySkipHeld || game == null) return;
             var firebaseSession = Cloud.FirebasePlayerSession.Instance;
-            bool isHubSettingsAction = hubActive &&
-                (a == HubSettingsAction || a == HubSettingsMusicAction || a == HubSettingsBackAction || a == HubTopMusicAction);
+            bool isHubMusicAction = hubActive && a == HubTopMusicAction;
             if (firebaseSession != null && firebaseSession.BlocksGameInput && firebaseSession.AccountMenuOpen) return;
             // La Ayuda no toca datos: se puede leer sin haber entrado todavía.
             bool isHelpAction = helpActive || (hubActive && a == HelpOpenAction);
-            if (firebaseSession != null && firebaseSession.BlocksGameInput && !isHubSettingsAction && !isHelpAction)
+            if (firebaseSession != null && firebaseSession.BlocksGameInput && !isHubMusicAction && !isHelpAction)
             {
                 // Game destinations still require Firebase; local hub controls remain accessible
                 // without an account and do not alter the authentication gate.
@@ -591,17 +581,8 @@ namespace HayChoriYPaty
             if (HandleLevelGuideAction(a)) return;
             if (hubActive && !marketActive)
             {
-                if (a == HubSettingsAction)
-                    settingsActive = true;
-                else if (a == HubTopMusicAction && !settingsActive)
+                if (a == HubTopMusicAction)
                     ToggleHubMusic();
-                else if (settingsActive)
-                {
-                    if (a == HubSettingsMusicAction)
-                        ToggleHubMusic();
-                    else if (a == HubSettingsBackAction)
-                        settingsActive = false;
-                }
                 else if (a == HubPlayAction)
                 {
                     hubActive = false; marketActive = false; levelSelectActive = true;

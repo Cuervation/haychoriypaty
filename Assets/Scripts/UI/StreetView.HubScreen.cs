@@ -13,12 +13,6 @@ namespace HayChoriYPaty
             // ScaleAndCrop preserves its proportions and avoids both colored bars and duplicates.
             DrawIntroScreen(artwork, Color.white, ScaleMode.ScaleAndCrop);
 
-            if (settingsActive)
-            {
-                DrawHubSettingsOverlay();
-                return;
-            }
-
             // This 841×1870 reference is already a complete, tightly composed illustration.
             // Do not overlay cutouts from the previous master: they covered the flag and wall sign.
             DrawHubAmbientEffects();
@@ -28,16 +22,9 @@ namespace HayChoriYPaty
             DrawHubHotspot(HubBadgesAction);
             DrawHubHotspot(HubMarketAction);
             DrawHubHotspot(HubPlayAction);
-            DrawHubSettingsButton();
             DrawHubTopMusicButton();
             DrawHubHelpButton();
             DrawHubProfileCard();
-        }
-
-        private void DrawHubSettingsButton()
-        {
-            DrawHubTopControl(HubSettingsButtonScreenBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea),
-                HubSettingsAction, GetHubControlIcon(HubControlIconKind.Settings), HubSettingsButtonContent);
         }
 
         private void DrawHubTopMusicButton()
@@ -83,53 +70,6 @@ namespace HayChoriYPaty
             finally { GUI.color = previousColor; }
         }
 
-        // 2026-11-26 resolution review: the panel used to stretch its position but not its size on non-16:9 screens, so its fill, frame and
-        // buttons drifted apart (an extra blue band under the frame on tablets). It is now drawn at its authored size, centred vertically.
-        private float HubSettingsOffsetY => (logicalCanvasHeight - H) * .5f;
-        private static Rect ShiftY(Rect r, float dy) { r.y += dy; return r; }
-        private Rect HubSettingsMusicButtonCanvasBounds => ShiftY(HubSettingsMusicButtonBounds, HubSettingsOffsetY);
-        private Rect HubSettingsBackButtonCanvasBounds => ShiftY(HubSettingsBackButtonBounds, HubSettingsOffsetY);
-
-        private void DrawHubSettingsOverlay()
-        {
-            DrawIntroScreen(Texture2D.whiteTexture, new Color(0f, 0f, 0f, .62f), ScaleMode.StretchToFill);
-            float previousScale = layoutVerticalScale;
-            layoutVerticalScale = 1f;
-            try { DrawHubSettingsPanel(); }
-            finally { layoutVerticalScale = previousScale; }
-        }
-
-        private void DrawHubSettingsPanel()
-        {
-            Rect panel = ShiftY(HubSettingsPanelBounds, HubSettingsOffsetY);
-            FillRect(panel, new Color(.018f, .075f, .145f, .98f));
-            Color accent = new Color(.20f, .79f, 1f, 1f);
-            FillRect(new Rect(panel.x, panel.y, panel.width, 4f), accent);
-            FillRect(new Rect(panel.x, panel.yMax - 4f, panel.width, 4f), accent);
-            FillRect(new Rect(panel.x, panel.y, 4f, panel.height), accent);
-            FillRect(new Rect(panel.xMax - 4f, panel.y, 4f, panel.height), accent);
-
-            Styles();
-            GUIStyle heading = new GUIStyle(menuTitle)
-            {
-                fontSize = 31,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = false
-            };
-            heading.normal.textColor = Color.white;
-            GUIStyle caption = new GUIStyle(text)
-            {
-                fontSize = 19,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = false
-            };
-            caption.normal.textColor = new Color(.84f, .94f, 1f);
-            Label(new Rect(panel.x + 18f, panel.y + 20f, panel.width - 36f, 52f), "AJUSTES", heading);
-            Label(new Rect(panel.x + 18f, panel.y + 77f, panel.width - 36f, 30f), "MÚSICA DEL BARRIO", caption);
-            DrawStandardButton(HubSettingsMusicButtonCanvasBounds, HubSettingsMusicAction,
-                HubMusicEnabled() ? "MÚSICA: ACTIVADA" : "MÚSICA: DESACTIVADA");
-            DrawStandardButton(HubSettingsBackButtonCanvasBounds, HubSettingsBackAction, "VOLVER AL BARRIO");
-        }
         private void DrawHubHotspot(int action)
         {
             Rect bounds = HubArtworkActionBounds(action);
@@ -155,29 +95,22 @@ namespace HayChoriYPaty
         // they stay tappable on high-resolution phones (never below the reference size).
         internal static float HubControlScale(Vector2 screenSize) => Mathf.Clamp(screenSize.x / W, 1f, 3f);
 
-        private static Rect HubSettingsButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
-            HubTopControlBounds(screenSize, safeArea, HubSettingsButtonWidth, false);
-
         private static Rect HubTopMusicButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
-            HubTopControlBounds(screenSize, safeArea, HubTopMusicButtonSize, true);
+            HubTopControlBounds(screenSize, safeArea, 0);
 
-        // Settings and music sit in the top corners of the safe area; the hub art has no controls painted into it.
-        private static Rect HubTopControlBounds(Vector2 screenSize, Rect safeArea, float authoredSize, bool right)
+        // Music and help stack in one column at the top right of the safe area (2026-12-14, on request);
+        // the hub art has no controls painted into it.
+        private static Rect HubTopControlBounds(Vector2 screenSize, Rect safeArea, int row)
         {
             Rect viewport = CanvasViewport(screenSize, safeArea);
-            float scale = HubControlScale(screenSize), size = authoredSize * scale, margin = 8f * scale;
-            if (viewport.width < size + margin * 2f || viewport.height < size + margin * 2f) return Rect.zero;
-            float x = right ? viewport.xMax - margin - size : viewport.xMin + margin;
-            return new Rect(x, viewport.yMin + margin, size, size);
+            float scale = HubControlScale(screenSize), size = HubTopButtonSize * scale, margin = 8f * scale;
+            float top = margin + row * (size + margin);
+            if (viewport.width < size + margin * 2f || viewport.height < top + size + margin) return Rect.zero;
+            return new Rect(viewport.xMax - margin - size, viewport.yMin + top, size, size);
         }
 
         private static Rect HubTopMusicButtonLayoutBounds(Vector2 screenSize, Rect safeArea) =>
             HubScreenRectToLayout(HubTopMusicButtonScreenBounds(screenSize, safeArea), screenSize, safeArea);
-
-        private static Rect HubSettingsButtonLayoutBounds(Vector2 screenSize, Rect safeArea)
-        {
-            return HubScreenRectToLayout(HubSettingsButtonScreenBounds(screenSize, safeArea), screenSize, safeArea);
-        }
 
         private static Rect HubScreenRectToLayout(Rect screenBounds, Vector2 screenSize, Rect safeArea)
         {
@@ -194,9 +127,6 @@ namespace HayChoriYPaty
         {
             switch (kind)
             {
-                case HubControlIconKind.Settings:
-                    if (hubSettingsGearIcon == null) hubSettingsGearIcon = CreateHubControlIconTexture(kind);
-                    return hubSettingsGearIcon;
                 case HubControlIconKind.Music:
                     if (hubMusicOnIcon == null) hubMusicOnIcon = CreateHubControlIconTexture(kind);
                     return hubMusicOnIcon;
@@ -244,17 +174,6 @@ namespace HayChoriYPaty
         {
             Color outline = new Color(.025f, .075f, .15f, 1f);
             Color white = new Color(1f, .99f, .94f, 1f);
-            if (kind == HubControlIconKind.Settings)
-            {
-                Vector2 center = new Vector2(32f, 32f);
-                Vector2 offset = point - center;
-                float radius = offset.magnitude;
-                float angle = Mathf.Atan2(offset.y, offset.x);
-                float outside = 21f + (Mathf.Cos(angle * 8f) > .72f ? 5f : 0f);
-                if (radius < 8.5f || radius > outside + 1f) return Color.clear;
-                return radius < 10f || radius > outside - 1.8f ? outline : white;
-            }
-
             bool insideSpeaker = HubPointInIconPolygon(point, HubSpeakerPolygon);
             float speakerEdge = HubIconPolygonEdgeDistance(point, HubSpeakerPolygon);
             if (kind == HubControlIconKind.Muted)
@@ -322,10 +241,9 @@ namespace HayChoriYPaty
 
         private void ReleaseHubControlIcons()
         {
-            if (hubSettingsGearIcon != null) Destroy(hubSettingsGearIcon);
             if (hubMusicOnIcon != null) Destroy(hubMusicOnIcon);
             if (hubMusicOffIcon != null) Destroy(hubMusicOffIcon);
-            hubSettingsGearIcon = hubMusicOnIcon = hubMusicOffIcon = null;
+            hubMusicOnIcon = hubMusicOffIcon = null;
         }
         private static Rect HubArtworkScreenBounds(Vector2 artSize, Vector2 screenSize)
         {

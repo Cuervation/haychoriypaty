@@ -2213,7 +2213,7 @@ string[] names = (string[])simType.GetField("LevelNames", BindingFlags.Public | 
             object ferro = Make(level: 3), independiente = Make(level: 4);
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 4, 6 }, AvailableProducts(ferro));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 6, 5 }, AvailableProducts(independiente));
-            Assert.AreEqual(600, Get(ferro, "Goal")); Assert.AreEqual(195f, Get(ferro, "TimeRemaining"));
+            Assert.AreEqual(700, Get(ferro, "Goal")); Assert.AreEqual(195f, Get(ferro, "TimeRemaining"));
             Assert.AreEqual(880, Get(independiente, "Goal")); Assert.AreEqual(240f, Get(independiente, "TimeRemaining"));
         }
 
@@ -2690,7 +2690,7 @@ object sim = Make(level: level);
         {
             int[][] goals = {
                 new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
-                new[] {185,125,60,0,155,0,75}, new[] {190,150,105,100,160,75,100},
+                new[] {185,150,90,0,155,0,120}, new[] {190,150,105,100,160,75,100},
                 new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                 new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                 new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };
@@ -2790,7 +2790,7 @@ object sim = Make(level: level);
                     "Serialized Main must use the shared three-row capacity.");
                 int[][] expectedGoals = {
                     new[] {200,0,0,0,0,0,0}, new[] {200,0,0,0,200,0,0}, new[] {180,120,0,0,150,0,0},
-                    new[] {185,125,60,0,155,0,75}, new[] {190,150,105,100,160,75,100},
+                    new[] {185,150,90,0,155,0,120}, new[] {190,150,105,100,160,75,100},
                     new[] {210,145,80,75,175,75,90}, new[] {230,210,120,130,205,110,140},
                     new[] {250,180,110,95,210,90,115}, new[] {275,195,120,110,225,100,125},
                     new[] {310,220,135,125,255,110,145}, new[] {345,245,150,140,285,120,165} };

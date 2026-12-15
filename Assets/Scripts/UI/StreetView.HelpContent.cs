@@ -7,7 +7,7 @@ namespace HayChoriYPaty
     // permisos, tickets, ruleta) se lee de donde lo lee el juego, para que la Ayuda no quede vieja.
     public sealed partial class StreetView
     {
-        private enum HelpIcon { None, Product, Worker, Coin, Ticket, Permit, Police, Star, Crest }
+        private enum HelpIcon { None, Product, Worker, Coin, Ticket, Permit, Police, Star, Crest, Stall, Game, Stadium, Cart, Trophy, Medal, Bulb }
 
         private sealed class HelpBlock
         {
@@ -18,9 +18,9 @@ namespace HayChoriYPaty
 
         private sealed class HelpTopic
         {
-            public string Tile, Title;
+            public string Tile, Title, Note; // Note: the line under the name in the index.
             public HelpIcon Icon;
-            public int Id;
+            public int Id, Group;            // Group: the coloured section of the index (HelpGroupNames).
             public readonly List<HelpBlock> Blocks = new List<HelpBlock>();
 
             public HelpTopic Add(HelpIcon icon, int id, string title, string body)
@@ -42,8 +42,11 @@ namespace HayChoriYPaty
             return (total / 60) + ":" + (total % 60).ToString("00");
         }
 
-        private static HelpTopic NewHelpTopic(string tile, string title, HelpIcon icon, int id) =>
-            new HelpTopic { Tile = tile, Title = title, Icon = icon, Id = id };
+        private const int HelpPlayGroup = 0, HelpMoneyGroup = 1, HelpPrizeGroup = 2;
+        private static readonly string[] HelpGroupNames = { "PARA JUGAR", "PLATA Y MERCADO", "PREMIOS Y TRUCOS" };
+
+        private static HelpTopic NewHelpTopic(string tile, string title, HelpIcon icon, int id, int group, string note) =>
+            new HelpTopic { Tile = tile, Title = title, Icon = icon, Id = id, Group = group, Note = note };
 
         private List<HelpTopic> BuildHelpTopics()
         {
@@ -56,25 +59,26 @@ namespace HayChoriYPaty
 
             return new List<HelpTopic>
             {
+                // Listed group by group: SIGUIENTE reads them in the order the index shows them.
                 BuildHelpStand(), BuildHelpPlaying(), BuildHelpProducts(levels), BuildHelpTeam(), BuildHelpCourts(levels, prices),
-                BuildHelpMoney(), BuildHelpMarket(prices), BuildHelpDefense(), BuildHelpTickets(), BuildHelpRanking(),
+                BuildHelpDefense(), BuildHelpMoney(), BuildHelpMarket(prices), BuildHelpTickets(), BuildHelpRanking(),
                 BuildHelpBadges(), BuildHelpTips()
             };
         }
 
-        private HelpTopic BuildHelpStand() => NewHelpTopic("TU PUESTO", "TU PUESTO", HelpIcon.Worker, 0)
+        private HelpTopic BuildHelpStand() => NewHelpTopic("TU PUESTO", "TU PUESTO", HelpIcon.Stall, 0, HelpPlayGroup, "Qué es y qué vendés")
             .Add(HelpIcon.Worker, 0, "¡BIENVENIDO!",
                 "Tenés un puesto de choris en la puerta de la cancha. Atendés hinchas, juntás plata, armás tu equipo y " +
                 "vas recorriendo las canchas, desde All Boys hasta Boca.")
             .Add(HelpIcon.Coin, 0, "EL BARRIO",
                 "• JUGAR: elegís la cancha.\n• MERCADO: comprás mercadería y permisos.\n• INSIGNIAS: tus trofeos.\n" +
                 "• RANKING: la tabla de la hinchada.\n• Tu tarjeta (arriba): apodo, puntos y estadísticas.\n" +
-                "• Rueda y parlante: ajustes y música.\n• AYUDA: esto que estás leyendo.")
+                "• Parlante: prende y apaga la música.\n• AYUDA: esto que estás leyendo.")
             .Add(HelpIcon.Star, 0, "TU CUENTA",
                 "Para jugar entrás con tu cuenta de Google y tu progreso queda guardado. Tocando tu tarjeta podés " +
                 "cambiar el apodo, ver tus números o cerrar sesión. El Ranking nunca muestra tu nombre ni tu mail.");
 
-        private HelpTopic BuildHelpPlaying() => NewHelpTopic("CÓMO SE JUEGA", "CÓMO SE JUEGA", HelpIcon.Product, 0)
+        private HelpTopic BuildHelpPlaying() => NewHelpTopic("CÓMO SE JUEGA", "CÓMO SE JUEGA", HelpIcon.Game, 0, HelpPlayGroup, "El partido paso a paso")
             .Add(HelpIcon.Crest, 0, "1. ELEGÍ LA CANCHA",
                 "Cada cancha que ganás abre la siguiente. Antes de entrar comprá en el Mercado lo que pida " +
                 "(en All Boys ya viene).")
@@ -97,7 +101,7 @@ namespace HayChoriYPaty
 
         private HelpTopic BuildHelpProducts(StreetSimulation[] levels)
         {
-            HelpTopic topic = NewHelpTopic("PRODUCTOS", "PRODUCTOS Y PRECIOS", HelpIcon.Product, 4);
+            HelpTopic topic = NewHelpTopic("PRODUCTOS", "PRODUCTOS Y PRECIOS", HelpIcon.Product, 4, HelpPlayGroup, "Precios y quién los hace");
             string[] cooks = { "el Parrillero", "el Cocacolero", "el Parrillero Premium", "el Fernetero" };
             foreach (int product in new[] { 0, 4, 1, 6, 2, 3, 5 })
             {
@@ -113,7 +117,7 @@ namespace HayChoriYPaty
             return topic;
         }
 
-        private HelpTopic BuildHelpTeam() => NewHelpTopic("TU EQUIPO", "TU EQUIPO", HelpIcon.Worker, 4)
+        private HelpTopic BuildHelpTeam() => NewHelpTopic("TU EQUIPO", "TU EQUIPO", HelpIcon.Worker, 0, HelpPlayGroup, "Quién hace cada cosa")
             .Add(HelpIcon.Worker, 0, "PARRILLERO", "Hace choris y patys en la parrilla.")
             .Add(HelpIcon.Worker, 1, "COCACOLERO", "Entrega la Coca y la cerveza.")
             .Add(HelpIcon.Worker, 2, "PARRILLERO PREMIUM",
@@ -134,7 +138,7 @@ namespace HayChoriYPaty
 
         private HelpTopic BuildHelpCourts(StreetSimulation[] levels, StreetMarket prices)
         {
-            HelpTopic topic = NewHelpTopic("LAS CANCHAS", "LAS CANCHAS", HelpIcon.Crest, 1)
+            HelpTopic topic = NewHelpTopic("LAS CANCHAS", "LAS CANCHAS", HelpIcon.Stadium, 0, HelpPlayGroup, "Tiempos y objetivos")
                 .Add(HelpIcon.Star, 0, "EL CAMINO",
                     "Son " + levels.Length + " paradas, en este orden. Las que ganaste se pueden repetir. La primera " +
                     "victoria en Boca tiene una sorpresa al final.");
@@ -171,7 +175,7 @@ namespace HayChoriYPaty
                 string label = StreetChulengo.MultiplierLabel(StreetChulengo.MultiplierNumerator(sector)).Replace('.', ',');
                 if (!multipliers.Contains(label)) multipliers.Add(label);
             }
-            return NewHelpTopic("LA PLATA", "LA PLATA", HelpIcon.Coin, 0)
+            return NewHelpTopic("LA PLATA", "LA PLATA", HelpIcon.Coin, 0, HelpMoneyGroup, "Cómo se gana y se gasta")
                 .Add(HelpIcon.Coin, 0, "HAY DOS BOLSILLOS",
                     "• MONEDAS DEL PARTIDO: las ganás vendiendo y sirven para contratar y mejorar en ese partido.\n" +
                     "• SALDO DEL MERCADO: tu plata guardada, para mercadería y permisos. Arrancás con " +
@@ -203,7 +207,7 @@ namespace HayChoriYPaty
                 }
                 recipes.Add("• " + HelpProductNames[product] + ": " + string.Join(" + ", parts));
             }
-            return NewHelpTopic("EL MERCADO", "EL MERCADO", HelpIcon.Product, 1)
+            return NewHelpTopic("EL MERCADO", "EL MERCADO", HelpIcon.Cart, 0, HelpMoneyGroup, "Ingredientes y permisos")
                 .Add(HelpIcon.Product, 0, "INGREDIENTES",
                     "Para arrancar tenés que tener mercadería para TODOS los objetivos. COMPRAR FALTANTES compra justo " +
                     "lo que falta; también podés comprar de a uno o de más. La columna FALTAN te dice qué falta.")
@@ -222,7 +226,7 @@ namespace HayChoriYPaty
                     "Canjeás 3 tickets por un trabajador de regalo para el próximo partido. Sirve en Racing, San Lorenzo, River y Boca.");
         }
 
-        private HelpTopic BuildHelpDefense() => NewHelpTopic("TOWER DEFENSE", "TOWER DEFENSE", HelpIcon.Crest, 9)
+        private HelpTopic BuildHelpDefense() => NewHelpTopic("TOWER DEFENSE", "TOWER DEFENSE", HelpIcon.Crest, 9, HelpPlayGroup, "Que nadie se vaya sin comer")
             .Add(HelpIcon.Crest, 9, "DEFENDÉ EL PUESTO",
                 "Son 4: CGT, La Renga, Los Redondos y la Peregrinación a Luján. No hay reloj ni objetivos por producto: " +
                 "una tanda de hinchas avanza y tenés que atenderlos a todos.")
@@ -253,7 +257,7 @@ namespace HayChoriYPaty
         private HelpTopic BuildHelpTickets()
         {
             string step = HelpClock(StreetTowerDefenseTickets.MillisecondsPerTicket / 1000f);
-            return NewHelpTopic("TICKETS", "TICKETS", HelpIcon.Ticket, 0)
+            return NewHelpTopic("TICKETS", "TICKETS", HelpIcon.Ticket, 0, HelpPrizeGroup, "Cómo se ganan y para qué")
                 .Add(HelpIcon.Ticket, 0, "CÓMO SE GANAN",
                     "Solo en los Tower Defense: 1 ticket cada " + step + " minutos de juego, ganes o pierdas. La pausa y " +
                     "los carteles no cuentan. Las canchas comunes no dan tickets.")
@@ -267,7 +271,7 @@ namespace HayChoriYPaty
                     "partido. Se canjean en Mercado → EXTRAS, en Racing, San Lorenzo, River y Boca. No encarece las otras contrataciones.");
         }
 
-        private HelpTopic BuildHelpRanking() => NewHelpTopic("PUNTOS", "PUNTOS Y RANKING", HelpIcon.Star, 0)
+        private HelpTopic BuildHelpRanking() => NewHelpTopic("PUNTOS", "PUNTOS Y RANKING", HelpIcon.Trophy, 0, HelpPrizeGroup, "Estrellas y ranking")
             .Add(HelpIcon.Star, 0, "ESTRELLAS",
                 "Al ganar:\n• 3 estrellas si te sobra el " + (int)(StreetLeague.ExcellentWinTimeLeft * 100f) + " % del tiempo o más.\n" +
                 "• 2 estrellas si te sobra el " + (int)(StreetLeague.GoodWinTimeLeft * 100f) + " %.\n• 1 estrella si ganás justo.\n" +
@@ -282,7 +286,7 @@ namespace HayChoriYPaty
                 "Las mejores marcas de cada cancha: el menor tiempo. En los Tower Defense, más hinchas atendidos y, " +
                 "si hay empate, menos tiempo.");
 
-        private HelpTopic BuildHelpBadges() => NewHelpTopic("INSIGNIAS", "INSIGNIAS", HelpIcon.Star, 0)
+        private HelpTopic BuildHelpBadges() => NewHelpTopic("INSIGNIAS", "INSIGNIAS", HelpIcon.Medal, 0, HelpPrizeGroup, "Premios por vender")
             .Add(HelpIcon.Product, 0, "POR VENDER",
                 "Cada producto tiene tres trofeos: bronce al vender " + BadgeNumber(StreetSalesBadges.Threshold(0)) +
                 ", plata a las " + BadgeNumber(StreetSalesBadges.Threshold(1)) + " y oro a las " +
@@ -292,7 +296,7 @@ namespace HayChoriYPaty
             .Add(HelpIcon.Star, 0, "PARA LUCIR",
                 "Son trofeos: no dan plata ni ventajas.");
 
-        private HelpTopic BuildHelpTips() => NewHelpTopic("TRUCOS", "TRUCOS DEL PARRILLERO", HelpIcon.Product, 2)
+        private HelpTopic BuildHelpTips() => NewHelpTopic("TRUCOS", "TRUCOS DEL PARRILLERO", HelpIcon.Bulb, 0, HelpPrizeGroup, "Para ganar más fácil")
             .Add(HelpIcon.Worker, 1, "ARRANCÁ CONTRATANDO",
                 "Apenas juntes monedas sumá al que te falta. Un producto sin quién lo prepare frena la fila.")
             .Add(HelpIcon.Star, 0, "MIRÁ LOS OBJETIVOS",

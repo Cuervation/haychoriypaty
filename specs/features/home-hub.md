@@ -4,8 +4,8 @@
 
 Pedido: «un tutorial completo en el barrio, con un logo de Ayuda… que no quede nada sin contar». No reemplaza la [guía del barrio](tutoriales-barrio.md) de primera partida.
 
-- En el Barrio, debajo del botón de música, hay un botón **? AYUDA**. Se puede abrir aun sin haber entrado con Google: solo muestra texto y no escribe nada.
-- Abre un índice de **12 temas**: Tu puesto, Cómo se juega, Productos y precios, Tu equipo, Las canchas, La plata, El Mercado, Tower Defense, Tickets, Puntos y ranking, Insignias y Trucos.
+- En el Barrio, tercero de la columna de botones de arriba a la derecha, hay un botón **? AYUDA**. Se puede abrir aun sin haber entrado con Google: solo muestra texto y no escribe nada.
+- Abre un índice de **12 temas** en tres grupos de color (2026-12-14, a pedido, boceto «1+2+3»): **Para jugar** (verde: Tu puesto, Cómo se juega, Productos y precios, Tu equipo, Las canchas, Tower Defense), **Plata y mercado** (amarillo: La plata, El Mercado) y **Premios y trucos** (rojo: Tickets, Puntos y ranking, Insignias, Trucos). Cada ficha tiene un ícono propio (no se repiten), el nombre y una línea que dice qué explica. En pantallas bajas las fichas pasan el ícono al costado; el índice no se desliza. Los íconos nuevos son originales (`tools/art/help-icons.swift` → `street-help-icons-v1.png`) y el del puesto es un recorte del arte del Barrio.
 - Cada tema es una lista de fichas con ícono que se desliza; abajo, **TEMAS** vuelve al índice y **SIGUIENTE** pasa al próximo (**¡LISTO!** en el último vuelve al Barrio). El índice tiene **VOLVER AL BARRIO**.
 - Precios, metas, tiempos, permisos, recetas, ruleta, figuritas, tickets, estrellas e insignias se leen de los mismos valores que usa el juego (`StreetView.HelpContent.cs`). **El texto explicativo es manual: si cambia una regla, actualizar ahí.**
 
@@ -65,6 +65,8 @@ Las páginas nuevas vuelven al hub; se reutiliza IMGUI y las rutas/mercado exist
 - Nota de validación de recursos: el test `NewStreetAssetsAndGoldCoinKeepNativeResolution` ejecutó 13 casos (7 PASS / 6 FAIL). Los seis fallos llegan al assert de formato Android: espera `RGBA32`, aunque el importador configurado reporta `ETC2_RGBA8`; ocurre también en otros cinco recursos y no señala dimensiones, carga o relación de aspecto. Se preservó el `.meta` existente y no se alteró esa compresión en este ajuste.
 
 ## Imagen a pantalla completa y ajustes — 2026-10-29
+
+> **Reemplazado (2026-12-14):** el engranaje y el panel de ajustes descritos abajo ya no existen; la música se prende y apaga solo con el botón del parlante.
 
 - [x] La ruedita reemplaza el rótulo AJUSTES en la parte superior izquierda; abre el panel independiente dentro del área segura, separado de CUENTA y de los cuatro hotspots.
 - [x] Un botón superior de altavoz, a la izquierda de CUENTA, alterna la misma preferencia persistente; distingue visualmente música activa y silencio y sigue abriendo el panel para el resto de ajustes.
@@ -280,7 +282,7 @@ Este delta **supersede** las composiciones parciales de recortes, telas y placas
 
 Pedido del usuario (referencia: la tarjeta de jugador arriba del menú y la ficha de perfil de un juego móvil, "siempre con el estilo del juego"):
 
-- **Tarjeta en el barrio:** arriba a la izquierda, sobre la ilustración, una fila crema con borde de madera (como las filas del Ranking): medallón con la inicial del apodo (color estable por cuenta), el **apodo** y debajo `★ puntos · canchas/14`. Sin apodo dice ELEGÍ TU APODO; sin sesión, MI PERFIL. Se corre a la derecha del engranaje de ajustes y se acorta antes del botón de música cuando caen en la misma fila (16:9). Tocarla abre la ficha.
+- **Tarjeta en el barrio:** arriba a la izquierda, sobre la ilustración, una fila crema con borde de madera (como las filas del Ranking): medallón con la inicial del apodo (color estable por cuenta), el **apodo** y debajo `★ puntos · canchas/14`. Sin apodo dice ELEGÍ TU APODO; sin sesión, MI PERFIL. Va contra el margen izquierdo y se acorta antes de la columna de botones si hiciera falta (2026-12-14). Tocarla abre la ficha.
 - **Ficha MI PERFIL DE HINCHA** (marco de madera y título dorado como Ranking e Insignias): tarjeta celeste con medallón con laureles, el apodo grande, `★ Puntos de Liga` y **EDITAR** (o ELEGIR); seis recuadros crema con **partidas jugadas, partidas ganadas, canchas ganadas, insignias, productos vendidos y clientes atendidos**; una fila verde con el **próximo objetivo**; al pie **TU CUENTA DE GOOGLE** con el **mail** y **CERRAR SESIÓN** (rojo), o INICIAR SESIÓN si no hay sesión; VOLVER AL BARRIO.
 - **Editar el apodo:** tocar el apodo o EDITAR. En Android se abre el teclado nativo con su línea de texto (como la referencia) y "Aceptar" guarda; en el Editor, un campo de texto. GUARDAR / CANCELAR debajo. Es **el mismo apodo del Ranking** (`SaveLeaderboardNicknameAsync`, mismas reglas: 3 a 16 letras, números, espacio, punto o guion) y necesita conexión y sesión de Google; si falla, se muestra el motivo y no cambia nada.
 - **Cerrar sesión:** pide confirmación (¿CERRAR SESIÓN? · SÍ, CERRAR / CANCELAR) y usa `FirebasePlayerSession.SignOut()` de siempre, que guarda, vuelve al barrio y muestra el inicio de sesión.
@@ -293,6 +295,6 @@ Evidencia: prueba explícita PlayMode `ProfileScreensCapture` (tarjeta del barri
 Pedido del usuario: en teléfonos altos se veían los botones pintados en el arte (engranaje y parlante muy chicos y la pastilla cortada «…GURA»).
 
 - Se borraron esos tres dibujos del master `street-hub-stadium-v1` (mismo recurso y GUID, 841×1870), reconstruyendo el árbol y el cielo con `tools/art/hub-remove-painted-controls.swift`.
-- Engranaje y música son siempre botones estándar del juego, en las esquinas superiores del área segura (margen de 8 unidades, escalan con el ancho). Ya no dependen del recorte del arte ni reservan lugar para la antigua pastilla de cuenta.
+- Música y Ayuda son botones estándar del juego del **mismo tamaño (64 unidades)**, en una columna arriba a la derecha del área segura, en ese orden (margen de 8 unidades, escalan con el ancho; 2026-12-14, a pedido). **Ya no hay engranaje ni panel «Ajustes»** (2026-12-14, a pedido): lo único que ofrecían era prender o apagar la música, igual que el botón del parlante. Ya no dependen del recorte del arte ni reservan lugar para la antigua pastilla de cuenta.
 - Reemplaza lo dicho antes sobre zonas táctiles invisibles sobre botones pintados y el altavoz a la izquierda de CUENTA. Destinos, preferencia de música y tarjeta de perfil no cambian.
 - Verificado en el editor a 720×1280, 1080×2400 y 1640×2360. **NOT_RUN:** celular e iPad físicos.

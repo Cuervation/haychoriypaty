@@ -321,7 +321,7 @@ namespace HayChoriYPaty.Tests
             var sizes = new[] {
                 new Vector2Int(720, 1280), new Vector2Int(1080, 2160), new Vector2Int(1080, 2340), new Vector2Int(1080, 2400), new Vector2Int(1220, 2712),
                 new Vector2Int(1080, 2520), new Vector2Int(800, 1280), new Vector2Int(768, 1024), new Vector2Int(904, 2316), new Vector2Int(1768, 2208) };
-            string[] flags = { "introActive", "settingsActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
+            string[] flags = { "introActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
             void Show(params string[] on) { foreach (string f in flags) Set(view, f, false); foreach (string f in on) Set(view, f, true); Set(view, "pressedAction", 0); }
             IEnumerator AllSizes(string screen, Action beforeEach = null)
             {
@@ -353,7 +353,6 @@ namespace HayChoriYPaty.Tests
             // Menus.
             yield return AllSizes("01-portada", () => { Show("introActive"); Set(view, "splashClockStarted", false); });
             Show("hubActive"); yield return AllSizes("02-barrio");
-            Show("hubActive", "settingsActive"); yield return AllSizes("03-ajustes");
             Show("levelSelectActive"); Set(view, "levelSelectScroll", 0f); yield return AllSizes("04-selector-arriba");
             yield return AllSizes("05-selector-abajo", () => Set(view, "levelSelectScroll", 100000f));
             Show("hubActive"); Call(view, "DispatchAction", 201);
@@ -443,7 +442,7 @@ namespace HayChoriYPaty.Tests
             var sizes = new[] {
                 new Vector2Int(720, 1280), new Vector2Int(1080, 2160), new Vector2Int(1080, 2340), new Vector2Int(1080, 2400), new Vector2Int(1220, 2712),
                 new Vector2Int(1080, 2520), new Vector2Int(800, 1280), new Vector2Int(768, 1024), new Vector2Int(904, 2316), new Vector2Int(1768, 2208) };
-            string[] flags = { "introActive", "settingsActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
+            string[] flags = { "introActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
             IEnumerator Shots(string prefix)
             {
                 foreach (Vector2Int size in sizes)
@@ -456,9 +455,6 @@ namespace HayChoriYPaty.Tests
                     UnityEngine.Object.Destroy(capture);
                 }
             }
-            foreach (string f in flags) Set(view, f, false);
-            Set(view, "hubActive", true); Set(view, "settingsActive", true);
-            yield return Shots("ajustes");
             foreach (string f in flags) Set(view, f, false);
             Assert.IsTrue((bool)Call(game, "SelectLevel", 11));
             MarketPermitFixture.Provide(game);
@@ -567,7 +563,7 @@ namespace HayChoriYPaty.Tests
             Set(me, "uid", "me"); Set(me, "nickname", "Cuervation"); Set(me, "points", 393L); Set(me, "wonLevels", 4L);
             Set(snapshot, "me", me); Set(snapshot, "myRank", 27L);
             Type rankingState = view.GetType().GetNestedType("RankingState", BindingFlags.NonPublic);
-            string[] flags = { "introActive", "settingsActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
+            string[] flags = { "introActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive", "hubActive" };
             IEnumerator Shot(string name)
             {
                 for (int frame = 0; frame < 4; frame++) yield return null;

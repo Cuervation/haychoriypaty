@@ -337,17 +337,11 @@ namespace HayChoriYPaty
         private const int LevelSelectorBackAction = 8, VictoryExitAction = 9, RiotReturnAction = 15, LevelSelectFirstAction = 30;
         private const int HubPlayAction = 200, HubMarketAction = 201, HubBadgesAction = 202, HubRankingAction = 203, HubAccountAction = 204;
         private const int BadgeBackAction = 205, RankingBackAction = 206;
-        private const int HubSettingsAction = 207, HubSettingsMusicAction = 208, HubSettingsBackAction = 209;
         private const int HubTopMusicAction = 210;
         private const string HubMusicEnabledPlayerPrefKey = "HayChoriYPaty.Hub.MusicEnabled";
-        private static readonly Rect HubSettingsPanelBounds = new Rect(48, 300, 444, 360);
-        private static readonly Rect HubSettingsMusicButtonBounds = new Rect(76, 410, 388, 96);
-        private static readonly Rect HubSettingsBackButtonBounds = new Rect(126, 520, 288, 96);
-        private const float HubSettingsButtonWidth = 48f, HubSettingsButtonHeight = 48f;
-        private const float HubTopMusicButtonSize = 44f;
+        private const float HubTopButtonSize = 64f; // Music and help share one size.
         // Shared with FirebasePlayerSession so CUENTA and the music control stay aligned.
-        private enum HubControlIconKind { Settings, Music, Muted }
-        private static readonly GUIContent HubSettingsButtonContent = new GUIContent("", "Abrir configuración");
+        private enum HubControlIconKind { Music, Muted }
         private static readonly GUIContent HubMusicOnButtonContent = new GUIContent("", "Silenciar música");
         private static readonly GUIContent HubMusicOffButtonContent = new GUIContent("", "Activar música");
         private static readonly int[] HubArtworkActions =
@@ -437,7 +431,7 @@ namespace HayChoriYPaty
         private AudioSource hubMusicAudioSource;
         private AudioClip hubMusicClip;
         private bool hubMusicLoadWarningLogged;
-        private Texture2D hubSettingsGearIcon, hubMusicOnIcon, hubMusicOffIcon;
+        private Texture2D hubMusicOnIcon, hubMusicOffIcon;
         private int VisualLevelIndex => game != null && game.Sim != null ? game.Sim.LevelIndex : 0;
         private Texture2D backdrop, chicagoBackground, velezBackground, velezGrill, people, items, parrillero, parrilleroDiagonal, cocacolero, laterCocacolero, parrilleroIcon, upgradeWood, speedArrows, largeGrill, gameCoin, muralArt, allBoysCrest, chicagoCrest, cocaBottle, beverageBarrel, chicagoGrill;
         private Texture2D[] levelCrests;
@@ -483,7 +477,7 @@ namespace HayChoriYPaty
         private int introPreviewBarKey = -1;
         private bool introActive;
         private bool levelSelectActive;
-        private bool hubActive, badgesActive, rankingActive, settingsActive;
+        private bool hubActive, badgesActive, rankingActive;
         private bool levelOneTutorialActive;
         private int levelOneTutorialStep;
         private bool levelTwoCocacoleroTutorialActive;
@@ -1030,6 +1024,8 @@ namespace HayChoriYPaty
             buttonGreen = null;
             if (buttonRed != null) Destroy(buttonRed);
             buttonRed = null;
+            if (helpCoralButton != null) Destroy(helpCoralButton);
+            helpCoralButton = null;
             if (buttonGray != null) Destroy(buttonGray);
             buttonGray = null;
             if (videoCameraIcon != null) Destroy(videoCameraIcon);
@@ -1737,7 +1733,7 @@ namespace HayChoriYPaty
         {
             if (!introActive) return;
             introActive = false; levelSelectActive = false; marketActive = false;
-            badgesActive = false; rankingActive = false; settingsActive = false; CloseProfile(); CloseHelp();
+            badgesActive = false; rankingActive = false; CloseProfile(); CloseHelp();
             hubActive = true; marketFromSelector = false;
             pressedAction = 0;
         }

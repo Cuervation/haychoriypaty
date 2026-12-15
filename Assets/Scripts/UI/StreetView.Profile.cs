@@ -30,18 +30,15 @@ namespace HayChoriYPaty
         private static string ProfileNumber(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("es-AR"));
 
         // ---- Hub card ----
-        // Canvas-logical bounds (y in logicalCanvasHeight units). Beside the settings gear when it falls on the card's row (16:9).
+        // Canvas-logical bounds (y in logicalCanvasHeight units), at the top left.
         private Rect HubProfileCardBounds()
         {
             Rect card = new Rect(10f, 8f, 300f, 54f);
-            Rect gear = HubSettingsButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            gear.y *= layoutVerticalScale; gear.height *= layoutVerticalScale;
-            if (gear.width > 0f && gear.yMin < card.yMax + 2f && gear.yMax > card.yMin - 2f) card.x = gear.xMax + 8f;
-            // Never cover the music button (on 16:9 it falls back to the top row).
-            Rect music = HubTopMusicButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            music.y *= layoutVerticalScale; music.height *= layoutVerticalScale;
-            if (music.width > 0f && music.yMin < card.yMax + 2f && music.yMax > card.yMin - 2f && music.xMin < card.xMax + 8f && music.xMax > card.x)
-                card.width = Mathf.Max(210f, music.xMin - 8f - card.x);
+            // Never cover the button column on the right.
+            Rect top = HubTopMusicButtonLayoutBounds(new Vector2(Screen.width, Screen.height), Screen.safeArea);
+            top.y *= layoutVerticalScale; top.height *= layoutVerticalScale;
+            if (top.width > 0f && top.yMin < card.yMax + 2f && top.yMax > card.yMin - 2f && top.xMin < card.xMax + 8f && top.xMax > card.x)
+                card.width = Mathf.Max(210f, top.xMin - 8f - card.x);
             return card;
         }
 

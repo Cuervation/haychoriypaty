@@ -17,15 +17,15 @@ namespace HayChoriYPaty
         private int helpIgnoreNativeTapUntilFrame = -1;
         private List<HelpTopic> helpTopics;
         private GUIStyle helpBodyStyle;
+        private const string HelpIconsResource = "street-help-icons-v1"; // 4x2 cells, drawn by tools/art/help-icons.swift.
+        private Texture2D helpIcons, helpCoralButton;
+        private GUIStyle helpNoteStyle;
+        // The prize tiles use a coral face; the game's standard red reads as pink at this size.
+        private static readonly Color[] HelpCoralPalette = { Hex(0xFF9B7A), Hex(0xEE5B42), Hex(0xC9361F), Hex(0x74180C) };
 
-        private static Rect HubHelpButtonScreenBounds(Vector2 screenSize, Rect safeArea)
-        {
-            // Under the music button, in the same top-right column.
-            Rect music = HubTopMusicButtonScreenBounds(screenSize, safeArea);
-            if (music.width <= 0f) return Rect.zero;
-            float scale = HubControlScale(screenSize), size = 64f * scale;
-            return new Rect(music.xMax - size, music.yMax + 8f * scale, size, size);
-        }
+        // Second button of the top-right column, under music.
+        private static Rect HubHelpButtonScreenBounds(Vector2 screenSize, Rect safeArea) =>
+            HubTopControlBounds(screenSize, safeArea, 1);
 
         private static Rect HubHelpButtonLayoutBounds(Vector2 screenSize, Rect safeArea) =>
             HubScreenRectToLayout(HubHelpButtonScreenBounds(screenSize, safeArea), screenSize, safeArea);
@@ -59,6 +59,8 @@ namespace HayChoriYPaty
         private void OpenHelp()
         {
             helpTopics = BuildHelpTopics();
+            if (helpIcons == null) helpIcons = Resources.Load<Texture2D>(HelpIconsResource);
+            if (helpCoralButton == null) helpCoralButton = CreateMenuButton(HelpCoralPalette, "Glossy coral help button");
             hubActive = false; helpActive = true;
             ShowHelpTopic(-1);
         }
@@ -107,13 +109,44 @@ namespace HayChoriYPaty
             Rect index = HelpIndexBounds(height);
             return new Rect(index.xMax + 12f, index.y, index.width, index.height);
         }
-        private static Rect HelpTileBounds(int topic, int count, float height)
+        // The index is three coloured sections, two tiles per row. Rows shrink together on short screens so it never scrolls.
+        private const float HelpGroupHeaderHeight = 28f, HelpGroupGap = 6f, HelpTileMargin = 11f;
+
+        private static float HelpRowStep(List<HelpTopic> topics, float height)
+        {
+            int rows = 0;
+            for (int group = 0; group < HelpGroupNames.Length; group++)
+            {
+                int count = 0;
+                foreach (HelpTopic topic in topics) if (topic.Group == group) count++;
+                rows += (count + 1) / 2;
+            }
+            float available = HelpPanelBounds(height).height - 74f - 104f -
+                HelpGroupNames.Length * HelpGroupHeaderHeight - (HelpGroupNames.Length - 1) * HelpGroupGap;
+            return Mathf.Min(124f, available / Mathf.Max(1, rows));
+        }
+
+        /// <summary>Top of a section's header.</summary>
+        private static float HelpGroupTop(List<HelpTopic> topics, int group, float height)
+        {
+            float y = HelpPanelBounds(height).y + 74f, step = HelpRowStep(topics, height);
+            for (int earlier = 0; earlier < group; earlier++)
+            {
+                int count = 0;
+                foreach (HelpTopic topic in topics) if (topic.Group == earlier) count++;
+                y += HelpGroupHeaderHeight + (count + 1) / 2 * step + HelpGroupGap;
+            }
+            return y;
+        }
+
+        private static Rect HelpTileBounds(List<HelpTopic> topics, int index, float height)
         {
             Rect viewport = HelpViewportBounds(height);
-            int rows = (count + 1) / 2;
-            float tileHeight = Mathf.Min(112f, (viewport.height - (rows - 1) * 10f) / rows);
-            float width = (viewport.width - 12f) * .5f;
-            return new Rect(viewport.x + (topic % 2) * (width + 12f), viewport.y + (topic / 2) * (tileHeight + 10f), width, tileHeight);
+            int group = topics[index].Group, slot = 0;
+            for (int earlier = 0; earlier < index; earlier++) if (topics[earlier].Group == group) slot++;
+            float step = HelpRowStep(topics, height), width = (viewport.width - 12f) * .5f;
+            float y = HelpGroupTop(topics, group, height) + HelpGroupHeaderHeight + slot / 2 * step;
+            return new Rect(viewport.x + slot % 2 * (width + 12f), y, width, step - HelpTileMargin);
         }
         private float HelpMaxScroll(float height) => Mathf.Max(0f, helpContentHeight - HelpViewportBounds(height).height);
 
@@ -124,7 +157,7 @@ namespace HayChoriYPaty
             {
                 if (HelpCloseBounds(height).Contains(p)) return HelpCloseAction;
                 for (int topic = 0; helpTopics != null && topic < helpTopics.Count; topic++)
-                    if (HelpTileBounds(topic, helpTopics.Count, height).Contains(p)) return HelpTopicAction + topic;
+                    if (HelpTileBounds(helpTopics, topic, height).Contains(p)) return HelpTopicAction + topic;
                 return 0;
             }
             if (HelpIndexBounds(height).Contains(p)) return HelpIndexAction;
@@ -145,8 +178,9 @@ namespace HayChoriYPaty
             string title = index ? "AYUDA" : helpTopics[helpTopic].Title;
             RankingOutlined(new Rect(panel.x + 20, panel.y + 18, panel.width - 40, 48), title, index ? 40 : 30, RankingGold,
                 new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.3f);
-            MarketText(new Rect(panel.x + 20, panel.y + 70, panel.width - 40, 24),
-                index ? "TOCÁ UN TEMA" : (helpTopic + 1) + " DE " + helpTopics.Count, 16, new Color(.98f, .90f, .74f));
+            if (!index)
+                MarketText(new Rect(panel.x + 20, panel.y + 70, panel.width - 40, 24),
+                    (helpTopic + 1) + " DE " + helpTopics.Count, 16, new Color(.98f, .90f, .74f));
 
             if (index) DrawHelpIndex(height);
             else DrawHelpTopicPage(height);
@@ -154,18 +188,51 @@ namespace HayChoriYPaty
 
         private void DrawHelpIndex(float height)
         {
-            for (int topic = 0; topic < helpTopics.Count; topic++)
-            {
-                Rect tile = HelpTileBounds(topic, helpTopics.Count, height);
-                DrawStandardButton(tile, HelpTopicAction + topic, string.Empty);
-                Rect drawn = StandardButtonVisualBounds(tile, pressedAction == HelpTopicAction + topic);
-                float icon = Mathf.Min(56f, drawn.height - 22f);
-                DrawHelpIcon(new Rect(drawn.x + 14f, drawn.center.y - icon * .5f - 3f, icon, icon),
-                    helpTopics[topic].Icon, helpTopics[topic].Id);
-                RankingOutlined(new Rect(drawn.x + 18f + icon, drawn.y, drawn.width - icon - 28f, drawn.height - 8f),
-                    helpTopics[topic].Tile, 19, Color.white, MarketInk, TextAnchor.MiddleCenter);
-            }
+            Rect viewport = HelpViewportBounds(height);
+            for (int group = 0; group < HelpGroupNames.Length; group++)
+                RankingOutlined(new Rect(viewport.x + 6f, HelpGroupTop(helpTopics, group, height), viewport.width - 12f, HelpGroupHeaderHeight - 4f),
+                    HelpGroupNames[group], 21, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleLeft);
+            for (int topic = 0; topic < helpTopics.Count; topic++) DrawHelpTile(helpTopics[topic], topic, height);
             DrawStandardButton(HelpCloseBounds(height), HelpCloseAction, "VOLVER AL BARRIO");
+        }
+
+        // Tall tiles stack icon, name and note; short ones (near-square screens) put the icon on the left.
+        private void DrawHelpTile(HelpTopic topic, int index, float height)
+        {
+            Rect tile = HelpTileBounds(helpTopics, index, height);
+            Texture2D face = topic.Group == HelpPlayGroup ? buttonGreen : topic.Group == HelpMoneyGroup ? buttonYellow : helpCoralButton;
+            DrawStandardButton(tile, HelpTopicAction + index, string.Empty, true, null, null, null, face);
+            Rect drawn = StandardButtonVisualBounds(tile, pressedAction == HelpTopicAction + index);
+            if (helpNoteStyle == null)
+            {
+                helpNoteStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontStyle = FontStyle.Bold, wordWrap = false, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow,
+                    padding = new RectOffset(), margin = new RectOffset()
+                };
+                if (googleSansFont != null) helpNoteStyle.font = googleSansFont;
+            }
+            Color noteColor = topic.Group == HelpPrizeGroup ? Color.white : new Color(.14f, .07f, .01f);
+            helpNoteStyle.normal.textColor = helpNoteStyle.hover.textColor = noteColor;
+            if (drawn.height >= 82f)
+            {
+                float icon = Mathf.Min(50f, drawn.height - 64f);
+                DrawHelpIcon(new Rect(drawn.center.x - icon * .5f, drawn.y + 6f, icon, icon), topic.Icon, topic.Id);
+                RankingOutlined(new Rect(drawn.x + 6f, drawn.yMax - 58f, drawn.width - 12f, 24f), topic.Tile, 21,
+                    Color.white, MarketInk, TextAnchor.MiddleCenter);
+                helpNoteStyle.fontSize = 14;
+                GUI.Label(new Rect(drawn.x + 4f, drawn.yMax - 34f, drawn.width - 8f, 18f), topic.Note, helpNoteStyle);
+                return;
+            }
+            float side = Mathf.Min(46f, drawn.height - 12f);
+            DrawHelpIcon(new Rect(drawn.x + 8f, drawn.center.y - side * .5f - 2f, side, side), topic.Icon, topic.Id);
+            bool hasNote = drawn.height >= 48f;
+            float left = drawn.x + side + 12f, width = drawn.width - side - 18f;
+            RankingOutlined(new Rect(left, drawn.y + 2f, width, hasNote ? drawn.height * .52f : drawn.height - 8f), topic.Tile, 17,
+                Color.white, MarketInk, TextAnchor.MiddleCenter);
+            if (!hasNote) return;
+            helpNoteStyle.fontSize = 12;
+            GUI.Label(new Rect(left, drawn.y + drawn.height * .50f, width, drawn.height * .30f), topic.Note, helpNoteStyle);
         }
 
         private void DrawHelpTopicPage(float height)
@@ -239,6 +306,14 @@ namespace HayChoriYPaty
                 case HelpIcon.Police: DrawHelpTexture(bounds, policeContributionIcon); break;
                 case HelpIcon.Star: DrawRankingStar(bounds); break;
                 case HelpIcon.Crest: DrawLevelCrest(LayoutRect(bounds), LevelCrestForLevel(id)); break;
+                // The stall is the one already painted in the Barrio's art (authored 841x1870).
+                case HelpIcon.Stall: DrawHelpCrop(bounds, hubBackdrop, new Rect(40f / 841f, 545f / 1870f, 290f / 841f, 290f / 1870f)); break;
+                case HelpIcon.Game: DrawHelpAtlasIcon(bounds, 0, 0); break;
+                case HelpIcon.Stadium: DrawHelpAtlasIcon(bounds, 1, 0); break;
+                case HelpIcon.Cart: DrawHelpAtlasIcon(bounds, 2, 0); break;
+                case HelpIcon.Trophy: DrawHelpAtlasIcon(bounds, 3, 0); break;
+                case HelpIcon.Medal: DrawHelpAtlasIcon(bounds, 0, 1); break;
+                case HelpIcon.Bulb: DrawHelpAtlasIcon(bounds, 1, 1); break;
             }
         }
 
@@ -262,6 +337,17 @@ namespace HayChoriYPaty
             float scale = Mathf.Min(bounds.width / source.width, bounds.height / source.height);
             Vector2 size = new Vector2(source.width * scale, source.height * scale);
             DrawRaw(new Rect(bounds.center - size * .5f, size), texture, source, true, false);
+        }
+
+        private void DrawHelpAtlasIcon(Rect bounds, int column, int row) =>
+            DrawHelpCrop(bounds, helpIcons, new Rect(column * .25f, row * .5f, .25f, .5f));
+
+        // Fractions of the texture (top-left origin), so an import resize cannot move the crop.
+        private void DrawHelpCrop(Rect bounds, Texture2D texture, Rect part)
+        {
+            if (texture == null) return;
+            DrawRaw(LayoutRect(bounds), texture, new Rect(part.x * texture.width, part.y * texture.height,
+                part.width * texture.width, part.height * texture.height), false, false);
         }
 
         private void DrawHelpTexture(Rect bounds, Texture2D texture)

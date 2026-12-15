@@ -142,6 +142,19 @@ namespace HayChoriYPaty.Tests
 
                 var topics = (System.Collections.IList)Get(view, "helpTopics");
                 Assert.AreEqual(12, topics.Count, key);
+                // Every tile answers its own tap, stays above the back button and does not cover another one.
+                float canvas = (float)Get(view, "logicalCanvasHeight");
+                var bounds = ViewType.GetMethod("HelpTileBounds", S);
+                var close = (Rect)ViewType.GetMethod("HelpCloseBounds", S).Invoke(null, new object[] { canvas });
+                var tiles = new Rect[topics.Count];
+                for (int topic = 0; topic < topics.Count; topic++)
+                {
+                    tiles[topic] = (Rect)bounds.Invoke(null, new object[] { topics, topic, canvas });
+                    Assert.AreEqual(Action("HelpTopicAction") + topic, Call(view, "HitHelpAction", tiles[topic].center), key + " tile " + topic);
+                    Assert.LessOrEqual(tiles[topic].yMax, close.y, key + " tile " + topic);
+                    for (int earlier = 0; earlier < topic; earlier++)
+                        Assert.IsFalse(tiles[earlier].Overlaps(tiles[topic]), key + " tiles " + earlier + "/" + topic);
+                }
                 yield return Tap(Action("HelpTopicAction"));
                 for (int topic = 0; topic < topics.Count; topic++)
                 {

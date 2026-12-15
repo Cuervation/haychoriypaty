@@ -95,7 +95,7 @@ namespace HayChoriYPaty
                 new StreetLevelBalance(new[] {200,0,0,0,0,0,0}, new[] {15,0,0,0}, 1f),
                 new StreetLevelBalance(new[] {200,0,0,0,200,0,0}, new[] {20,20,0,0}, 1.5f, 10),
                 new StreetLevelBalance(new[] {180,120,0,0,150,0,0}, new[] {25,25,0,0}, 2.25f),
-                new StreetLevelBalance(new[] {185,125,60,0,155,0,75}, new[] {30,30,35,0}, 3.25f),
+                new StreetLevelBalance(new[] {185,150,90,0,155,0,120}, new[] {30,30,35,0}, 3.25f),
                 new StreetLevelBalance(new[] {190,150,105,100,160,75,100}, new[] {35,35,45,40}, 4.50f, 20),
                 new StreetLevelBalance(new[] {210,145,80,75,175,75,90}, new[] {40,40,50,200,50}, 6.00f, 250),
                 new StreetLevelBalance(new[] {230,210,120,130,205,110,140}, new[] {45,45,55,50,55}, 8.00f, 250),

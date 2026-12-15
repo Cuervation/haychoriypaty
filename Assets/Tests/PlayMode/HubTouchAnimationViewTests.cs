@@ -33,7 +33,7 @@ namespace HayChoriYPaty.Tests
         bool Persist<TMatch>(string json, TMatch match) => true; // Never PlayerPrefs/cloud.
         void Hub()
         {
-            foreach (string flag in new[] {"introActive", "settingsActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive"}) Set(view, flag, false);
+            foreach (string flag in new[] {"introActive", "marketActive", "badgesActive", "rankingActive", "levelSelectActive", "profileActive"}) Set(view, flag, false);
             Set(view, "hubActive", true); Set(view, "pressedAction", 0);
         }
         void Portrait(int width, int height)
@@ -151,7 +151,7 @@ namespace HayChoriYPaty.Tests
             Directory.CreateDirectory(folder);
             foreach (var shot in new[] { ("ready", 2), ("nickname", 3), ("offline", 4) })
             {
-                foreach (string flag in new[] { "introActive", "settingsActive", "marketActive", "badgesActive", "levelSelectActive", "hubActive" }) Set(view, flag, false);
+                foreach (string flag in new[] { "introActive", "marketActive", "badgesActive", "levelSelectActive", "hubActive" }) Set(view, flag, false);
                 Set(view, "rankingActive", true); Set(view, "rankingState", Enum.ToObject(stateType, shot.Item2));
                 yield return null; yield return new WaitForEndOfFrame();
                 Texture2D capture = ScreenCapture.CaptureScreenshotAsTexture();
@@ -187,7 +187,7 @@ namespace HayChoriYPaty.Tests
             statistics.GetType().GetMethod("Normalize").Invoke(statistics, null);
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Acceptance/Badges-20261126"));
             Directory.CreateDirectory(folder);
-            foreach (string flag in new[] { "introActive", "settingsActive", "marketActive", "rankingActive", "levelSelectActive", "hubActive" }) Set(view, flag, false);
+            foreach (string flag in new[] { "introActive", "marketActive", "rankingActive", "levelSelectActive", "hubActive" }) Set(view, flag, false);
             Set(view, "badgesActive", true);
             for (int frame = 0; frame < 4; frame++) yield return null; // the trophy art is sampled in Update
             float max = (float)vt.GetMethod("BadgesMaxScroll", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { (float)Get(view, "logicalCanvasHeight") });

@@ -177,7 +177,7 @@ namespace HayChoriYPaty.Tests
         {
             if ((bool)Get(view, "UltimoChoripanActive")) Call(view, "FinishUltimoChoripan");
             foreach (string flag in new[] { "introActive", "hubActive", "levelSelectActive", "rankingActive", "badgesActive",
-                         "settingsActive", "marketActive", "profileActive", "levelOneTutorialActive", "levelTwoCocacoleroTutorialActive",
+                         "marketActive", "profileActive", "levelOneTutorialActive", "levelTwoCocacoleroTutorialActive",
                          "levelThreePatyTutorialActive", "levelFourSpecialistsTutorialActive", "levelFiveSpecialistsTutorialActive",
                          "levelSixRacingTutorialActive", "towerDefenseTutorialActive", "levelGuideActive" })
                 Set(view, flag, false);
@@ -552,10 +552,6 @@ namespace HayChoriYPaty.Tests
                 ClearScreens(); Set(view, "hubActive", true);
                 yield return new WaitForSecondsRealtime(.6f);
                 yield return Capture("hub", "idle");
-                Dispatch(Const("HubSettingsAction"));
-                yield return new WaitForSecondsRealtime(.4f);
-                yield return Capture("hub-settings", "open");
-                Dispatch(Const("HubSettingsBackAction"));
                 ClearScreens(); Set(view, "hubActive", true);
                 Dispatch(Const("HubProfileAction"));
                 yield return new WaitForSecondsRealtime(.4f);

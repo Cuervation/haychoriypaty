@@ -190,7 +190,6 @@ namespace HayChoriYPaty.Tests
 
             vt.GetField("introActive", P).SetValue(view, false);
             vt.GetField("hubActive", P).SetValue(view, true);
-            vt.GetField("settingsActive", P).SetValue(view, false);
             vt.GetField("marketActive", P).SetValue(view, false);
             vt.GetField("badgesActive", P).SetValue(view, false);
             vt.GetField("rankingActive", P).SetValue(view, false);
@@ -233,7 +232,6 @@ namespace HayChoriYPaty.Tests
 
             vt.GetField("introActive", P).SetValue(view, false);
             vt.GetField("hubActive", P).SetValue(view, true);
-            vt.GetField("settingsActive", P).SetValue(view, false);
             vt.GetField("marketActive", P).SetValue(view, false);
             vt.GetField("badgesActive", P).SetValue(view, false);
             vt.GetField("rankingActive", P).SetValue(view, false);
@@ -268,7 +266,6 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Field("viewResourcesReady"), "The complete user reference must be ready before review.");
             vt.GetField("introActive", P).SetValue(view, false);
             vt.GetField("hubActive", P).SetValue(view, true);
-            vt.GetField("settingsActive", P).SetValue(view, false);
             vt.GetField("marketActive", P).SetValue(view, false);
             vt.GetField("badgesActive", P).SetValue(view, false);
             vt.GetField("rankingActive", P).SetValue(view, false);
@@ -295,7 +292,6 @@ namespace HayChoriYPaty.Tests
 
             vt.GetField("introActive", P).SetValue(view, false);
             vt.GetField("hubActive", P).SetValue(view, true);
-            vt.GetField("settingsActive", P).SetValue(view, false);
             vt.GetField("marketActive", P).SetValue(view, false);
             vt.GetField("badgesActive", P).SetValue(view, false);
             vt.GetField("rankingActive", P).SetValue(view, false);
@@ -445,20 +441,11 @@ namespace HayChoriYPaty.Tests
             PlayerPrefs.SetInt(musicKey, 1);
             int topMusicAction = (int)vt.GetField("HubTopMusicAction",
                 BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
-            Dispatch(topMusicAction); // The icon toggles locally without opening the settings panel or Firebase gate.
+            Dispatch(topMusicAction); // Local toggle, available before Firebase login.
             Assert.IsFalse((bool)vt.GetMethod("HubMusicEnabled", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null));
-            Assert.IsFalse((bool)Field("settingsActive"));
             Assert.IsFalse((bool)sessionType.GetProperty("AccountMenuOpen").GetValue(session));
             Dispatch(topMusicAction);
             Assert.IsTrue((bool)vt.GetMethod("HubMusicEnabled", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null));
-
-            Dispatch(207); // Settings are local and available before Firebase login.
-            Assert.IsTrue((bool)Field("settingsActive"));
-            Assert.IsFalse((bool)sessionType.GetProperty("AccountMenuOpen").GetValue(session));
-            Dispatch(208);
-            Assert.IsFalse((bool)vt.GetMethod("HubMusicEnabled", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null));
-            Dispatch(209);
-            Assert.IsFalse((bool)Field("settingsActive"));
 
             Dispatch(200); // Jugar while signed out should direct the player to Cuenta, not silently fail.
             Assert.IsTrue((bool)sessionType.GetProperty("AccountMenuOpen").GetValue(session));
@@ -507,11 +494,6 @@ namespace HayChoriYPaty.Tests
             yield return Capture("hub-playmode-1080x1920");
             Assert.IsFalse((bool)vt.GetProperty("HubAccountActionRendered").GetValue(view),
                 "No separate account button is shown on the hub.");
-            Dispatch(207);
-            Assert.IsTrue((bool)Field("settingsActive"));
-            yield return Capture("hub-settings-1080x1920");
-            Dispatch(209);
-            Assert.IsFalse((bool)Field("settingsActive"));
             ClickAction(202); Assert.IsTrue((bool)Field("badgesActive"));
             object save = gt.GetField("save", P).GetValue(game);
             object statistics = save.GetType().GetField("statistics").GetValue(save);

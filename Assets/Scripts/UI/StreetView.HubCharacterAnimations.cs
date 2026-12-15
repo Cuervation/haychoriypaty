@@ -183,7 +183,6 @@ namespace HayChoriYPaty
             {
                 if (!loadAttempted) LoadResources();
                 if (!resourcesValid) return; // Keep the untouched master rather than expose empty cutout holes.
-                if (owner.settingsActive) return;
                 AdvanceBehavior();
 
                 // Clean every plate first so no patch can erase another overlapping rig.
@@ -226,7 +225,7 @@ namespace HayChoriYPaty
                 if (lastUpdatedFrame == Time.frameCount) return;
                 lastUpdatedFrame = Time.frameCount;
                 float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, .1f);
-                behavior.Tick(dt, owner.hubActive && !owner.settingsActive);
+                behavior.Tick(dt, owner.hubActive);
                 animationClock += dt;
             }
 
