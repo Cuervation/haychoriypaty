@@ -14,7 +14,8 @@ namespace HayChoriYPaty.Editor
         private const string PrefabFolder = "Assets/Resources/ModularKitchen/Prefabs";
         private const string SpriteFolder = "Assets/Resources/ModularKitchen/Sprites";
         // Android ships the art at 1024 px max: mipmapped NPOT sources cannot be ASTC-compressed, and a 4x smaller
-        // RGBA32 copy keeps the anti-sparkle mipmaps. Sprites are cut at full size first; their UVs stay normalized.
+        // RGBA32 copy keeps the anti-sparkle mipmaps. Sprites are cut on the full-size source, then their rect and
+        // pixels-per-unit are rescaled to the capped texture (Unity does not rescale a standalone Sprite asset's rect).
         internal const int AndroidMaxTextureSize = 1024;
         private const int SourceReadMaxTextureSize = 4096;
         private static readonly string[] MeatFiles = { "meat-chori", "meat-paty", "meat-bondiola", "meat-vacio" };
@@ -116,6 +117,7 @@ namespace HayChoriYPaty.Editor
                 AlphaBounds(pixels, texture.width, texture.height, middle, (int)full.y,
                     (int)full.xMax - middle, split - (int)full.y, 100));
             importer.isReadable = false;
+            importer.maxTextureSize = AndroidMaxTextureSize;
             SetAndroidMaxTextureSize(importer, AndroidMaxTextureSize);
             importer.SaveAndReimport();
         }
@@ -157,6 +159,7 @@ namespace HayChoriYPaty.Editor
             }
 
             importer.isReadable = false;
+            importer.maxTextureSize = AndroidMaxTextureSize;
             SetAndroidMaxTextureSize(importer, AndroidMaxTextureSize);
             EditorUtility.SetDirty(importer);
             importer.SaveAndReimport();
@@ -180,7 +183,13 @@ namespace HayChoriYPaty.Editor
             string folder = SpriteFolder + "/" + artName;
             Directory.CreateDirectory(folder);
             string assetPath = folder + "/" + spriteName + ".asset";
-            Sprite generated = UnityEngine.Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+            // The shipped texture is capped at AndroidMaxTextureSize on its longest side; keep the sprite's world size.
+            int longest = Mathf.Max(texture.width, texture.height);
+            // One uniform factor keeps the trimmed art's aspect ratio exact (layout silhouettes are derived from it).
+            float scale = longest > AndroidMaxTextureSize
+                ? Mathf.RoundToInt(texture.width * (float)AndroidMaxTextureSize / longest) / (float)texture.width : 1f;
+            Rect scaled = new Rect(rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale);
+            Sprite generated = UnityEngine.Sprite.Create(texture, scaled, new Vector2(.5f, .5f), 100f * scale, 0, SpriteMeshType.FullRect);
             generated.name = spriteName;
             Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
             if (existing == null)

@@ -10,16 +10,16 @@ Sprite:
   m_Name: meat-chori_Burned
   m_Rect:
     serializedVersion: 2
-    x: 1649
-    y: 263
-    width: 505
-    height: 195
+    x: 777.42914
+    y: 123.99264
+    width: 238.08472
+    height: 91.9337
   m_Offset: {x: 0, y: 0}
   m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 100
+  m_PixelsToUnits: 47.14549
   m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 0
-  m_PackingTag:
+  m_PackingTag: 
   m_RenderDataKey:
     0f02b4ed4ab39442aaad53b3151008a9: 21300000
   m_AtlasTags: []
@@ -102,7 +102,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 9a9921c09a99793f000000009a9921409a99793f000000009a9921c09a9979bf000000009a9921409a9979bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 9a9921c09999793f000000009a9921409999793f000000009a9921c0999979bf000000009a992140999979bf000000000000000000000000000000000000000000000000000000000000000000000000
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -111,14 +111,14 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 1649
-      y: 263
-      width: 505
-      height: 195
+      x: 777.42914
+      y: 123.99264
+      width: 238.08472
+      height: 91.9337
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 1901.5, z: 100, w: 360.5}
+    uvTransform: {x: 47.14549, y: 896.4715, z: 47.14549, w: 169.95949}
     downscaleMultiplier: 1
   m_AtlasRD:
     serializedVersion: 4
@@ -198,7 +198,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 9a9921c09a99793f000000009a9921409a99793f000000009a9921c09a9979bf000000009a9921409a9979bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 9a9921c09999793f000000009a9921409999793f000000009a9921c0999979bf000000009a992140999979bf000000000000000000000000000000000000000000000000000000000000000000000000
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -207,16 +207,16 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 1649
-      y: 263
-      width: 505
-      height: 195
+      x: 777.42914
+      y: 123.99264
+      width: 238.08472
+      height: 91.9337
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 1901.5, z: 100, w: 360.5}
+    uvTransform: {x: 47.14549, y: 896.4715, z: 47.14549, w: 169.95949}
     downscaleMultiplier: 1
   m_PhysicsShape: []
   m_Bones: []
   m_ScriptableObjects: []
-  m_SpriteID:
+  m_SpriteID: 

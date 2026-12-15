@@ -10,16 +10,16 @@ Sprite:
   m_Name: sandwich-vacio
   m_Rect:
     serializedVersion: 2
-    x: 10
-    y: 96
-    width: 1752
-    height: 709
+    x: 5.772266
+    y: 55.41375
+    width: 1011.30096
+    height: 409.25363
   m_Offset: {x: 0, y: 0}
   m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 100
+  m_PixelsToUnits: 57.722656
   m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 0
-  m_PackingTag:
+  m_PackingTag: 
   m_RenderDataKey:
     a5c109d4ea0bf4fbea576335554206e9: 21300000
   m_AtlasTags: []
@@ -111,14 +111,14 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 10
-      y: 96
-      width: 1752
-      height: 709
+      x: 5.772266
+      y: 55.41375
+      width: 1011.30096
+      height: 409.25363
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 886, z: 100, w: 450.5}
+    uvTransform: {x: 57.722656, y: 511.42276, z: 57.722656, w: 260.04056}
     downscaleMultiplier: 1
   m_AtlasRD:
     serializedVersion: 4
@@ -207,16 +207,16 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 10
-      y: 96
-      width: 1752
-      height: 709
+      x: 5.772266
+      y: 55.41375
+      width: 1011.30096
+      height: 409.25363
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 886, z: 100, w: 450.5}
+    uvTransform: {x: 57.722656, y: 511.42276, z: 57.722656, w: 260.04056}
     downscaleMultiplier: 1
   m_PhysicsShape: []
   m_Bones: []
   m_ScriptableObjects: []
-  m_SpriteID:
+  m_SpriteID: 

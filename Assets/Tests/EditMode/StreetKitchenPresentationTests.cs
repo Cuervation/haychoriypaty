@@ -749,8 +749,9 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(4, sprites.Length, name);
                 Texture2D decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
                 Assert.IsTrue(ImageConversion.LoadImage(decoded, File.ReadAllBytes(path)), path);
-                int cell = decoded.width / 4;
                 Texture2D importedTexture = sprites[0].texture;
+                // Sprite rects live in the imported (capped) texture, so the authored cell is measured there.
+                int cell = importedTexture.width / 4;
                 Assert.LessOrEqual(importedTexture.width, importer.maxTextureSize, name + " imported texture respects its max-size setting.");
                 Assert.LessOrEqual(importedTexture.height, importer.maxTextureSize, name + " imported texture respects its max-size setting.");
                 Assert.AreEqual(decoded.width / (float)decoded.height, importedTexture.width / (float)importedTexture.height, .01f,
