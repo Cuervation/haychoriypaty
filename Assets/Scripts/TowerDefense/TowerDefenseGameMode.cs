@@ -594,14 +594,22 @@ namespace HayChoriYPaty
         private int LosRedondosHireRaise(StreetWorkerRole role, int cost) =>
             IsLosRedondosPricing && workerCounts[(int)role] >= 1 ? WithThirtyPercentSurcharge(cost) : cost;
 
-        /// <summary>CGT / Camioneros worker prices (2026-12-09, a pedido): 20, 150, 300 and 450 for the 1st to 4th purchase of a role
-        /// (Parrillero and Cocacolero, cap of four); replaces Nueva Chicago's 20/50/100/180 curve.</summary>
-        internal static int CamionerosHireCost(int purchasesAlreadyMade) =>
-            purchasesAlreadyMade <= 0 ? 20 : purchasesAlreadyMade == 1 ? 150 : purchasesAlreadyMade == 2 ? 300 : 450;
+        private static readonly int[] CamionerosHirePrices = { 20, 150, 300, 450, 650, 850, 1150, 1400 };
+        private static readonly int[] CamionerosSpeedPrices = { 5, 100, 200, 400, 600, 800, 1000, 1200, 1400 };
 
-        /// <summary>CGT speed upgrades (2026-12-09, a pedido): $5, then $100 to $800 in steps of $100 (nine purchases); 0 once MAX.</summary>
+        /// <summary>CGT / Camioneros worker prices (2026-12-16, a pedido; no cap per role): 20, 150, 300, 450, 650, 850, 1150 and 1400 for the 1st to
+        /// 8th purchase of a role (Parrillero and Cocacolero), then +500 for each one after that (1900, 2400, ...). Before: 20/150/300/450 and four per role.</summary>
+        internal static int CamionerosHireCost(int purchasesAlreadyMade)
+        {
+            if (purchasesAlreadyMade <= 0) return CamionerosHirePrices[0];
+            if (purchasesAlreadyMade < CamionerosHirePrices.Length) return CamionerosHirePrices[purchasesAlreadyMade];
+            long cost = CamionerosHirePrices[CamionerosHirePrices.Length - 1] + 500L * (purchasesAlreadyMade - (CamionerosHirePrices.Length - 1));
+            return (int)Math.Min(cost, int.MaxValue - int.MaxValue % 5);
+        }
+
+        /// <summary>CGT speed upgrades (2026-12-16, a pedido): $5, 100, 200, 400, 600, 800, 1000, 1200 and 1400 (nine purchases); 0 once MAX.</summary>
         internal static int CamionerosSpeedCost(int purchasesAlreadyMade) =>
-            purchasesAlreadyMade >= 9 ? 0 : purchasesAlreadyMade <= 0 ? 5 : purchasesAlreadyMade * 100;
+            purchasesAlreadyMade >= CamionerosSpeedPrices.Length ? 0 : CamionerosSpeedPrices[Math.Max(0, purchasesAlreadyMade)];
 
         public int HireCost(StreetWorkerRole role)
         {
@@ -966,9 +974,13 @@ namespace HayChoriYPaty
 
         private int RollTierQuantity(TowerDefenseDifficultyTier tier)
         {
-            // One roll over 5, 4, 3 and 2 units in that order (4 and 5 since 2026-11-26, Camioneros); the rest ask for 1.
-            int roll = random.Next(100), threshold = tier.Quantity5Percent;
-            if (roll < threshold) return 5;
+            // One roll over 12, 10, 8, 6, 5, 4, 3 and 2 units in that order (4 and 5 since 2026-11-26, 6 to 12 since 2026-12-16, CGT); the rest ask for 1.
+            int roll = random.Next(100), threshold = tier.Quantity12Percent;
+            if (roll < threshold) return 12;
+            if (roll < (threshold += tier.Quantity10Percent)) return 10;
+            if (roll < (threshold += tier.Quantity8Percent)) return 8;
+            if (roll < (threshold += tier.Quantity6Percent)) return 6;
+            if (roll < (threshold += tier.Quantity5Percent)) return 5;
             if (roll < (threshold += tier.Quantity4Percent)) return 4;
             if (roll < (threshold += tier.Quantity3Percent)) return 3;
             int twoUnitThreshold = tier.Quantity2Percent + (config.Quantity2ChanceIncludesLargerOrders ? 0 : threshold);

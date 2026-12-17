@@ -60,7 +60,7 @@ namespace HayChoriYPaty.Tests
             Type type = config.GetType();
             CollectionAssert.AreEqual(new[] {0, 4}, (int[])type.GetProperty("AvailableProducts").GetValue(config));
             CollectionAssert.AreEqual(new int[5], (int[])type.GetProperty("StartingWorkersByRole").GetValue(config));
-            Assert.AreEqual(240, type.GetProperty("TotalFanCount").GetValue(config));
+            Assert.AreEqual(400, type.GetProperty("TotalFanCount").GetValue(config));
             Assert.That((float)type.GetProperty("FanSpeed").GetValue(config), Is.EqualTo(.096875f).Within(.00001f));
         }
 
@@ -81,7 +81,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("street-background-losredondos-mural-v1", Read(redondos, "BackgroundResource"));
             Assert.AreEqual(9, Read(redondos, "EconomicBalanceCampaignLevelId"));
 
-            Assert.AreEqual(240, Read(camioneros, "TotalFanCount"));
+            Assert.AreEqual(400, Read(camioneros, "TotalFanCount"));
             // 2026-11-24 (a pedido): Los Redondos copies La Renga (240 fans, same speed, ramp, economy and kitchen) on the inverted C.
             Assert.AreEqual(560, Read(redondos, "TotalFanCount"));
             // Camioneros' horizontal kitchen version slows its fans to keep the old on-screen time over a single fence.
@@ -141,7 +141,7 @@ namespace HayChoriYPaty.Tests
             MethodInfo caption = RuntimeType("StreetView").GetMethod("MarketObjectiveCaption", BindingFlags.NonPublic | BindingFlags.Static);
             StringAssert.DoesNotContain("×", (string)caption.Invoke(null, new[] {defense, (object)0, (object)false}));
             StringAssert.Contains("×", (string)caption.Invoke(null, new[] {traditional, (object)0, (object)false}));
-            Assert.AreEqual("240 HINCHAS ATENDIDOS", summary.Invoke(null, new[] {defense, (object)false}));
+            Assert.AreEqual("400 HINCHAS ATENDIDOS", summary.Invoke(null, new[] {defense, (object)false}));
             Assert.AreEqual("UN HINCHA LLEGÓ A LA SALIDA", summary.Invoke(null, new[] {defense, (object)true}));
             StringAssert.Contains("/", (string)summary.Invoke(null, new[] {traditional, (object)false}));
         }

@@ -209,29 +209,27 @@ namespace HayChoriYPaty.Tests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator CamionerosAllowsFourPerRoleAndUsesAllBoysSpeedUpgrades()
+        public IEnumerator CamionerosHasNoCapPerRoleAndUsesItsOwnPrices()
         {
             yield return SetSize(610, 1356);
             EnterFromSelector(9);
             Assert.IsTrue((bool)Get(view, "towerDefenseActive"), Get(view, "towerDefenseError")?.ToString());
             object mode = Get(view, "towerDefenseMode");
-            Set(mode, "coins", 10000); // Exercise each purchase without requiring a whole wave.
+            Set(mode, "coins", 100000); // Exercise each purchase without requiring a whole wave.
             foreach (int roleIndex in new[] { 0, 1 })
             {
                 object role = Role(roleIndex);
-                foreach (int price in new[] { 20, 150, 300, 450 }) // CGT's own worker prices (2026-12-09, a pedido)
+                // CGT's own worker prices (2026-12-16, a pedido): no cap per role, +500 per purchase after the eighth.
+                foreach (int price in new[] { 20, 150, 300, 450, 650, 850, 1150, 1400, 1900, 2400 })
                 {
                     Assert.AreEqual(price, (int)Call(mode, "HireCost", role), "Only speed takes All Boys' pricing.");
                     Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, role));
                 }
-                Assert.AreEqual(4, (int)Call(mode, "WorkersCount", role));
-                int coinsBefore = (int)Get(mode, "Coins");
-                Assert.AreEqual(0, (int)Call(mode, "HireCost", role), "MAX appears after the fourth hire.");
-                Assert.IsFalse((bool)Call(game, "TryHireTowerDefenseAtPost", mode, role));
-                Assert.AreEqual(coinsBefore, (int)Get(mode, "Coins"));
+                Assert.AreEqual(10, (int)Call(mode, "WorkersCount", role));
+                Assert.AreEqual(2900, (int)Call(mode, "HireCost", role), "No MAX card: the next hire is still on sale.");
             }
 
-            var prices = new[] { 5, 100, 200, 300, 400, 500, 600, 700, 800 }; // CGT's own speed prices (2026-12-09, a pedido)
+            var prices = new[] { 5, 100, 200, 400, 600, 800, 1000, 1200, 1400 }; // CGT's own speed prices (2026-12-16, a pedido)
             for (int level = 0; level < prices.Length; level++)
             {
                 int coinsBefore = (int)Get(mode, "Coins");
@@ -279,10 +277,10 @@ namespace HayChoriYPaty.Tests
             Assert.Less(longestStuck, 8f, "A worker with a job never stands still for long.");
             // 2026-11-26: the user kept Camioneros' harder orders (4 and 5 units) even though this maximum crew no longer wins
             // (it served 79-87/120); the test keeps checking that nobody gets stuck and that the round ends, not the result.
-            Assert.AreEqual("Finished", Get(mode, "Phase").ToString(), "served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
+            Assert.AreEqual("Finished", Get(mode, "Phase").ToString(), "served " + Get(mode, "ServedFans") + "/400 in " + t.ToString("0.0") + " s");
             Assert.Greater((int)Get(mode, "ServedFans"), 0);
-            TestContext.Progress.WriteLine("CGT max crew: served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
-            Debug.Log("CGT max crew: served " + Get(mode, "ServedFans") + "/240 in " + t.ToString("0.0") + " s");
+            TestContext.Progress.WriteLine("CGT max crew: served " + Get(mode, "ServedFans") + "/400 in " + t.ToString("0.0") + " s");
+            Debug.Log("CGT max crew: served " + Get(mode, "ServedFans") + "/400 in " + t.ToString("0.0") + " s");
             Return(mode);
         }
 
@@ -1472,7 +1470,7 @@ namespace HayChoriYPaty.Tests
             EnterFromSelector(9);
             object mode = Get(view, "towerDefenseMode");
             Set(mode, "coins", 100000);
-            // 2026-12-09 (a pedido): CGT's own prices per purchase (20, 150, 300, 450), four per role; before, Nueva Chicago's growth.
+            // 2026-12-16 (a pedido): CGT's own prices per purchase (20, 150, 300, 450, 650, 850, 1150, 1400, then +500); no cap per role.
             int[] expectedPrice = { 20, 20, 150, 150, 300, 300, 450, 450 };
             int[] roles = { 0, 1, 0, 1, 0, 1, 0, 1 };
             for (int i = 0; i < roles.Length; i++)
@@ -1481,12 +1479,74 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(roles[i])), "hire " + i + " role " + roles[i] + " coins " + Get(mode, "Coins"));
                 for (int tick = 0; tick < 80; tick++) Call(mode, "Step", .25f); // one at a time: the strip jams if several cooks are hired in the same instant
             }
-            // At the cap of 4 per role the card reads "MAX" (cost 0) and nothing more can be bought.
+            // No cap per role: the fifth hire of each role is on sale at 650.
             foreach (int role in new[] { 0, 1 })
+                Assert.AreEqual(650, (int)Call(mode, "HireCost", Role(role)), "role " + role + " keeps hiring after the fourth");
+            Return(mode);
+        }
+
+        // 2026-12-16 (a pedido): the CGT has no cap of workers per role, so a crew of eight Parrilleros and eight Cocacoleros must keep every worker at
+        // its own spot on screen, never stacked or at an invalid position.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator CamionerosCrewOfEightPerRoleKeepsEveryWorkerOnItsOwnSpot()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(9);
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 1000000);
+            mode.GetType().GetField("stopSpawning", I).SetValue(mode, true); // 16 hires must not let an unattended fan end the round.
+            for (int i = 0; i < 16; i++)
             {
-                Assert.AreEqual(0, (int)Call(mode, "HireCost", Role(role)), "role " + role + " at its cap shows MAX");
-                Assert.IsFalse((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(role)), "role " + role + " cannot be hired past 4");
+                Assert.IsTrue((bool)Call(game, "TryHireTowerDefenseAtPost", mode, Role(i % 2)), "hire " + i);
+                for (int tick = 0; tick < 40; tick++) Call(mode, "Step", .25f);
             }
+            Assert.AreEqual(8, (int)Call(mode, "WorkersCount", Role(0)));
+            Assert.AreEqual(8, (int)Call(mode, "WorkersCount", Role(1)));
+            yield return null; yield return new WaitForEndOfFrame();
+            Texture2D crewCapture = ScreenCapture.CaptureScreenshotAsTexture();
+            string crewFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Acceptance/CGT-20261216"));
+            Directory.CreateDirectory(crewFolder);
+            File.WriteAllBytes(Path.Combine(crewFolder, "cgt-crew-8x8.png"), crewCapture.EncodeToPNG());
+            UnityEngine.Object.Destroy(crewCapture);
+            var spots = new List<Vector2>();
+            foreach (object worker in (IEnumerable)Get(mode, "Workers"))
+            {
+                Vector2 position = (Vector2)Get(worker, "Position");
+                Debug.Log("CGT crew " + Get(worker, "Role") + " at " + position.ToString("F2"));
+                Assert.IsFalse(float.IsNaN(position.x) || float.IsNaN(position.y) || float.IsInfinity(position.x) || float.IsInfinity(position.y));
+                foreach (Vector2 other in spots) Assert.Greater(Vector2.Distance(position, other), .02f, "two workers stand on the same spot at " + position);
+                spots.Add(position);
+            }
+            Assert.AreEqual(16, spots.Count);
+            Assert.AreEqual("Playing", Get(mode, "Phase").ToString());
+            Return(mode);
+        }
+
+        // 2026-12-16 (a pedido): the CGT's last tier asks for 10 or 12 units of each product; the order bubble must still read them.
+        [UnityTest, Timeout(220000)]
+        public IEnumerator CamionerosLastTierOrderBubbleShowsTwelveUnits()
+        {
+            yield return SetSize(610, 1356);
+            EnterFromSelector(9);
+            object mode = Get(view, "towerDefenseMode");
+            Set(mode, "coins", 100000);
+            mode.GetType().GetField("spawnedFans", I).SetValue(mode, 380); // fans born from now on use the last tier (30 % ten units, 70 % twelve)
+            int most = 0;
+            for (int tick = 0; tick < 1200 && most < 3; tick++)
+            {
+                Call(mode, "Step", .05f);
+                foreach (object fan in (IEnumerable)Get(mode, "Fans"))
+                    foreach (object line in (IEnumerable)Get(fan, "Order")) most = Math.Max(most, (int)Get(line, "Remaining"));
+                if (tick > 200 && most >= 10) break;
+            }
+            Assert.GreaterOrEqual(most, 10, "a fan of the last tier asks for 10 or 12 units");
+            for (int tick = 0; tick < 120; tick++) Call(mode, "Step", .05f);
+            yield return null; yield return new WaitForEndOfFrame();
+            Texture2D capture = ScreenCapture.CaptureScreenshotAsTexture();
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Acceptance/CGT-20261216"));
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, "cgt-bubble-12.png"), capture.EncodeToPNG());
+            UnityEngine.Object.Destroy(capture);
             Return(mode);
         }
 

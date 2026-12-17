@@ -47,6 +47,14 @@ namespace HayChoriYPaty
         [Range(0, 100)] public int Quantity4Percent;
         [Tooltip("Percent chance that a product line asks for 5 units (rolled first; the five quantity chances add up to at most 100).")]
         [Range(0, 100)] public int Quantity5Percent;
+        [Tooltip("Percent chance that a product line asks for 6 units (2026-12-16, CGT; rolled after 12, 10 and 8, before 5).")]
+        [Range(0, 100)] public int Quantity6Percent;
+        [Tooltip("Percent chance that a product line asks for 8 units (2026-12-16, CGT).")]
+        [Range(0, 100)] public int Quantity8Percent;
+        [Tooltip("Percent chance that a product line asks for 10 units (2026-12-16, CGT).")]
+        [Range(0, 100)] public int Quantity10Percent;
+        [Tooltip("Percent chance that a product line asks for 12 units (2026-12-16, CGT; rolled first).")]
+        [Range(0, 100)] public int Quantity12Percent;
         [Tooltip("Percent chance that the order has a second product.")]
         [Range(0, 100)] public int SecondProductPercent;
         [Tooltip("Percent chance of a third different product. Conditional on two products unless the level counts it across all orders.")]
@@ -69,7 +77,7 @@ namespace HayChoriYPaty
         public const int PeregrinacionLujanCampaignLevelId = 14;
         public const int CommonEconomicBalanceLevelId = 9;
         public const int FansToServe = 60;
-        public const int CamionerosFansToServe = 240;
+        public const int CamionerosFansToServe = 400;
         public const float DefaultFanSpeed = 0.1575f;
         public const float CamionerosFanSpeed = 0.20475f;
         public const float DefaultMinimumEntrySpacingLogical = 58f;

@@ -157,13 +157,14 @@ namespace HayChoriYPaty.Tests
         {
             var cost = modeType.GetMethod("CamionerosHireCost", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             Assert.IsNotNull(cost);
-            var prices = new int[4];
+            var prices = new int[11];
             for (int n = 0; n < prices.Length; n++) prices[n] = (int)cost.Invoke(null, new object[] { n });
-            CollectionAssert.AreEqual(new[] { 20, 150, 300, 450 }, prices);
+            // 2026-12-16 (a pedido, no cap per role): 20, 150, 300, 450, 650, 850, 1150, 1400 and then +500 for each purchase.
+            CollectionAssert.AreEqual(new[] { 20, 150, 300, 450, 650, 850, 1150, 1400, 1900, 2400, 2900 }, prices);
             var speed = modeType.GetMethod("CamionerosSpeedCost", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             var speedPrices = new int[10];
             for (int n = 0; n < speedPrices.Length; n++) speedPrices[n] = (int)speed.Invoke(null, new object[] { n });
-            CollectionAssert.AreEqual(new[] { 5, 100, 200, 300, 400, 500, 600, 700, 800, 0 }, speedPrices);
+            CollectionAssert.AreEqual(new[] { 5, 100, 200, 400, 600, 800, 1000, 1200, 1400, 0 }, speedPrices); // 2026-12-16 (a pedido)
         }
 
         [Test]
@@ -298,7 +299,7 @@ namespace HayChoriYPaty.Tests
             object redondos = Resources.Load("TowerDefense/LosRedondos-Tandil");
             Assert.IsNotNull(camioneros);
             Assert.IsNotNull(redondos);
-            Assert.AreEqual(240, Get<int>(camioneros, "TotalFanCount"));
+            Assert.AreEqual(400, Get<int>(camioneros, "TotalFanCount")); // 2026-12-16 (a pedido; 240 before)
             Assert.AreEqual(560, Get<int>(redondos, "TotalFanCount"));
             Assert.That(Get<float>(camioneros, "FanSpeed"), Is.EqualTo(.096875f).Within(.00001f)); // .0775 x 1.25 (2026-11-26, a pedido); before .1575f * 1.3f
             Assert.That(Get<float>(redondos, "FanSpeed"), Is.EqualTo(.1535625f).Within(.00001f)); // Luján's speed x1.5 (03cdd74, 2026-11-25, a pedido)

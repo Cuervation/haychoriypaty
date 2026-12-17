@@ -53,7 +53,7 @@ service cloud.firestore {
         && ((version == 0 && milliseconds == 0)
           || (version == 1 && d.won && milliseconds > 0 && milliseconds <= 3600000)
           || (version == 2 && towerDefenseMatchLevel(d.level) && !d.abandoned
-            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 240 : d.level == 10 ? 560 : 440)
+            && validDefenseCustomerCount(d.ordersCompleted, d.level == 9 ? 400 : d.level == 10 ? 560 : 440)
             && milliseconds > 0 && milliseconds <= 3600000));
     }
     function matchShape(d) {
@@ -177,7 +177,7 @@ service cloud.firestore {
     function levelRecordShape(board, uid, d) {
       return d.keys().hasOnly(['uid','nickname','milliseconds','achievedAt','customers'])
         && (defenseLevelBoard(board)
-          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 240 : board == 'v2-10' ? 560 : 440)
+          ? validDefenseCustomerCount(d.customers, board == 'v2-9' ? 400 : board == 'v2-10' ? 560 : 440)
           : !('customers' in d))
         && d.uid == uid
         && d.nickname is string

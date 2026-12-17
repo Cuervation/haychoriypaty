@@ -442,45 +442,59 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void CamionerosGetsHarderEveryTwentyFansUpToTimesTwoPointThirty()
+        public void CamionerosGetsHarderEveryTwentyFansOverFourHundredFansWithOrdersOfUpToTwelveUnits()
         {
             Type configType = RuntimeType("TowerDefenseLevelConfig");
             string path = configType.GetMethod("ResourcesPathForCampaignLevel", PublicStatic).Invoke(null, new object[] { 9 }) as string;
             var config = Resources.Load(path, configType);
             Assert.NotNull(config);
-            // 2026-11-24 (a pedido): La Renga's "E" table over Camioneros' 120 fans: twelve tiers, one every 10 fans (x1.00 .. x1.88, +0.08), orders of 3 units from fan 70 and
-            // 20 starting coins (it was x1.00 .. x1.66 and 500 coins; 50 coins on 2026-11-24 before this change).
-            // 2026-12-14 (a pedido): the same twelve tiers, one every 20 fans, over 240.
-            Assert.AreEqual(240, configType.GetProperty("TotalFanCount").GetValue(config, null));
+            // 2026-12-14 (a pedido): one tier every 20 fans over 240. 2026-12-16 (a pedido): 400 fans, twenty tiers, speed x1.20 to x3.70 and
+            // orders of 6, 8, 10 and 12 units after the 240th fan; 20 starting coins and no cap of workers per role.
+            Assert.AreEqual(400, configType.GetProperty("TotalFanCount").GetValue(config, null));
             Assert.AreEqual(true, configType.GetProperty("HasDifficultyRamp").GetValue(config, null));
             var tierFor = configType.GetMethod("DifficultyTierForFan");
-            // 2026-11-26 (a pedido): from tier 2 more 2- and 3-unit lines and more two-product orders, plus 4 and 5 units by difficulty.
-            float previousSpeed = 0f, previousUnits = 0f; int previousSecond = -1;
-            for (int tierIndex = 0; tierIndex < 12; tierIndex++)
+            float[] speed = { 1.2f, 1.35f, 1.5f, 1.65f, 1.8f, 1.95f, 2.1f, 2.25f, 2.4f, 2.55f, 2.7f, 2.85f, 3f, 3.1f, 3.2f, 3.3f, 3.4f, 3.5f, 3.6f, 3.7f };
+            // Percent of lines that ask for 2, 3, 4, 5, 6, 8, 10 and 12 units; the rest ask for 1.
+            int[][] units =
             {
-                object tier = tierFor.Invoke(config, new object[] { tierIndex * 20 });
-                Assert.AreEqual(tier.GetType().GetField("FromFan").GetValue(tier), tierIndex * 20, "tier " + tierIndex + " starts at fan " + tierIndex * 20);
-                float speed = (float)tier.GetType().GetField("SpeedMultiplier").GetValue(tier);
-                int Percent(object t, string field) => (int)t.GetType().GetField(field).GetValue(t);
-                int two = Percent(tier, "Quantity2Percent"), three = Percent(tier, "Quantity3Percent"), four = Percent(tier, "Quantity4Percent"),
-                    five = Percent(tier, "Quantity5Percent"), second = Percent(tier, "SecondProductPercent");
-                Assert.LessOrEqual(two + three + four + five, 100, "quantity chances of tier " + tierIndex);
-                float units = (100 - two - three - four - five + 2 * two + 3 * three + 4 * four + 5 * five) / 100f;
-                Assert.AreEqual(1.20f + .10f * tierIndex, speed, 0.0001f, "speed of tier " + tierIndex); // x1.20 +0.10 per tier (2026-11-26, a pedido; was x1.16 +0.08)
-                Assert.Greater(speed, previousSpeed); Assert.GreaterOrEqual(second, previousSecond);
-                if (tierIndex > 0) Assert.Greater(units, previousUnits, "average units per line grow from tier " + tierIndex);
-                previousSpeed = speed; previousUnits = units; previousSecond = second;
+                new[] { 20, 0, 0, 0, 0, 0, 0, 0 }, new[] { 45, 15, 0, 0, 0, 0, 0, 0 }, new[] { 45, 35, 5, 0, 0, 0, 0, 0 }, new[] { 35, 45, 15, 0, 0, 0, 0, 0 },
+                new[] { 25, 50, 20, 5, 0, 0, 0, 0 }, new[] { 15, 50, 25, 10, 0, 0, 0, 0 }, new[] { 10, 45, 30, 15, 0, 0, 0, 0 }, new[] { 5, 40, 35, 20, 0, 0, 0, 0 },
+                new[] { 0, 35, 40, 25, 0, 0, 0, 0 }, new[] { 0, 25, 45, 30, 0, 0, 0, 0 }, new[] { 0, 15, 45, 40, 0, 0, 0, 0 }, new[] { 0, 0, 50, 50, 0, 0, 0, 0 },
+                new[] { 0, 0, 25, 40, 35, 0, 0, 0 }, new[] { 0, 0, 10, 35, 45, 10, 0, 0 }, new[] { 0, 0, 0, 25, 45, 30, 0, 0 }, new[] { 0, 0, 0, 10, 35, 55, 0, 0 },
+                new[] { 0, 0, 0, 0, 25, 50, 25, 0 }, new[] { 0, 0, 0, 0, 10, 40, 50, 0 }, new[] { 0, 0, 0, 0, 0, 30, 45, 25 }, new[] { 0, 0, 0, 0, 0, 0, 30, 70 }
+            };
+            int[] second = { 20, 60, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100 };
+            string[] fields = { "Quantity2Percent", "Quantity3Percent", "Quantity4Percent", "Quantity5Percent", "Quantity6Percent",
+                "Quantity8Percent", "Quantity10Percent", "Quantity12Percent" };
+            int[] size = { 2, 3, 4, 5, 6, 8, 10, 12 };
+            float previousSpeed = 0f, previousUnits = 0f;
+            for (int fan = 0; fan < 400; fan++)
+            {
+                int i = fan / 20;
+                object tier = tierFor.Invoke(config, new object[] { fan });
+                Assert.AreEqual(i * 20, Get(tier, "FromFan"), "fan " + (fan + 1));
+                Assert.AreEqual(speed[i], (float)Get(tier, "SpeedMultiplier"), .0001f, "speed at fan " + (fan + 1));
+                Assert.AreEqual(second[i], Get(tier, "SecondProductPercent"), "second product at fan " + (fan + 1));
+                int sum = 0; float average = 0f;
+                for (int k = 0; k < fields.Length; k++)
+                {
+                    Assert.AreEqual(units[i][k], Get(tier, fields[k]), fields[k] + " at fan " + (fan + 1));
+                    sum += units[i][k]; average += size[k] * units[i][k] / 100f;
+                }
+                Assert.LessOrEqual(sum, 100, "quantity chances of tier " + i);
+                average += (100 - sum) / 100f;
+                if (fan % 20 == 0)
+                {
+                    if (i > 0) { Assert.Greater(speed[i], previousSpeed); Assert.Greater(average, previousUnits, "average units per line grow from tier " + i); }
+                    previousSpeed = speed[i]; previousUnits = average;
+                }
             }
-            object first = tierFor.Invoke(config, new object[] { 0 });
-            Assert.AreEqual(0, (int)first.GetType().GetField("Quantity2Percent").GetValue(first), "the first twenty fans still ask for one unit");
-            Assert.AreEqual(20, (int)first.GetType().GetField("SecondProductPercent").GetValue(first));
-            object last = tierFor.Invoke(config, new object[] { 239 });
-            Assert.AreEqual(2.30f, (float)last.GetType().GetField("SpeedMultiplier").GetValue(last), 0.0001f);
-            Assert.AreEqual(50, (int)last.GetType().GetField("Quantity4Percent").GetValue(last));
-            Assert.AreEqual(50, (int)last.GetType().GetField("Quantity5Percent").GetValue(last));
-            Assert.AreEqual(100, (int)last.GetType().GetField("SecondProductPercent").GetValue(last));
+            object last = tierFor.Invoke(config, new object[] { 399 });
+            Assert.AreEqual(3.7f, (float)Get(last, "SpeedMultiplier"), .0001f);
+            Assert.AreEqual(70, Get(last, "Quantity12Percent"));
+            Assert.AreEqual(100, Get(last, "SecondProductPercent"));
             Assert.AreEqual(20, configType.GetProperty("StartingCoins").GetValue(config, null), "Camioneros starts with 20 coins.");
-            Assert.AreEqual(4, ReadProperty(config, "MaximumWorkersPerRole"));
+            Assert.AreEqual(int.MaxValue, ReadProperty(config, "MaximumWorkersPerRole"), "No cap of workers per role in the CGT.");
             Assert.AreEqual(1, ReadProperty(config, "HirePricingCampaignLevelId"), "Hires still follow Nueva Chicago.");
             Assert.AreEqual(0, ReadProperty(config, "SpeedPricingCampaignLevelId"), "Only speed reads the All Boys row.");
         }

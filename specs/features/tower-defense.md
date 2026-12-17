@@ -4,7 +4,48 @@
 
 > **Cómo leer este archivo (2026-12-09):** está ordenado por antigüedad de cambio, no por vigencia. Cuando dos secciones se contradicen, vale la **más reciente** y los precios/números actuales están en [BALANCE_ACTUAL_NIVELES.md](../../docs/BALANCE_ACTUAL_NIVELES.md). «Camioneros» es el nombre histórico del ID9, hoy «CGT - Plaza de Mayo» (sección del 2026-12-06). Las secciones marcadas «histórico» describen diseños ya reemplazados.
 
-## CGT ID9: 240 hinchas y rampa cada 20 — 2026-12-14, a pedido (vigente)
+## CGT ID9: 400 hinchas, tabla agresiva, sin tope y precios nuevos — 2026-12-16, a pedido (vigente)
+
+Pedido: "la tabla un poco más agresiva con 6, 8, 10, 12", "que no cree el máx, puede haber más de 4 trabajadores", precios de contratación "$20, $150, $300, $450, 650, 850, 1150, 1400 y a partir de ahí sube 500" y mejora de velocidad de nueve compras "$5, $100, $200, $400, $600, $800, $1000, $1200 y $1400". Solo cambia la CGT (ID 9); La Renga, Los Redondos y Peregrinación no se tocan.
+
+- **Hinchas:** `totalFanCount` 400 y veinte tramos de 20 (`FromFan` 0, 20 … 380). Los pedidos ahora pueden pedir **6, 8, 10 o 12 unidades** por producto (campos nuevos `Quantity6/8/10/12Percent` en `TowerDefenseDifficultyTier`; una sola tirada, de 12 a 2, el resto pide 1; con esos campos en 0 las demás canchas sortean igual que antes).
+- **Tabla** (% de líneas de pedido por cantidad de unidades; el resto pide 1; «dos» = pide los dos productos):
+
+| Hinchas | Veloc. | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | Dos |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1–20 | ×1,20 | 80 | 20 | – | – | – | – | – | – | – | 20 |
+| 21–40 | ×1,35 | 40 | 45 | 15 | – | – | – | – | – | – | 60 |
+| 41–60 | ×1,50 | 15 | 45 | 35 | 5 | – | – | – | – | – | 70 |
+| 61–80 | ×1,65 | 5 | 35 | 45 | 15 | – | – | – | – | – | 75 |
+| 81–100 | ×1,80 | – | 25 | 50 | 20 | 5 | – | – | – | – | 80 |
+| 101–120 | ×1,95 | – | 15 | 50 | 25 | 10 | – | – | – | – | 85 |
+| 121–140 | ×2,10 | – | 10 | 45 | 30 | 15 | – | – | – | – | 90 |
+| 141–160 | ×2,25 | – | 5 | 40 | 35 | 20 | – | – | – | – | 95 |
+| 161–180 | ×2,40 | – | – | 35 | 40 | 25 | – | – | – | – | 100 |
+| 181–200 | ×2,55 | – | – | 25 | 45 | 30 | – | – | – | – | 100 |
+| 201–220 | ×2,70 | – | – | 15 | 45 | 40 | – | – | – | – | 100 |
+| 221–240 | ×2,85 | – | – | – | 50 | 50 | – | – | – | – | 100 |
+| 241–260 | ×3,00 | – | – | – | 25 | 40 | 35 | – | – | – | 100 |
+| 261–280 | ×3,10 | – | – | – | 10 | 35 | 45 | 10 | – | – | 100 |
+| 281–300 | ×3,20 | – | – | – | – | 25 | 45 | 30 | – | – | 100 |
+| 301–320 | ×3,30 | – | – | – | – | 10 | 35 | 55 | – | – | 100 |
+| 321–340 | ×3,40 | – | – | – | – | – | 25 | 50 | 25 | – | 100 |
+| 341–360 | ×3,50 | – | – | – | – | – | 10 | 40 | 50 | – | 100 |
+| 361–380 | ×3,60 | – | – | – | – | – | – | 30 | 45 | 25 | 100 |
+| 381–400 | ×3,70 | – | – | – | – | – | – | – | 30 | 70 | 100 |
+
+- **Trabajadores:** `maximumWorkersPerRole` 0 (sin tope por rol; ya no aparece «MAX»). Precios por compra de un rol (Parrillero y Cocacolero): 20, 150, 300, 450, 650, 850, 1150, 1400 y +500 desde la novena (1900, 2400…).
+- **Mejora de velocidad:** nueve compras $5, 100, 200, 400, 600, 800, 1000, 1200 y 1400; MAX ×1,54 para cocineros y ×1,90 para el resto, igual que antes.
+- **Ranking:** el máximo de hinchas de una marca de CGT pasa a **400** (cliente y `firebase/firestore.rules` en Git). **Las reglas NO se desplegaron** (hace falta autorización explícita): hasta entonces el servidor rechaza una marca de CGT de más de 240 hinchas. Las marcas anteriores (hasta 240) siguen siendo válidas.
+- **No cambia:** monedas iniciales (20), productos (choripán y Coca), `fanSpeed`, separación, ruta, estaciones preinstaladas, reglas de victoria y derrota.
+- **Balance NO certificado:** con 400 hinchas, ×3,70 y pedidos de hasta 24 unidades, el equipo máximo puede no ganar nunca. Se mide aparte.
+
+### Pruebas (2026-12-16)
+- [x] EditMode `LaRengaCampaignTests.CamionerosGetsHarderEveryTwentyFansOverFourHundredFansWithOrdersOfUpToTwelveUnits`, `TowerDefenseGameModeTests.CamionerosWorkersAndSpeedUseTheirOwnPriceTables` y los grupos `TowerDefenseScreenLayoutTests`, `TowerDefenseGameModeTests`, `LaRengaCampaignTests`, `StreetLevelRankingTests`, `CamionerosFanProfileTests` (129/129).
+- [x] PlayMode `CamionerosHasNoCapPerRoleAndUsesItsOwnPrices`, `CamionerosCrewHiredInQuickSuccessionNeverGetsStuck`, `CamionerosCrewOfEightPerRoleKeepsEveryWorkerOnItsOwnSpot` (con 8 + 8 la franja de espera queda llena y los cuerpos se superponen, pero todos son visibles y ninguno se traba) y `CamionerosLastTierOrderBubbleShowsTwelveUnits` (el globo se lee con 10 y 12). Capturas en `Logs/Acceptance/CGT-20261216/`.
+- [ ] NOT_RUN: reglas de Firestore (sin desplegar), ganar la cancha con el equipo máximo (balance), prueba en el celular.
+
+## CGT ID9: 240 hinchas y rampa cada 20 — 2026-12-14, a pedido (reemplazado el 2026-12-16)
 
 "El de la CGT, en lugar de cambiar cada 10, que cambie cada 20, entonces son el doble de militantes." `totalFanCount` pasa de 120 a **240** y los doce tramos de `difficultyTiers` empiezan en 0, 20, 40 … 220 (antes 0, 10, 20 … 110). **No cambian** los valores de cada tramo (velocidad ×1,20 a ×2,30, cantidades, segundo producto), `fanSpeed`, monedas, precios, tope de 4 por rol ni productos. El 100 % de segundo producto pasa a regir desde el hincha 160.
 
