@@ -11,6 +11,8 @@ namespace HayChoriYPaty
         internal const float BadgeCelebrationHold = 2.4f;
         private const float BadgeDropSeconds = .42f, BadgeDropStagger = .14f, BadgeLandingSoundAt = .05f + BadgeDropSeconds;
         private const int BadgeCelebrationMaxFigures = 3;
+        // 2026-12-16 (a pedido): dark brown on the cream sign, well above AA (the former gold barely read).
+        private static readonly Color BadgeTitleInk = new Color(.29f, .12f, .02f);
         private static readonly string[] BadgeTierNames = { "BRONCE", "PLATA", "ORO" };
         private int[] badgeCelebration;
         private bool badgeCelebrationLandingSounded;
@@ -100,13 +102,15 @@ namespace HayChoriYPaty
             try
             {
                 logicalCanvasHeight = CanvasLogicalHeight(v);
-                layoutVerticalScale = logicalCanvasHeight / H;
+                // Canvas units, no vertical stretch (2026-12-16): LayoutRect only moves positions and MarketText skips it,
+                // which on tall phones pulled the statuettes off their pedestals and the line out of the sign.
+                layoutVerticalScale = 1f;
                 float scale = v.width / W;
                 Matrix4x4 canvas = Matrix4x4.TRS(new Vector3(v.x, v.y), Quaternion.identity, new Vector3(scale, scale, 1f));
                 GUI.color = new Color(1f, 1f, 1f, alpha);
 
                 int count = Mathf.Min(badgeCelebration.Length, BadgeCelebrationMaxFigures);
-                float box = count == 1 ? 150f : 112f, spacing = count == 3 ? 160f : 180f, baseY = H * .5f + 22f;
+                float box = count == 1 ? 150f : 112f, spacing = count == 3 ? 160f : 180f, baseY = logicalCanvasHeight * .5f + 22f;
                 for (int i = 0; i < count; i++)
                 {
                     float local = t - .05f - i * BadgeDropStagger;
@@ -120,11 +124,11 @@ namespace HayChoriYPaty
                 if (pop > 0f)
                 {
                     Rect banner = new Rect(36f, baseY + 22f, W - 72f, 104f);
-                    var pivot = new Vector3(banner.center.x, banner.center.y * layoutVerticalScale, 0f);
+                    var pivot = new Vector3(banner.center.x, banner.center.y, 0f);
                     GUI.matrix = canvas * Matrix4x4.Translate(pivot) * Matrix4x4.Scale(new Vector3(pop, pop, 1f)) * Matrix4x4.Translate(-pivot);
                     DrawBadgeCase(banner);
                     RankingOutlined(new Rect(banner.x + 12f, banner.y + 12f, banner.width - 24f, 46f), BadgeCelebrationTitle(badgeCelebration),
-                        count == 1 ? 30 : 28, RankingGold, new Color(.16f, .06f, .01f), TextAnchor.MiddleCenter, 1.2f);
+                        count == 1 ? 30 : 28, BadgeTitleInk, Color.white, TextAnchor.MiddleCenter, 1.2f);
                     MarketText(new Rect(banner.x + 12f, banner.y + 60f, banner.width - 24f, 30f), BadgeCelebrationSubtitle(badgeCelebration),
                         count == 1 ? 15 : 13, MarketInk);
                 }
