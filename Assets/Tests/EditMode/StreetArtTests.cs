@@ -476,20 +476,21 @@ namespace HayChoriYPaty.Tests
             Rect crop = (Rect)themes.GetProperty("MuralSource").GetValue(theme);
             Texture2D muralArt = Resources.Load<Texture2D>((string)themes.GetProperty("MuralResource").GetValue(theme));
             Assert.NotNull(muralArt);
-            float hudBottom = ((Rect)view.GetField("HudBar", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).yMax;
+            // These clubs show their mural whole from the top edge, under the HUD (StreetView.CurrentGameplayBlocks),
+            // with the shared kerb right below it: the band that shrinks to give the street room is not used for them.
+            Assert.IsTrue((bool)themes.GetProperty("MuralFitWhole").GetValue(theme));
             float canvasHeight = screenHeight * 540f / screenWidth;
             float naturalHeight = 540f * crop.height * muralArt.height / (crop.width * muralArt.width);
-            MethodInfo muralBand = layout.GetMethod("ThemedMuralBand");
-            Rect original = (Rect)muralBand.Invoke(null, new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 0f });
-            Rect mural = (Rect)muralBand.Invoke(null, new object[] { canvasHeight, canvasHeight / 960f, hudBottom, naturalHeight, 24f });
+            float height = (float)layout.GetMethod("FitWholeMuralHeight").Invoke(null, new object[] { canvasHeight, naturalHeight });
+            Rect mural = new Rect(0f, 0f, 540f, height);
             Rect sidewalk = (Rect)layout.GetMethod("FarSidewalkBounds").Invoke(null, new object[] { mural });
 
             float counterTop = (float)layout.GetMethod("CounterTop").Invoke(null, new object[] { canvasHeight });
             Assert.AreEqual(new Rect(mural.x, mural.yMax, mural.width, 24f), sidewalk);
             Assert.LessOrEqual(sidewalk.yMax, counterTop + .001f, "Only the mural can give up space on compact screens, never the counter.");
-            Assert.AreEqual(original.y, mural.y);
-            Assert.AreEqual(Mathf.Min(original.yMax, counterTop - sidewalk.height), mural.yMax, .001f,
-                "Keep the mural size where there is already room for the full strip.");
+            Assert.LessOrEqual(mural.height, naturalHeight + .001f);
+            if (canvasHeight >= 960f)
+                Assert.AreEqual(naturalHeight, mural.height, .001f, "Phones show the whole mural at its natural size.");
         }
 
         [Test]
