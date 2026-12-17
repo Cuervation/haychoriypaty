@@ -148,7 +148,7 @@ namespace HayChoriYPaty
                 row == 1 ? bounds.height - borderY * 2f : borderY);
         }
 
-        private void DrawOrderBubble(Rect bounds, float contentScale)
+        private void DrawOrderBubble(Rect bounds, float contentScale, bool mirrored = false)
         {
             if (items == null) return;
             // Reuse the authored speech shape; shorten vertical corners together with compact rows.
@@ -162,8 +162,13 @@ namespace HayChoriYPaty
             float borderY = SnapToDevicePixel(15f * contentScale, matrix.m11, 0f);
             for (int row = 0; row < 3; row++)
             for (int column = 0; column < 3; column++)
-                DrawRaw(OrderBubbleSlice(bounds, column, row, borderX, borderY), items,
-                    OrderBubbleSlice(Items[11], column, row, 84f, 65f), true, false);
+            {
+                // Mirrored by moving each slice and flipping its texture: a negative GUI.matrix scale also mirrors the
+                // clipping, which left a balloon entering from the screen edge cut on the wrong side (2026-12-16).
+                Rect slice = OrderBubbleSlice(bounds, column, row, borderX, borderY);
+                if (mirrored) slice.x = bounds.xMin + bounds.xMax - slice.xMax;
+                DrawRaw(slice, items, OrderBubbleSlice(Items[11], column, row, 84f, 65f), true, mirrored);
+            }
         }
 
         /// <summary>Moves a logical coordinate so that <c>offset + value * scale</c> is a whole pixel.</summary>

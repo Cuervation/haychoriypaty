@@ -887,14 +887,27 @@ namespace HayChoriYPaty
             return FanSpriteForFacing(customerId, receiving, walkingPose, false);
         }
 
-        /// <summary>The same supporter art the run was drawing, for the farewell of the fan who left unserved.</summary>
-        internal Sprite FarewellFanSprite(TowerDefenseFanState fan, bool walking, float seconds)
+        /// <summary>The fan who left unserved, as the angry version of the supporter the run was drawing (never the cheering art).</summary>
+        internal Sprite FarewellFanSprite(TowerDefenseFanState fan)
         {
-            int poses = visualLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? CamionerosWalkingPoseCount
-                : visualLevelId == TowerDefenseLevelConfig.LosRedondosCampaignLevelId ? LosRedondosWalkingPoseCount
-                : ClubVisualTheme.ForLevel(visualLevelId).Fans?.WalkingPoseCount ?? 1;
-            return FanSpriteForFacing(fan.AppearanceId, !walking, (int)(seconds * 7f) % Mathf.Max(1, poses), false);
+            ClubFanDefinition fans = ClubVisualTheme.ForLevel(visualLevelId).Fans;
+            Texture2D texture = fans != null ? fans.LoadRiotFans() : null;
+            if (texture == null) return null;
+            int atlasId = FanAtlasId(fan.AppearanceId);
+            return FanCellSprite(texture, fans.RiotSourceRect(texture.width, texture.height, atlasId, 0),
+                "TD supporter " + visualLevelId + ":" + fans.GetVariant(atlasId) + " angry");
         }
+
+        /// <summary>Atlases whose angry drawings are smaller inside their cell get the same body size back.</summary>
+        internal Rect FarewellFanBounds(TowerDefenseFanState fan, Rect body)
+        {
+            ClubFanDefinition fans = ClubVisualTheme.ForLevel(visualLevelId).Fans;
+            return fans != null ? fans.RiotDrawBounds(body, FanAtlasId(fan.AppearanceId), 0) : body;
+        }
+
+        private int FanAtlasId(int customerId) => visualLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId
+            ? CamionerosFanProfile.AtlasIdForAppearance(customerId) : customerId;
+
         internal static float FarewellFanHeightLogical(Sprite sprite) =>
             FanTargetHeightLogical(sprite.rect.width, sprite.rect.height);
 
@@ -944,19 +957,23 @@ namespace HayChoriYPaty
             }
             if (texture == null) texture = fans.LoadFrontFans();
             if (texture == null) return null;
-            int atlasId = visualLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId
-                ? CamionerosFanProfile.AtlasIdForAppearance(customerId) : customerId;
+            int atlasId = FanAtlasId(customerId);
             Rect source = receiving ? fans.FrontSourceRect(texture.width, texture.height, atlasId)
                 : directionalPairedWalk ? fans.WalkingAnimationSourceRect(texture.width, texture.height, atlasId,
                     walkingPose % fans.WalkingPoseCount)
                 : fans.WalkingSourceRect(texture.width, texture.height, atlasId);
+            return FanCellSprite(texture, source, "TD supporter " + visualLevelId + ":" + fans.GetVariant(customerId) +
+                (receiving ? " front" : " walk " + (walkingDownwards ? "down " : string.Empty) + (walkingPose % CamionerosWalkingPoseCount)));
+        }
+
+        private Sprite FanCellSprite(Texture2D texture, Rect source, string name)
+        {
             string key = texture.name + ":" + source.x + ":" + source.y + ":" + source.width + ":" + source.height;
             Sprite sprite;
             if (fanSpriteCache.TryGetValue(key, out sprite)) return sprite;
             Rect bottomRect = new Rect(source.x, texture.height - source.yMax, source.width, source.height);
             sprite = Sprite.Create(texture, bottomRect, new Vector2(.5f, .02f), 100f, 0, SpriteMeshType.Tight);
-            sprite.name = "TD supporter " + visualLevelId + ":" + fans.GetVariant(customerId) +
-                (receiving ? " front" : " walk " + (walkingDownwards ? "down " : string.Empty) + (walkingPose % CamionerosWalkingPoseCount));
+            sprite.name = name;
             sprite.hideFlags = HideFlags.DontSave;
             fanSpriteCache[key] = sprite;
             return sprite;

@@ -21,8 +21,6 @@ namespace HayChoriYPaty
         private const int TowerDefenseHireFirstAction = 7820;
         private const int TowerDefenseHireLastAction = TowerDefenseHireFirstAction + 1;
         private const int TowerDefensePlaceFirstAction = 7830;
-        private const float TowerDefenseMinimumFanRevealBeforeOrderBubbleLogical =
-            TowerDefenseResponsiveLayout.FanFrameWidthLogical * .5f;
         private const float TowerDefenseOrderBubbleHeadClearanceLogical = 6f;
         private readonly List<Rect> laRengaOrderBubbles = new List<Rect>();
         // v3 (2026-12-10): the barrio guide replaces the old Camioneros callouts, which no longer showed on the one-tap kitchen.
@@ -722,8 +720,6 @@ namespace HayChoriYPaty
             int levelId = towerDefenseSourceConfig != null
                 ? towerDefenseSourceConfig.SourceCampaignLevelId : -1;
             bool avoidOverlap = towerDefenseSourceConfig != null && towerDefenseSourceConfig.UsesLaRengaDynamics;
-            // 2026-12-07 (user request): La Renga's dynamics levels (Los Redondos C-shaped included) reveal the bubble with the
-            // fan as it walks in, like Camioneros: no more waiting until the whole fan and bubble are inside the screen.
             bool progressiveBubble = UsesProgressiveTowerDefenseFanEntry(levelId) || avoidOverlap;
             bool mirrored = TowerDefenseMirrored;
             laRengaOrderBubbles.Clear();
@@ -747,11 +743,6 @@ namespace HayChoriYPaty
                         (projectedFeet.x - viewport.x) / canvasScale,
                         (Screen.height - projectedFeet.y - viewport.y) / canvasScale
                             - TowerDefenseResponsiveLayout.VisualStageLift);
-                    float visibleFanFrameLogical = Mathf.Clamp(fanFeet.x +
-                        TowerDefenseResponsiveLayout.FanFrameWidthLogical * .5f, 0f,
-                        TowerDefenseResponsiveLayout.FanFrameWidthLogical);
-                    if (!RevealsTowerDefenseBubbleWithFan(progressiveBubble, visibleFanFrameLogical)) continue;
-                    if (avoidOverlap && fanFeet.x > W) continue;
                     // TD lanes have far more vertical separation than the campaign queue;
                     // keep the existing full-size product icons instead of shrinking each
                     // two-item order bubble to fit a regular queue row.
@@ -768,9 +759,11 @@ namespace HayChoriYPaty
                             - TowerDefenseResponsiveLayout.VisualStageLift;
                         bubble.y += headY - TowerDefenseOrderBubbleHeadClearanceLogical - bubble.yMax;
                     }
-                    // Not clamped while entering: a clamp would squeeze it against the margin and slide it onto the previous bubble.
+                    // Not clamped nor held back while entering (2026-12-16): the balloon slides in from the edge with its fan.
+                    // A clamp would squeeze it against the margin and slide it onto the previous bubble.
                     if (!progressiveBubble)
                         bubble.x = Mathf.Clamp(bubble.x, 6f, W - bubble.width - 6f);
+                    if (bubble.xMax <= 0f || bubble.xMin >= W) continue;
                     if (avoidOverlap) bubble = PlaceLaRengaOrderBubble(bubble, laRengaOrderBubbles);
                     if (bubble.yMax <= 0f || bubble.yMin >= logicalCanvasHeight) continue;
                     if (avoidOverlap) laRengaOrderBubbles.Add(bubble);
@@ -943,21 +936,7 @@ namespace HayChoriYPaty
         private bool TowerDefenseMirrored => towerDefenseSourceConfig != null && towerDefenseSourceConfig.MirrorHorizontally;
 
         // The order bubble's tail sits at the bottom right; mirrored it sits at the bottom left. Only the art flips, never the icons or numbers.
-        private void DrawTowerDefenseOrderBubbleArt(Rect bubble, bool mirrored)
-        {
-            Matrix4x4 previousMatrix = GUI.matrix;
-            if (mirrored)
-                GUI.matrix = previousMatrix * Matrix4x4.TRS(new Vector3(bubble.center.x, 0f, 0f), Quaternion.identity, new Vector3(-1f, 1f, 1f))
-                    * Matrix4x4.TRS(new Vector3(-bubble.center.x, 0f, 0f), Quaternion.identity, Vector3.one);
-            DrawOrderBubble(bubble, 1f);
-            GUI.matrix = previousMatrix;
-        }
-
-        private static bool ShouldDrawTowerDefenseBubbleForFanEntry(int campaignLevelId, float visibleFrameWidthLogical) =>
-            RevealsTowerDefenseBubbleWithFan(UsesProgressiveTowerDefenseFanEntry(campaignLevelId), visibleFrameWidthLogical);
-
-        private static bool RevealsTowerDefenseBubbleWithFan(bool progressiveEntry, float visibleFrameWidthLogical) =>
-            !progressiveEntry || visibleFrameWidthLogical >= TowerDefenseMinimumFanRevealBeforeOrderBubbleLogical;
+        private void DrawTowerDefenseOrderBubbleArt(Rect bubble, bool mirrored) => DrawOrderBubble(bubble, 1f, mirrored);
 
         private static bool UsesProgressiveTowerDefenseFanEntry(int campaignLevelId) =>
             campaignLevelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ||

@@ -4,7 +4,7 @@ namespace HayChoriYPaty
 {
     /// <summary>
     /// 2026-12-14 (a pedido): a lost Tower Defense no longer cuts straight to the tickets. The fan who left unserved peeks
-    /// back in through the same side, complains, walks out again and the stall's shutter closes over the screen, with the
+    /// back in through the same side, complains angrily, leaves and the stall's shutter closes over the screen, with the
     /// closing screen under it. Presentation only: the result is already settled when this starts; a tap skips ahead.
     /// </summary>
     public sealed partial class StreetView
@@ -109,7 +109,7 @@ namespace HayChoriYPaty
             float bob = walking ? -Mathf.Abs(Mathf.Sin(elapsed * 14f)) * 6f : 0f;
             if (!walking && talked < .4f) x += Mathf.Sin(talked * 45f) * 4f;
 
-            Sprite sprite = towerDefensePresentation.FarewellFanSprite(towerDefenseFarewellFan, walking, elapsed);
+            Sprite sprite = towerDefensePresentation.FarewellFanSprite(towerDefenseFarewellFan);
             if (sprite == null) return;
             float height = TowerDefenseWorldPresentation.FarewellFanHeightLogical(sprite) * TowerDefenseFarewellFanScale;
             float width = height * sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
@@ -118,9 +118,8 @@ namespace HayChoriYPaty
             Texture2D texture = sprite.texture;
             Rect source = new Rect(sprite.rect.x / texture.width, sprite.rect.y / texture.height,
                 sprite.rect.width / texture.width, sprite.rect.height / texture.height);
-            // The walking art faces right; standing uses the front art.
-            if (walking && (leaving ? fromLeft : !fromLeft)) source = new Rect(source.xMax, source.y, -source.width, source.height);
-            Rect body = new Rect(x - width * .5f, y - height * .5f + bob, width, height);
+            Rect body = towerDefensePresentation.FarewellFanBounds(towerDefenseFarewellFan,
+                new Rect(x - width * .5f, y - height * .5f + bob, width, height));
             GUI.DrawTextureWithTexCoords(body, texture, source, true);
             if (walking) return;
 
@@ -135,7 +134,7 @@ namespace HayChoriYPaty
                 Matrix4x4.TRS(-anchor, Quaternion.identity, Vector3.one);
             DrawTowerDefenseOrderBubbleArt(bubble, fromLeft);
             GUI.Label(new Rect(bubble.x + 14f, bubble.y + 8f, bubble.width - 28f, bubble.height * .7f),
-                "¡ENTRO SIN COMER!", TowerDefenseFarewellStyle(27));
+                "¿NO ME VISTE?", TowerDefenseFarewellStyle(27));
             GUI.matrix = matrix;
         }
 

@@ -186,6 +186,26 @@ namespace HayChoriYPaty
             {
                 StreetKitchenRenderer.EnsureFernetTableDisplay(obj, pilgrimFernetBottleSprite,
                     pilgrimCocaTableBottleSprite, null, pilgrimFernetContactShadowSprite, presentationLayer);
+                if (mode.ReflectKitchen) ReflectFernetBottles(obj);
+            }
+        }
+
+        // The screen mirrors Los Redondos back and the cups are already reflected in the world (MapBocaKitchenPointToStation);
+        // the bottles hang from the table, so they need the same reflection or they land on the cups' side and leave the
+        // other end of the table empty (2026-12-16).
+        private static void ReflectFernetBottles(GameObject station)
+        {
+            Transform display = station.transform.Find("FernetBottleDisplay");
+            SpriteRenderer table = station.GetComponent<SpriteRenderer>();
+            if (display == null || table == null) return;
+            float center = station.transform.InverseTransformPoint(table.bounds.center).x;
+            foreach (Transform bottle in display)
+            {
+                Vector3 position = bottle.localPosition;
+                position.x = center * 2f - position.x;
+                bottle.localPosition = position;
+                SpriteRenderer art = bottle.GetComponent<SpriteRenderer>();
+                if (art != null) art.flipX = true; // the label reads right once the screen mirrors it
             }
         }
 

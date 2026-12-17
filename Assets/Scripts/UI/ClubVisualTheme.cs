@@ -333,16 +333,17 @@ namespace HayChoriYPaty
         {
             var paired = new FanAtlasLayout(6, 4, FanAtlasLayoutKind.PairedColumns);
             return new ClubFanDefinition("street-peregrinacion-fans-front-v1", "street-peregrinacion-fans-walk-v1",
-                "street-peregrinacion-fans-front-v1", 12, 3, paired, paired, paired)
+                "street-peregrinacion-fans-angry-v1", 12, 3, paired, paired, paired)
                 .WithDirectionalWalking(null, 2);
         }
 
         private static ClubFanDefinition LaRengaFans()
         {
             var paired = new FanAtlasLayout(6, 4, FanAtlasLayoutKind.PairedColumns);
-            // TD departs using the receiving sprite plus its existing fade/lift; no riot is played.
+            // TD departs using the receiving sprite plus its existing fade/lift; no riot is played. The angry atlas is only
+            // for the farewell of a lost run (tools/art/make_angry_faces.swift).
             return new ClubFanDefinition("street-larenga-fans-front-v1", "street-larenga-fans-walk-v1",
-                "street-larenga-fans-front-v1", 12, 3, paired, paired, paired)
+                "street-larenga-fans-angry-v1", 12, 3, paired, paired, paired)
                 .WithDirectionalWalking("street-larenga-fans-walk-down-v1", 2);
         }
 
