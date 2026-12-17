@@ -361,8 +361,8 @@ namespace HayChoriYPaty
                 DrawLevelRankingRow(ownRow, snapshot.myRank, mine, true, towerDefense);
             else
             {
-                DrawPersianaPlate(ownRow);
-                RankingOutlined(new Rect(ownRow.x + 24f, ownRow.y, ownRow.width - 48f, ownRow.height - 6f), noRecord, 16, PersianaGoldText, PersianaOutline);
+                DrawPersianaCard(ownRow, PersianaMineRim, false, 1f, PersianaMineFace);
+                MarketText(new Rect(ownRow.x + 24f, ownRow.y, ownRow.width - 48f, ownRow.height - 6f), noRecord, 16, PersianaInk);
             }
         }
 
@@ -402,11 +402,11 @@ namespace HayChoriYPaty
         }
 
         // Same cards as the general table (2026-12-15, «Persiana»): podium cards with a metal rim and coin, cream cards for
-        // the rest, and the player's own mark on the navy plate.
+        // the rest, and the player's own mark on a green card.
         private void DrawLevelRankingRow(Rect row, long rank, LevelLeaderboardEntry entry, bool mine, bool towerDefense)
         {
-            bool top3 = !mine && rank >= 1 && rank <= 3;
-            if (mine) DrawPersianaPlate(row);
+            bool top3 = rank >= 1 && rank <= 3;
+            if (mine) DrawPersianaCard(row, PersianaMineRim, false, 1f, PersianaMineFace);
             else DrawPersianaCard(row, top3 ? PersianaMetalRim[(int)rank - 1] : PersianaCardRim, false);
             int font = row.width < 300f ? 13 : 17;
             string place = rank > 0 ? (mine ? "#" : "") + rank : "—";
@@ -419,18 +419,9 @@ namespace HayChoriYPaty
                 float coin = Mathf.Min(columns.place.width - 4f, face.height - 6f);
                 DrawPersianaCoin(new Rect(columns.place.center.x - coin * .5f, face.y + (face.height - coin) * .5f, coin, coin), (int)rank);
             }
-            else if (mine) RankingOutlined(columns.place, place, font, PersianaGoldText, PersianaOutline);
-            else MarketText(columns.place, place, font, PersianaLabel);
-            if (mine)
-            {
-                RankingOutlined(columns.name, name, font, PersianaGoldText, PersianaOutline, TextAnchor.MiddleLeft);
-                RankingOutlined(columns.metric, mark, font, PersianaGoldText, PersianaOutline, TextAnchor.MiddleRight);
-            }
-            else
-            {
-                MarketText(columns.name, name, font, top3 ? PersianaInk : PersianaLabel, TextAnchor.MiddleLeft);
-                MarketText(columns.metric, mark, font, PersianaAmber, TextAnchor.MiddleRight);
-            }
+            else MarketText(columns.place, place, font, mine ? PersianaInk : PersianaLabel);
+            MarketText(columns.name, name, font, mine || top3 ? PersianaInk : PersianaLabel, TextAnchor.MiddleLeft);
+            MarketText(columns.metric, mark, font, mine ? PersianaMineInk : PersianaAmber, TextAnchor.MiddleRight);
         }
 
         // Title on its navy plate and the caption chip underneath (2026-12-15, «Persiana»).
@@ -445,7 +436,7 @@ namespace HayChoriYPaty
         }
 
         // 2026-12-15 (a pedido, opción 6 «Persiana metálica»): ten cream cards, the podium with a metal rim and coin, and the
-        // player's own row on the navy plate fixed at the foot. Short screens show fewer rows instead of shrinking them below 36.
+        // player's own row on a green card fixed at the foot. Short screens show fewer rows instead of shrinking them below 36.
         private void DrawRankingBoard(Rect panel)
         {
             LeaderboardSnapshot snapshot = rankingSnapshot;
@@ -492,8 +483,8 @@ namespace HayChoriYPaty
 
         private void DrawRankingRow(Rect row, long rank, LeaderboardEntryView entry, bool mine)
         {
-            bool top3 = !entry.empty && !mine && rank >= 1 && rank <= 3;
-            if (mine) DrawPersianaPlate(row);
+            bool top3 = !entry.empty && rank >= 1 && rank <= 3;
+            if (mine) DrawPersianaCard(row, PersianaMineRim, false, 1f, PersianaMineFace);
             else DrawPersianaCard(row, top3 ? PersianaMetalRim[(int)rank - 1] : PersianaCardRim, false, entry.empty ? .55f : 1f);
             float face = row.height - 6f;
             string place = rank > 0 ? (mine ? "#" : "") + rank : "—";
@@ -504,8 +495,8 @@ namespace HayChoriYPaty
                 float coin = Mathf.Min(40f, face - 8f);
                 DrawPersianaCoin(new Rect(row.x + 12, row.y + (face - coin) * .5f, coin, coin), (int)rank);
             }
-            else if (mine) RankingOutlined(new Rect(row.x + 10, row.y, block - 8, face), place, face > 46 ? 24 : 20, PersianaGoldText, PersianaOutline);
-            else MarketText(new Rect(row.x + 8, row.y, block - 10, face), place, face > 46 ? 24 : 20, entry.empty ? PersianaLabel * new Color(1f, 1f, 1f, .7f) : PersianaLabel);
+            else MarketText(new Rect(row.x + 8, row.y, block - 10, face), place, face > 46 ? 24 : 20,
+                entry.empty ? PersianaLabel * new Color(1f, 1f, 1f, .7f) : mine ? PersianaInk : PersianaLabel);
 
             float nameX = row.x + block + 10, nameWidth = row.xMax - nameX - 132;
             if (entry.empty)
@@ -516,15 +507,15 @@ namespace HayChoriYPaty
             bool twoLines = face >= 40f;
             Rect nameRect = twoLines ? new Rect(nameX, row.y + 3, nameWidth, face * .58f) : new Rect(nameX, row.y, nameWidth, face);
             int nameSize = face > 46 ? 22 : 18;
-            if (mine) RankingOutlined(nameRect, "VOS · " + entry.nickname, nameSize, PersianaGoldText, PersianaOutline, TextAnchor.MiddleLeft);
+            if (mine) MarketText(nameRect, "VOS · " + entry.nickname, nameSize, PersianaInk, TextAnchor.MiddleLeft);
             else MarketText(nameRect, entry.nickname, top3 ? nameSize : nameSize - 2, top3 ? PersianaInk : PersianaLabel, TextAnchor.MiddleLeft);
             if (twoLines)
                 MarketText(new Rect(nameX, row.y + face * .60f, nameWidth, face * .32f),
-                    entry.wonLevels + " / " + StreetLeague.MaxWonLevels + " CANCHAS", 12, mine ? new Color(.98f, .90f, .74f) : PersianaBlue, TextAnchor.MiddleLeft);
+                    entry.wonLevels + " / " + StreetLeague.MaxWonLevels + " CANCHAS", 12, mine ? PersianaMineInk : PersianaBlue, TextAnchor.MiddleLeft);
             float right = row.xMax - 16, star = Mathf.Min(22f, face * .45f);
             string points = RankingNumber(entry.points);
-            if (mine) RankingOutlined(new Rect(right - 100, row.y, 100, face), points, 22, PersianaGoldText, PersianaOutline, TextAnchor.MiddleRight);
-            else MarketText(new Rect(right - 100, row.y, 100, face), points, top3 ? 22 : 20, PersianaAmber, TextAnchor.MiddleRight);
+            MarketText(new Rect(right - 100, row.y, 100, face), points, mine || top3 ? 22 : 20, mine ? PersianaMineInk : PersianaAmber,
+                TextAnchor.MiddleRight);
             DrawRankingStar(new Rect(right - 104 - star, row.y + (face - star) * .5f, star, star));
         }
 

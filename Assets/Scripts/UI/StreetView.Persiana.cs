@@ -17,6 +17,9 @@ namespace HayChoriYPaty
         private static readonly Color PersianaInk = Srgb(.231f, .165f, .102f), PersianaLabel = Srgb(.357f, .227f, .118f);
         private static readonly Color PersianaAmber = Srgb(.659f, .396f, .059f), PersianaBlue = Srgb(.184f, .435f, .753f);
         private static readonly Color PersianaOutline = Srgb(.231f, .102f, .024f), PersianaBlueOutline = Srgb(.063f, .149f, .302f);
+        // The player's own ranking row is light green with dark green ink, so it never reads as one of the navy/gold titles.
+        private static readonly Color PersianaMineFace = Srgb(.89f, .965f, .79f), PersianaMineRim = Srgb(.461f, .729f, .378f),
+            PersianaMineInk = Srgb(.296f, .561f, .24f);
         private static readonly Color PersianaOrange = Srgb(.969f, .635f, .106f), PersianaOrangeRim = Srgb(.478f, .259f, 0f);
         private static readonly Color PersianaNavyRim = Srgb(.043f, .165f, .267f);
         private static readonly Color[] PersianaMetalFace = { Srgb(.957f, .753f, .2f), Srgb(.843f, .871f, .902f), Srgb(.851f, .588f, .369f) };
@@ -79,17 +82,18 @@ namespace HayChoriYPaty
         }
 
         // Cream card with a brown rim and a silver rivet in each corner (or a metal rim for the podium).
-        private void DrawPersianaCard(Rect bounds, Color rim, bool rivets, float alpha = 1f)
+        private void DrawPersianaCard(Rect bounds, Color rim, bool rivets, float alpha = 1f, Color? faceColor = null)
         {
+            Color faceFill = faceColor ?? PersianaCream;
             int w = Mathf.CeilToInt(bounds.width), h = Mathf.CeilToInt(bounds.height);
-            string key = "persianaCard" + w + "x" + h + ColorUtility.ToHtmlStringRGB(rim) + (rivets ? "r" : "");
+            string key = "persianaCard" + w + "x" + h + ColorUtility.ToHtmlStringRGB(rim) + ColorUtility.ToHtmlStringRGB(faceFill) + (rivets ? "r" : "");
             Texture2D texture = RankingTexture(key, w, h, (x, y) =>
             {
                 Rect shadow = new Rect(0, 3, w, h - 3), body = new Rect(0, 0, w, h - 3), inner = new Rect(3, 3, w - 6, h - 9);
                 Color c = new Color(0f, .02f, .06f, .45f * RoundedCoverage(x, y, shadow, 8));
                 c = Over(c, rim, RoundedCoverage(x, y, body, 8));
                 float coverage = RoundedCoverage(x, y, inner, 6);
-                c = Over(c, PersianaCream, coverage);
+                c = Over(c, faceFill, coverage);
                 c = Over(c, new Color(.45f, .32f, .16f, 1f), coverage * .10f * Mathf.Clamp01((y - inner.y) / inner.height));
                 if (!rivets) return c;
                 foreach (Vector2 rivet in new[] { new Vector2(inner.x + 7.5f, inner.y + 7.5f), new Vector2(inner.xMax - 7.5f, inner.y + 7.5f),
