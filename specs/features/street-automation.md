@@ -979,11 +979,11 @@ Implementation and automatic/visual validation results are recorded in the curre
 - [x] Blue Premium / black Fernetero, original world-worker geometry/poses; dynamic2/3/4/5-card HUD and mouse/touch hires.
 - [x] Unity automatic suites and real Game Views; detailed evidence and limitations in status.
 
-### Tope de Parrilleros Premium en Boca — 2026-12-08
+### Sin tope de Parrilleros Premium en Boca — 2026-12-16
 
-A pedido, Boca (índice/ID 8) permite contratar como máximo **3 Parrilleros Premium**. Al llegar al tope `HireCostForRole(ParrilleroPremium)` devuelve 0 (la tarjeta muestra **MAX**), `CanHireRole`/`TryHire` rechazan sin cobrar. Los demás roles de Boca y los demás niveles siguen sin tope (`StreetSimulation.HireCapForRole`). No cambia precios, equipo inicial, objetivos ni Tower Defense (Luján conserva su propio perfil).
+A pedido, se sacó el máximo de 3 Parrilleros Premium que Boca (ID 8) tenía desde el 2026-12-08: se contratan como en cualquier otro nivel, mientras alcance la plata, con la misma curva de precios. También se quitan la guía «¡OJO, EN BOCA!» (que solo explicaba el tope) y la mención en la ayuda. No cambian precios, equipo inicial, objetivos ni tiempo. El balance de Boca sin tope no está medido.
 
-- [x] EditMode `StreetSimulationTests.BocaAllowsAtMostThreeParrilleroPremiumWhileOtherRolesAndLevelsStayUnlimited`.
+- [x] EditMode `StreetSimulationTests.BocaHasNoParrilleroPremiumCap`.
 
 ### Argentinos: 195 s, cuatro productos y speed ×3,00 — 2026-12-09
 

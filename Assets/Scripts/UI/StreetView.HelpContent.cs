@@ -121,8 +121,7 @@ namespace HayChoriYPaty
             .Add(HelpIcon.Worker, 0, "PARRILLERO", "Hace choris y patys en la parrilla.")
             .Add(HelpIcon.Worker, 1, "COCACOLERO", "Entrega la Coca y la cerveza.")
             .Add(HelpIcon.Worker, 2, "PARRILLERO PREMIUM",
-                "Hace bondiola y vacío en su propia parrilla. En Boca podés tener hasta " +
-                StreetSimulation.BocaMaxPremiumParrilleros + ".")
+                "Hace bondiola y vacío en su propia parrilla.")
             .Add(HelpIcon.Worker, 3, "FERNETERO", "Prepara el Fernet con Coca.")
             .Add(HelpIcon.Worker, 4, "MOZO", "En las canchas con cocina activa lleva los sándwiches de la mesa al hincha.")
             .Add(HelpIcon.Coin, 0, "CONTRATAR",

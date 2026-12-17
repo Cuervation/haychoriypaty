@@ -35,7 +35,7 @@ namespace HayChoriYPaty
         }
 
         // Product ids: 0 Chori, 1 Paty, 2 Bondiola, 3 Vacío, 4 Coca, 5 Fernet, 6 cerveza; 10 is the coin. {meta} is the level's goal
-        // for the step's product and {tope} the Premium cap; neither text tells what an item pays (2026-12-10, a pedido).
+        // for the step's product; the text tells what an item pays (2026-12-10, a pedido).
         private static readonly GuideStep[] AllBoysGuide =
         {
             new GuideStep("¡ARRANCAMOS!", "Tu objetivo: entregar {meta} choris. Acá ves cuánto llevás.", 0, GuideTargetKind.HudQuota, 0),
@@ -73,10 +73,6 @@ namespace HayChoriYPaty
             new GuideStep("¡COCINA ACTIVA!", "En Racing los Parrilleros cocinan cada sándwich y lo dejan en la mesa.", -1, GuideTargetKind.UpgradeCard, 2),
             new GuideStep("¡LLEGA EL MOZO!", "Lleva cada sándwich al hincha. Si el pedido tarda, se enoja; cuando lo recibe, se calma.", -1, GuideTargetKind.UpgradeCard, HireMozoAction),
         };
-        private static readonly GuideStep[] BocaGuide =
-        {
-            new GuideStep("¡OJO, EN BOCA!", "Acá podés tener hasta {tope} Parrilleros Premium.", -1, GuideTargetKind.UpgradeCard, HirePremiumAction),
-        };
         private static readonly GuideStep[] CamionerosGuide =
         {
             new GuideStep("¡A DEFENDER EL PUESTO!", "Los hinchas avanzan por la valla: atendelos antes de que lleguen a la salida. Sumá Parrilleros en esta tarjeta.", -1,
@@ -100,7 +96,7 @@ namespace HayChoriYPaty
                 GuideTargetKind.PilgrimRole, (int)StreetWorkerRole.Parrillero),
         };
 
-        // Stable campaign level id → guide. Levels without anything new (San Lorenzo, River) have none.
+        // Stable campaign level id → guide. Levels without anything new (San Lorenzo, River, Boca) have none.
         private static GuideStep[] GuideStepsForLevel(int levelId)
         {
             switch (levelId)
@@ -111,7 +107,6 @@ namespace HayChoriYPaty
                 case 3: return FerroGuide;
                 case 4: return IndependienteGuide;
                 case 5: return RacingGuide;
-                case 8: return BocaGuide;
                 case 11: return HuracanGuide;
                 case 12: return ArgentinosGuide;
                 case TowerDefenseLevelConfig.CamionerosCampaignLevelId: return CamionerosGuide;
@@ -139,10 +134,9 @@ namespace HayChoriYPaty
             PlayerPrefs.Save();
         }
 
-        // Guides added on 2026-12-10 for the normal levels that had none (Argentinos, Huracán, Boca) share one state machine.
+        // Guides added on 2026-12-10 for the normal levels that had none (Argentinos, Huracán) share one state machine.
         private const string ArgentinosGuideCompletedKey = "HayChoriYPaty.ArgentinosGuide.Completed.v1";
         private const string HuracanGuideCompletedKey = "HayChoriYPaty.HuracanGuide.Completed.v1";
-        private const string BocaGuideCompletedKey = "HayChoriYPaty.BocaGuide.Completed.v1";
         private const string LaRengaGuideCompletedKey = "HayChoriYPaty.TowerDefense.LaRenga.Guide.Completed.v1";
         private const string LosRedondosGuideCompletedKey = "HayChoriYPaty.TowerDefense.LosRedondos.Guide.Completed.v1";
         private const string LujanGuideCompletedKey = "HayChoriYPaty.TowerDefense.Lujan.Guide.Completed.v1";
@@ -151,7 +145,7 @@ namespace HayChoriYPaty
         private int levelGuideLevelId = -1;
 
         private static string NewLevelGuideCompletedKey(int levelId) =>
-            levelId == 12 ? ArgentinosGuideCompletedKey : levelId == 11 ? HuracanGuideCompletedKey : levelId == 8 ? BocaGuideCompletedKey : null;
+            levelId == 12 ? ArgentinosGuideCompletedKey : levelId == 11 ? HuracanGuideCompletedKey : null;
 
         private static string TowerDefenseGuideCompletedKey(int levelId) =>
             levelId == TowerDefenseLevelConfig.CamionerosCampaignLevelId ? CamionerosTutorialCompletedKey
@@ -297,8 +291,6 @@ namespace HayChoriYPaty
             string body = step.Body;
             if (body.IndexOf("{meta}", StringComparison.Ordinal) >= 0)
                 body = body.Replace("{meta}", sim != null && step.Icon >= 0 && step.Icon <= 6 ? sim.GetProductGoal(step.Icon).ToString() : "");
-            if (body.IndexOf("{tope}", StringComparison.Ordinal) >= 0)
-                body = body.Replace("{tope}", sim != null ? sim.HireCapForRole(StreetWorkerRole.ParrilleroPremium).ToString() : "3");
             return body;
         }
 
