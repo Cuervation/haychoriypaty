@@ -10,16 +10,16 @@ Sprite:
   m_Name: fernet
   m_Rect:
     serializedVersion: 2
-    x: 126
-    y: 86
-    width: 684
-    height: 1530
+    x: 76.73077
+    y: 52.37179
+    width: 416.53845
+    height: 931.7307
   m_Offset: {x: 0, y: 0}
   m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 100
+  m_PixelsToUnits: 60.897434
   m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 0
-  m_PackingTag:
+  m_PackingTag: 
   m_RenderDataKey:
     9b3bfb2214a124dd78fa874d9c981f4e: 21300000
   m_AtlasTags: []
@@ -102,7 +102,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 48e15ac0cdccf4400000000048e15a40cdccf4400000000048e15ac0cdccf4c00000000048e15a40cdccf4c0000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 48e15ac0ccccf4400000000048e15a40ccccf4400000000048e15ac0ccccf4c00000000048e15a40ccccf4c0000000000000000000000000000000000000000000000000000000000000000000000000
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -111,14 +111,14 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 126
-      y: 86
-      width: 684
-      height: 1530
+      x: 76.73077
+      y: 52.37179
+      width: 416.53845
+      height: 931.7307
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 468, z: 100, w: 851}
+    uvTransform: {x: 60.897434, y: 285, z: 60.897434, w: 518.2371}
     downscaleMultiplier: 1
   m_AtlasRD:
     serializedVersion: 4
@@ -198,7 +198,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 48e15ac0cdccf4400000000048e15a40cdccf4400000000048e15ac0cdccf4c00000000048e15a40cdccf4c0000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 48e15ac0ccccf4400000000048e15a40ccccf4400000000048e15ac0ccccf4c00000000048e15a40ccccf4c0000000000000000000000000000000000000000000000000000000000000000000000000
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -207,16 +207,16 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 126
-      y: 86
-      width: 684
-      height: 1530
+      x: 76.73077
+      y: 52.37179
+      width: 416.53845
+      height: 931.7307
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 468, z: 100, w: 851}
+    uvTransform: {x: 60.897434, y: 285, z: 60.897434, w: 518.2371}
     downscaleMultiplier: 1
   m_PhysicsShape: []
   m_Bones: []
   m_ScriptableObjects: []
-  m_SpriteID:
+  m_SpriteID: 

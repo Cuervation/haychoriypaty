@@ -37,9 +37,9 @@ namespace HayChoriYPaty.Tests
             }
             Rect status=(Rect)view.GetMethod("UpgradeSpeedStatusBounds",flags).Invoke(null,new object[]{card});
             Rect price=(Rect)view.GetMethod("UpgradePriceTextBounds",flags).Invoke(null,new object[]{card});
-            Assert.LessOrEqual(status.yMax,price.yMin-3f,"Speed multiplier and +10% must not overlap the price.");
+            Assert.LessOrEqual(status.yMax,price.yMin-3f,"Speed multiplier and +6% must not overlap the price.");
         }
-        [TestCase(0,2)] [TestCase(2,3)] [TestCase(3,4)] [TestCase(4,5)] [TestCase(10,6)]
+        [TestCase(0,2)] [TestCase(2,3)] [TestCase(3,4)] [TestCase(4,5)] [TestCase(10,6)] [TestCase(12,3)]
         public void CatalogHudHasOnlyApplicableCardsWithoutOverlap(int level,int count)
         {
             Type view=Runtime("StreetView"); object sim=Simulation(level);
@@ -60,7 +60,30 @@ namespace HayChoriYPaty.Tests
                 for(int j=0;j<i;j++) Assert.IsFalse(card.Overlaps((Rect)bounds.Invoke(null,new object[]{sim,actions[j]})));
             }
             if(level==3){Assert.Contains(20,actions);Assert.IsFalse(Array.Exists(actions,a=>a==21));}
-            if(level>=4){Assert.Contains(20,actions);Assert.Contains(21,actions);}
+            if(level>=4&&level!=12){Assert.Contains(20,actions);Assert.Contains(21,actions);}
+            if(level==12)
+            {
+                // Argentinos (2026-12-09, a pedido) is Vélez plus beer with a passive kitchen: no Premium, Fernetero or Mozo card.
+                CollectionAssert.AreEqual(new[]{3,2,16},actions,"Argentinos footer: Velocidad, Parrillero, Cocacolero.");
+                MethodInfo responsive=view.GetMethod("BuildResponsiveFooterLayout",BindingFlags.NonPublic|BindingFlags.Static);
+                foreach(float height in new[]{700f,960f,1200f})
+                {
+                    object footer=responsive.Invoke(null,new object[]{sim,height,true,false});
+                    Rect[] cards=(Rect[])footer.GetType().GetField("UpgradeBounds").GetValue(footer);
+                    Assert.AreEqual(3,cards.Length);
+                    // Same on-screen conversion as the drawing code (see the active-kitchen footer test above).
+                    float compact=Mathf.Min(1f,height/960f);
+                    Rect canvas=new Rect(0,0,540,height);
+                    Rect[] displayed=new Rect[cards.Length];
+                    for(int i=0;i<cards.Length;i++)
+                    {
+                        displayed[i]=new Rect(cards[i].x+(cards[i].width*(1f-compact))*.5f,cards[i].y*(height/960f),cards[i].width*compact,cards[i].height*compact);
+                        Assert.IsTrue(canvas.Contains(displayed[i].min),"height "+height+" card "+i);
+                        Assert.IsTrue(canvas.Contains(displayed[i].max-Vector2.one*.01f),"height "+height+" card "+i);
+                        for(int j=0;j<i;j++)Assert.IsFalse(displayed[i].Overlaps(displayed[j]),"height "+height+" cards "+i+"/"+j);
+                    }
+                }
+            }
         }
         [Test]
         public void ExpandedStationsAndEveryFootRouteStaySeparate()
@@ -190,6 +213,49 @@ namespace HayChoriYPaty.Tests
             Assert.AreNotEqual(white,color.Invoke(null,new object[]{white,mozo,.6f}),"Mozo apron should use the adapted green outfit");
             Assert.AreEqual(skin,color.Invoke(null,new object[]{skin,mozo,.6f}),"Mozo palette must preserve face/skin pixels");
             Assert.AreEqual(Color.clear,color.Invoke(null,new object[]{Color.clear,mozo,.6f}),"Mozo palette must preserve transparent atlas padding");
+        }
+        [TestCase("street-cocacolero-levels3-5-v1", "MatchedCocacoleroPoses")]
+        [TestCase("street-cocacolero-v1", "ChicagoCocacoleroPoses")]
+        public void FerneteroWearsAMustardShirtAboveHisOwnTrousers(string resource, string posesField)
+        {
+            var poses = (Rect[])Runtime("StreetView").GetField(posesField, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
+            Texture2D source = Resources.Load<Texture2D>(resource);
+            var variant = (Texture2D)Runtime("StreetWorkerAppearance").GetMethod("CreateVariant").Invoke(null,
+                new object[] { source, Enum.Parse(Runtime("StreetWorkerRole"), "Fernetero"), poses, new Vector2(1247, 1261) });
+            Texture2D before = Readback(source), after = Readback(variant);
+            try
+            {
+                foreach (int index in new[] { 0, 4, 8 }) // standing: front, back, side
+                {
+                    Rect pose = poses[index];
+                    float sx = source.width / 1247f, sy = source.height / 1261f;
+                    int shirt = 0, legs = 0;
+                    for (int y = Mathf.FloorToInt(pose.y * sy); y < Mathf.FloorToInt(pose.yMax * sy); y++)
+                        for (int x = Mathf.FloorToInt(pose.x * sx); x < Mathf.FloorToInt(pose.xMax * sx); x++)
+                        {
+                            Color old = before.GetPixel(x, source.height - 1 - y), now = after.GetPixel(x, source.height - 1 - y);
+                            bool dressed = old.r < .42f && now.r - old.r > .2f && now.g > now.r * .65f && now.b < .3f;
+                            if (!dressed) continue;
+                            if ((y - pose.y * sy) / (pose.height * sy) > .68f) legs++; else shirt++;
+                        }
+                    Assert.Greater(shirt, pose.width * sx * pose.height * sy * .02f, resource + " pose " + index + " has no mustard shirt.");
+                    Assert.AreEqual(0, legs, resource + " pose " + index + " painted the trousers.");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(before); UnityEngine.Object.DestroyImmediate(after);
+                UnityEngine.Object.DestroyImmediate(variant);
+            }
+        }
+        private static Texture2D Readback(Texture2D source)
+        {
+            RenderTexture previous = RenderTexture.active, staging = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+            Graphics.Blit(source, staging); RenderTexture.active = staging;
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0); copy.Apply();
+            RenderTexture.active = previous; RenderTexture.ReleaseTemporary(staging);
+            return copy;
         }
         [Test]
         public void PremiumGrillAssetIsTransparentAndRetainsFullResolution()

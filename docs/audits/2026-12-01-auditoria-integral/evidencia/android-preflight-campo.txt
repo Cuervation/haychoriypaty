@@ -1,0 +1,13 @@
+Corte de seguimiento: 2026-12-01, ART (UTC−03).
+ADB consultado vía host:devices-l al servidor ya abierto en 127.0.0.1:5037.
+Resultado: OKAY; 0 dispositivos. No se iniciaron servidores, no se instaló ni se tocó progreso.
+Artefacto local (no confundir con el instalado):
+  HayChoriYPaty-0.2.83-code85-f38d115-td-specialists-20261130.apk
+  SHA-256 b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab
+  218836953 bytes; ZIP íntegro; zipalign -c -P 16 4 pasó.
+  Package com.haychoriypaty.game; versión 0.2.83, code 85; arm64-v8a; target API 36.
+  apksigner verify pasó; Android Debug certificate SHA-256
+  d2fc25710ab22385b7c6979159c0ef647e91672aa9f6a8672916e52df2e28b5e.
+  Firma de QA/validación local, no certificación de firma de publicación.
+
+Segunda consulta ADB de solo lectura, 02:25 ART: OKAY; 0 dispositivos.

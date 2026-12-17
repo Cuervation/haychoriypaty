@@ -9,7 +9,7 @@ namespace HayChoriYPaty
         private void DrawWaitingCrowd(StreetSimulation sim)
         {
             // Clip the crowd at the shared counter edge; custom later-level backdrops draw the counter after it.
-            // Workers, products and sale effects stay on the player side and outside this group.
+            // Workers, products and sale effects are drawn independently, outside this group.
             GUI.BeginGroup(new Rect(0, 0, W, CustomerCounterTopY()));
             try
             {
@@ -39,10 +39,26 @@ namespace HayChoriYPaty
         }
         private Vector2 CustomerViewPosition(Vector2 position)
         {
-            position.y += CustomerViewOffsetY(CustomerCounterTopY(), layoutVerticalScale);
+            position.y += CustomerViewOffsetY(CustomerCounterTopY(), layoutVerticalScale)
+                - QueueRowLift(position.y, layoutVerticalScale);
             return position;
         }
         private static bool ShouldDrawOrderBubble(int visualRow) => visualRow < 2;
+
+        private const float RearRowLiftPerScale = 110f, RearRowLiftLimit = 22f;
+
+        // Screens shorter than 16:9 pack the rows so tight that the front bubbles cover the faces behind them.
+        // Raise everything behind the front row, growing smoothly as a fan advances. Returns authored units.
+        // The lift fades out half a row behind the second one, the highest point an order bubble can appear from, and
+        // never exceeds that half row: the HUD chips reserve their space from there.
+        private static float QueueRowLift(float queueY, float verticalScale)
+        {
+            float lift = Mathf.Min(RearRowLiftLimit, Mathf.Max(0f, 1f - verticalScale) * RearRowLiftPerScale,
+                StreetSimulation.QueueRowSpacing * .5f * verticalScale);
+            float behind = (StreetSimulation.FrontQueueY - queueY) / StreetSimulation.QueueRowSpacing;
+            float share = behind <= 1f ? Mathf.Clamp01(behind) : Mathf.Clamp01(Mathf.Abs(behind - 1.5f) * 2f);
+            return lift * share / Mathf.Max(.01f, verticalScale);
+        }
 
         private void DrawCustomer(StreetCustomer c, bool showOrderBubble)
         {
@@ -63,7 +79,10 @@ namespace HayChoriYPaty
                 Rect bubble = OrderBubbleLayoutBounds(logicalBubble, layoutVerticalScale);
                 DrawOrderBubble(bubble, contentScale);
                 for (int i = 0; i < visibleLines; i++)
-                    DrawOrderLine(OrderLineBounds(bubble, i, visibleLines, contentScale), c.GetVisibleOrderLine(i), contentScale);
+                {
+                    StreetOrderLine line = c.GetVisibleOrderLine(i);
+                    DrawOrderLine(OrderLineBounds(bubble, i, visibleLines, contentScale), line, contentScale);
+                }
                 string hiddenOrderIndicator = HiddenOrderIndicatorText(c.HiddenOrderLineCount);
                 if (!string.IsNullOrEmpty(hiddenOrderIndicator))
                     GUI.Label(OrderMoreBounds(bubble, contentScale), hiddenOrderIndicator, tiny);
@@ -102,6 +121,17 @@ namespace HayChoriYPaty
             return bubble;
         }
 
+        private static float TopProjectedOrderBubbleY(float counter, float verticalScale, float secondRowOffset = 1.5f)
+        {
+            // The visual row rounds to the nearest slot, so advancing customers can start
+            // showing an order half a row behind the usual second row.
+            // QueueRowLift stays within this reserve, so the HUD chips and the minimum street height do not move.
+            float customerY = StreetSimulation.FrontQueueY - secondRowOffset * StreetSimulation.QueueRowSpacing
+                + StreetSceneLayout.CustomerOffset(counter, verticalScale);
+            return OrderBubbleLayoutBounds(OrderBubbleBounds(new Vector2(0f, customerY),
+                StreetCustomer.MaxVisibleOrderProducts + 1), verticalScale).yMin;
+        }
+
         private static Rect OrderLineBounds(Rect bubble, int row, int visibleRows, float contentScale) =>
             new Rect(bubble.x + 5f, bubble.y + OrderPaddingY * contentScale + row * OrderRowHeight * contentScale,
                 bubble.width - 10f, OrderRowHeight * contentScale);
@@ -118,15 +148,32 @@ namespace HayChoriYPaty
                 row == 1 ? bounds.height - borderY * 2f : borderY);
         }
 
-        private void DrawOrderBubble(Rect bounds, float contentScale)
+        private void DrawOrderBubble(Rect bounds, float contentScale, bool mirrored = false)
         {
             if (items == null) return;
             // Reuse the authored speech shape; shorten vertical corners together with compact rows.
+            // The nine slices share edges, and an edge between two device pixels leaves a hairline there.
+            Matrix4x4 matrix = GUI.matrix;
+            bounds = Rect.MinMaxRect(SnapToDevicePixel(bounds.xMin, matrix.m00, matrix.m03),
+                SnapToDevicePixel(bounds.yMin, matrix.m11, matrix.m13),
+                SnapToDevicePixel(bounds.xMax, matrix.m00, matrix.m03),
+                SnapToDevicePixel(bounds.yMax, matrix.m11, matrix.m13));
+            float borderX = SnapToDevicePixel(20f, matrix.m00, 0f);
+            float borderY = SnapToDevicePixel(15f * contentScale, matrix.m11, 0f);
             for (int row = 0; row < 3; row++)
             for (int column = 0; column < 3; column++)
-                DrawRaw(OrderBubbleSlice(bounds, column, row, 20f, 15f * contentScale), items,
-                    OrderBubbleSlice(Items[11], column, row, 84f, 65f), true, false);
+            {
+                // Mirrored by moving each slice and flipping its texture: a negative GUI.matrix scale also mirrors the
+                // clipping, which left a balloon entering from the screen edge cut on the wrong side (2026-12-16).
+                Rect slice = OrderBubbleSlice(bounds, column, row, borderX, borderY);
+                if (mirrored) slice.x = bounds.xMin + bounds.xMax - slice.xMax;
+                DrawRaw(slice, items, OrderBubbleSlice(Items[11], column, row, 84f, 65f), true, mirrored);
+            }
         }
+
+        /// <summary>Moves a logical coordinate so that <c>offset + value * scale</c> is a whole pixel.</summary>
+        private static float SnapToDevicePixel(float value, float scale, float offset) =>
+            Mathf.Approximately(scale, 0f) ? value : (Mathf.Round(offset + value * scale) - offset) / scale;
 
         private static Rect OrderIconBounds(Rect row, float contentScale) =>
             new Rect(row.x + 2f, row.y + contentScale, 26f * contentScale, Mathf.Max(1f, row.height - 2f * contentScale));
@@ -143,7 +190,9 @@ namespace HayChoriYPaty
         private void DrawOrderLine(Rect row, StreetOrderLine line, float contentScale)
         {
             if (line == null || line.Remaining <= 0) return;
+            Color previousColor = GUI.color;
             DrawProductIcon(OrderIconBounds(row, contentScale), line.Product, false);
+            GUI.color = previousColor;
             int originalFontSize = text.fontSize;
             text.fontSize = Mathf.Max(10, Mathf.RoundToInt(originalFontSize * contentScale));
             Rect quantity = OrderQuantityBounds(row, contentScale);
@@ -275,28 +324,6 @@ namespace HayChoriYPaty
             float cellHeight = atlas.height / (float)VelezFanAtlasColumns;
             int column = index % VelezFanAtlasColumns;
             int rowFromTop = index / VelezFanAtlasColumns;
-            return new Rect(column * cellWidth, atlas.height - (rowFromTop + 1) * cellHeight,
-                cellWidth, cellHeight);
-        }
-        private static Rect FerroFanSourceRect(Texture2D atlas, int variant)
-        {
-            if (atlas == null) return Rect.zero;
-            float cellWidth = atlas.width / (float)TeamFanAtlasColumns;
-            float cellHeight = atlas.height / 4f;
-            int column = variant % TeamFanAtlasColumns;
-            int rowFromTop = variant / TeamFanAtlasColumns;
-            return new Rect(column * cellWidth, atlas.height - (rowFromTop + 1) * cellHeight,
-                cellWidth, cellHeight);
-        }
-        private static Rect LosRedondosFanSourceRect(Texture2D atlas, int customerId)
-        {
-            if (atlas == null) return Rect.zero;
-            int variant = customerId % LosRedondosFanVariantCount;
-            if (variant < 0) variant += LosRedondosFanVariantCount;
-            float cellWidth = atlas.width / (float)LosRedondosFanAtlasColumns;
-            float cellHeight = atlas.height / 4f;
-            int column = variant % LosRedondosFanAtlasColumns;
-            int rowFromTop = variant / LosRedondosFanAtlasColumns;
             return new Rect(column * cellWidth, atlas.height - (rowFromTop + 1) * cellHeight,
                 cellWidth, cellHeight);
         }

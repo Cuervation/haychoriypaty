@@ -1,0 +1,13 @@
+Corte 2026-12-01 18:27 ART — auditoría acotada de Bonus Track · Los Redondos, un Motorola y una sesión existente.
+
+Dispositivo: Motorola Edge 60 Fusion. com.haychoriypaty.game 0.2.83, código 85. SHA-256 de base.apk d9632db3fa3918a2a96b06b646a830e0f31bb28e547821082ee3b6da3a4a0f13, idéntico al archivo local Builds/HayChoriYPaty.apk y distinto de f38d115. No se instaló nada ni se cerró sesión.
+
+1. Antes, Ranking → Por cancha → Bonus Track Los Redondos: Top y marca personal 333 clientes / 05:43.030.
+2. Selector → Los Redondos. Se contrató con caja de ronda, sin ayudas externas ni cambios de red. Cierre natural: «Un hincha llegó a la salida», 32/560 pedidos completos, reloj 1:17. Evidencia sin identidad de cuenta: motorola-redondos-bonus-32-560.jpg.
+3. Volver a niveles funcionó. San Lorenzo, ya disponible antes, permaneció disponible. Barrio → Ranking → Por cancha → Los Redondos: siguió 333 / 05:43.030, tanto en Top como en marca personal. La ronda más corta con menos clientes no reemplazó el récord. Insignias mostró «Sincronizado con Firebase» antes de terminar el proceso.
+4. Se detuvo solo el proceso de la app y se reabrió (PID distinto, pantalla de carga y vuelta al Barrio sin pedir login). Ranking → Los Redondos: 333 / 05:43.030 otra vez. PASS para conservación visible del récord en arranque nuevo con red.
+5. No se guardan en el repositorio capturas del ranking que muestran apodos. No se midió la duración de la ronda en milisegundos, el recibo de la ronda inferior en servidor, ni persistencia sin red para este corte.
+
+Criterio de diseño indicado por el usuario: TD son bonus para sumar marca, no una victoria de campaña que se deba exigir. Criterio de avance inicial NO EJECUTADO: la sesión ya tenía disponible San Lorenzo. Indicio de código del checkout 8625880: StreetGame.ProcessRoundResult (líneas 450–454) habilita el sucesor dentro de la rama RoundPhase.Won y CanAdvanceAfterResult (líneas 97–104) exige Won salvo Chulengo reanudado. Esto amerita una reproducción con guardado aislado de Unity y sucesor inicialmente bloqueado, sin tocar el progreso del Motorola; el caso físico no acredita un desbloqueo nuevo ni un bloqueo observado.
+
+Sonda de Unity: se preparó un diagnóstico EditMode con guardados ficticios y persistencia en memoria (Camioneros→Vélez, La Renga→Huracán y Los Redondos→San Lorenzo). Ejecución BLOQUEADA: el editor interactivo del checkout seguía en ejecución, el MCP enumeró 0 instancias y la automatización nativa no obtuvo su ventana (cgWindowNotFound). No se reinició ni abrió otro Editor. Se retiró el cambio temporal exacto del archivo de test; la inspección de fuente no se presenta como ejecución.

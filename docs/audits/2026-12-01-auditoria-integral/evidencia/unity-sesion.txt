@@ -1,0 +1,45 @@
+Unity 6000.6.3f1, macOS Intel 26.7.1, Android build target · 2026-12-01 · hora local UTC−3
+projectRoot: /Users/celestino/HayChoriYPaty
+instance: HayChoriYPaty@1baadce415f1081d
+Preflight: MCP local Session Active; sin aviso modal visible en ventana MCP (oferta de actualizar el plugin sin aplicar); no Play, no compilación ni test en curso. Una escena sin nombre/sin ruta, 2 roots, no dirty. No se reemplazó ni guardó. Unity log confirmaba licencia actualizada.
+Consola previa: aviso UAC0005 en StreetSceneBuildGuardTests, WebSocket no inicializado previo y mensajes de Test Runner; sin indicación de fallo inicial de licencia. No se limpió.
+
+01:50 local — EditMode job 01e739a6d84045d089aeaa0d35279900.
+Selección: StreetCampaignStrategyMatrixTests, StreetCompletePlayerStrategyTests, TowerDefenseGameModeTests, TowerDefenseRouteGeometryTests, TowerDefenseFanRouteFollowerTests, CamionerosFanProfileTests, LaRengaCampaignTests, PeregrinacionCampaignTests, PeregrinacionGameModeTests, StreetKitchenProductionTests, StreetSpecialtyDomainTests, StreetTicketsTests, StreetLevelRankingTests, PlayerLocalRepositoryTests, StreetVictoryPayoutTests, RacingBalanceAuditGameplayTests.
+Retorno inicial: running. Resultado del tracker: failed, completed=0, result=null,
+  "Test job failed to initialize (tests did not start within timeout)".
+No inferir 0 casos realmente ejecutados solo por el tracker. El log del Editor alcanzó RunStarted.
+
+01:51 local — solicitud PlayMode separada, tras error del tracker.
+  "Unity plugin session ... disconnected while awaiting command_result".
+No constancia de job PlayMode aceptado, screenshot nuevo ni aserción observada en ese intento.
+Intentos posteriores de lectura de estado confirmaron misma instancia con nueva sesión y
+  "Unity session not ready for 'get_editor_state' (ping not answered); please retry".
+Lectura UI nativa: "Computer Use server error -10005: timeoutReached"; inventario macOS todavía listaba Unity abierto.
+
+01:54:13 — /usr/bin/sample 53850, 2 s (solo lectura).
+177 muestras en hilo principal; 146 en rama Mono invoke; debajo se observaron MemberwiseClone, mono_array_clone_in_domain y GC. No hay nombre gestionado fiable de prueba. No demuestra deadlock ni FPS de gameplay. Antecedente del mismo repo: StreetCompletePlayerStrategyTests ocupó ~491 s en noviembre; comparar fecha y no usarlo como tiempo medido hoy.
+
+ADB (solo consulta host:devices-l al servidor existente): OKAY devices=0. Sin instalación, ejecución ni acceso a móvil.
+
+Extractos del Editor.log (orden; no implican éxito de suite):
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Applied No Throttling for test run.
+Saving results to: <persistentDataPath>/Hay Chori y Paty/TestResults.xml
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Applied No Throttling for test run.
+Saving results to: <persistentDataPath>/Hay Chori y Paty/TestResults.xml
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Applied No Throttling for test run.
+<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: [WebSocket] Receive loop error: The remote party closed the WebSocket connection without completing the close handshake.
+
+02:03:28 local — TestResults.xml nuevo. XML: 462 Passed / 2 Failed / 5 Skipped de 469; tiempo 763.2176983 s.
+StreetCompletePlayerStrategyTests: 151 casos PASS, 749.164754 s. Esto confirma que el timeout del tracker no equivalía a ausencia de ejecución.
+MCP vuelve a contestar; no hubo reinicio, editor adicional ni cambios de seguridad. Lectura de Console realizó revisión de avisos/timeout sin limpiar.
+
+02:05:22–02:07:59 local — PlayMode job 957540ccfa8a480a9255a1e1110e4b2c, XML: 5 PASS / 3 FAIL / 0 omitidos de 8.
+Nombre de fixture inicialmente equivocado para Huracán no descubrió un noveno caso; no se cuenta como ejecutado en esta tanda.
+La lectura puntual recuperada durante Test Runner no es benchmark: CPU 1112.035226 ms/hilo principal 1094.438236 ms, GPU 10.758593 ms; consulta separada de rendering: 60 RT, 358673068 bytes, draw_calls=0. Sin asociación fiable a un frame representativo de una ronda.
+02:09 local — UI nativa responde, sin modal visible, fuera de PlayMode; escena inicial Untitled recuperada. Console trae avisos de falta de AudioListener de fixtures y fallback ASTC macOS en el log; no son un resultado táctil o físico.
+02:11–02:12 local — Diagnóstico de dominio en Unity EditMode, 45 filas completas, sin PlayMode/dispositivo. CodeDOM inicial no admite funciones locales; build temporal con Roslyn SDK de Unity y referencias exactas, cargado sólo en memoria en el Editor. La escena Main se abre como preview y se descarta sin guardar.
+02:13:57–02:16:03 local — PlayMode 1bd4d51ab00e406fbc7ff092feaf18a3, XML: 6 PASS / 1 FAIL de 7, 125,708 s.
+
+Verificación final: isPlaying=False; changing=False; compiling=False; scene vacía como al inicio. Console revisada sin limpiar; avisos de fixtures. Lock de la auditoría liberado. Validación: 66 enlaces locales, CSV 45/150 y logs, git diff --check sin errores; cambios rastreados eran preexistentes.

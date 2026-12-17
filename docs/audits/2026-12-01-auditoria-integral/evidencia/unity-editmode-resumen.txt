@@ -1,0 +1,50 @@
+Test Runner XML fresh export (UTC), resumen y aserciones, no logs de usuario.
+start-time=2026-12-01 04:50:45Z; end-time=2026-12-01 05:03:28Z; duration=763.2176983; total=469; passed=462; failed=2; skipped=5
+
+Fixture;total;passed;failed;skipped;duration_s
+CamionerosFanProfileTests;6;6;0;0;0.203267
+LaRengaCampaignTests;11;11;0;0;0.354400
+PeregrinacionCampaignTests;7;7;0;0;0.348412
+PeregrinacionGameModeTests;26;20;1;5;0.674388
+PlayerLocalRepositoryTests;11;11;0;0;0.448027
+RacingBalanceAuditGameplayTests;4;3;1;0;0.956184
+StreetCampaignStrategyMatrixTests;121;121;0;0;3.452193
+StreetCompletePlayerStrategyTests;151;151;0;0;749.164754
+StreetKitchenProductionTests;16;16;0;0;0.762281
+StreetLevelRankingTests;20;20;0;0;0.642228
+StreetSpecialtyDomainTests;10;10;0;0;0.128945
+StreetTicketsTests;28;28;0;0;0.531368
+StreetVictoryPayoutTests;8;8;0;0;2.107726
+TowerDefenseFanRouteFollowerTests;7;7;0;0;0.041900
+TowerDefenseGameModeTests;35;35;0;0;2.089968
+TowerDefenseRouteGeometryTests;8;8;0;0;0.205782
+
+ Failed HayChoriYPaty.Tests.PeregrinacionGameModeTests.LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint
+Missing public member PostPosition
+  Expected: not null
+  But was:  null
+at HayChoriYPaty.Tests.PeregrinacionGameModeTests.Get[T] (System.Object target, System.String property) [0x00034] in <repo>/Assets/Tests/EditMode/PeregrinacionGameModeTests.cs:644
+at HayChoriYPaty.Tests.PeregrinacionGameModeTests.LujanMozosWaitWithinTwentyFivePercentOfTheFenceToTablesMidpoint () [0x0017f] in <repo>/Assets/Tests/EditMode/PeregrinacionGameModeTests.cs:310
+
+ Skipped HayChoriYPaty.Tests.PeregrinacionGameModeTests.SevenFreeStationsRejectOverlapAndEachRoleHasALegalPaidPosition(0)
+Bug latente de colocacion libre (TowerDefenseGameMode.Peregrinacion): con las 7 estaciones colocadas, la parrilla premium queda con acceso de trabajo bloqueado (la mesa premium se acepto aunque tapa su acceso) y ParrilleroPremium no tiene lugar legal de contratacion. Revisar HasConnectedStationAccess vs el recalculo de accesos en TryPlaceStation.
+
+ Skipped HayChoriYPaty.Tests.PeregrinacionGameModeTests.SevenFreeStationsRejectOverlapAndEachRoleHasALegalPaidPosition(1)
+Bug latente de colocacion libre (TowerDefenseGameMode.Peregrinacion): con las 7 estaciones colocadas, la parrilla premium queda con acceso de trabajo bloqueado (la mesa premium se acepto aunque tapa su acceso) y ParrilleroPremium no tiene lugar legal de contratacion. Revisar HasConnectedStationAccess vs el recalculo de accesos en TryPlaceStation.
+
+ Skipped HayChoriYPaty.Tests.PeregrinacionGameModeTests.SevenFreeStationsRejectOverlapAndEachRoleHasALegalPaidPosition(2)
+Bug latente de colocacion libre (TowerDefenseGameMode.Peregrinacion): con las 7 estaciones colocadas, la parrilla premium queda con acceso de trabajo bloqueado (la mesa premium se acepto aunque tapa su acceso) y ParrilleroPremium no tiene lugar legal de contratacion. Revisar HasConnectedStationAccess vs el recalculo de accesos en TryPlaceStation.
+
+ Skipped HayChoriYPaty.Tests.PeregrinacionGameModeTests.SevenFreeStationsRejectOverlapAndEachRoleHasALegalPaidPosition(3)
+Bug latente de colocacion libre (TowerDefenseGameMode.Peregrinacion): con las 7 estaciones colocadas, la parrilla premium queda con acceso de trabajo bloqueado (la mesa premium se acepto aunque tapa su acceso) y ParrilleroPremium no tiene lugar legal de contratacion. Revisar HasConnectedStationAccess vs el recalculo de accesos en TryPlaceStation.
+
+ Skipped HayChoriYPaty.Tests.PeregrinacionGameModeTests.SevenFreeStationsRejectOverlapAndEachRoleHasALegalPaidPosition(4)
+Bug latente de colocacion libre (TowerDefenseGameMode.Peregrinacion): con las 7 estaciones colocadas, la parrilla premium queda con acceso de trabajo bloqueado (la mesa premium se acepto aunque tapa su acceso) y ParrilleroPremium no tiene lugar legal de contratacion. Revisar HasConnectedStationAccess vs el recalculo de accesos en TryPlaceStation.
+
+ Failed HayChoriYPaty.Tests.RacingBalanceAuditGameplayTests.TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture
+Expected: True
+  But was:  False
+at HayChoriYPaty.Tests.RacingBalanceAuditGameplayTests.TestedThirteenWorkerCapacityTeamWinsOnlyInExplicitTheoreticalFixture () [0x00149] in <repo>/Assets/Tests/EditMode/RacingBalanceAuditGameplayTests.cs:94
+Theoretical capacity result: phase=Lost, elapsed=260, goals=210,145,80,75,175,75,90, delivered=211,165,118,101,173,123,112, team=4,2,3,1,3, speed=9
+
+Filas PLAYER LOOP extraidas: 150

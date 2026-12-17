@@ -15,7 +15,7 @@ namespace HayChoriYPaty.Tests
         private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
         private const BindingFlags PublicStatic = BindingFlags.Static | BindingFlags.Public;
         private Type gameType, saveType, marketDataType, ticketDataType, matchType, roleType;
-        private bool oldEditorInitialization, oldTemporaryStartupTicketGrantApplied, persistSucceeds = true;
+        private bool oldEditorInitialization, persistSucceeds = true;
         private string persistedJson;
         private object persistedMatch;
         private readonly List<GameObject> hosts = new List<GameObject>();
@@ -31,9 +31,6 @@ namespace HayChoriYPaty.Tests
             roleType = Runtime("StreetWorkerRole");
             oldEditorInitialization = (bool)gameType.GetField("AllowEditorTestInitialization", PublicStatic).GetValue(null);
             gameType.GetField("AllowEditorTestInitialization", PublicStatic).SetValue(null, false);
-            FieldInfo startupGrant = gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", PrivateStatic);
-            oldTemporaryStartupTicketGrantApplied = (bool)startupGrant.GetValue(null);
-            startupGrant.SetValue(null, false);
             persistSucceeds = true;
             persistedJson = null;
             persistedMatch = null;
@@ -45,8 +42,14 @@ namespace HayChoriYPaty.Tests
             foreach (GameObject instance in hosts) if (instance != null) UnityEngine.Object.DestroyImmediate(instance);
             hosts.Clear();
             gameType.GetField("AllowEditorTestInitialization", PublicStatic).SetValue(null, oldEditorInitialization);
-            gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", PrivateStatic)
-                .SetValue(null, oldTemporaryStartupTicketGrantApplied);
+            ForceFigurita(0);
+        }
+
+        /// <summary>Makes the Tower Defense figurita deterministic (numerator over 2); 0 restores the random draw.</summary>
+        private static void ForceFigurita(int numerator)
+        {
+            FieldInfo draw = Runtime("StreetTowerDefenseTickets").GetField("DrawOverrideForTesting", PrivateStatic);
+            draw.SetValue(null, numerator == 0 ? null : (Func<int>)(() => numerator));
         }
 
         private static Type Runtime(string name) => Type.GetType("HayChoriYPaty." + name + ", Assembly-CSharp", true);
@@ -56,7 +59,6 @@ namespace HayChoriYPaty.Tests
         private static object Invoke(object instance, string name, params object[] args) => instance.GetType().GetMethod(name, PublicInstance).Invoke(instance, args);
         private static object InvokeAny(object instance, string name, params object[] args) =>
             instance.GetType().GetMethod(name, AnyInstance).Invoke(instance, args);
-        private object InvokePrivateStatic(string name, params object[] args) => gameType.GetMethod(name, PrivateStatic).Invoke(null, args);
         private static object Role(Type type, string name) => Enum.Parse(type, name);
 
         private Delegate PersistDelegate()
@@ -116,42 +118,20 @@ namespace HayChoriYPaty.Tests
         private static string Json(object value) => JsonUtility.ToJson(value);
 
         [Test]
-        public void TemporaryDevelopmentStartupGrantAddsThirtyOnlyOnceAndPreservesTheTicketLedger()
+        public void PlayerActivationPreservesExistingTicketsAcrossRepeatedSessions()
         {
-            object tickets = Tickets(7, 3);
-
-            Assert.IsFalse((bool)InvokePrivateStatic("ShouldGrantTemporaryStartupTickets"),
-                "The temporary grant must stay off in the Unity Editor, even if Editor diagnostics are enabled.");
-            Assert.IsTrue((bool)InvokePrivateStatic("TryApplyTemporaryStartupTicketGrant", tickets));
-            Assert.AreEqual(37L, Field(tickets, "balance"));
-            Assert.AreEqual(40L, Field(tickets, "totalEarned"));
+            var input = NewLegacySave(0, tickets: Tickets(7, 3));
+            NewGame(Json(input));
+            var saved = JsonUtility.FromJson(persistedJson, saveType);
+            var tickets = Field(saved, "tickets");
+            Assert.AreEqual(7L, Field(tickets, "balance"));
+            Assert.AreEqual(10L, Field(tickets, "totalEarned"));
             Assert.AreEqual(3L, Field(tickets, "totalSpent"));
-            Assert.IsTrue((bool)Invoke(tickets, "IsValid"));
 
-            Assert.IsFalse((bool)InvokePrivateStatic("TryApplyTemporaryStartupTicketGrant", tickets),
-                "Further player activations in the same process must not stack another grant.");
-            Assert.AreEqual(37L, Field(tickets, "balance"));
-            Assert.AreEqual(40L, Field(tickets, "totalEarned"));
-        }
-
-        [Test]
-        public void TemporaryDevelopmentStartupGrantCanRollbackAfterPersistenceFailureAndRejectOverflow()
-        {
-            object tickets = Tickets(4, 3);
-            Assert.IsTrue((bool)InvokePrivateStatic("TryApplyTemporaryStartupTicketGrant", tickets));
-            InvokePrivateStatic("UndoTemporaryStartupTicketGrant", tickets);
-            Assert.AreEqual(4L, Field(tickets, "balance"));
-            Assert.AreEqual(7L, Field(tickets, "totalEarned"));
-            Assert.IsTrue((bool)Invoke(tickets, "IsValid"));
-            Assert.IsTrue((bool)InvokePrivateStatic("TryApplyTemporaryStartupTicketGrant", tickets),
-                "A failed startup save must leave the process grant available for retry.");
-
-            gameType.GetField("temporaryStartupTicketGrantAppliedThisProcess", PrivateStatic).SetValue(null, false);
-            object nearOverflow = Tickets(long.MaxValue - 1, 0);
-            Assert.IsFalse((bool)InvokePrivateStatic("TryApplyTemporaryStartupTicketGrant", nearOverflow));
-            Assert.AreEqual(long.MaxValue - 1, Field(nearOverflow, "balance"));
-            Assert.AreEqual(long.MaxValue - 1, Field(nearOverflow, "totalEarned"));
-            Assert.IsTrue((bool)Invoke(nearOverflow, "IsValid"));
+            NewGame(persistedJson);
+            var restored = Field(JsonUtility.FromJson(persistedJson, saveType), "tickets");
+            Assert.AreEqual(7L, Field(restored, "balance"));
+            Assert.IsTrue((bool)Invoke(restored, "IsValid"));
         }
 
         private void SelectLevel(object game, int level)
@@ -180,22 +160,24 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void ThreeSameLevelWinsAwardThreeTicketsRegardlessOfChulengoChoiceAndResultRetry()
+        public void NormalWinsNeverAwardTicketsRegardlessOfChulengoChoiceAndResultRetry()
         {
             object game = NewGame();
             for (int i = 0; i < 3; i++)
             {
                 if (i > 0) SelectLevel(game, 0);
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
                 ForgeTerminalResult(game, "Won");
                 bool claimed = i == 0 ? (bool)Invoke(game, "TryCollectVictoryReward")
                     : (bool)Invoke(game, "TryMultiplyVictoryReward", i == 1 ? 3 : 6);
                 Assert.IsTrue(claimed);
-                Assert.AreEqual(i + 1L, Read(game, "TicketBalance"));
+                // Plan D (2026-12-06): normal levels earn money, never tickets (first win or replay).
+                Assert.AreEqual(0L, Read(game, "TicketBalance"));
                 Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "A finalized result does not settle twice.");
-                Assert.AreEqual(i + 1L, Read(game, "TicketBalance"));
+                Assert.AreEqual(0L, Read(game, "TicketBalance"));
             }
-            Assert.AreEqual(3L, Read(game, "TicketTotalEarned"));
+            Assert.AreEqual(0L, Read(game, "TicketTotalEarned"));
             Assert.AreEqual(0L, Read(game, "TicketTotalSpent"));
         }
 
@@ -203,6 +185,7 @@ namespace HayChoriYPaty.Tests
         public void LossDoesNotAwardTicketsAndRepeatedCloseDoesNotChangeWallet()
         {
             object game = NewGame();
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
             ForgeTerminalResult(game, "Lost");
             Assert.AreEqual(0L, Read(game, "TicketBalance"));
@@ -219,10 +202,11 @@ namespace HayChoriYPaty.Tests
             Type simulationType = Runtime("StreetSimulation");
             Assert.IsTrue((bool)simulationType.GetMethod("IsTowerDefenseLevel", PublicStatic).Invoke(null, new object[] { 10 }));
             Assert.IsFalse((bool)Invoke(game, "TryStartRound"), "Legacy ID10 must not be reinterpreted as a traditional round.");
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object sim = Read(game, "Sim");
-            Assert.AreEqual(500, Read(sim, "Coins"), "Both defense campaign identities use the isolated common opening grant.");
-            Assert.AreEqual(2, Read(sim, "ProductCount"));
+            Assert.AreEqual(40, Read(sim, "Coins"), "Los Redondos opens with La Renga's 40 coins (2026-11-24).");
+            Assert.AreEqual(7, Read(sim, "ProductCount"), "Los Redondos serves Racing's seven products (2026-11-24).");
         }
 
         [Test]
@@ -324,7 +308,7 @@ namespace HayChoriYPaty.Tests
             object parrillero = Role(roleType, "Parrillero");
 
             SelectLevel(game, 12);
-            Assert.IsTrue((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Explicitly unlocked Argentinos keeps its legacy ID>=5 ticket eligibility.");
+            Assert.IsFalse((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Argentinos has a passive kitchen since 2026-12-09, so it takes no ticket workers (like Vélez and Huracán).");
             SelectLevel(game, 5);
             Assert.IsTrue((bool)Invoke(game, "CanRedeemTicketWorker", parrillero), "Racing remains eligible after the campaign reorder.");
             SelectLevel(game, 2);
@@ -337,7 +321,7 @@ namespace HayChoriYPaty.Tests
             Type simulationType = Runtime("StreetSimulation");
             int[] order = (int[])simulationType.GetField("CampaignOrder", PublicStatic).GetValue(null);
             Assert.AreEqual(15, order.Length);
-            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 11, 10, 13, 14, 4, 5, 6, 7, 8 }, order);
+            CollectionAssert.AreEqual(new[] { 0, 1, 9, 2, 12, 3, 13, 11, 4, 5, 10, 6, 7, 14, 8 }, order);
 
             long[] reservedForOtherLevels = { 1, 1, 0, 0, 0 };
             object game = NewGame(Json(NewLegacySave(9, null, Tickets(4, 0, reservedForOtherLevels))));
@@ -346,6 +330,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsFalse((bool)Invoke(game, "CanRedeemTicketWorker", parrilleroRole), "Level 9 cannot take a new ticket redemption.");
             Assert.IsFalse((bool)Invoke(game, "TryRedeemTicketWorker", parrilleroRole, Invoke(game, "TicketRedemptionOperationId", parrilleroRole)));
             Assert.IsFalse((bool)Invoke(game, "TryStartRound"), "The traditional Camioneros entry point must be unavailable.");
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
 
             object sim = Read(game, "Sim");
@@ -369,18 +354,54 @@ namespace HayChoriYPaty.Tests
             int[] workers = (int[])Read(sim, "WorkerCountsByRole");
             Assert.IsTrue((bool)InvokeAny(sim, "ImportTowerDefenseState", 240f, 600, 250, 1, workers,
                 deliveries, 8, 7, true, true));
-            Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"), "TD must settle through the existing Market/Chulengo path.");
-            Assert.IsTrue((bool)Read(game, "HasPendingChulengo"));
+            ForceFigurita(4); // dorada ×2
+            Assert.IsTrue((bool)Invoke(game, "ProcessRoundResult"), "TD must settle through the existing Market path.");
+            Assert.IsFalse((bool)Read(game, "HasPendingChulengo"), "Plan D: Tower Defense pays no coins, so there is no Chulengo.");
             Assert.AreEqual(10, Read(game, "UnlockedLevel"));
-            long ticketsBeforeChoice = (long)Read(game, "TicketBalance");
-
-            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
-            Assert.AreEqual(ticketsBeforeChoice + 1, (long)Read(game, "TicketBalance"));
+            // Plan D (2026-12-06): 4:00 of active play = 1 whole ticket (+1:30 carried). 2026-12-07: the result credits it plain (×1).
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"));
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(90000L, Field(tickets, "towerDefenseCarryMilliseconds"));
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseAwardedTickets"));
+            Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseMultiplied"));
+            // MULTIPLICAR draws the figurita once (×2 here) and credits only the difference.
+            object[] multiplyArgs = { null };
+            Assert.IsTrue((bool)Invoke(game, "TryMultiplyCurrentTowerDefenseTickets", multiplyArgs));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
+            Assert.AreEqual(2L, Field(tickets, "lastTowerDefenseAwardedTickets"));
+            ForceFigurita(6);
+            Assert.IsTrue((bool)Invoke(game, "TryMultiplyCurrentTowerDefenseTickets", new object[] { null }));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"), "A second MULTIPLICAR never draws or credits again.");
+            Assert.AreEqual(4, Field(tickets, "lastTowerDefenseMultiplierNumerator"));
+            Assert.AreEqual(0L, Read(Read(game, "Market"), "LastResult").GetType().GetField("earnedCents").GetValue(Read(Read(game, "Market"), "LastResult")));
             Assert.AreEqual(1L, ((long[])Field(Field(Field(game, "save"), "statistics"), "winsByLevel"))[9]);
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"), "Retrying the terminal result cannot create a second match or ticket.");
-            Assert.AreEqual(ticketsBeforeChoice + 1, (long)Read(game, "TicketBalance"));
+            Assert.AreEqual(4L + 2L, (long)Read(game, "TicketBalance"));
             Assert.IsTrue((bool)Invoke(game, "NextLevel"));
             Assert.AreEqual(2, Read(Read(game, "Sim"), "LevelIndex"), "The successor follows the reordered campaign rather than numeric stable-ID order.");
+        }
+
+        // These ticket-settlement tests only need a running Tower Defense mode. Camioneros' live config is now a horizontal
+        // kitchen level that needs a real phone layout, so they use a copy of it in its former serpentine form.
+        private object SerpentineCamionerosConfig()
+        {
+            Type configType = Runtime("TowerDefenseLevelConfig");
+            object live = Resources.Load("TowerDefense/Camioneros-PlazaDeMayo", configType);
+            Assert.IsNotNull(live);
+            object config = UnityEngine.Object.Instantiate((UnityEngine.Object)live);
+            Put(config, "freeConstruction", false);
+            Put(config, "routeKind", Enum.ToObject(Runtime("TowerDefenseRouteKind"), 0));
+            Type routeType = Runtime("TowerDefenseRouteGeometryConfig");
+            object route = Activator.CreateInstance(routeType);
+            routeType.GetField("RowCount").SetValue(route, 3);
+            routeType.GetField("SegmentLengths").SetValue(route, new[] { 3.8f, 3.8f, 3.8f });
+            routeType.GetField("CorridorWidth").SetValue(route, .9f);
+            routeType.GetField("RowSpacing").SetValue(route, 1.8f);
+            routeType.GetField("PlayableBounds").SetValue(route, new Rect(-3.3f, -4.7f, 6.6f, 9.4f));
+            routeType.GetField("TurnSegments").SetValue(route, 16);
+            Put(config, "route", route);
+            return config;
         }
 
         [Test]
@@ -388,13 +409,12 @@ namespace HayChoriYPaty.Tests
         {
             object game = NewGame(Json(NewLegacySave(9, null, Tickets(4))));
             Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
             object campaign = Read(game, "Sim");
 
             Type configType = Runtime("TowerDefenseLevelConfig");
-            object config = Resources.Load("TowerDefense/Camioneros-PlazaDeMayo", configType);
-            Assert.IsNotNull(config);
-            config = UnityEngine.Object.Instantiate((UnityEngine.Object)config); // keep the shared asset's 120-fan target intact
+            object config = SerpentineCamionerosConfig(); // a copy: keeps the shared asset's 120-fan target intact
             Put(config, "totalFanCount", 10);
             object route = Read(config, "Route");
             Type geometryType = Runtime("TowerDefenseRouteGeometry");
@@ -408,9 +428,12 @@ namespace HayChoriYPaty.Tests
                 Read(campaign, "WorkerCountsByRole"), Read(campaign, "TicketWorkerCountsByRole"), Read(campaign, "Coins")
             });
             Invoke(mode, "Begin");
+            Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
+            Put(mode, "coins", 500); // 2026-11-24: Camioneros opens with 50 coins; this test is about the settlement, not the opening purse.
             Assert.IsTrue((bool)Invoke(game, "TryHireTowerDefense", mode, Role(roleType, "Cocacolero"), 0));
             for (int n = 0; n < 10; n++)
                 Assert.IsTrue((bool)Invoke(mode, "TrySpawnFan", new[] {4}, new[] {1}));
+            Invoke(mode, "Step", .01f); // The earliest possible completed order now has a positive wait.
             for (int n = 0; n < 200 && (int)Read(mode, "ServedFans") < 10; n++) { InvokeAny(mode, "DeliverWithinServiceRanges"); Invoke(mode, "Step", .25f); }
             Put(mode, "elapsed", 500f); // No inherited 380-second terminal or history clamp.
             Invoke(mode, "Step", .5f);
@@ -418,14 +441,21 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(10, Read(mode, "ServedFans"));
             Assert.AreEqual("Finished", Read(mode, "Phase").ToString());
 
+            ForceFigurita(2);
             Assert.IsTrue((bool)Invoke(game, "ExitTowerDefenseRound", mode));
             Assert.Greater((float)Read(campaign, "Elapsed"), 380f);
             Assert.AreEqual(0f, Read(campaign, "TimeRemaining"));
-            Assert.IsTrue((bool)Read(game, "HasPendingChulengo"), "A terminal victory must use the common victory settlement, not the abandoned-attempt path.");
-            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
+            Assert.IsFalse((bool)Read(game, "HasPendingChulengo"), "Plan D: a Tower Defense victory pays tickets, not a Chulengo.");
+            // A terminal victory uses the common settlement: ~8:20 of play = 3 tickets ×1 (común), not the abandon path.
+            Assert.AreEqual(4L + 3L, (long)Read(game, "TicketBalance"));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual(1L, ((long[])Field(stats, "winsByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
+            Assert.AreEqual(10, ((int[])Field(stats, "towerDefenseBestOrdersByLevel"))[9]);
+            Assert.Greater(((int[])Field(stats, "towerDefenseBestMillisecondsByLevel"))[9], 0,
+                "The first Defense win records completed orders and total simulation time.");
+            Assert.LessOrEqual((int)Field(persistedMatch, "recordsReached"), 3,
+                "The additive TD ranking mark must not exceed the existing bounded record counter.");
             Invoke(mode, "Stop");
         }
 
@@ -436,8 +466,9 @@ namespace HayChoriYPaty.Tests
         {
             object game = NewGame(Json(NewLegacySave(9, null, Tickets(4))));
             Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
-            object config = Resources.Load("TowerDefense/Camioneros-PlazaDeMayo", Runtime("TowerDefenseLevelConfig"));
+            object config = SerpentineCamionerosConfig();
             object route = Read(config, "Route");
             object geometry = Runtime("TowerDefenseRouteGeometry").GetMethod("Generate", PublicStatic).Invoke(null, new[] {route});
             Vector2 first = (Vector2)Invoke(config, "WorkZonePosition", geometry, 0);
@@ -450,18 +481,124 @@ namespace HayChoriYPaty.Tests
             object fan = ((System.Collections.IList)Read(mode, "Fans"))[0];
             object follower = Read(fan, "RouteFollower");
             Invoke(follower, "Advance", (float)Read(follower, "TotalDistance") / (float)Read(follower, "Speed") + .1f);
+            Put(mode, "elapsed", 200f); // 3:20 of active play before the escape
             Invoke(mode, "Step", .01f);
             Assert.IsTrue((bool)Read(mode, "HasLost"));
+            ForceFigurita(4); // brillante ×2
             if (entry == "OnApplicationPause") InvokeAny(game, entry, true);
             else Assert.IsTrue((bool)Invoke(game, entry, mode));
+            // Plan D (2026-12-06): a finished Defense pays tickets even when not every fan was served.
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(1L, Field(tickets, "lastTowerDefenseBaseTickets"));
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"), "The result credits the 1 whole ticket (×1).");
+            Assert.That((long)Field(tickets, "towerDefenseCarryMilliseconds"), Is.InRange(50000L, 51000L));
+            Assert.IsFalse((bool)Field(tickets, "lastTowerDefenseWon"));
             object stats = Field(Field(game, "save"), "statistics");
             Assert.AreEqual("Lost", Read(Read(game, "Sim"), "Phase").ToString());
+            Assert.AreEqual(0, ((int[])Field(stats, "towerDefenseBestOrdersByLevel"))[9]);
+            Assert.Greater(((int[])Field(stats, "towerDefenseBestMillisecondsByLevel"))[9], 0,
+                "A terminal Defense loss still enters the ranking with zero completed orders and its elapsed time.");
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
             Assert.AreEqual(0L, Field(stats, "abandons"));
             Assert.AreEqual(9, Read(game, "UnlockedLevel"));
             Assert.IsFalse((bool)Invoke(game, "ProcessRoundResult"));
             Assert.AreEqual(1L, ((long[])Field(stats, "lossesByLevel"))[9]);
+            Assert.AreEqual(4L + 1L, (long)Read(game, "TicketBalance"), "A retried close cannot pay twice.");
             Invoke(mode, "Stop");
+        }
+
+        [Test]
+        public void AbandonedDefenseEarnsNoTicketsAndKeepsTheCarriedTime()
+        {
+            object ledger = Tickets(4);
+            Put(ledger, "towerDefenseCarryMilliseconds", 100000L);
+            object game = NewGame(Json(NewLegacySave(9, null, ledger)));
+            Assert.IsTrue((bool)Invoke(game, "SelectLevel", 9));
+            MarketPermitFixture.Provide(game);
+            Assert.IsTrue((bool)Invoke(game, "TryStartTowerDefenseRound"));
+            object config = SerpentineCamionerosConfig();
+            object route = Read(config, "Route");
+            object geometry = Runtime("TowerDefenseRouteGeometry").GetMethod("Generate", PublicStatic).Invoke(null, new[] {route});
+            Vector2 first = (Vector2)Invoke(config, "WorkZonePosition", geometry, 0);
+            Vector2 second = (Vector2)Invoke(config, "WorkZonePosition", geometry, 1);
+            object mode = Activator.CreateInstance(Runtime("TowerDefenseGameMode"), new object[]
+                {config, Read(game, "Balance"), route, .02f, first, second});
+            Invoke(mode, "Begin");
+            Assert.IsTrue((bool)Invoke(game, "AttachTowerDefenseRuntime", mode));
+            Put(mode, "elapsed", 400f);
+            Invoke(mode, "Step", .01f);
+            Assert.AreEqual("Playing", Read(mode, "Phase").ToString());
+            Assert.IsTrue((bool)Invoke(game, "ExitTowerDefenseRound", mode));
+            object tickets = Field(Field(game, "save"), "tickets");
+            Assert.AreEqual(4L, (long)Read(game, "TicketBalance"), "Leaving a Defense mid-run pays nothing.");
+            Assert.AreEqual(100000L, Field(tickets, "towerDefenseCarryMilliseconds"), "The carried time stays for a finished run.");
+            Invoke(mode, "Stop");
+        }
+
+        [TestCase(0L, 149999L, 2, 0L, 0L, 149999L)]
+        [TestCase(100000L, 60000L, 2, 1L, 1L, 10000L)]
+        [TestCase(0L, 468000L, 3, 3L, 5L, 18000L)]
+        [TestCase(0L, 310000L, 3, 2L, 3L, 10000L)]
+        [TestCase(0L, 468000L, 4, 3L, 6L, 18000L)]
+        [TestCase(149999L, 1L, 4, 1L, 2L, 0L)]
+        [TestCase(0L, 468000L, 6, 3L, 9L, 18000L)]
+        [TestCase(0L, 468000L, 2, 3L, 3L, 18000L)]
+        [TestCase(0L, 150000L, 3, 1L, 2L, 0L)] // a result saved by the previous ×1,5 build still rounds up
+        public void TowerDefenseTicketsCountActiveTimeCarryTheRemainderAndMultiplyByAWholeFigurita(long carry, long active, int numerator,
+            long expectedBase, long expectedAwarded, long expectedCarry)
+        {
+            object[] args = { carry, active, numerator, 0L, 0L, 0L };
+            Assert.IsTrue((bool)Runtime("StreetTowerDefenseTickets").GetMethod("TryCompute", PublicStatic).Invoke(null, args));
+            Assert.AreEqual(expectedBase, args[3]);
+            Assert.AreEqual(expectedAwarded, args[4]);
+            Assert.AreEqual(expectedCarry, args[5]);
+        }
+
+        [TestCase(-1L, 0L, 2)]
+        [TestCase(150000L, 0L, 2)]
+        [TestCase(0L, -5L, 2)]
+        [TestCase(0L, 1000L, 5)]
+        public void TowerDefenseTicketsRejectCorruptInputs(long carry, long active, int numerator)
+        {
+            object[] args = { carry, active, numerator, 0L, 0L, 0L };
+            Assert.IsFalse((bool)Runtime("StreetTowerDefenseTickets").GetMethod("TryCompute", PublicStatic).Invoke(null, args));
+        }
+
+        [Test]
+        public void FiguritaOddsAreSeventyTwentyTenWholeMultipliersNeverBelowOne()
+        {
+            Type tickets = Runtime("StreetTowerDefenseTickets");
+            Assert.AreEqual(3, tickets.GetProperty("FiguritaCount", PublicStatic).GetValue(null));
+            int[] numerators = new int[3], weights = new int[3];
+            for (int i = 0; i < 3; i++)
+            {
+                numerators[i] = (int)tickets.GetMethod("FiguritaNumerator", PublicStatic).Invoke(null, new object[] { i });
+                weights[i] = (int)tickets.GetMethod("FiguritaWeightPercent", PublicStatic).Invoke(null, new object[] { i });
+            }
+            CollectionAssert.AreEqual(new[] { 4, 6, 8 }, numerators, "Numerators over 2: ×2, ×3, ×4 (2026-12-07, a pedido).");
+            CollectionAssert.AreEqual(new[] { 70, 20, 10 }, weights);
+            Assert.AreEqual(480, numerators[0] * weights[0] + numerators[1] * weights[1] + numerators[2] * weights[2], "Average numerator 4,8 over 2 = ×2,4.");
+            for (int i = 0; i < 200; i++)
+                Assert.Contains((int)tickets.GetMethod("DrawFiguritaNumerator", PublicStatic).Invoke(null, null), numerators);
+            MethodInfo format = tickets.GetMethod("FormatMultiplier", PublicStatic);
+            Assert.AreEqual("×1", format.Invoke(null, new object[] { 2 }), "COBRAR (no figurita) still credits ×1.");
+            Assert.AreEqual("×2", format.Invoke(null, new object[] { 4 }));
+            Assert.AreEqual("×3", format.Invoke(null, new object[] { 6 }));
+            Assert.AreEqual("×4", format.Invoke(null, new object[] { 8 }));
+            Assert.AreEqual("×1,5", format.Invoke(null, new object[] { 3 }), "A result saved by the previous build keeps its multiplier.");
+            CollectionAssert.AreEqual(new[] { 4, 8 }, (int[])tickets.GetMethod("OtherFiguritaNumerators", PublicStatic).Invoke(null, new object[] { 6 }));
+            Assert.IsTrue((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 2 }), "The plain ×1 result stays valid.");
+            Assert.IsTrue((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 3 }));
+            Assert.IsFalse((bool)tickets.GetMethod("IsValidNumerator", PublicStatic).Invoke(null, new object[] { 5 }));
+        }
+
+        [Test]
+        public void LedgerRejectsACarryOfAWholeTicketOrMore()
+        {
+            object ledger = Tickets(0);
+            Assert.IsTrue((bool)Invoke(ledger, "IsValid"));
+            Put(ledger, "towerDefenseCarryMilliseconds", 150000L);
+            Assert.IsFalse((bool)Invoke(ledger, "IsValid"));
         }
 
         [Test]
@@ -525,6 +662,7 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Invoke(game, "TryRedeemTicketWorker", role, operationId));
             Assert.AreEqual(2L, Read(game, "TicketBalance"));
             Assert.AreEqual(1L, Invoke(game, "PendingTicketWorkers", role));
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
 
             Assert.AreEqual(baselineWorkers + 1, Invoke(sim, "WorkerCount", role),
@@ -533,6 +671,44 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual(3L, Read(game, "TicketTotalSpent"));
             Assert.AreEqual(0L, Invoke(game, "PendingTicketWorkers", role));
             Assert.IsNotNull(persistedJson, "The eligible attempt and reservation consumption are durably saved.");
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(false, true, true)]
+        [TestCase(true, false, false)]
+        [TestCase(true, true, false)]
+        public void RankIncludesFirstAndReplayWinsWithOrWithoutTicketWorkers(bool replay, bool ticketWorker, bool resume)
+        {
+            const int level = 5, milliseconds = 132347;
+            var wins = new long[15];
+            if (replay) wins[level] = 1;
+            var pending = new long[5];
+            if (ticketWorker) pending[0] = 1;
+            object game = NewGame(Json(NewLegacySave(10, wins, Tickets(0, ticketWorker ? 3 : 0, pending))));
+            SelectLevel(game, level);
+            Assert.AreEqual(replay, Read(game, "IsReplayingCompletedLevel"));
+            if (!replay) MarketPermitFixture.Provide(game);
+            object sim = Read(game, "Sim"), role = Role(roleType, "Parrillero");
+            int baseline = (int)Invoke(sim, "WorkerCount", role);
+            Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
+            Assert.AreEqual(baseline + (ticketWorker ? 1 : 0), Invoke(sim, "WorkerCount", role));
+            Assert.AreEqual(0L, Invoke(game, "PendingTicketWorkers", role));
+            object clock = Field(sim, "levelRankingClock");
+            Assert.IsNotNull(clock, "Every successful start starts the ranking clock.");
+            if (resume)
+            {
+                InvokeAny(game, "RecordBackgroundTime", true);
+                Put(game, "backgroundSinceUtc", (DateTime?)DateTime.UtcNow.AddSeconds(-2));
+                InvokeAny(game, "RecordBackgroundTime", false);
+                Assert.AreSame(clock, Field(sim, "levelRankingClock"));
+                Assert.Greater((float)Read(game, "PendingBackgroundCatchUpSeconds"), 1f);
+            }
+            // Inject a measured final handoff; use the real campaign settlement and Chulengo to save the record.
+            Put(sim, "rankedWinningMilliseconds", milliseconds);
+            ForgeTerminalResult(game, "Won");
+            Assert.IsTrue((bool)Invoke(game, "TryCollectVictoryReward"));
+            Assert.AreEqual(milliseconds, Invoke(game, "LevelRankingBestMilliseconds", level));
+            Assert.AreEqual(milliseconds, Field(persistedMatch, "levelRankingMilliseconds"));
         }
 
         [Test]
@@ -571,6 +747,7 @@ namespace HayChoriYPaty.Tests
                 object sim = Read(game, "Sim");
                 int[] costs = new int[5];
                 for (int role = 0; role < costs.Length; role++) costs[role] = (int)Invoke(sim, "HireCostForRole", Enum.ToObject(roleType, role));
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Invoke(game, "TryStartRound"), "Eligible campaign level index " + level);
                 int baselineParrilleros = level == 6 ? 2 : 1;
                 Assert.AreEqual(baselineParrilleros + 1, Invoke(sim, "WorkerCount", Role(roleType, "Parrillero")));
@@ -592,6 +769,7 @@ namespace HayChoriYPaty.Tests
             object role = Role(roleType, "ParrilleroPremium");
             Assert.IsTrue((bool)Invoke(game, "TryRedeemTicketWorker", role, Invoke(game, "TicketRedemptionOperationId", role)));
             SelectLevel(game, 4);
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Invoke(game, "TryStartRound"));
             Assert.AreEqual(1L, Invoke(game, "PendingTicketWorkers", role));
             Assert.AreEqual(3L, Read(game, "TicketTotalSpent"));

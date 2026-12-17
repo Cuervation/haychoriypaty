@@ -10,16 +10,16 @@ Sprite:
   m_Name: heat
   m_Rect:
     serializedVersion: 2
-    x: 224
-    y: 184
-    width: 627
-    height: 1196
+    x: 154.47546
+    y: 126.890564
+    width: 432.3934
+    height: 824.7887
   m_Offset: {x: 0, y: 0}
   m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 100
+  m_PixelsToUnits: 68.962265
   m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 0
-  m_PackingTag:
+  m_PackingTag: 
   m_RenderDataKey:
     e8be478c6e27047abb71ba6562b00ad4: 21300000
   m_AtlasTags: []
@@ -111,14 +111,14 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 224
-      y: 184
-      width: 627
-      height: 1196
+      x: 154.47546
+      y: 126.890564
+      width: 432.3934
+      height: 824.7887
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 537.5, z: 100, w: 782}
+    uvTransform: {x: 68.962265, y: 370.67218, z: 68.962265, w: 539.2849}
     downscaleMultiplier: 1
   m_AtlasRD:
     serializedVersion: 4
@@ -207,16 +207,16 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 224
-      y: 184
-      width: 627
-      height: 1196
+      x: 154.47546
+      y: 126.890564
+      width: 432.3934
+      height: 824.7887
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 537.5, z: 100, w: 782}
+    uvTransform: {x: 68.962265, y: 370.67218, z: 68.962265, w: 539.2849}
     downscaleMultiplier: 1
   m_PhysicsShape: []
   m_Bones: []
   m_ScriptableObjects: []
-  m_SpriteID:
+  m_SpriteID: 

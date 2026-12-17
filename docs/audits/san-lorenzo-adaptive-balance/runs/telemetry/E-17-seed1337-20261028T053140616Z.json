@@ -1,0 +1,2924 @@
+{
+    "matchId": "E-17-seed1337-20261028T053140616Z",
+    "phase": "E",
+    "scenario": "E",
+    "strategy": "BalancedRoleFirst",
+    "decisionBeforeMatch": "Isolated one-factor comparison: discount only the first paid hire per specialty by 25%, rounded up to a $5 multiple; free starters do not consume the discount; seed=1337.",
+    "startedUtc": "2026-10-28T05:31:40.6193630Z",
+    "completedUtc": "2026-10-28T05:36:10.7143110Z",
+    "unityVersion": "6000.6.3f1",
+    "result": "Lost",
+    "finalWorkerStates": "P0:Cooking:2;P2:ToStation:1;P0:Handoff:1;P1:Cooking:2;P2:ToTable:1;P-1:Idle:4;P0:ToStation:1;P4:ToCounter:1;P3:Cooking:1;P1:Handoff:1;P2:ToGrill:1",
+    "finalKitchenState": "P0:Cooked:Table=41;P1:Cooked:Table=44;P5:Cooked:Table=4;P3:Cooked:Table=20;P6:Cooked:Table=12;P2:Cooked:Table=7;P1:Cooked:Carried=1;P4:Cooked:Carried=1;P4:Cooked:Table=12;P0:Cooked:Carried=1;P2:Cooked:Carried=1;P1:Cooking:Grill=2;P0:Cooking:Grill=2;P3:Cooking:Grill=1;P2:Raw:Grill=1",
+    "complete": true,
+    "attempt": 17,
+    "seed": 1337,
+    "startingCoins": 250,
+    "coinsEarned": 6051,
+    "coinsSpent": 5075,
+    "coinsRemaining": 1226,
+    "initialParrilleros": 1,
+    "initialMozos": 1,
+    "initialPremium": 0,
+    "initialCocacoleros": 0,
+    "initialFerneteros": 0,
+    "finalParrilleros": 4,
+    "finalPremium": 3,
+    "finalCocacoleros": 3,
+    "finalFerneteros": 2,
+    "finalMozos": 4,
+    "finalSpeedLevel": 9,
+    "timeScale": 1.0,
+    "openingSpeed": 1.0,
+    "elapsedGameSeconds": 270.0,
+    "remainingSeconds": 0.0,
+    "customersAttended": 140,
+    "ordersCompleted": 137,
+    "moneyRemainingCents": 302550,
+    "goals": [
+        230,
+        175,
+        110,
+        95,
+        205,
+        90,
+        115
+    ],
+    "delivered": [
+        176,
+        137,
+        98,
+        85,
+        155,
+        86,
+        97
+    ],
+    "shortfalls": [
+        54,
+        38,
+        12,
+        10,
+        50,
+        4,
+        18
+    ],
+    "fixedMarketStock": [
+        230,
+        435,
+        175,
+        175,
+        110,
+        95,
+        205,
+        115,
+        90,
+        90
+    ],
+    "marketConsumedUnits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        86,
+        86
+    ],
+    "idleWorkerSecondsByRole": [
+        18.879548740776954,
+        236.18770359098562,
+        0.13059320417232811,
+        316.74478030749015,
+        213.3085354132636
+    ],
+    "hireAndSpeedActions": [
+        "t=1.0s HIRE Mozo cost=$45 (first-paid discount; base temporarily 55->45)",
+        "t=6.0s HIRE Parrillero cost=$35 (first-paid discount; base temporarily 45->35)",
+        "t=11.0s HIRE ParrilleroPremium cost=$45 (first-paid discount; base temporarily 55->45)",
+        "t=16.0s HIRE Cocacolero cost=$35 (first-paid discount; base temporarily 45->35)",
+        "t=21.0s HIRE Fernetero cost=$40 (first-paid discount; base temporarily 50->40)",
+        "t=26.0s SPEED->1 cost=$40",
+        "t=31.0s SPEED->2 cost=$80",
+        "t=36.0s SPEED->3 cost=$120",
+        "t=46.0s HIRE Mozo cost=$140",
+        "t=56.0s HIRE Parrillero cost=$115",
+        "t=71.0s HIRE Cocacolero cost=$115",
+        "t=81.0s HIRE ParrilleroPremium cost=$140",
+        "t=86.0s HIRE Fernetero cost=$125",
+        "t=96.0s HIRE Mozo cost=$275",
+        "t=106.0s HIRE Parrillero cost=$225",
+        "t=121.0s HIRE Cocacolero cost=$225",
+        "t=136.0s HIRE ParrilleroPremium cost=$275",
+        "t=146.0s SPEED->4 cost=$160",
+        "t=156.0s SPEED->5 cost=$240",
+        "t=171.0s SPEED->6 cost=$360",
+        "t=186.0s SPEED->7 cost=$520",
+        "t=206.0s SPEED->8 cost=$720",
+        "t=236.0s SPEED->9 cost=$1000"
+    ],
+    "decisions": [
+        {
+            "elapsedGameSeconds": 1.000239610671997,
+            "action": "HIRE_MOZO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 250,
+            "quotedCostBeforeDiscount": 55,
+            "cost": 45,
+            "coinsAfter": 205,
+            "discountBaseOriginal": 55,
+            "discountBaseAdjusted": 45,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                1
+            ],
+            "workersAfter": [
+                1,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 6.000521659851074,
+            "action": "HIRE_PARRILLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 205,
+            "quotedCostBeforeDiscount": 45,
+            "cost": 35,
+            "coinsAfter": 170,
+            "discountBaseOriginal": 45,
+            "discountBaseAdjusted": 35,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersBefore": [
+                1,
+                0,
+                0,
+                0,
+                2
+            ],
+            "workersAfter": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 11.000629425048828,
+            "action": "HIRE_PARRILLEROPREMIUM",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 180,
+            "quotedCostBeforeDiscount": 55,
+            "cost": 45,
+            "coinsAfter": 135,
+            "discountBaseOriginal": 55,
+            "discountBaseAdjusted": 45,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersBefore": [
+                2,
+                0,
+                0,
+                0,
+                2
+            ],
+            "workersAfter": [
+                2,
+                0,
+                1,
+                0,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 16.000709533691406,
+            "action": "HIRE_COCACOLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 140,
+            "quotedCostBeforeDiscount": 45,
+            "cost": 35,
+            "coinsAfter": 105,
+            "discountBaseOriginal": 45,
+            "discountBaseAdjusted": 35,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "workersBefore": [
+                2,
+                0,
+                1,
+                0,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                0,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 21.000713348388672,
+            "action": "HIRE_FERNETERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 142,
+            "quotedCostBeforeDiscount": 50,
+            "cost": 40,
+            "coinsAfter": 102,
+            "discountBaseOriginal": 50,
+            "discountBaseAdjusted": 40,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                4,
+                1,
+                1,
+                2,
+                0,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                4,
+                1,
+                1,
+                2,
+                0,
+                0
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                0,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 26.000831604003906,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 151,
+            "quotedCostBeforeDiscount": 40,
+            "cost": 40,
+            "coinsAfter": 111,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                0,
+                6,
+                2,
+                1,
+                3,
+                2,
+                0
+            ],
+            "deliveredAfter": [
+                0,
+                6,
+                2,
+                1,
+                3,
+                2,
+                0
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 31.000951766967773,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 194,
+            "quotedCostBeforeDiscount": 80,
+            "cost": 80,
+            "coinsAfter": 114,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                2,
+                8,
+                2,
+                2,
+                6,
+                5,
+                0
+            ],
+            "deliveredAfter": [
+                2,
+                8,
+                2,
+                2,
+                6,
+                5,
+                0
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 36.001163482666016,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 182,
+            "quotedCostBeforeDiscount": 120,
+            "cost": 120,
+            "coinsAfter": 62,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                2,
+                8,
+                3,
+                3,
+                8,
+                8,
+                0
+            ],
+            "deliveredAfter": [
+                2,
+                8,
+                3,
+                3,
+                8,
+                8,
+                0
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 41.00163269042969,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 99,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 99,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                2,
+                8,
+                4,
+                3,
+                11,
+                9,
+                0
+            ],
+            "deliveredAfter": [
+                2,
+                8,
+                4,
+                3,
+                11,
+                9,
+                0
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "elapsedGameSeconds": 46.00185012817383,
+            "action": "HIRE_MOZO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 154,
+            "quotedCostBeforeDiscount": 140,
+            "cost": 140,
+            "coinsAfter": 14,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                3,
+                8,
+                5,
+                4,
+                11,
+                9,
+                4
+            ],
+            "deliveredAfter": [
+                3,
+                8,
+                5,
+                4,
+                11,
+                9,
+                4
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                2
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 51.002017974853516,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 65,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 65,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                5,
+                8,
+                6,
+                5,
+                12,
+                9,
+                6
+            ],
+            "deliveredAfter": [
+                5,
+                8,
+                6,
+                5,
+                12,
+                9,
+                6
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                2,
+                1,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 56.00230407714844,
+            "action": "HIRE_PARRILLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 121,
+            "quotedCostBeforeDiscount": 115,
+            "cost": 115,
+            "coinsAfter": 6,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                6,
+                8,
+                6,
+                6,
+                15,
+                11,
+                6
+            ],
+            "deliveredAfter": [
+                6,
+                8,
+                6,
+                6,
+                15,
+                11,
+                6
+            ],
+            "workersBefore": [
+                2,
+                1,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 61.002601623535156,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 60,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 60,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                8,
+                8,
+                7,
+                7,
+                17,
+                12,
+                6
+            ],
+            "deliveredAfter": [
+                8,
+                8,
+                7,
+                7,
+                17,
+                12,
+                6
+            ],
+            "workersBefore": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 66.0033187866211,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 97,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 97,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                9,
+                10,
+                8,
+                7,
+                18,
+                12,
+                7
+            ],
+            "deliveredAfter": [
+                9,
+                10,
+                8,
+                7,
+                18,
+                12,
+                7
+            ],
+            "workersBefore": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 71.00336456298828,
+            "action": "HIRE_COCACOLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 148,
+            "quotedCostBeforeDiscount": 115,
+            "cost": 115,
+            "coinsAfter": 33,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                11,
+                11,
+                9,
+                8,
+                18,
+                12,
+                9
+            ],
+            "deliveredAfter": [
+                11,
+                11,
+                9,
+                8,
+                18,
+                12,
+                9
+            ],
+            "workersBefore": [
+                3,
+                1,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 76.0037612915039,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 101,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 101,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                13,
+                11,
+                9,
+                9,
+                21,
+                14,
+                10
+            ],
+            "deliveredAfter": [
+                13,
+                11,
+                9,
+                9,
+                21,
+                14,
+                10
+            ],
+            "workersBefore": [
+                3,
+                2,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                1,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 81.00382232666016,
+            "action": "HIRE_PARRILLEROPREMIUM",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 206,
+            "quotedCostBeforeDiscount": 140,
+            "cost": 140,
+            "coinsAfter": 66,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                15,
+                11,
+                10,
+                10,
+                21,
+                16,
+                17
+            ],
+            "deliveredAfter": [
+                15,
+                11,
+                10,
+                10,
+                21,
+                16,
+                17
+            ],
+            "workersBefore": [
+                3,
+                2,
+                1,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                1,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 86.0040054321289,
+            "action": "HIRE_FERNETERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 155,
+            "quotedCostBeforeDiscount": 125,
+            "cost": 125,
+            "coinsAfter": 30,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                18,
+                11,
+                12,
+                11,
+                21,
+                16,
+                23
+            ],
+            "deliveredAfter": [
+                18,
+                11,
+                12,
+                11,
+                21,
+                16,
+                23
+            ],
+            "workersBefore": [
+                3,
+                2,
+                2,
+                1,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                2,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 91.0043716430664,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 144,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 144,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                20,
+                14,
+                13,
+                12,
+                23,
+                19,
+                26
+            ],
+            "deliveredAfter": [
+                20,
+                14,
+                13,
+                12,
+                23,
+                19,
+                26
+            ],
+            "workersBefore": [
+                3,
+                2,
+                2,
+                2,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                2,
+                3
+            ]
+        },
+        {
+            "elapsedGameSeconds": 96.00437927246094,
+            "action": "HIRE_MOZO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 284,
+            "quotedCostBeforeDiscount": 275,
+            "cost": 275,
+            "coinsAfter": 9,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                21,
+                18,
+                15,
+                14,
+                30,
+                22,
+                26
+            ],
+            "deliveredAfter": [
+                21,
+                18,
+                15,
+                14,
+                30,
+                22,
+                26
+            ],
+            "workersBefore": [
+                3,
+                2,
+                2,
+                2,
+                3
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 101.00460815429688,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 132,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 132,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                26,
+                21,
+                16,
+                15,
+                36,
+                24,
+                27
+            ],
+            "deliveredAfter": [
+                26,
+                21,
+                16,
+                15,
+                36,
+                24,
+                27
+            ],
+            "workersBefore": [
+                3,
+                2,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                3,
+                2,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 106.00491333007813,
+            "action": "HIRE_PARRILLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 243,
+            "quotedCostBeforeDiscount": 225,
+            "cost": 225,
+            "coinsAfter": 18,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                29,
+                26,
+                18,
+                17,
+                40,
+                24,
+                28
+            ],
+            "deliveredAfter": [
+                29,
+                26,
+                18,
+                17,
+                40,
+                24,
+                28
+            ],
+            "workersBefore": [
+                3,
+                2,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 111.0052719116211,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 118,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 118,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                32,
+                28,
+                20,
+                19,
+                42,
+                24,
+                31
+            ],
+            "deliveredAfter": [
+                32,
+                28,
+                20,
+                19,
+                42,
+                24,
+                31
+            ],
+            "workersBefore": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 116.00554656982422,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 223,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 223,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                36,
+                28,
+                20,
+                20,
+                48,
+                27,
+                32
+            ],
+            "deliveredAfter": [
+                36,
+                28,
+                20,
+                20,
+                48,
+                27,
+                32
+            ],
+            "workersBefore": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 121.00581359863281,
+            "action": "HIRE_COCACOLERO",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 306,
+            "quotedCostBeforeDiscount": 225,
+            "cost": 225,
+            "coinsAfter": 81,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                40,
+                28,
+                21,
+                22,
+                51,
+                27,
+                34
+            ],
+            "deliveredAfter": [
+                40,
+                28,
+                21,
+                22,
+                51,
+                27,
+                34
+            ],
+            "workersBefore": [
+                4,
+                2,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 126.00605773925781,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 196,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 196,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                44,
+                29,
+                24,
+                24,
+                53,
+                28,
+                36
+            ],
+            "deliveredAfter": [
+                44,
+                29,
+                24,
+                24,
+                53,
+                28,
+                36
+            ],
+            "workersBefore": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 131.007080078125,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 248,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 248,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                47,
+                34,
+                24,
+                25,
+                53,
+                28,
+                36
+            ],
+            "deliveredAfter": [
+                47,
+                34,
+                24,
+                25,
+                53,
+                28,
+                36
+            ],
+            "workersBefore": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 136.00735473632813,
+            "action": "HIRE_PARRILLEROPREMIUM",
+            "reason": "Hire the first affordable unmet role target under frozen BalancedRoleFirst priority order; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 297,
+            "quotedCostBeforeDiscount": 275,
+            "cost": 275,
+            "coinsAfter": 22,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                47,
+                35,
+                26,
+                27,
+                53,
+                28,
+                36
+            ],
+            "deliveredAfter": [
+                47,
+                35,
+                26,
+                27,
+                53,
+                28,
+                36
+            ],
+            "workersBefore": [
+                4,
+                3,
+                2,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 141.0076141357422,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 142,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 142,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                51,
+                35,
+                29,
+                29,
+                55,
+                31,
+                36
+            ],
+            "deliveredAfter": [
+                51,
+                35,
+                29,
+                29,
+                55,
+                31,
+                36
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 146.00787353515625,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 232,
+            "quotedCostBeforeDiscount": 160,
+            "cost": 160,
+            "coinsAfter": 72,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                51,
+                37,
+                32,
+                31,
+                55,
+                32,
+                38
+            ],
+            "deliveredAfter": [
+                51,
+                37,
+                32,
+                31,
+                55,
+                32,
+                38
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 151.008056640625,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 165,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 165,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                56,
+                37,
+                33,
+                34,
+                57,
+                33,
+                38
+            ],
+            "deliveredAfter": [
+                56,
+                37,
+                33,
+                34,
+                57,
+                33,
+                38
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 156.00808715820313,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 282,
+            "quotedCostBeforeDiscount": 240,
+            "cost": 240,
+            "coinsAfter": 42,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                59,
+                39,
+                35,
+                36,
+                59,
+                35,
+                40
+            ],
+            "deliveredAfter": [
+                59,
+                39,
+                35,
+                36,
+                59,
+                35,
+                40
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 161.0084228515625,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 197,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 197,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                61,
+                46,
+                36,
+                39,
+                60,
+                37,
+                45
+            ],
+            "deliveredAfter": [
+                61,
+                46,
+                36,
+                39,
+                60,
+                37,
+                45
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 166.00872802734375,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 283,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 283,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                65,
+                49,
+                37,
+                42,
+                61,
+                37,
+                45
+            ],
+            "deliveredAfter": [
+                65,
+                49,
+                37,
+                42,
+                61,
+                37,
+                45
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 171.00885009765625,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 397,
+            "quotedCostBeforeDiscount": 360,
+            "cost": 360,
+            "coinsAfter": 37,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                67,
+                51,
+                38,
+                45,
+                65,
+                37,
+                49
+            ],
+            "deliveredAfter": [
+                67,
+                51,
+                38,
+                45,
+                65,
+                37,
+                49
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 176.00885009765625,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 245,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 245,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                69,
+                54,
+                41,
+                47,
+                69,
+                42,
+                56
+            ],
+            "deliveredAfter": [
+                69,
+                54,
+                41,
+                47,
+                69,
+                42,
+                56
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 181.0089874267578,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 435,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 435,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                74,
+                56,
+                44,
+                49,
+                74,
+                46,
+                60
+            ],
+            "deliveredAfter": [
+                74,
+                56,
+                44,
+                49,
+                74,
+                46,
+                60
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 186.0092010498047,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 580,
+            "quotedCostBeforeDiscount": 520,
+            "cost": 520,
+            "coinsAfter": 60,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                79,
+                64,
+                45,
+                50,
+                80,
+                46,
+                64
+            ],
+            "deliveredAfter": [
+                79,
+                64,
+                45,
+                50,
+                80,
+                46,
+                64
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 191.0094757080078,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 229,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 229,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                83,
+                66,
+                51,
+                51,
+                83,
+                48,
+                68
+            ],
+            "deliveredAfter": [
+                83,
+                66,
+                51,
+                51,
+                83,
+                48,
+                68
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 196.00979614257813,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 457,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 457,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                87,
+                72,
+                54,
+                54,
+                92,
+                53,
+                69
+            ],
+            "deliveredAfter": [
+                87,
+                72,
+                54,
+                54,
+                92,
+                53,
+                69
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 201.00987243652344,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 660,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 660,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                89,
+                76,
+                59,
+                59,
+                98,
+                54,
+                72
+            ],
+            "deliveredAfter": [
+                89,
+                76,
+                59,
+                59,
+                98,
+                54,
+                72
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 206.0101318359375,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 800,
+            "quotedCostBeforeDiscount": 720,
+            "cost": 720,
+            "coinsAfter": 80,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                94,
+                79,
+                64,
+                60,
+                99,
+                55,
+                75
+            ],
+            "deliveredAfter": [
+                94,
+                79,
+                64,
+                60,
+                99,
+                55,
+                75
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 211.01023864746094,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 228,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 228,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                101,
+                86,
+                67,
+                60,
+                101,
+                57,
+                77
+            ],
+            "deliveredAfter": [
+                101,
+                86,
+                67,
+                60,
+                101,
+                57,
+                77
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 216.0106201171875,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 399,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 399,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                108,
+                89,
+                70,
+                63,
+                103,
+                59,
+                80
+            ],
+            "deliveredAfter": [
+                108,
+                89,
+                70,
+                63,
+                103,
+                59,
+                80
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 221.01092529296875,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 596,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 596,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                115,
+                91,
+                73,
+                67,
+                104,
+                63,
+                83
+            ],
+            "deliveredAfter": [
+                115,
+                91,
+                73,
+                67,
+                104,
+                63,
+                83
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 226.01138305664063,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 823,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 823,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                121,
+                95,
+                74,
+                70,
+                112,
+                70,
+                84
+            ],
+            "deliveredAfter": [
+                121,
+                95,
+                74,
+                70,
+                112,
+                70,
+                84
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 231.0115203857422,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 959,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 959,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                123,
+                101,
+                79,
+                72,
+                114,
+                71,
+                84
+            ],
+            "deliveredAfter": [
+                123,
+                101,
+                79,
+                72,
+                114,
+                71,
+                84
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 236.0118865966797,
+            "action": "SPEED_UPGRADE",
+            "reason": "Buy the next legal speed upgrade selected by the frozen BalancedRoleFirst policy; the normal UI affordability gate is satisfied.",
+            "alternativeConsidered": "Defer this action and save for the next lower-priority role or speed upgrade; rejected because the current priority is affordable.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 1191,
+            "quotedCostBeforeDiscount": 1000,
+            "cost": 1000,
+            "coinsAfter": 191,
+            "discountBaseOriginal": -1,
+            "discountBaseAdjusted": -1,
+            "actionSucceeded": true,
+            "deliveredBefore": [
+                132,
+                104,
+                79,
+                75,
+                124,
+                77,
+                86
+            ],
+            "deliveredAfter": [
+                132,
+                104,
+                79,
+                75,
+                124,
+                77,
+                86
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 241.0133056640625,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 368,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 368,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                144,
+                104,
+                79,
+                78,
+                127,
+                79,
+                92
+            ],
+            "deliveredAfter": [
+                144,
+                104,
+                79,
+                78,
+                127,
+                79,
+                92
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 246.01358032226563,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 555,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 555,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                149,
+                112,
+                81,
+                79,
+                133,
+                84,
+                92
+            ],
+            "deliveredAfter": [
+                149,
+                112,
+                81,
+                79,
+                133,
+                84,
+                92
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 251.0137939453125,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 664,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 664,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                154,
+                120,
+                83,
+                80,
+                134,
+                84,
+                93
+            ],
+            "deliveredAfter": [
+                154,
+                120,
+                83,
+                80,
+                134,
+                84,
+                93
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 256.0142517089844,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 851,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 851,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                156,
+                127,
+                88,
+                85,
+                138,
+                85,
+                93
+            ],
+            "deliveredAfter": [
+                156,
+                127,
+                88,
+                85,
+                138,
+                85,
+                93
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 261.0142822265625,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 1001,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 1001,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                158,
+                130,
+                98,
+                85,
+                143,
+                85,
+                93
+            ],
+            "deliveredAfter": [
+                158,
+                130,
+                98,
+                85,
+                143,
+                85,
+                93
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        },
+        {
+            "elapsedGameSeconds": 266.0143737792969,
+            "action": "WAIT_SAVE",
+            "reason": "Wait/save: no unmet target in the fixed strategy priority order is currently affordable, or all planned targets are complete; retain cash instead of buying an off-policy role.",
+            "alternativeConsidered": "Do not buy a lower-priority role or speed upgrade while the planned priority is unaffordable/complete.",
+            "strategyPriority": "Mozo>Parrillero>Premium>Cocacolero>Fernetero; then speed",
+            "coinsBefore": 1134,
+            "quotedCostBeforeDiscount": 0,
+            "cost": 0,
+            "coinsAfter": 1134,
+            "discountBaseOriginal": 0,
+            "discountBaseAdjusted": 0,
+            "actionSucceeded": false,
+            "deliveredBefore": [
+                168,
+                133,
+                98,
+                85,
+                150,
+                86,
+                96
+            ],
+            "deliveredAfter": [
+                168,
+                133,
+                98,
+                85,
+                150,
+                86,
+                96
+            ],
+            "workersBefore": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ],
+            "workersAfter": [
+                4,
+                3,
+                3,
+                2,
+                4
+            ]
+        }
+    ],
+    "observations": [
+        {
+            "elapsedGameSeconds": 30.000404357910156,
+            "timeRemaining": 239.99960327148438,
+            "expectedObservationInterval": 30.000404357910156,
+            "delivered": [
+                2,
+                7,
+                2,
+                2,
+                5,
+                4,
+                0
+            ],
+            "waitingOrdersByProduct": [
+                18,
+                9,
+                16,
+                13,
+                20,
+                16,
+                24
+            ],
+            "coins": 172,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P4:Cooked:Carried=1;P4:Cooked:Table=12;P5:Cooked:Carried=1;P5:Cooked:Table=45;P6:Cooked:Table=12;P0:Cooked:Table=7;P1:Cooked:Carried=1;P2:Cooked:Table=1;P1:Cooked:Table=1;P0:Cooked:Carried=1;P3:Raw:Grill=1;P1:Raw:Grill=1",
+            "workerStates": "P0:Deposit:1;P2:ToStation:1;P1:Handoff:1;P1:ToGrill:1;P3:ToGrill:1;P4:ToCounter:1;P5:ToCounter:1",
+            "workersByRole": "Parrillero:Deposit=1;Mozo:ToStation=1;Mozo:Handoff=1;Parrillero:ToGrill=1;ParrilleroPremium:ToGrill=1;Cocacolero:ToCounter=1;Fernetero:ToCounter=1",
+            "idleWorkerSecondsByRole": [
+                0.009926955797709525,
+                0.00038517575012519956,
+                0.001958956941962242,
+                0.0007096230110619217,
+                29.21501046649064
+            ]
+        },
+        {
+            "elapsedGameSeconds": 60.000118255615234,
+            "timeRemaining": 209.9998779296875,
+            "expectedObservationInterval": 29.999713897705078,
+            "delivered": [
+                8,
+                8,
+                7,
+                6,
+                17,
+                12,
+                6
+            ],
+            "waitingOrdersByProduct": [
+                13,
+                15,
+                11,
+                15,
+                15,
+                12,
+                25
+            ],
+            "coins": 48,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P5:Cooked:Table=45;P6:Cooked:Table=12;P0:Cooked:Table=14;P1:Cooked:Table=14;P4:Cooked:Table=12;P3:Cooked:Carried=1;P0:Cooking:Grill=2;P1:Cooking:Grill=1;P2:Cooking:Grill=1",
+            "workerStates": "P0:Cooking:2;P1:ToStation:1;P-1:Idle:2;P1:Cooking:1;P2:Cooking:1;P4:ToStation:1;P3:ToCounter:1",
+            "workersByRole": "Parrillero:Cooking=3;Mozo:ToStation=1;Mozo:Idle=1;ParrilleroPremium:Cooking=1;Cocacolero:ToStation=1;Fernetero:Idle=1;Mozo:ToCounter=1",
+            "idleWorkerSecondsByRole": [
+                0.024080768023850396,
+                0.0020618197740986943,
+                0.005922888405621052,
+                17.96650249999948,
+                76.3394334736222
+            ]
+        },
+        {
+            "elapsedGameSeconds": 90.00012969970703,
+            "timeRemaining": 179.9998779296875,
+            "expectedObservationInterval": 30.000011444091797,
+            "delivered": [
+                20,
+                14,
+                13,
+                12,
+                23,
+                19,
+                26
+            ],
+            "waitingOrdersByProduct": [
+                18,
+                20,
+                10,
+                15,
+                22,
+                9,
+                10
+            ],
+            "coins": 144,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P5:Cooked:Table=45;P0:Cooked:Table=20;P1:Cooked:Table=25;P4:Cooked:Table=12;P6:Cooked:Table=12;P3:Cooked:Carried=1;P2:Cooked:Carried=1;P1:Cooked:Carried=1;P0:Cooking:Grill=1;P1:Cooking:Grill=1",
+            "workerStates": "P1:Deposit:1;P-1:Idle:6;P0:Cooking:1;P2:Deposit:1;P1:Pickup:1;P1:Cooking:1;P3:ToTable:1",
+            "workersByRole": "Parrillero:Deposit=1;Mozo:Idle=2;Parrillero:Cooking=2;ParrilleroPremium:Deposit=1;Cocacolero:Idle=2;Fernetero:Idle=2;Mozo:Pickup=1;ParrilleroPremium:ToTable=1",
+            "idleWorkerSecondsByRole": [
+                0.042452409223187715,
+                3.833088393759681,
+                0.017077834432711825,
+                40.01422477242886,
+                116.10830991590046
+            ]
+        },
+        {
+            "elapsedGameSeconds": 120.00000762939453,
+            "timeRemaining": 150.0,
+            "expectedObservationInterval": 29.9998779296875,
+            "delivered": [
+                39,
+                28,
+                21,
+                22,
+                50,
+                27,
+                33
+            ],
+            "waitingOrdersByProduct": [
+                24,
+                14,
+                16,
+                27,
+                9,
+                13,
+                15
+            ],
+            "coins": 289,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P5:Cooked:Table=45;P0:Cooked:Table=21;P1:Cooked:Table=32;P6:Cooked:Carried=1;P6:Cooked:Table=12;P4:Cooked:Carried=1;P4:Cooked:Table=12;P2:Cooked:Table=2;P0:Cooked:Carried=1;P3:Cooked:Carried=1;P2:Cooking:Grill=1;P1:Cooking:Grill=2;P0:Cooking:Grill=2",
+            "workerStates": "P1:Cooking:2;P0:ToStation:2;P0:Handoff:1;P0:Cooking:2;P2:Cooking:1;P4:Handoff:1;P5:ToStation:1;P6:Handoff:1;P3:ToTable:1;P-1:Idle:2",
+            "workersByRole": "Parrillero:Cooking=4;Mozo:ToStation=2;Mozo:Handoff=1;ParrilleroPremium:Cooking=1;Cocacolero:Handoff=2;Fernetero:ToStation=1;ParrilleroPremium:ToTable=1;Fernetero:Idle=1;Mozo:Idle=1",
+            "idleWorkerSecondsByRole": [
+                0.06024551429436542,
+                5.8998490725352895,
+                0.025097973324591294,
+                86.13014063439914,
+                139.2291550419468
+            ]
+        },
+        {
+            "elapsedGameSeconds": 150.00021362304688,
+            "timeRemaining": 119.99978637695313,
+            "expectedObservationInterval": 30.000205993652344,
+            "delivered": [
+                54,
+                37,
+                33,
+                34,
+                57,
+                33,
+                38
+            ],
+            "waitingOrdersByProduct": [
+                14,
+                17,
+                5,
+                17,
+                7,
+                13,
+                19
+            ],
+            "coins": 155,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P5:Cooked:Table=45;P0:Cooked:Table=29;P1:Cooked:Table=47;P6:Cooked:Table=12;P4:Cooked:Table=12;P0:Cooked:Carried=3;P2:Cooked:Table=2;P1:Cooked:Carried=1;P3:Cooked:Carried=1;P2:Cooking:Grill=1;P0:Cooking:Grill=2;P3:Cooking:Grill=1",
+            "workerStates": "P0:Deposit:1;P0:ToCounter:2;P0:Cooking:2;P3:Cooking:1;P4:ToStation:1;P-1:Idle:6;P1:ToTable:1;P2:Cooking:1;P3:ToTable:1",
+            "workersByRole": "Parrillero:Deposit=1;Mozo:ToCounter=2;Parrillero:Cooking=2;ParrilleroPremium:Cooking=2;Cocacolero:ToStation=1;Fernetero:Idle=2;Mozo:Idle=2;Parrillero:ToTable=1;Cocacolero:Idle=2;ParrilleroPremium:ToTable=1",
+            "idleWorkerSecondsByRole": [
+                0.08568829350406304,
+                75.96035088639474,
+                0.0464452451269608,
+                136.59372050486854,
+                185.99954169031116
+            ]
+        },
+        {
+            "elapsedGameSeconds": 180.00003051757813,
+            "timeRemaining": 89.99996948242188,
+            "expectedObservationInterval": 29.99981689453125,
+            "delivered": [
+                72,
+                56,
+                44,
+                49,
+                74,
+                46,
+                59
+            ],
+            "waitingOrdersByProduct": [
+                14,
+                22,
+                14,
+                11,
+                14,
+                6,
+                12
+            ],
+            "coins": 418,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P0:Cooked:Table=45;P5:Cooked:Table=44;P1:Cooked:Table=47;P2:Cooked:Table=7;P4:Cooked:Table=12;P6:Cooked:Carried=1;P6:Cooked:Table=12;P0:Cooked:Carried=2;P3:Cooked:Table=1;P3:Cooked:Carried=1;P2:Cooking:Grill=1;P0:Cooking:Grill=2;P1:Cooking:Grill=1;P3:Cooking:Grill=1;P0:Raw:Grill=1",
+            "workerStates": "P0:Cooking:2;P0:Pickup:1;P1:ToStation:1;P1:Cooking:1;P3:Cooking:1;P4:ToStation:2;P-1:Idle:2;P0:ToCounter:2;P0:ToGrill:1;P2:Cooking:1;P6:Handoff:1;P3:ToTable:1",
+            "workersByRole": "Parrillero:Cooking=3;Mozo:Pickup=1;Mozo:ToStation=1;ParrilleroPremium:Cooking=2;Cocacolero:ToStation=2;Fernetero:Idle=2;Mozo:ToCounter=2;Parrillero:ToGrill=1;Cocacolero:Handoff=1;ParrilleroPremium:ToTable=1",
+            "idleWorkerSecondsByRole": [
+                6.719311443303013,
+                108.8859338000475,
+                0.06290618618368171,
+                180.6960270567506,
+                212.42393033122062
+            ]
+        },
+        {
+            "elapsedGameSeconds": 210.00003051757813,
+            "timeRemaining": 59.999969482421875,
+            "expectedObservationInterval": 30.0,
+            "delivered": [
+                100,
+                85,
+                66,
+                60,
+                101,
+                57,
+                76
+            ],
+            "waitingOrdersByProduct": [
+                29,
+                15,
+                11,
+                14,
+                13,
+                14,
+                10
+            ],
+            "coins": 201,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P0:Cooked:Table=44;P1:Cooked:Table=45;P5:Cooked:Table=33;P3:Cooked:Table=8;P6:Cooked:Carried=1;P6:Cooked:Table=12;P4:Cooked:Table=12;P2:Cooked:Table=2;P2:Cooked:Carried=1;P0:Cooked:Carried=1;P3:Cooking:Grill=1;P1:Cooking:Grill=1;P0:Cooking:Grill=2;P1:Raw:Grill=1;P2:Raw:Grill=1;P3:Raw:Grill=1",
+            "workerStates": "P0:Cooking:2;P2:ToCounter:1;P0:ToCounter:1;P1:Cooking:1;P3:Cooking:1;P6:ToCounter:1;P5:ToStation:1;P1:Pickup:1;P1:ToGrill:1;P-1:Idle:3;P3:ToGrill:1;P2:ToStation:1;P2:ToGrill:1",
+            "workersByRole": "Parrillero:Cooking=3;Mozo:ToCounter=2;ParrilleroPremium:Cooking=1;Cocacolero:ToCounter=1;Fernetero:ToStation=1;Mozo:Pickup=1;Parrillero:ToGrill=1;Cocacolero:Idle=2;ParrilleroPremium:ToGrill=2;Fernetero:Idle=1;Mozo:ToStation=1",
+            "idleWorkerSecondsByRole": [
+                16.72813025963842,
+                141.69492462996277,
+                0.08572231416474096,
+                227.27800164581276,
+                212.91953027495765
+            ]
+        },
+        {
+            "elapsedGameSeconds": 240.00009155273438,
+            "timeRemaining": 29.999908447265625,
+            "expectedObservationInterval": 30.00006103515625,
+            "delivered": [
+                142,
+                104,
+                79,
+                77,
+                127,
+                78,
+                92
+            ],
+            "waitingOrdersByProduct": [
+                28,
+                31,
+                22,
+                8,
+                18,
+                8,
+                4
+            ],
+            "coins": 334,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P0:Cooked:Table=42;P1:Cooked:Table=48;P5:Cooked:Carried=1;P5:Cooked:Table=11;P3:Cooked:Table=8;P6:Cooked:Table=12;P2:Cooked:Table=7;P4:Cooked:Table=12;P0:Cooked:Carried=3;P3:Cooked:Carried=2;P2:Cooked:Carried=1;P0:Cooking:Grill=1;P0:Raw:Grill=1",
+            "workerStates": "P0:Deposit:2;P1:ToStation:1;P0:Handoff:1;P0:Cooking:1;P3:ToTable:2;P-1:Idle:3;P5:ToCounter:1;P3:Pickup:1;P4:ToStation:1;P0:ToStation:1;P0:ToGrill:1;P2:ToTable:1",
+            "workersByRole": "Parrillero:Deposit=2;Mozo:ToStation=2;Mozo:Handoff=1;Parrillero:Cooking=1;ParrilleroPremium:ToTable=3;Cocacolero:Idle=2;Fernetero:ToCounter=1;Mozo:Pickup=1;Cocacolero:ToStation=1;Fernetero:Idle=1;Parrillero:ToGrill=1",
+            "idleWorkerSecondsByRole": [
+                17.002922805055277,
+                185.08407235142658,
+                0.10031699956743978,
+                264.24933028480154,
+                213.2938836629619
+            ]
+        },
+        {
+            "elapsedGameSeconds": 270.0,
+            "timeRemaining": 0.0,
+            "expectedObservationInterval": 29.999908447265625,
+            "delivered": [
+                176,
+                137,
+                98,
+                85,
+                155,
+                86,
+                97
+            ],
+            "waitingOrdersByProduct": [
+                28,
+                23,
+                11,
+                7,
+                23,
+                3,
+                9
+            ],
+            "coins": 1226,
+            "customers": 21,
+            "kitchenByProductStateLocation": "P0:Cooked:Table=41;P1:Cooked:Table=44;P5:Cooked:Table=4;P3:Cooked:Table=20;P6:Cooked:Table=12;P2:Cooked:Table=7;P1:Cooked:Carried=1;P4:Cooked:Carried=1;P4:Cooked:Table=12;P0:Cooked:Carried=1;P2:Cooked:Carried=1;P1:Cooking:Grill=2;P0:Cooking:Grill=2;P3:Cooking:Grill=1;P2:Raw:Grill=1",
+            "workerStates": "P0:Cooking:2;P2:ToStation:1;P0:Handoff:1;P1:Cooking:2;P2:ToTable:1;P-1:Idle:4;P0:ToStation:1;P4:ToCounter:1;P3:Cooking:1;P1:Handoff:1;P2:ToGrill:1",
+            "workersByRole": "Parrillero:Cooking=4;Mozo:ToStation=2;Mozo:Handoff=2;ParrilleroPremium:ToTable=1;Cocacolero:Idle=2;Fernetero:Idle=2;Cocacolero:ToCounter=1;ParrilleroPremium:Cooking=1;ParrilleroPremium:ToGrill=1",
+            "idleWorkerSecondsByRole": [
+                18.879548740776954,
+                236.18770359098562,
+                0.13059320417232811,
+                316.74478030749015,
+                213.3085354132636
+            ]
+        }
+    ]
+}

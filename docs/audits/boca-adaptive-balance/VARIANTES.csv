@@ -1,0 +1,6 @@
+variant,phase,level_index,goals_by_id,opening_cash,duration_seconds,free_normal_parrilleros,free_mozos,free_premium,speed_multiplier,seeds,strategy,status,notes
+ORIGINAL,A,8,"275|195|120|110|225|100|125",250,300,1,0,0,1.00,"3101|4211|6131|7711",TBD,NOT_RUN,"Seeds A elegidas para no duplicar B-E; estrategia se preregistra antes de A1."
+REFERENCE,B,8,"275|195|120|110|225|100|125",250,300,1,0,0,1.00,"1337|407|2026|7717",TBD,NOT_RUN,"Política se fija tras A4."
+FREE_MOZO,C,8,"275|195|120|110|225|100|125",250,300,1,1,0,1.00,"1337|407|2026|7717",TBD,NOT_RUN,"Mozo gratis sin desplazar tier de pago."
+EXTRA_CASH,D,8,"275|195|120|110|225|100|125",450,300,1,0,0,1.00,"1337|407|2026|7717",TBD,NOT_RUN,"+$200; sin Mozo inicial."
+EXTRA_PARRILLERO,E,8,"275|195|120|110|225|100|125",250,300,2,0,0,1.00,"1337|407|2026|7717",TBD,NOT_RUN,"Dos Parrilleros gratis; tier de pago preservado."

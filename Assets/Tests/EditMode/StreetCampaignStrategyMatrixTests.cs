@@ -178,11 +178,13 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("Won", Get(sim, "Phase").ToString(), "Use an actual simulation victory, not a mocked settlement.");
             Call(market, "SettleAttempt", sim);
             object nextLevel = NewSimulation(balance, 1);
-            Call(market, "GrantFirstUnlockStockBonus", nextLevel, true);
-            long missingStockCost = (long)Call(market, "MinimumPurchaseCostCents", nextLevel);
+            // Plan C (2026-12-05): no unlock allowance; the $1.000 opening wallet plus the 35 % payout
+            // must cover Chicago's stock and its $100 + $100 permits.
+            long missingStockCost = (long)Call(market, "MinimumPurchaseCostCents", nextLevel)
+                + (long)Call(market, "PreparationPermitsTotalCents", 1);
             long availableBalance = (long)Get(market, "BalanceCents");
             Assert.GreaterOrEqual(availableBalance, missingStockCost,
-                "Fresh L1 win must fund L2 restock without a loan. Available cents=" + availableBalance + "; required cents=" + missingStockCost + ".");
+                "Fresh L1 win must fund L2 restock and permits without a loan. Available cents=" + availableBalance + "; required cents=" + missingStockCost + ".");
         }
     }
 }

@@ -1,0 +1,11 @@
+2026-12-01 ART · Motorola Edge 60 Fusion, Android 17 · APK f38d115 idéntica al candidato, 1220×2712.
+Perfil avanzado ya abierto. No se observó el tutorial nuevo. No se inyectó dinero ni se gastaron monedas del perfil: los toques de mejora usaron únicamente monedas de cada partida.
+1) Derrota 120/200 a 0:00; «Los hinchas se cansaron de esperar» y regreso a selector.
+2) Derrota 191/200 a 0:00 con más compras al principio. Se capturó Perfetto FrameTimeline por 35 s en esta partida.
+3) Victoria 200/200 con 0:33 restantes; a 0:50 se vio 140/200, 5 Parrilleros y velocidad ×1,80. Se pulsó «Cobrar $1.410» (premio base mostrado, sin multiplicar) y volvió al selector. No se comparó saldo/recibo de backend.
+Medición en intento 3: top -b -q -d 5 -n 13 -p PID, solo proceso del juego. Se apartaron las 2 primeras lecturas (inicial y corto intervalo de arranque, no comparables).
+%CPU de los 11 intervalos regulares (~55 s, escala de núcleo lógico): 135, 138, 142, 146, 145, 153, 155, 148, 148, 151, 152. Mín 135%, mediana 148%, máx 155%.
+PSS antes 1098065 kB y después 1113815 kB; RSS 1236349→1254049 kB, SWAP PSS 283→174 kB, dos instantáneas al inicio y en partida.
+Estado durante ambos puntos: USB powered=true, temperatura de batería 39,0 °C (valor 390), estado térmico Android 2. Carga 89%→90% con USB: no mide consumo ni permite inferir throttling o temperatura del SoC.
+Perfetto en intento 2: captura válida de 35 s (184633 bytes) sin coincidencias de nombre del paquete del juego en la capa/productor. Se observó All Boys antes/después en juego; no se atribuyeron frames. SurfaceFlinger --list mostró SurfaceView(BLAST), pero --latency no dio timestamps válidos y --timestats -dump no mostró una capa del paquete (ni con -maxlayers 1024). No se borraron ni activaron contadores globales y se quitaron los archivos propios temporales del dispositivo.
+No publicar raw traces ni nombres/estadísticas históricas de perfil. No se miden FPS/jank, CPU por hilo, GC, GPU, batería ni representatividad de otras gamas.

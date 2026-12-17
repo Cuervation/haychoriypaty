@@ -3,10 +3,22 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace HayChoriYPaty.Cloud
 {
+    /// <summary>Bounded, non-mutating information that may be displayed before manual recovery.</summary>
+    internal readonly struct LocalBackupPreview
+    {
+        internal readonly long? MarketBalanceCents;
+        internal readonly long? TicketBalance;
+        internal readonly int PendingCount;
+
+        internal LocalBackupPreview(long? marketBalanceCents, long? ticketBalance, int pendingCount)
+        { MarketBalanceCents = marketBalanceCents; TicketBalance = ticketBalance; PendingCount = pendingCount; }
+    }
+
     [Serializable] public sealed class PlayerCloudOperation
     {
         public string id, snapshot, payloadHash;
@@ -25,6 +37,9 @@ namespace HayChoriYPaty.Cloud
     /// <summary>One durable account snapshot + outbox. Never writes the unowned PlayerPrefs v4 key.</summary>
     public sealed class PlayerLocalRepository
     {
+        // Preview parsing is read-only and capped even if a concurrently modified file grows.
+        internal const int MaxBackupPreviewBytes = 16 * 1024 * 1024;
+        private const int MaxPendingOperations = 512;
         [Serializable] private sealed class CheckedFile { public string payload, hash; }
         private readonly string directory, path;
         public PlayerLocalState State { get; private set; }
@@ -32,7 +47,11 @@ namespace HayChoriYPaty.Cloud
         {
             if (string.IsNullOrWhiteSpace(uid)) throw new ArgumentException("UID required");
             directory = Path.Combine(root, "Accounts", Hash(uid)); path = Path.Combine(directory, "state.json");
-            State = File.Exists(path) ? Read(path) : new PlayerLocalState { uid = uid };
+            bool hasPrimary = File.Exists(path);
+            // A backup means this UID is not new. Do not auto-roll back to an older outbox.
+            if (!hasPrimary && File.Exists(path + ".bak"))
+                throw new InvalidDataException("Account file missing; recovery copy preserved");
+            State = hasPrimary ? Read(path) : new PlayerLocalState { uid = uid };
             if (State.uid != uid || State.schemaVersion != 1 || State.pending == null || State.acknowledgedRevision < 0)
                 throw new InvalidDataException("Invalid account envelope");
             for (int i = 0; i < State.pending.Count; i++)
@@ -61,6 +80,85 @@ namespace HayChoriYPaty.Cloud
                     throw new InvalidDataException("Invalid economy/inventory");
                 foreach (int units in save.market.stockUnits) if (units < 0) throw new InvalidDataException("Negative inventory");
             }
+        }
+
+        /// <summary>
+        /// Reads only the same UID's last-known-good copy for an explicit recovery preview.
+        /// This never repairs, promotes, creates, or modifies account data.
+        /// </summary>
+        internal static bool TryReadBackupPreview(string root, string uid, out LocalBackupPreview preview)
+        {
+            preview = default;
+            if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(uid)) return false;
+            try
+            {
+                string path = Path.Combine(root, "Accounts", Hash(uid), "state.json.bak");
+                byte[] bytes;
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    long initialLength = stream.Length;
+                    if (initialLength <= 0 || initialLength > MaxBackupPreviewBytes) return false;
+                    using (var buffer = new MemoryStream((int)initialLength))
+                    {
+                        byte[] chunk = new byte[8192];
+                        int read;
+                        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+                        {
+                            if (buffer.Length + read > MaxBackupPreviewBytes) return false;
+                            buffer.Write(chunk, 0, read);
+                        }
+                        if (stream.Length != initialLength || buffer.Length != initialLength) return false;
+                        bytes = buffer.ToArray();
+                    }
+                }
+
+                string json = new UTF8Encoding(false, true).GetString(bytes);
+                var record = JsonUtility.FromJson<CheckedFile>(json);
+                if (record == null || string.IsNullOrEmpty(record.payload) || record.hash != Hash(record.payload)) return false;
+                var state = NormalizeOptionalRecords(JsonUtility.FromJson<PlayerLocalState>(record.payload));
+                if (state == null || state.uid != uid || state.schemaVersion != 1 || state.acknowledgedRevision < 0 ||
+                    state.pending == null || state.pending.Count > MaxPendingOperations || state.snapshot == null ||
+                    state.acknowledgedRevision > long.MaxValue - state.pending.Count) return false;
+
+                ValidateSnapshot(state.snapshot);
+                var operationIds = new HashSet<string>(StringComparer.Ordinal);
+                for (int i = 0; i < state.pending.Count; i++)
+                {
+                    var operation = state.pending[i];
+                    if (operation == null || string.IsNullOrEmpty(operation.id) || !operationIds.Add(operation.id) ||
+                        string.IsNullOrEmpty(operation.snapshot) || operation.expectedRevision != state.acknowledgedRevision + i ||
+                        operation.payloadHash != Hash(operation.snapshot)) return false;
+                    ValidateSnapshot(operation.snapshot);
+                }
+                if (state.pending.Count > 0 && state.pending[state.pending.Count - 1].snapshot != state.snapshot) return false;
+
+                // The Unity DTO can synthesize zero-valued wallets for missing legacy fields.
+                // Read only the recorded amounts from their exact top-level objects.
+                var snapshot = JObject.Parse(state.snapshot, new JsonLoadSettings
+                {
+                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+                });
+                preview = new LocalBackupPreview(RecordedAmount(snapshot, "market", "balanceCents"),
+                    RecordedAmount(snapshot, "tickets", "balance"), state.pending.Count);
+                return true;
+            }
+            catch (Exception)
+            {
+                // Malformed or unreadable recovery data is not usable for preview; leave it untouched.
+                preview = default;
+                return false;
+            }
+        }
+        private static long? RecordedAmount(JObject snapshot, string wallet, string field)
+        {
+            if (!(snapshot[wallet] is JObject section)) return null;
+            JToken amount = section[field];
+            if (amount == null || amount.Type == JTokenType.Null) return null;
+            if (amount.Type != JTokenType.Integer)
+                throw new InvalidDataException("Invalid recorded balance");
+            long value = amount.Value<long>();
+            if (value < 0) throw new InvalidDataException("Negative recorded balance");
+            return value;
         }
         private static PlayerLocalState Read(string filename)
         {

@@ -1,0 +1,16 @@
+Unity 6000.6.3f1 | ART 2026-12-02 | checkout d492d53 + cambios locales
+La ronda normal completa es warmup, no una sesión sostenida. Los tres intentos no se suman.
+JOB 97d7e447bef546d08badb361648e38bf: FAIL fixture smoke, el puntero intentó cobrar antes de habilitarse el overlay.
+JOB 4dc591fd780c46e6a2b126bcd75e43cb: FAIL fixture primer intento mixto, All Boys pasó y no arrancó TD sin cámara.
+JOB 22adc4dec443480b86ffbdbb9cd22b67: FAIL por espera interna de 220 s; esperado Won/Lost, observado Playing. El requisito de 20 min queda BLOCKED.
+
+Lectura read-only del modo real en el último job: phase=Playing; elapsed=200.709 s; delivered=400; orders=159.
+Registros de la última corrida (UTC):
+START,1200,6000.6.3f1,Metal,720,1280,False,2026-12-02T22:19:49.0405220Z
+SCHEMA,ROUND|cycle|levelId|isWarmup|phase|activeWallSeconds|orders|deliveries|peakFans|crew|speed|simSeconds|four groups: count/sampleCount/P50/P95/P99/max/over50ms/over100ms/over1s (loop, main, gpu in ms; GC B/frame); MEM|stage|cycle|levelId|realtime|monoUsedB|allocatedB|reservedB|graphicsB|editorRssB
+CAMERA,True,True,5
+ENTER,0,0,2026-12-02T22:19:54.9042800Z
+ROUND,0,0,True,Won,43.796,81,200,0,15,9,45.25841,2753,2753,13.081,25.928,37.958,128.866,9,2,0,2753,2753,13.039,25.950,37.749,128.470,7,2,0,2753,2753,5.089,14.985,17.478,31.363,0,0,0,2753,2753,57007.000,116649.000,142333.000,604537.000,0,0,0
+MEM,selector,0,0,62.847,276742144,1064988511,10002665472,1277524694,3946848256
+ENTER,0,10,2026-12-02T22:20:51.0091390Z
+TD_ROSTER,51,5,50

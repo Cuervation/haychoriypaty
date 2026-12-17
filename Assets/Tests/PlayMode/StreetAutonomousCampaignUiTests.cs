@@ -63,6 +63,8 @@ namespace HayChoriYPaty.Tests
         private readonly List<string> decisionSequence = new List<string>();
         private readonly List<CampaignObservation> observations = new List<CampaignObservation>();
 
+        private FieldInfo tutorialRepeatMode;
+        private bool previousTutorialRepeat;
         private readonly TutorialPrefsGuard tutorialPrefs = new TutorialPrefsGuard();
 
         [UnitySetUp]
@@ -141,9 +143,12 @@ namespace HayChoriYPaty.Tests
             view = root.AddComponent(ViewType);
             if (TestContext.CurrentContext.Test.Name.StartsWith("OperationalSmoke_", StringComparison.Ordinal))
             {
-                // Avoid the intro transition, which intentionally clears a real tutorial marker.
-                Assert.IsTrue((bool)ViewType.GetField("RepeatLevelOneTutorialForTesting", StaticPrivate).GetRawConstantValue(),
-                    "This isolated smoke requires the current no-write tutorial override.");
+                if (TestContext.CurrentContext.Test.Name.StartsWith("OperationalSmoke_AllBoys_", StringComparison.Ordinal))
+                {
+                    tutorialRepeatMode = ViewType.GetField("RepeatTutorialsForTesting", StaticPrivate);
+                    previousTutorialRepeat = (bool)tutorialRepeatMode.GetValue(null);
+                    tutorialRepeatMode.SetValue(null, true);
+                }
                 ViewType.GetField("introActive", PrivateInstance).SetValue(view, false);
                 ViewType.GetField("hubActive", PrivateInstance).SetValue(view, true);
             }
@@ -155,6 +160,8 @@ namespace HayChoriYPaty.Tests
         public IEnumerator TearDown()
         {
             tutorialPrefs.Restore();
+            tutorialRepeatMode?.SetValue(null, previousTutorialRepeat);
+            tutorialRepeatMode = null;
             // Keep the production PlayerPrefs boot gate off until this test owner is destroyed.
             GameType.GetField("AllowEditorTestInitialization", StaticField).SetValue(null, false);
             if (root != null) UnityEngine.Object.Destroy(root);
@@ -195,14 +202,11 @@ namespace HayChoriYPaty.Tests
             yield return Click(InvokeViewRect("HubArtworkActionBounds", 200).center);
             Assert.IsTrue((bool)Get(view, "levelSelectActive"));
             yield return SelectLevelThroughUi(level);
+            yield return WaitForOperationalShutter();
+            Assert.IsFalse((bool)Get(view, "levelSelectActive"), "The visible card must leave the selector.");
             object sim = Get(game, "Sim");
             Assert.AreEqual(level, Get(sim, "LevelIndex"));
-            if (level == 0)
-            {
-                Assert.IsTrue((bool)Get(view, "levelOneTutorialActive"));
-                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
-            }
-            else
+            if (level != 0)
             {
                 Assert.IsTrue((bool)Get(view, "marketActive"));
                 object market = Get(game, "Market");
@@ -213,6 +217,17 @@ namespace HayChoriYPaty.Tests
                 }
                 Assert.IsTrue((bool)Get(game, "CanStartRound"));
                 yield return ClickMarket(InvokeViewRectNoArgs("MarketPlayBounds").center);
+                yield return WaitForOperationalShutter();
+            }
+            Assert.IsTrue(OperationalTransitionActive("RoundPriceBoardActive"), "The start action must open the price board.");
+            float startDeadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RoundPriceBoardActive") && Time.realtimeSinceStartup < startDeadline)
+                yield return null;
+            Assert.IsFalse(OperationalTransitionActive("RoundPriceBoardActive"), "The price board must complete its countdown.");
+            if (level == 0)
+            {
+                Assert.IsTrue((bool)Get(view, "levelOneTutorialActive"));
+                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
             }
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString());
             if (level >= 5 && (int)Get(sim, "MozoCount") == 0)
@@ -418,6 +433,7 @@ namespace HayChoriYPaty.Tests
                 extraParrilleros = 7; extraPremium = 8; extraCocacoleros = 8; extraFerneteros = 1; extraMozos = 8;
             }
 
+            if (levelIndex == 8) extraPremium = Math.Min(extraPremium, 3); // Boca admits at most 3 Parrilleros Premium (2026-12-08).
             yield return WaitForMenu();
             if (levelIndex == 0)
             {
@@ -427,6 +443,8 @@ namespace HayChoriYPaty.Tests
             }
             yield return Click(InvokeViewRect("HubArtworkActionBounds", 200).center); // Visible JUGAR hotspot on the current hub.
             yield return SelectLevelThroughUi(levelIndex);
+            yield return SettleSelectionShutter();
+            MarketPermitFixture.Provide(game, levelIndex); // Choosing the card re-prepares the attempt; keep the isolated permits in place.
 
             object sim = Get(game, "Sim"), market = Get(game, "Market");
             Assert.AreEqual(levelIndex, Get(sim, "LevelIndex"), "The UI card must select the requested club.");
@@ -434,14 +452,8 @@ namespace HayChoriYPaty.Tests
             object marketData = Get(market, "Data");
             long purchaseSpendBefore = (long)marketData.GetType().GetField("cumulativePurchaseSpendCents", PublicInstance).GetValue(marketData);
             string marketShot = "";
-            if (levelIndex == 0)
-            {
-                // All Boys starts directly (tutorial or immediate round); there is no separate Mercado screen.
-                if ((bool)Get(view, "levelOneTutorialActive"))
-                    yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
-                yield return null;
-            }
-            else
+            // All Boys has no Mercado screen; its selector action opens the price board directly.
+            if (levelIndex != 0)
             {
                 Assert.IsTrue((bool)Get(view, "marketActive"), "The selected level must be in its authentic Mercado screen.");
                 marketShot = prefix + "market.png";
@@ -454,11 +466,16 @@ namespace HayChoriYPaty.Tests
                     decisionSequence.Add("market:buy-missing:" + missingCost.ToString());
                     yield return new WaitForSecondsRealtime(.35f); // Honor the real market's purchase debounce.
                 }
-                Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "All objective ingredients must come from the authentic kit or Mercado.");
+                market = Get(game, "Market"); // A batch purchase replaces the Market instance; read the committed one.
+                Assert.IsTrue((bool)Call(market, "HasRequiredStock", sim), "All objective ingredients must come from the authentic kit or Mercado. " + MarketDiagnostics(market, sim));
                 Assert.IsTrue((bool)Get(game, "CanStartRound"), "Market stock gate should open only after required stock exists.");
                 if (missingCost > 0) yield return Capture(prefix + "market-restocked.png");
                 yield return ClickMarket(InvokeViewRectNoArgs("MarketPlayBounds").center);
             }
+            yield return SettleSelectionShutter(); // JUGAR PARTIDO closes the shutter before the price board starts.
+            FinishRoundPriceBoard();
+            if (levelIndex == 0 && (bool)Get(view, "levelOneTutorialActive"))
+                yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
             Assert.AreEqual("Playing", Get(sim, "Phase").ToString(), "JUGAR PARTIDO must start the real match through the UI.");
             int staffCoinsStarting = (int)Get(sim, "Coins"); // StartRound applies the real per-attempt opening balance here.
             yield return Capture(prefix + "start.png");
@@ -629,7 +646,9 @@ namespace HayChoriYPaty.Tests
 
                     if (Get(sim, "Phase").ToString() == "Ready" && levelIndex == 0)
                     {
-                        // All Boys has no Mercado screen: the tutorial (if shown) is skipped and the round starts directly.
+                        // All Boys has no Mercado screen: finish the selector shutter and price board first.
+                        yield return SettleSelectionShutter();
+                        FinishRoundPriceBoard();
                         if ((bool)Get(view, "levelOneTutorialActive"))
                             yield return Click(InvokeViewRectNoArgs("LevelOneTutorialSkipBounds").center);
                         yield return null;
@@ -1309,8 +1328,52 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)property.GetValue(view, null), "Timed out waiting for the genuine intro-to-hub transition.");
         }
 
+        private bool OperationalTransitionActive(string name)
+        {
+            PropertyInfo state = ViewType.GetProperty(name, PrivateInstance);
+            Assert.NotNull(state, "Transition state missing: " + name);
+            return (bool)state.GetValue(view);
+        }
+
+        private string MarketDiagnostics(object market, object sim)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("balance=").Append(Get(market, "BalanceCents")).Append(" message='").Append(Get(view, "marketMessage")).Append("'");
+            sb.Append(" needsPermits=").Append(GameType.GetProperty("NeedsPreparationPermits", PublicInstance | PrivateInstance).GetValue(game, null)).Append(" canPurchase=").Append(GameType.GetMethod("CanPurchaseIngredients", PrivateInstance).Invoke(game, null));
+            sb.Append(" missing=");
+            for (int id = 0; id < 10; id++) sb.Append(Call(market, "MissingPacks", sim, id)).Append(',');
+            return sb.ToString();
+        }
+
+        // Choosing a card opens the shutter transition (about 2 s); the destination only exists once it has finished.
+        private IEnumerator SettleSelectionShutter()
+        {
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RewardShutterActive") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+        }
+
+        // JUGAR shows a 3 s price board before the round is Playing; step it deterministically.
+        private void FinishRoundPriceBoard()
+        {
+            MethodInfo advance = ViewType.GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            Assert.NotNull(advance, "Price-board stepper moved; update the test locator.");
+            advance.Invoke(view, new object[] { 3f });
+            advance.Invoke(view, new object[] { .12f });
+        }
+
+        private IEnumerator WaitForOperationalShutter()
+        {
+            Assert.IsTrue(OperationalTransitionActive("RewardShutterActive"), "The real click must open the shutter transition.");
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (OperationalTransitionActive("RewardShutterActive") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(OperationalTransitionActive("RewardShutterActive"), "The shutter must finish before inspecting the destination.");
+        }
+
         private IEnumerator SelectLevelThroughUi(int levelIndex)
         {
+            MarketPermitFixture.Provide(game, levelIndex);
             float logicalHeight = (float)Get(view, "logicalCanvasHeight");
             Assert.Greater(logicalHeight, 0f, "Wait for responsive selector geometry before selecting a level.");
             float verticalScale = logicalHeight / 960f;

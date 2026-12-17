@@ -7,8 +7,8 @@ namespace HayChoriYPaty.Tests
 {
     public sealed class HubBackgroundMusicTests
     {
-        private const string ResourcePath = "Audio/Muchachos_16bit_20pct_mas_lento_LOOP";
-        private const string AssetPath = "Assets/Resources/Audio/Muchachos_16bit_20pct_mas_lento_LOOP.wav";
+        private const string ResourcePath = "Audio/dale_dale_san_lorenzo";
+        private const string AssetPath = "Assets/Resources/Audio/dale_dale_san_lorenzo.wav";
         private const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
 
         [Test]
@@ -18,7 +18,7 @@ namespace HayChoriYPaty.Tests
             Assert.NotNull(clip);
             Assert.AreEqual(2, clip.channels);
             Assert.AreEqual(32000, clip.frequency);
-            Assert.That(clip.length, Is.InRange(43f, 45f));
+            Assert.That(clip.length, Is.InRange(42f, 43f));
 
             var importer = AssetImporter.GetAtPath(AssetPath) as AudioImporter;
             Assert.NotNull(importer);
@@ -83,13 +83,11 @@ namespace HayChoriYPaty.Tests
             MethodInfo createIcon = view.GetMethod("CreateHubControlIconTexture", PrivateStatic);
             Assert.NotNull(iconKind);
             Assert.NotNull(createIcon);
-            Texture2D gear = null, music = null, muted = null;
+            Texture2D music = null, muted = null;
             try
             {
-                gear = (Texture2D)createIcon.Invoke(null, new[] { System.Enum.Parse(iconKind, "Settings") });
                 music = (Texture2D)createIcon.Invoke(null, new[] { System.Enum.Parse(iconKind, "Music") });
                 muted = (Texture2D)createIcon.Invoke(null, new[] { System.Enum.Parse(iconKind, "Muted") });
-                Assert.Greater(CountVisiblePixels(gear), 100, "The gear should render as a clear icon, not an empty control.");
                 Assert.Greater(CountVisiblePixels(music), 100, "The enabled speaker should render as a clear icon.");
                 Assert.Greater(CountVisiblePixels(muted), 100, "The muted speaker should render as a clear icon.");
 
@@ -105,7 +103,6 @@ namespace HayChoriYPaty.Tests
             }
             finally
             {
-                if (gear != null) Object.DestroyImmediate(gear);
                 if (music != null) Object.DestroyImmediate(music);
                 if (muted != null) Object.DestroyImmediate(muted);
             }

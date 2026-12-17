@@ -488,7 +488,28 @@ Durante los cuatro pasos, `StreetView.DrawLevelOneTutorial` coloca un dimmer neg
 - El tutorial de Floresta muestra `SIGUIENTE` en los cuatro pasos; el cuarto lo usa para iniciar. La clave local pasó a v2 para que el flujo corregido se muestre una vez a quienes ya habían terminado v1. La imagen de referencia no se incorpora como textura.
 - Se añadieron/actualizaron regresiones de manifiesto, cutout, CTA y replay. Unity 6000.6.3f1 en clon aislado importó los cinco PNG y compiló las asambleas de scripts/pruebas sin errores C# (PASS). Dos invocaciones CLI del Test Runner cerraron sin generar XML ni ejecutar pruebas identificables (BLOCKED: EditMode/PlayMode). Captura nueva de Game View: NOT_RUN. Sin APK ni instalación.
 
-## 2026-10-25 — Sándwiches inagotables en Vélez
+## 2026-12-10 — Mural de Argentinos, caja inicial y cartel de TD
+
+A pedido: mural nuevo de Argentinos dibujado entero como el de San Lorenzo (`muralFitWhole`); Argentinos arranca con $10 y solo 1 Parrillero (sin Cocacolero gratis); el cierre de Tower Defense con 0 tickets dice «NO GANASTE TICKETS, INTENTALO DE NUEVO». Detalle en [argentinos-juniors.md](features/argentinos-juniors.md) y [tower-defense.md](features/tower-defense.md).
+
+## 2026-12-09 — El stock se descarta al terminar un intento
+
+A pedido: ganar o perder un nivel normal descarta **todo** el stock comprado (antes solo lo entregado, así que perder rápido dejaba casi todo); abandonar mitad de partida también; la repetición de un nivel ya ganado no pide ni descuenta stock. Detalle y límite conocido (cierre/caída de la app) en [market-fridge.md](features/market-fridge.md).
+
+## 2026-12-09 — Argentinos y CGT, a pedido
+
+- **Argentinos (ID12):** 195 s, catálogo 0,1,4,6 (Chori, Paty, Coca, Cerveza), metas Chori 190 · Paty 130 · Coca 150 · Cerveza 150 (620), velocidad ×3,00; sin Bondiola, Vacío ni Fernet. Reemplaza las dos versiones anteriores del mismo día. Más tarde, a pedido, Argentinos pasa a **cocina pasiva** como Vélez más la cerveza («sin que los parrileros cocinen»): `IsRacingOrLaterLevel` excluye a ID12 (como a Huracán), sin Mozo ni tickets de trabajadores; plantel inicial 1 Parrillero + 1 Cocacolero; caja 500, contratos 70/70 y velocidad ×3,00 sin cambios.
+- **CGT (ID9):** Parrillero y Cocacolero cuestan $20 / $150 / $300 / $450 (1.ª a 4.ª compra; antes 20/50/100/180). La mejora de velocidad (9 compras, MAX ×1,90) cuesta $5 / $100 / $200 / $300 / $400 / $500 / $600 / $700 / $800 (antes la curva de All Boys 5…125).
+
+## 2026-12-09 — Fernet y Chicago como el resto de los niveles
+
+A pedido del usuario («todos los niveles deben funcionar igual»): (1) el Mercado vuelve a exigir los ingredientes del Fernet (8 + 9) antes de arrancar en los niveles donde se vende; una porción cuesta lo mismo que una de Vacío ($6,00); el servicio en mesa sigue sin consumir stock, como la Coca. (2) Nueva Chicago paga el 25 % común de permisos: $250 + $250 (antes $100 + $100 con el 10 %), así que nivel 2 pide $1.500 en total (stock $1.000 + permisos $500) en vez de ~$1.200. Se quitó `NuevaChicagoPermitSharePercent`. Huracán ya es un nivel normal (`IsBonusTrack` es siempre falso): el contrato `huracan-bonus-track.md` es histórico. Vélez ahora cuesta $825 de stock mínimo en el caso recuperado de teléfono (antes $375).
+
+## 2026-12-09 — Se quita la excepción de Vélez (sándwiches inagotables)
+
+A pedido del usuario, todos los niveles funcionan igual: Vélez (nivel 3) vuelve a reservar y consumir los ingredientes de Chori/Paty del Mercado y a exigirlos antes de arrancar. Se quitó `!UsesActiveCooks && LevelIndex == 2` del armado de la cocina y la omisión de los productos 0–3 en `StreetMarket.RequiredUnits`. Los modos Defensa conservan sus sándwiches ilimitados (contrato propio). Reemplaza la entrada del 2026-10-25 de abajo.
+
+## 2026-10-25 — Sándwiches inagotables en Vélez (reemplazada el 2026-12-09)
 
 Solo el nivel 3 (Vélez) repone cada sándwich de productos disponibles 0–3 en el mismo slot de mesa y evita reservar/consumir ingredientes del Mercado al preparar o entregar. El gate previo del Mercado deja de exigir ingredientes de sándwich en Vélez, pero sigue activo para otros productos; los demás niveles mantienen su stock finito. Se añadieron regresiones EditMode para stock vacío, reposición tras toma/entrega, exclusividad del nivel y gate de ingredientes. git diff --check pasó; Unity EditMode/compilación no ejecutadas. Sin APK, instalación, commit ni push.
 

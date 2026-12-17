@@ -1,0 +1,16 @@
+# Unity: recuperación tras cierre inesperado — 2026-12-02 ART
+
+**Punto 1 · PASS 4/4.** Se cortaron cuatro procesos reales de un Player Unity 6000.6.3f1 (macOS Intel, no Development, checkout `d492d53` con las correcciones locales) y se reabrió dos veces cada guardado. Son **4 cierres `SIGKILL` y 8 reaperturas**, con 12 PIDs distintos. [Trazas y snapshots sintéticos](evidencia/unity-recuperacion-proceso-2026-12-02.json) · [Correcciones Unity previas](unity-correcciones-2026-12-02.md).
+
+| Caso y punto de corte | Resultado comprobado en ambas reaperturas |
+| --- | --- |
+| **Camioneros:** desenlace natural ya calculado, antes de confirmar el guardado final. | **PASS.** Volvió a listo con el stock de inicio y 3 ventas del checkpoint aplicadas una sola vez a estadísticas. No apareció marca, resultado terminal, dinero, ticket ni acceso a Vélez. |
+| **Camioneros:** guardado final confirmado, antes de devolver el control a la partida. | **PASS.** Vélez abierto, una derrota y una única marca TD v2 de **32 pedidos / 111,2 segundos**. El mismo recibo local, stock, saldo y bonificación de reposición quedaron intactos; sin victoria ni ticket. |
+| **All Boys:** partida normal en curso, después de confirmar un checkpoint con ventas. | **PASS.** Recuperó stock consumido y conservó 3 ventas exactamente una vez. No transformó el intento en victoria o derrota ni dio marca, pago, ticket o desbloqueo. |
+| **All Boys:** victoria normal con el cobro del Chulengo confirmado, antes de volver al selector. | **PASS.** Se conservaron una victoria, una marca, un recibo con la misma identidad, **1 ticket**, el saldo y el acceso a Nueva Chicago. Un segundo intento de cobro fue rechazado al reabrir. |
+
+**Método.** Cada caso usó una cuenta ficticia y un directorio propio. Se ejecutaron la simulación/los comandos reales del juego y el repositorio local de producción; solo se aisló el inicio de sesión y se instrumentó la frontera de guardado. El proceso padre verificó PID, frontera y hash del archivo local antes de interrumpir exclusivamente a su proceso hijo. Las dos reaperturas leyeron el estado desde disco, no desde memoria, y compararon estadísticas, acceso, saldos, inventario y las identidades de las operaciones pendientes cuando correspondía. El presupuesto y stock del fixture normal no son una medición de balance; la navegación visual no fue el objeto del ensayo.
+
+**Incidentes del banco de pruebas, no del producto.** Los primeros binarios eran arm64 y macOS Intel los rechazó. El [selector de arquitectura de macOS de Unity](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityeditor/osxstandalone/userbuildsettings) produjo el ejecutable x86_64. En sandbox, AppKit abortó antes del arranque del juego; el relanzamiento acotado del Player desechable permitió ejecutar los cuatro casos.
+
+**Límites.** Esto prueba recuperación local y conservación de la cola de envío, no ACK/sincronización real de Firebase ni el cierre de proceso de Android. Se probaron cortes alrededor del guardado, no dentro de la operación atómica de reemplazo de archivo ni por pérdida de alimentación. No se usaron cuentas ni guardados reales, no se cambió el gameplay y esta tanda no generó ni instaló APK ni hizo commit, push o deploy.

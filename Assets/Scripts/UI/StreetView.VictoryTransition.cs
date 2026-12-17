@@ -13,7 +13,8 @@ namespace HayChoriYPaty
         {
             var sim = game != null && game.IsPlayerActive ? game.Sim : null;
             victoryTransition.Observe(sim, sim != null && sim.Phase == RoundPhase.Playing,
-                sim != null && sim.Phase == RoundPhase.Won, Time.unscaledTime);
+                // Plan D: a finished Tower Defense opens its own closing screen, not the match-won curtain.
+                sim != null && sim.Phase == RoundPhase.Won && !StreetSimulation.IsTowerDefenseLevel(sim.LevelIndex), Time.unscaledTime);
             if (sim == null || sim.Phase == RoundPhase.Ready || sim.Phase == RoundPhase.Lost)
                 victorySkipHeld = false;
         }

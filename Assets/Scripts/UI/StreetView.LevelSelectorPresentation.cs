@@ -7,7 +7,7 @@ namespace HayChoriYPaty
         private static readonly Color SelectorInk = new Color(.0015f, .006f, .023f);
         private readonly System.Collections.Generic.Dictionary<int, Texture2D> selectorCardSurfaces =
             new System.Collections.Generic.Dictionary<int, Texture2D>();
-        private Texture2D selectorAvailableBadge, selectorLockedBadge, selectorHeadingRay;
+        private Texture2D selectorHeadingRay;
         private GUIStyle selectorText;
         private Font selectorFont;
 
@@ -42,10 +42,8 @@ namespace HayChoriYPaty
             foreach (Texture2D texture in selectorCardSurfaces.Values)
                 if (texture != null) Destroy(texture);
             selectorCardSurfaces.Clear();
-            if (selectorAvailableBadge != null) Destroy(selectorAvailableBadge);
-            if (selectorLockedBadge != null) Destroy(selectorLockedBadge);
             if (selectorHeadingRay != null) Destroy(selectorHeadingRay);
-            selectorAvailableBadge = selectorLockedBadge = selectorHeadingRay = null;
+            selectorHeadingRay = null;
             selectorText = null;
         }
 
@@ -66,12 +64,27 @@ namespace HayChoriYPaty
                 float tileHeight = pavement.height * W / pavement.width;
                 for (float y = 0; y < height; y += tileHeight)
                     DrawSelectorRaw(new Rect(0, y, W, tileHeight), muralArt, pavement);
-                DrawSelectorRaw(new Rect(0, 0, W, 161f), muralArt,
-                    new Rect(0, 0, muralArt.width, 280f));
+                var header = new Rect(0, 0, W, 161f);
+                ClubVisualTheme theme = ClubVisualTheme.ForLevel(SelectorHeaderLevelId(game.IsLevelUnlocked));
+                if (PrepareGameplayMural(theme, out Rect source, out _) == StreetSceneLayout.MuralKind.Themed)
+                {
+                    float width = Mathf.Min(header.width, header.height * source.width / source.height);
+                    float side = (header.width - width) * .5f;
+                    if (side > .5f) DrawMuralSideWalls(header, side);
+                    DrawSelectorRaw(new Rect(side, header.y, width, header.height), clubMuralTexture, source);
+                }
                 GUI.color = new Color(.08f, .055f, .035f, .08f);
                 GUI.DrawTexture(new Rect(0, 0, W, height), Texture2D.whiteTexture);
             }
             finally { GUI.matrix = matrix; GUI.color = color; }
+        }
+
+        // The header mural is the one of the furthest unlocked cancha in campaign order (Bonus Track included).
+        internal static int SelectorHeaderLevelId(System.Func<int, bool> isUnlocked)
+        {
+            for (int position = StreetSimulation.CampaignOrder.Length - 1; position > 0; position--)
+                if (isUnlocked(StreetSimulation.CampaignLevelAt(position))) return StreetSimulation.CampaignLevelAt(position);
+            return StreetSimulation.CampaignLevelAt(0);
         }
 
         private static void DrawSelectorRaw(Rect destination, Texture2D texture, Rect source)
@@ -101,11 +114,11 @@ namespace HayChoriYPaty
         private void DrawLevelSelectorHeading()
         {
             int prior = menuTitle.fontSize;
-            menuTitle.fontSize = 48;
+            menuTitle.fontSize = 41; // "LA RUTA DEL CHORI" has to fit between the two green accents.
             OutlineLabel(new Rect(LevelSelectTitle.x + 1f, LevelSelectTitle.y + 3f,
-                LevelSelectTitle.width, LevelSelectTitle.height), "ELEGÍ TU CANCHA",
+                LevelSelectTitle.width, LevelSelectTitle.height), "LA RUTA DEL CHORI",
                 menuTitle, new Color(.21f, .12f, .045f), 3f);
-            OutlineLabel(LevelSelectTitle, "ELEGÍ TU CANCHA", menuTitle,
+            OutlineLabel(LevelSelectTitle, "LA RUTA DEL CHORI", menuTitle,
                 new Color(1f, .97f, .86f), 2.5f);
             menuTitle.fontSize = prior;
             DrawSelectorHeadingAccents();
@@ -134,6 +147,38 @@ namespace HayChoriYPaty
             GUI.DrawTexture(LayoutRect(new Rect(50,84,440,70)),selectorHeadingRay,ScaleMode.StretchToFill,true);
         }
 
+        // Visible numbering is independent of the stable IDs and the card positions used for progression.
+        private static int CampaignNormalLevelNumber(int levelId)
+        {
+            int number = 0;
+            foreach (int id in StreetSimulation.CampaignOrder)
+            {
+                bool isBonusTrack = StreetSimulation.IsTowerDefenseLevel(id);
+                if (!isBonusTrack) number++;
+                if (id == levelId) return isBonusTrack ? 0 : number;
+            }
+            return 0;
+        }
+
+        private static string CampaignLevelCaption(int levelId) =>
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? "BONUS TRACK" : "NIVEL " + CampaignNormalLevelNumber(levelId);
+
+        internal static string LevelSelectorClubCaption(int levelId)
+        {
+            string name = ClubVisualTheme.ForLevel(levelId).ClubName.ToUpperInvariant();
+            if (levelId == 9) name = name.Split('/')[0].Trim();
+            if (levelId == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) name = "PEREGRINACIÓN - LUJÁN";
+            return name;
+        }
+
+        // Mural window of a card, in the card's own 244x180 space (matches the face of CreateLevelSelectorCardSurface).
+        private static readonly Rect SelectorMuralWindow = new Rect(3.5f, 3.5f, 237f, 122.5f);
+        // Locked cards close the stall's shutter over the mural: the same panel and tint as the level transition
+        // (blue for the normal levels, military green for the Bonus Track), fully opaque.
+        internal static Color LockedShutterTint(int levelId) =>
+            StreetSimulation.IsTowerDefenseLevel(levelId) ? BonusTrackShutterTint : Color.white;
+        private static readonly Color LockedAccentBarColor = new Color(.42f, .42f, .40f);
+
         private void DrawLevelSelectorCardPresentation(int index, Rect baseBounds)
         {
             int levelId = StreetSimulation.CampaignLevelAt(index);
@@ -146,39 +191,40 @@ namespace HayChoriYPaty
                 surface = CreateLevelSelectorCardSurface(levelId, unlocked);
                 selectorCardSurfaces.Add(key, surface);
             }
-            GUI.DrawTexture(LayoutRect(bounds), surface, ScaleMode.StretchToFill, true);
             float scale = bounds.width / 244f;
-            Texture2D crest = LevelCrestForLevel(levelId);
+            // 2026-12-09: a locked card must not reveal its club (no crest, no name): the shutter is down over the mural.
+            // It is drawn under the card surface, whose mural window is transparent for locked cards.
+            if (!unlocked)
+            {
+                if (rewardShutterPanel == null) rewardShutterPanel = Resources.Load<Texture2D>("street-reward-shutter-v1");
+                if (rewardShutterPanel != null)
+                {
+                    Color previousColor = GUI.color;
+                    GUI.color = LockedShutterTint(levelId);
+                    // Upper part of the panel only: the riveted leading edge stays out of the card.
+                    GUI.DrawTextureWithTexCoords(LayoutRect(new Rect(bounds.x + SelectorMuralWindow.x * scale,
+                        bounds.y + SelectorMuralWindow.y * scale, SelectorMuralWindow.width * scale,
+                        SelectorMuralWindow.height * scale)), rewardShutterPanel, new Rect(0f, .42f, 1f, .58f), true);
+                    GUI.color = previousColor;
+                }
+            }
+            GUI.DrawTexture(LayoutRect(bounds), surface, ScaleMode.StretchToFill, true);
+            Texture2D crest = unlocked ? LevelCrestForLevel(levelId) : null;
             if (crest != null)
                 DrawLevelCrest(LayoutRect(new Rect(bounds.x + 11f * scale, bounds.y + 10f * scale,
                     30f * scale, 34f * scale)), crest);
 
             Rect caption = new Rect(bounds.x + 24f * scale, bounds.y + 129f * scale,
                 bounds.width - 34f * scale, 24f * scale);
-            SelectorLabel(caption, "NIVEL " + (index + 1), Mathf.RoundToInt(22f * scale), SelectorInk);
-            string name = ClubVisualTheme.ForLevel(levelId).ClubName.ToUpperInvariant();
-            if (levelId == 9) name = name.Split('/')[0].Trim();
-            if (levelId == StreetSimulation.HuracanBonusLevelId) name = "HURACÁN · BONUS TRACK";
-            if (levelId == StreetSimulation.PeregrinacionTowerDefenseCampaignLevelId) name = "PEREGRINACIÓN A LUJÁN";
-            SelectorLabel(new Rect(caption.x, bounds.y + 155f * scale, caption.width, 20f * scale),
-                name, Mathf.RoundToInt(15f * scale), SelectorInk);
+            SelectorLabel(caption, CampaignLevelCaption(levelId), Mathf.RoundToInt(22f * scale), SelectorInk);
+            if (unlocked)
+                SelectorLabel(new Rect(caption.x, bounds.y + 155f * scale, caption.width, 20f * scale),
+                    LevelSelectorClubCaption(levelId), Mathf.RoundToInt(15f * scale), SelectorInk);
 
-            float badgeWidth = unlocked ? 102f : 114f;
-            Rect badge = new Rect(bounds.xMax - (badgeWidth + 9f) * scale,
-                bounds.y + 8f * scale, badgeWidth * scale, 27f * scale);
-            Texture2D badgeSurface = unlocked ? selectorAvailableBadge : selectorLockedBadge;
-            if (badgeSurface == null)
-            {
-                badgeSurface = CreateLevelSelectorStatusSurface(unlocked);
-                if (unlocked) selectorAvailableBadge = badgeSurface; else selectorLockedBadge = badgeSurface;
-            }
-            GUI.DrawTexture(LayoutRect(badge), badgeSurface, ScaleMode.StretchToFill, true);
             if (!unlocked)
-                Item(new Rect(badge.x + 6f * scale, badge.y + 4f * scale, 16f * scale, 19f * scale), 17);
-            SelectorLabel(new Rect(badge.x + (unlocked ? 7f : 26f) * scale, badge.y,
-                (unlocked ? 76f : 82f) * scale, badge.height),
-                unlocked ? "DISPONIBLE" : "BLOQUEADO", Mathf.RoundToInt(13f * scale),
-                Color.white, TextAnchor.MiddleCenter);
+                Item(new Rect(bounds.center.x - 21f * scale, bounds.y + 38f * scale, 42f * scale, 50f * scale), 17);
+
+            // 2026-12-09: no DISPONIBLE / BLOQUEADO badge; the shutter and the big padlock already say it.
 
             if (unlocked && GUI.Button(LayoutRect(bounds), "", invisible) && !SuppressLevelSelectorNativeTap)
                 NativeAction(LevelSelectFirstAction + index);
@@ -187,25 +233,11 @@ namespace HayChoriYPaty
         private Texture2D CreateLevelSelectorCardSurface(int index, bool unlocked)
         {
             const int width = 488, height = 368;
-            Texture2D artwork;
-            Rect source;
-            if (index == 0) { artwork = muralArt; source = AllBoysSelectorMuralSource; }
-            else if (index == 1) { artwork = chicagoBackground; source = ChicagoSelectorMuralSource; }
-            else if (index >= 2 && index <= 4)
-            {
-                string resource = index == 2 ? VelezBackgroundResource : index == 3 ? FerroBackgroundResource : IndependienteBackgroundResource;
-                artwork = Resources.Load<Texture2D>(resource);
-                float top = index == 2 ? 48f : index == 3 ? 215f : 120f;
-                source = new Rect(0, top, artwork.width, artwork.width * 122f / 236f);
-            }
-            else
-            {
-                ClubVisualTheme theme = ClubVisualTheme.ForLevel(index);
-                artwork = Resources.Load<Texture2D>(theme.MuralResource);
-                Rect uv = theme.MuralSource;
-                source = new Rect(uv.x * artwork.width, uv.y * artwork.height,
-                    uv.width * artwork.width, uv.height * artwork.height);
-            }
+            ClubVisualTheme theme = ClubVisualTheme.ForLevel(index);
+            Texture2D artwork = Resources.Load<Texture2D>(theme.MuralResource);
+            Rect uv = theme.MuralSource;
+            Rect source = new Rect(uv.x * artwork.width, uv.y * artwork.height,
+                uv.width * artwork.width, uv.height * artwork.height);
             // Crop a real source region to fill the thumbnail, without stretching edge pixels.
             float aspect = 236f / 122f;
             if (source.width / source.height > aspect)
@@ -262,13 +294,14 @@ namespace HayChoriYPaty
                     float sy = source.y + Mathf.Clamp01((py - 4f) / 122f) * source.height;
                     Color sample = SelectorSample(artPixels, artwork.width, artwork.height,
                         sx, artwork.height - 1f - sy);
-                    if (!unlocked) sample = Color.Lerp(sample, new Color(.19f, .24f, .31f), .14f);
-                    c = Over(c, sample, mask);
+                    // Locked: leave the mural window transparent (the shutter shows through); the frame stays opaque.
+                    if (unlocked) c = Over(c, sample, mask);
+                    else c.a *= 1f - mask;
                 }
                 else if (py >= 126f)
                 {
                     if (!unlocked) c = Over(c, new Color(.72f, .75f, .78f), mask * .55f);
-                    if (px < 14f) c = Over(c, accent,
+                    if (px < 14f) c = Over(c, unlocked ? accent : LockedAccentBarColor,
                         mask * RoundedCoverage(px, py, new Rect(4, 126, 10, 51), 4f));
                 }
                 pixels[y * width + x] = c;
@@ -284,36 +317,6 @@ namespace HayChoriYPaty
             int x1 = Mathf.Min(x0 + 1, width - 1), y1 = Mathf.Min(y0 + 1, height - 1);
             return Color.Lerp(Color.Lerp(pixels[y0 * width + x0], pixels[y0 * width + x1], x - x0),
                 Color.Lerp(pixels[y1 * width + x0], pixels[y1 * width + x1], x - x0), y - y0);
-        }
-
-        private static Texture2D CreateLevelSelectorStatusSurface(bool unlocked)
-        {
-            int width = unlocked ? 204 : 228;
-            const int height = 54;
-            float w = width * .5f;
-            var pixels = new Color[width * height];
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                float px = (x + .5f) * .5f, py = (height - y - .5f) * .5f;
-                Color c = new Color(.12f, .20f, .11f, .3f * RoundedCoverage(px, py, new Rect(0, 2, w, 25), 9));
-                c = Over(c, new Color(.98f, 1f, .91f), RoundedCoverage(px, py, new Rect(0, 0, w, 25), 9));
-                Color fill = unlocked
-                    ? Color.Lerp(new Color(.01f, .44f, .015f), new Color(.0f, .25f, .005f), py / 25f)
-                    : Color.Lerp(new Color(.31f, .40f, .49f), new Color(.15f, .22f, .30f), py / 25f);
-                c = Over(c, fill, RoundedCoverage(px, py, new Rect(2, 2, w - 4, 21), 7));
-                if (unlocked)
-                {
-                    Vector2 point = new Vector2(px, py);
-                    float circle = Mathf.Clamp01(8.5f - Vector2.Distance(point, new Vector2(w - 14f, 12.5f)));
-                    c = Over(c, Color.white, circle);
-                    float d = Mathf.Min(SelectorSegmentDistance(point, new Vector2(w - 18, 12), new Vector2(w - 15, 15)),
-                        SelectorSegmentDistance(point, new Vector2(w - 15, 15), new Vector2(w - 10, 9)));
-                    c = Over(c, new Color(.02f, .49f, .07f), circle * Mathf.Clamp01(2f - d));
-                }
-                pixels[y * width + x] = c;
-            }
-            return SelectorTexture(width, height, pixels, "Rounded selector status badge");
         }
 
         private static float SelectorSegmentDistance(Vector2 point, Vector2 from, Vector2 to)

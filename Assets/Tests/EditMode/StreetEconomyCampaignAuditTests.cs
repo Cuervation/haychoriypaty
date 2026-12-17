@@ -74,6 +74,7 @@ namespace HayChoriYPaty.Tests
             const float mozoWeight = 3f;
             TestContext.WriteLine("Adaptive marginal-load campaign policy; Mozo weight=3, speed valuation factor=" + speedValueMultiplier.ToString("F1"));
             Assert.AreEqual(0, Get(game, "UnlockedLevel"), "Campaign must start from a genuinely new save.");
+            MarketPermitFixture.Provide(game);
             Assert.IsTrue((bool)Call(game, "TryStartRound"), "Fresh Level 1 starter kit must permit the first attempt.");
             var summaries = new List<string>();
             int expectedLevel = 0;
@@ -175,6 +176,7 @@ namespace HayChoriYPaty.Tests
                 }
                 Assert.AreEqual(expectedRestockCost, (long)Get(Get(market, "Data"), "cumulativePurchaseSpendCents") - purchasesBeforeRestock,
                     "The campaign must buy the exact minimum missing stock and no extra packs.");
+                MarketPermitFixture.Provide(game);
                 Assert.IsTrue((bool)Call(game, "TryStartRound"), "Fully paid and stocked next level must start.");
             }
             Assert.IsTrue(reachedFinal, "A completed campaign must include level 11.");
@@ -230,7 +232,7 @@ namespace HayChoriYPaty.Tests
                     ? Tuple.Create(cost, 0) : Tuple.Create(0, 0);
             }
 
-            // Compare extra-worker marginal workload reduction with the global +10% speed upgrade.
+            // Compare extra-worker marginal workload reduction with the global speed upgrade step (+6% since 2026-12-14).
             // Restore the previously measured aggregate-table backpressure threshold for active cooks.
             int candidate = -1; float bestStaffScore = -1f;
             for (int i = 0; i < roles.Length; i++)

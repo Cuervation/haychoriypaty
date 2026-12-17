@@ -56,6 +56,55 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
+        public void EveryVariantOfEveryClubPointsAtADrawnSupporter()
+        {
+            string[] names = (string[])Runtime("StreetSimulation").GetField("LevelNames").GetValue(null);
+            for (int level = 0; level < names.Length; level++)
+            {
+                object theme = Runtime("ClubVisualTheme").GetMethod("ForLevel").Invoke(null, new object[] { level });
+                object fans = Get(theme, "Fans");
+                if (fans == null) continue;
+                foreach (string sheet in new[] { "Front", "Walking", "Riot" })
+                {
+                    var texture = new Texture2D(2, 2);
+                    try
+                    {
+                        texture.LoadImage(System.IO.File.ReadAllBytes(Application.dataPath + "/Art/Street/Resources/" + Get(fans, sheet + "Fans") + ".png"));
+                        Color32[] pixels = texture.GetPixels32();
+                        for (int id = 0; id < (int)Get(fans, "VariantCount"); id++)
+                        {
+                            object[] args = sheet == "Riot" ? new object[] { texture.width, texture.height, id, 0 }
+                                : new object[] { texture.width, texture.height, id };
+                            Rect r = (Rect)Call(fans, sheet + "SourceRect", args);
+                            // The game reads these rectangles from the top of the sheet; the pixel array starts at the bottom.
+                            int bottom = texture.height - Mathf.RoundToInt(r.yMax), drawn = 0;
+                            for (int y = Mathf.Max(0, bottom); y < bottom + (int)r.height; y++)
+                                for (int x = (int)r.x; x < (int)r.xMax; x++)
+                                    if (pixels[y * texture.width + x].a > 128) drawn++;
+                            Assert.Greater(drawn, r.width * r.height * .1f, names[level] + " " + sheet + " variant " + id + " is an empty cell");
+                        }
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(texture); }
+                }
+            }
+        }
+
+        [Test]
+        public void ChicagoShowsAllEightSupportersAndKeepsEachOneInTheRiot()
+        {
+            object theme = Runtime("ClubVisualTheme").GetMethod("ForLevel").Invoke(null, new object[] { 1 });
+            object fans = Get(theme, "Fans");
+            for (int id = 0; id < 8; id++)
+            {
+                // Sheets of 1254 px: three by three for cheering and walking, four by four (two poses each) for the riot.
+                Rect front = (Rect)Call(fans, "FrontSourceRect", 1200, 1200, id);
+                Rect riot = (Rect)Call(fans, "RiotSourceRect", 1200, 1200, id, 0);
+                Assert.AreEqual(new Rect(id % 3 * 400, id / 3 * 400, 400, 400), front, "Cheering cell of supporter " + id);
+                Assert.AreEqual(new Rect(id % 2 * 600, id / 2 * 300, 300, 300), riot, "The same supporter in the riot " + id);
+            }
+        }
+
+        [Test]
         public void IncompleteGenericAndOnePoseDefinitionsCannotPassTheContract()
         {
             Type layoutType = Runtime("FanAtlasLayout"), kindType = Runtime("FanAtlasLayoutKind");

@@ -112,7 +112,12 @@ namespace HayChoriYPaty
                 EscapedFans++;
                 fans.RemoveAt(i--);
                 if (!fan.OrderComplete)
-                { HasLost = true; stopSpawning = true; Phase = TowerDefenseRunPhase.Finished; return; }
+                {
+                    HasLost = true; stopSpawning = true; Phase = TowerDefenseRunPhase.Finished;
+                    EscapedUnservedFan = fan;
+                    CancelAllFreeService(fan);
+                    return;
+                }
             }
         }
 

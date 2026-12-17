@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.2152981">
+  <test-suite type="TestSuite" id="1245" name="Hay Chori y Paty" fullname="Hay Chori y Paty" runstate="Runnable" testcasecount="224" result="Failed" site="Child" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.215298" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1484" name="HayChoriYPaty.PlayModeTests.dll" fullname="/private/tmp/hcyp-river-adaptive-20261028/project/Library/ScriptAssemblies/HayChoriYPaty.PlayModeTests.dll" runstate="Runnable" testcasecount="224" result="Failed" site="Child" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.196712" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="97507" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1485" name="HayChoriYPaty" fullname="HayChoriYPaty" runstate="Runnable" testcasecount="224" result="Failed" site="Child" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.193329" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="SetUpFixture" id="1246" name="Tests" fullname="HayChoriYPaty.Tests.CloudPlayModeTestSetup" classname="HayChoriYPaty.Tests.CloudPlayModeTestSetup" runstate="Runnable" testcasecount="224" result="Failed" site="Child" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.190724" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1252" name="RiverAdaptiveBalancePlayModeTests" fullname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" classname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" runstate="Runnable" testcasecount="73" result="Failed" site="Child" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.180458" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1325" name="RiverAdaptiveBalance_T01_s1337_Cash800_Duration325" fullname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests.RiverAdaptiveBalance_T01_s1337_Cash800_Duration325" methodname="RiverAdaptiveBalance_T01_s1337_Cash800_Duration325" classname="HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests" runstate="Runnable" seed="413205205" result="Failed" start-time="2026-10-28 19:21:43Z" end-time="2026-10-28 19:23:28Z" duration="105.157994" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="720000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Game economy must charge its authentic price.
+  Expected: 29
+  But was:  41
+]]></message>
+                <stack-trace><![CDATA[at HayChoriYPaty.Tests.RiverAdaptiveBalancePlayModeTests+<PerformPurchaseThroughUi>d__102.MoveNext () [0x002f2] in /private/tmp/hcyp-river-adaptive-20261028/project/Assets/Tests/PlayMode/RiverAdaptiveBalancePlayModeTests.cs:363
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@80f691d4262b/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:52
+]]></stack-trace>
+              </failure>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/celestino/Library/Application Support/DefaultCompany/Hay Chori y Paty/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

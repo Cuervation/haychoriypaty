@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using UnityEngine;
 
 namespace HayChoriYPaty.Cloud
 {
-    /// <summary>Android Credential Manager bridge that returns only an in-memory Google ID token.</summary>
+    /// <summary>Android Credential Manager / iOS GoogleSignIn bridge that returns only an in-memory Google ID token.</summary>
     [DisallowMultipleComponent]
     public sealed class GoogleCredentialProvider : MonoBehaviour
     {
@@ -15,11 +16,33 @@ namespace HayChoriYPaty.Cloud
         private static readonly Dictionary<string, TaskCompletionSource<string>> Pending = new Dictionary<string, TaskCompletionSource<string>>();
         private string activeRequestId;
 
-        public Task<string> SignInAsync(string webClientId)
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] private static extern void HCYPGoogleSignIn(string gameObject, string requestId, string clientId, int timeoutSeconds);
+        [DllImport("__Internal")] private static extern void HCYPGoogleCancel(string requestId);
+        [DllImport("__Internal")] private static extern void HCYPGoogleSignOut();
+#endif
+
+        /// <param name="clientId">Android: web OAuth client ID. iOS: the iOS OAuth client ID of the Firebase iOS app.</param>
+        public Task<string> SignInAsync(string clientId)
         {
-#if UNITY_EDITOR || !UNITY_ANDROID
-            throw new PlatformNotSupportedException("Google Credential Manager is available only in the Android player.");
+#if UNITY_IOS && !UNITY_EDITOR
+            if (string.IsNullOrWhiteSpace(clientId)) throw new ArgumentException("An iOS OAuth client ID is required.", nameof(clientId));
+            Cancel();
+            string requestId = Guid.NewGuid().ToString("N");
+            var completion = new TaskCompletionSource<string>();
+            lock (Sync) Pending.Add(requestId, completion);
+            activeRequestId = requestId;
+            try { HCYPGoogleSignIn(gameObject.name, requestId, clientId, TimeoutSeconds); }
+            catch (Exception error)
+            {
+                RemovePending(requestId);
+                completion.TrySetException(new InvalidOperationException("google_credential_bridge_unavailable", error));
+            }
+            return completion.Task;
+#elif UNITY_EDITOR || !UNITY_ANDROID
+            throw new PlatformNotSupportedException("Google sign-in is available only in the Android and iOS players.");
 #else
+            string webClientId = clientId;
             if (string.IsNullOrWhiteSpace(webClientId)) throw new ArgumentException("A web OAuth client ID is required.", nameof(webClientId));
             Cancel();
             string requestId = Guid.NewGuid().ToString("N");
@@ -55,6 +78,9 @@ namespace HayChoriYPaty.Cloud
                     bridge.CallStatic("cancel", requestId);
             }
             catch { /* Cancellation is best-effort; never log credential or account data. */ }
+#elif UNITY_IOS && !UNITY_EDITOR
+            try { HCYPGoogleCancel(requestId); }
+            catch { /* Cancellation is best-effort; never log credential or account data. */ }
 #endif
         }
 
@@ -68,6 +94,9 @@ namespace HayChoriYPaty.Cloud
                 using (var bridge = new AndroidJavaClass("com.haychoriypaty.auth.GoogleCredentialBridge"))
                     bridge.CallStatic("clearCredentialState");
             }
+            catch { /* Sign-out state cleanup is best-effort and contains no user-visible token data. */ }
+#elif UNITY_IOS && !UNITY_EDITOR
+            try { HCYPGoogleSignOut(); }
             catch { /* Sign-out state cleanup is best-effort and contains no user-visible token data. */ }
 #endif
         }

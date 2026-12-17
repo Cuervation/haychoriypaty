@@ -1,0 +1,41 @@
+2026-12-01 ART · Motorola Edge 60 Fusion, Android 17, 1220×2712, APK f38d115 verificado.
+Operación desde ADB USB, por pedido expreso del usuario. Cuenta ya abierta, perfil avanzado; no se clasificó como cuenta QA nueva.
+Antes: Insignias mostró literalmente «Sincronizado con Firebase».
+Ruta: Selector → Barrio → Insignias → Barrio → JUGAR → Camioneros (posición 3, ID9).
+Ronda online: pizarra Chori $5 / Coca $5; 20 monedas iniciales; un toque contrató un Parrillero con monedas de ronda; no se compraron ingredientes, permisos ni tickets.
+Resultado observado: a 0:49, «Un hincha llegó a la salida», 1/120 pedidos completos. Monedas en el resultado: 15 (tres ventas de Chori, a $5 cada una, luego de gastar las 20 de inicio en la contratación).
+Retorno: Volver a niveles → Barrio → Insignias. Volvió a mostrar «Sincronizado con Firebase», delta +3 unidades en el contador de Chori, consistentes con las tres ventas.
+Capturas durables en evidencia: ronda con contratación y derrota. Las capturas de Insignias se inspeccionaron localmente pero no se movieron al repo para no adjuntar estadísticas acumuladas del perfil.
+Alcance: confirmación del cliente, no lectura de documentos, recibos/UUID ni transacciones de backend. No se prueban cuenta nueva, privacidad entre cuentas, un cierre offline con esta ronda, ni campaña humana desde cero.
+
+Primer intento de preparar la prueba offline (10:10:42 ART): antes de navegar, ADB detectó que la ventana activa ya no era el juego. Lectura de estado: keyguard showing=true, wakefulness Dozing, modo avión disabled. La guarda abortó antes de tocar juego o conectividad; se pidió desbloqueo al operador.
+Segunda verificación con espera acotada al desbloqueo: el juego no volvió al frente; no se cambió conectividad ni se inició una segunda partida.
+
+=== Ejecución offline confirmada, 2026-12-01 ART ===
+Mismo Motorola y APK f38d115, ADB por USB. Al recuperar pantalla activa se probó sin tiempo muerto de preparación. Sesión abierta; no se cambió cuenta, ni se instaló, ni se limpiaron datos.
+10:15:49 — Insignias mostró «Sincronizado con Firebase». Se guardó el contador inicial de Chori para comparación; no se publican totales históricos ni identificadores de cuenta.
+10:16:14 — Repetición de Camioneros en curso con un Parrillero contratado usando las monedas iniciales de la ronda. Lectura puntual en juego: PSS 889608 kB, RSS 826810 kB, SWAP PSS 174353 kB según dumpsys, no benchmark ni estimación de FPS.
+Antes del final se activó modo avión con restauración automática. ADB verificó modo avión enabled y ausencia de red predeterminada; Wi-Fi y Bluetooth ya estaban apagados y no se cambiaron.
+10:16:55 — Sin red: derrota de Camioneros a 0:49, 3/120 pedidos completos y 100 monedas tras contratación (20 ventas de Chori a 5 monedas).
+10:17:00 — Se regresó a Insignias aún sin red. Texto «Sin conexión · progreso pendiente». El incremento local fue +20 Chori.
+Se desactivó modo avión al terminar esa comprobación (ventana de modo avión de 31,9 s), y volvió la red predeterminada.
+10:17:08 y 10:17:17 — Primeras observaciones posteriores a la reconexión: todavía pendiente; el contador seguía en el incremento de +20.
+10:17:51 — Insignias mostró «Sincronizado con Firebase». El contador siguió en +20 respecto del inicio: no se observó pérdida ni duplicación de ventas.
+10:18:43 — Confirmación posterior: mismo contador y mensaje sincronizado. Modo avión disabled, Wi-Fi 0, Bluetooth 0, red predeterminada activa, coincidiendo con el estado inicial.
+Logcat sanitizado (muestra acotada, proceso actual): cuatro diagnósticos firestore-commit / FirestoreException / Unavailable. No se leyó la cuenta, el documento de resultado ni recibos desde el servidor.
+Veredicto: PASS de cierre offline y recuperación en una repetición real con red restablecida. No demuestra exactamente un recibo de backend, recuperación tras reiniciar el proceso ni tiempo exacto del ACK. Captura permanente: motorola-camioneros-derrota-offline.png. Capturas de Insignias con datos históricos quedaron solo en temporales locales.
+
+=== Cierre offline con reinicio del proceso, 2026-12-01 10:24–10:27 ART ===
+Mismo Motorola / APK f38d115. Nueva ronda, no el mismo resultado. Inicio con «Sincronizado con Firebase» y red predeterminada presente; Wi-Fi y Bluetooth ya apagados.
+Se compró un Parrillero con moneda de ronda. Instantánea en partida: PSS 893806 kB, RSS 854619 kB, SWAP PSS 152781 kB (un punto; USB alimentando).
+En modo avión y sin red predeterminada: derrota a 0:49, 3/120 y 100 monedas. En Insignias se vio «Sin conexión · progreso pendiente» y +20 ventas de Chori.
+Se detuvo únicamente el proceso del juego. Se confirmó que el PID viejo desapareció y que el lanzamiento por el ícono abrió otro proceso; Barrio visible sin red, sin limpiar datos, reinstalar ni cambiar cuenta.
+Modo avión restaurado a desactivado tras 59,4 s; volvió la red predeterminada, Wi-Fi 0 y Bluetooth 0 como al inicio.
+Después de reconectar, Insignias mostró «Sincronizado con Firebase», con el mismo +20 respecto del punto de partida (sin pérdida/duplicado visible al momento de observar).
+PASS de durabilidad del resultado pendiente ante un cierre controlado del proceso. No se contaron escrituras/recibos de backend ni se recuperó un pendiente previo a esta auditoría.
+Captura permanente sin datos de perfil: motorola-camioneros-derrota-reinicio.png. Detalle de Insignias inspeccionado localmente; no se adjuntan sus totales históricos.
+
+=== Camioneros con los dos especialistas, 2026-12-01 ART ===
+Sesión existente, red activa. Caja inicial 20. Se compró primero un Parrillero, después un Cocacolero con lo recaudado. A 0:25: uno de cada rol; a 1:31: tres de cada rol, sin compras con dinero del perfil.
+A 2:02 se vio la máxima dotación (3 + 3) y velocidad ×1,80. Luego la ronda perdió a 2:14: «Un hincha llegó a la salida», 44/120 y 230 monedas de ronda.
+Capturas físicas: motorola-camioneros-equipos-completos.png y motorola-camioneros-derrota-44.png. Este recorrido supera los intentos diagnósticos de un solo rol, no valida una victoria ni permite inferir la causa de los pedidos pendientes. El muestreo CPU se superpuso con la pantalla de derrota; no se publica como perfil TD.

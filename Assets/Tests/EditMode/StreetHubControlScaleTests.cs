@@ -30,36 +30,44 @@ namespace HayChoriYPaty.Tests
         }
 
         [Test]
-        public void AccountButtonGrowsWithTheScreenAndStaysInsideIt()
+        public void MusicAndHelpShareOneRowAtTheTopRightAsHighAsTheProfileSign()
         {
-            Rect reference = Bounds("HubAccountButtonScreenBounds", new Vector2(540, 960), false);
-            Rect wide = Bounds("HubAccountButtonScreenBounds", new Vector2(1080, 2400), false);
-            Assert.AreEqual(reference.width * 2f, wide.width, .01f);
-            Assert.AreEqual(reference.height * 2f, wide.height, .01f);
-            Assert.AreEqual(reference.y, wide.y, .01f, "The top offset stays so the button keeps covering the baked account pill.");
-            Assert.LessOrEqual(wide.xMax, 1080f);
-            Assert.GreaterOrEqual(wide.xMin, 0f);
+            var screen = new Vector2(1080, 2400);
+            var safe = new Rect(0f, 80f, 1080f, 2200f); // bottom-left origin: 120 px reserved at the top
+            Assert.IsNull(View.GetMethod("HubSettingsButtonScreenBounds", Static), "The gear repeated the music button.");
+            MethodInfo musicBounds = View.GetMethod("HubTopMusicButtonScreenBounds", Static);
+            var music = (Rect)musicBounds.Invoke(null, new object[] { screen, safe });
+            var help = (Rect)View.GetMethod("HubHelpButtonScreenBounds", Static).Invoke(null, new object[] { screen, safe });
+            // The sign is 54 canvas units high; the viewport is 2 px per unit and the row starts 8 units below its top.
+            foreach (Rect button in new[] { music, help })
+            {
+                Assert.AreEqual(136f, button.yMin, .01f, "Same top as the profile sign, below the reserved top of the screen.");
+                Assert.AreEqual(108f, button.width, .01f);
+                Assert.AreEqual(108f, button.height, .01f, "As high as the profile sign.");
+            }
+            Assert.AreEqual(1060f, help.xMax, .01f);
+            Assert.AreEqual(music.xMax + 16f, help.xMin, .01f, "Side by side, music to the left of help.");
         }
 
         [TestCase(540, 960)]
         [TestCase(720, 1600)]
         [TestCase(1080, 2400)]
-        public void SettingsAndMusicTouchTargetsScaleAndStayOnScreen(int width, int height)
+        public void MusicAndHelpTouchTargetsScaleAndStayOnScreen(int width, int height)
         {
             var screen = new Vector2(width, height);
             float scale = Mathf.Clamp(width / 540f, 1f, 3f);
-            Rect settings = Bounds("HubSettingsButtonScreenBounds", screen, true);
             Rect music = Bounds("HubTopMusicButtonScreenBounds", screen, true);
-            Assert.GreaterOrEqual(settings.width, 48f * scale - .01f);
-            Assert.GreaterOrEqual(music.width, 44f * scale - .01f);
-            foreach (Rect r in new[] { settings, music })
+            Rect help = Bounds("HubHelpButtonScreenBounds", screen, true);
+            Assert.GreaterOrEqual(music.width, 48f * scale - .01f);
+            Assert.GreaterOrEqual(help.width, 48f * scale - .01f);
+            foreach (Rect r in new[] { music, help })
             {
                 Assert.GreaterOrEqual(r.xMin, -.01f);
                 Assert.GreaterOrEqual(r.yMin, -.01f);
                 Assert.LessOrEqual(r.xMax, width + .01f);
                 Assert.LessOrEqual(r.yMax, height + .01f);
             }
-            Assert.IsFalse(settings.Overlaps(music), "Settings and music targets must not overlap.");
+            Assert.IsFalse(music.Overlaps(help), "Music and help targets must not overlap.");
         }
     }
 }

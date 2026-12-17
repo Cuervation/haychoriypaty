@@ -1,0 +1,13 @@
+2026-12-01 · Unity Editor 6000.6.3f1 · árbol local sobre HEAD 8953abe.
+Tanda focal posterior a las cuatro correcciones previas. Sólo se modificaron dos tests y documentación en esta tarea; se preservaron las ediciones locales ajenas.
+
+EditMode | 2026-12-01 17:51:29Z | RacingCapacitySeed501DistinguishesTheCocaBottleneckFromAWin | PASS
+Theoretical capacity: team=4,2,3,1,3, phase=Lost, elapsed=260, goals=210,145,80,75,175,75,90, delivered=211,165,118,101,173,123,112
+Theoretical capacity: team=3,3,3,1,3, phase=Lost, elapsed=260, goals=210,145,80,75,175,75,90, delivered=191,151,110,89,172,108,104
+
+PlayMode | 2026-12-01 17:52:05Z | LaRengaRealWaveKeepsTheAuditedOutcomeAndDeliveryCount | PASS
+Renga real wave: 540x960; won=False; served=255; deliveries=758; collision checks=55950
+Renga real wave: 610x1356; won=False; served=253; deliveries=756; collision checks=56160
+
+Resultado: 2/2 PASS. En Racing ambas dotaciones pierden, conservar como hallazgo de capacidad, sin cambiar cuotas ni certificar balance.
+La Renga verificó unidades sin duplicación, totales por producto, cierre único por cliente y cobro según precio oficial; la derrota del guion no es un FAIL del test. No se repitió la suite global ni se cambió el juego.

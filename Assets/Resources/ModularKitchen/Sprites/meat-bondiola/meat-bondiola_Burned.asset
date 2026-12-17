@@ -10,16 +10,16 @@ Sprite:
   m_Name: meat-bondiola_Burned
   m_Rect:
     serializedVersion: 2
-    x: 1650
-    y: 100
-    width: 503
-    height: 513
+    x: 777.9006
+    y: 47.14549
+    width: 237.14182
+    height: 241.85635
   m_Offset: {x: 0, y: 0}
   m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 100
+  m_PixelsToUnits: 47.14549
   m_Pivot: {x: 0.5, y: 0.5}
   m_Extrude: 0
-  m_PackingTag:
+  m_PackingTag: 
   m_RenderDataKey:
     015bf7bb574654cb4a200328be88e200: 21300000
   m_AtlasTags: []
@@ -111,14 +111,14 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 1650
-      y: 100
-      width: 503
-      height: 513
+      x: 777.9006
+      y: 47.14549
+      width: 237.14182
+      height: 241.85635
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 1901.5, z: 100, w: 356.5}
+    uvTransform: {x: 47.14549, y: 896.4715, z: 47.14549, w: 168.07367}
     downscaleMultiplier: 1
   m_AtlasRD:
     serializedVersion: 4
@@ -207,16 +207,16 @@ Sprite:
       fullWeights: []
     textureRect:
       serializedVersion: 2
-      x: 1650
-      y: 100
-      width: 503
-      height: 513
+      x: 777.9006
+      y: 47.14549
+      width: 237.14182
+      height: 241.85635
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
     settingsRaw: 3072
-    uvTransform: {x: 100, y: 1901.5, z: 100, w: 356.5}
+    uvTransform: {x: 47.14549, y: 896.4715, z: 47.14549, w: 168.07367}
     downscaleMultiplier: 1
   m_PhysicsShape: []
   m_Bones: []
   m_ScriptableObjects: []
-  m_SpriteID:
+  m_SpriteID: 

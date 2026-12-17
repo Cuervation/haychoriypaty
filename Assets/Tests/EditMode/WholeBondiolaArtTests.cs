@@ -19,8 +19,10 @@ namespace HayChoriYPaty.Tests
         {
             Sprite sprite = Resources.Load<Sprite>(Resource + state);
             Assert.NotNull(sprite);
-            Assert.AreEqual(new Rect(0, 0, sprite.texture.width, sprite.texture.height), sprite.rect);
-            Assert.AreEqual(sprite.rect.size * .5f, sprite.pivot);
+            // Whole-texture sprite; compare with a tolerance because the 1024 Android cap rescales the rect.
+            Assert.AreEqual(0f, sprite.rect.x, .01f); Assert.AreEqual(0f, sprite.rect.y, .01f);
+            Assert.AreEqual(sprite.texture.width, sprite.rect.width, .5f); Assert.AreEqual(sprite.texture.height, sprite.rect.height, .5f);
+            Assert.AreEqual(0f, Vector2.Distance(sprite.rect.size * .5f, sprite.pivot), .5f);
             Assert.That(sprite.rect.width / sprite.rect.height, Is.InRange(2f, 2.2f));
             string path = "Assets/Resources/" + Resource + state + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -162,8 +164,10 @@ namespace HayChoriYPaty.Tests
         {
             Sprite sprite = Resources.Load<Sprite>(VacioResource + state);
             Assert.NotNull(sprite);
-            Assert.AreEqual(new Rect(0, 0, sprite.texture.width, sprite.texture.height), sprite.rect);
-            Assert.AreEqual(sprite.rect.size * .5f, sprite.pivot);
+            // Whole-texture sprite; compare with a tolerance because the 1024 Android cap rescales the rect.
+            Assert.AreEqual(0f, sprite.rect.x, .01f); Assert.AreEqual(0f, sprite.rect.y, .01f);
+            Assert.AreEqual(sprite.texture.width, sprite.rect.width, .5f); Assert.AreEqual(sprite.texture.height, sprite.rect.height, .5f);
+            Assert.AreEqual(0f, Vector2.Distance(sprite.rect.size * .5f, sprite.pivot), .5f);
             Assert.That(sprite.rect.width / sprite.rect.height, Is.InRange(2.5f, 2.6f));
             string path = "Assets/Resources/" + VacioResource + state + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);

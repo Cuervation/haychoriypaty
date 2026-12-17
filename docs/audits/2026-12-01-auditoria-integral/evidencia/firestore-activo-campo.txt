@@ -1,0 +1,9 @@
+Corte de seguimiento: 2026-12-01, 02:23 ART (UTC−03).
+Proveedor: Firebase MCP de la CLI preexistente, función firebase_get_security_rules, type=firestore, proyecto configurado haychoriypaty.
+Resultado: PASS, lectura de reglas activas, sin deploy ni lectura de cuentas, partidas ni documentos.
+SHA-256 de la representación devuelta, con salto de línea final:
+  Activo:          c84e5c541efe1007608c92acacc2f4be6772412285b04dbb10a70f33e7e185cd
+  Local existente: c84e5c541efe1007608c92acacc2f4be6772412285b04dbb10a70f33e7e185cd
+  HEAD 8953abe:    d203b716f854fc3d03dc3cccb091cc9bb82897e9e196b29380aeaca25c728c27
+cmp local vs activo: igualdad exacta.
+No se verificó cuándo cambió la release ni se ejecutó una transacción desde Android.

@@ -139,21 +139,70 @@ namespace HayChoriYPaty
             }
         }
 
+        private static readonly string[] KitchenPrefabNames = {
+            "Station_NormalGrill", "Station_PremiumGrill", "Station_NormalTable", "Station_PremiumTable",
+            "Station_FernetTable", "Station_BeerBarrel", "Station_CocaBarrel",
+            "Food_Chori", "Food_Paty", "Food_Bondiola", "Food_Vacio",
+            "Sandwich_Chori", "Sandwich_Paty", "Sandwich_Bondiola", "Sandwich_Vacio",
+            "Drink_Coca", "Drink_Beer", "Drink_Fernet", "Effect_Smoke", "Effect_Heat", "Prop_Ice"
+        };
+        private static readonly string[] KitchenSingleArt = {
+            "empty-grill", "empty-table", "food-table-plank", "food-table-trestle", "food-table-trestle-right", "blue-barrel", "sandwich-chori", "sandwich-paty",
+            "sandwich-bondiola", "sandwich-vacio", "coca", "beer", "fernet", "ice", "smoke", "heat"
+        };
+        private static readonly string[] KitchenMeatArt = { "meat-chori", "meat-paty", "meat-bondiola", "meat-vacio" };
+
+        // Round-start prewarm. Building the kitchen reads ~60 assets synchronously, which froze the first gameplay frame for
+        // about a second on phones. StreetView asks for them asynchronously while the price board counts down, so the
+        // synchronous loads in EnsureCreated/StreetWorkerProjection find them already in memory. Pure load order: no visual change.
+        private static readonly List<ResourceRequest> prefetchRequests = new List<ResourceRequest>();
+        internal static void PrefetchAssets()
+        {
+            if (prefetchRequests.Count > 0) return;
+            foreach (string name in KitchenPrefabNames) prefetchRequests.Add(Resources.LoadAsync<GameObject>(PrefabRoot + name));
+            foreach (string name in KitchenSingleArt) prefetchRequests.Add(Resources.LoadAsync<Texture2D>(SpriteRoot + name));
+            foreach (string name in KitchenMeatArt) prefetchRequests.Add(Resources.LoadAsync<Texture2D>(SpriteRoot + name));
+            foreach (string state in AmbientMeatStates)
+            {
+                prefetchRequests.Add(Resources.LoadAsync<Texture2D>(WholeBondiolaResource + state));
+                prefetchRequests.Add(Resources.LoadAsync<Texture2D>(WholeVacioResource + state));
+            }
+            prefetchRequests.Add(Resources.LoadAsync<Texture2D>("street-worker-direction-extension-v1"));
+            prefetchRequests.Add(Resources.LoadAsync<Texture2D>("street-parrillero-cooking-arms-v1"));
+        }
+        // Tower Defense reads its own set of assets synchronously when a run starts (fence pieces, crowd and guard art, the
+        // level config and the barrel-reach atlas), about half a second on phones. Request them while the price board counts down.
+        internal static void PrefetchTowerDefenseAssets(int campaignLevelId)
+        {
+            string[] textures = {
+                "street-ferro-fans-walk-reverse-v1", "street-ferro-fans-walk-passing-v1", "street-ferro-fans-walk-down-v1",
+                "street-ferro-fans-walk-down-reverse-v1", "street-ferro-fans-walk-down-passing-v1",
+                "street-losredondos-fans-walk-passing-v1", "street-security-guard-v1", "fence-panel-v1",
+                "fence-direction-arrow-v1", "street-cocacolero-barrel-reach-v1"
+            };
+            foreach (string name in textures) prefetchRequests.Add(Resources.LoadAsync<Texture2D>(name));
+            foreach (string name in new[] { "TowerDefense/FenceStraight", "TowerDefense/FenceTurn", "TowerDefense/FenceTerminal", "TowerDefense/FenceDirectionSign" })
+                prefetchRequests.Add(Resources.LoadAsync<GameObject>(name));
+            string config = TowerDefenseLevelConfig.ResourcesPathForCampaignLevel(campaignLevelId);
+            if (!string.IsNullOrEmpty(config)) prefetchRequests.Add(Resources.LoadAsync<TowerDefenseLevelConfig>(config));
+        }
+        internal static bool PrefetchFinished
+        {
+            get
+            {
+                if (prefetchRequests.Count == 0) return false;
+                for (int i = 0; i < prefetchRequests.Count; i++) if (!prefetchRequests[i].isDone) return false;
+                return true;
+            }
+        }
+        internal static void ReleasePrefetch() { prefetchRequests.Clear(); }
+
         private bool EnsureCreated()
         {
             if (propsRoot != null) return true;
             LoadOptionalFernetSprites();
-            string[] prefabNames = {
-                "Station_NormalGrill", "Station_PremiumGrill", "Station_NormalTable", "Station_PremiumTable",
-                "Station_FernetTable", "Station_BeerBarrel", "Station_CocaBarrel",
-                "Food_Chori", "Food_Paty", "Food_Bondiola", "Food_Vacio",
-                "Sandwich_Chori", "Sandwich_Paty", "Sandwich_Bondiola", "Sandwich_Vacio",
-                "Drink_Coca", "Drink_Beer", "Drink_Fernet", "Effect_Smoke", "Effect_Heat", "Prop_Ice"
-            };
-            string[] singleArt = {
-                "empty-grill", "empty-table", "food-table-plank", "food-table-trestle", "food-table-trestle-right", "blue-barrel", "sandwich-chori", "sandwich-paty",
-                "sandwich-bondiola", "sandwich-vacio", "coca", "beer", "fernet", "ice", "smoke", "heat"
-            };
+            string[] prefabNames = KitchenPrefabNames;
+            string[] singleArt = KitchenSingleArt;
             var missing = new List<string>();
             for (int i = 0; i < prefabNames.Length; i++)
             {
@@ -164,7 +213,7 @@ namespace HayChoriYPaty
                 else if (renderer.sharedMaterial == null || renderer.sharedMaterial.shader == null || !renderer.sharedMaterial.shader.isSupported) missing.Add(PrefabRoot + prefabNames[i] + " (URP-compatible sprite material/shader)");
             }
             for (int i = 0; i < singleArt.Length; i++) if (Sprites(singleArt[i]).Length == 0) missing.Add(SpriteRoot + singleArt[i]);
-            string[] meatArt = { "meat-chori", "meat-paty", "meat-bondiola", "meat-vacio" };
+            string[] meatArt = KitchenMeatArt;
             for (int i = 0; i < meatArt.Length; i++) if (Sprites(meatArt[i]).Length != 4) missing.Add(SpriteRoot + meatArt[i] + " (four state sprites)");
             foreach (int product in new[] { 2, 3 })
                 foreach (string state in AmbientMeatStates)

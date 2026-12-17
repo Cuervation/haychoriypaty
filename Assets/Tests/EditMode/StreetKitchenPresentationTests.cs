@@ -22,24 +22,11 @@ namespace HayChoriYPaty.Tests
         private static object Layout(object simulation) => Get(simulation, "KitchenLayout");
         private static object FullLayout() => Layout(Simulation(4));
 
+        // 2026-12-14: the passive kitchens open with every sandwich table full.
         private static int ExpectedInitialSandwichStock(object sim, int product)
         {
             if (product < 0 || product >= 4 || (bool)Get(sim, "UsesActiveCooks") || !(bool)Call(sim, "IsProductAvailable", product)) return 0;
-            int first = product < 2 ? 0 : 2, second = first + 1;
-            bool firstAvailable = (bool)Call(sim, "IsProductAvailable", first);
-            bool secondAvailable = (bool)Call(sim, "IsProductAvailable", second);
-            int count = (firstAvailable ? 1 : 0) + (secondAvailable ? 1 : 0);
-            if (count == 0) return 0;
-            object balance = Get(Get(sim, "Kitchen"), "Balance");
-            bool independentPremiumMatchesNormal = first == 2 && (int)Get(sim, "LevelIndex") == 4;
-            string capacityField = first == 0 || independentPremiumMatchesNormal
-                ? "normalTableCapacity" : "premiumTableCapacity";
-            int configured = (int)balance.GetType().GetField(capacityField, BindingFlags.Public | BindingFlags.Instance).GetValue(balance);
-            int each = configured / count, remainder = configured % count;
-            int initial = each + (product == first && remainder > 0 ? 1 :
-                product == second && firstAvailable && remainder > 1 ? 1 : 0);
-            int physicalCapacity = (int)Call(Get(sim, "Kitchen"), "TableCapacity", product);
-            return Mathf.Min(initial, physicalCapacity);
+            return (int)Call(Get(sim, "Kitchen"), "TableCapacity", product);
         }
 
         private static object Call(object target, string name, params object[] args)
@@ -89,13 +76,22 @@ namespace HayChoriYPaty.Tests
                 if (count == 2)
                 {
                     Vector2 right = (Vector2)Call(layout, "GrillWorkPosition", product, 1, count);
-                    Assert.Greater(Vector2.Distance(first, right), 120f,
-                        "The first two cooks should be visibly separated, not overlapping at the same grill slot.");
+                    Assert.Greater(Vector2.Distance(first, right), 50f,
+                        "The first two cooks stay visibly separated (the gap four cooks have), centered on the grill since 2026-12-07.");
                 }
             }
         }
 
-        [TestCase(5)] [TestCase(6)] [TestCase(8)]
+        [Test]
+        public void OneWaitingNormalCookStandsAtTheCenterOfItsTable()
+        {
+            object layout = Layout(Simulation(5));
+            Rect table = (Rect)Call(layout, "BoundsForProduct", 0);
+            Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", 0, 0, 1);
+            Assert.AreEqual(table.center.x, waiting.x, .01f);
+        }
+
+        [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)]
         public void CookWaitersHaveTheirOwnVisibleQueueAndSafeRoutes(int teamSize)
         {
             object sim = Simulation(5), layout = Layout(sim);
@@ -110,17 +106,21 @@ namespace HayChoriYPaty.Tests
                     Vector2 waiting = (Vector2)Call(layout, "CookQueuePosition", product, index, queued);
                     Assert.IsTrue(points.Add(waiting), "Every queued worker needs its own staging position.");
                     Assert.IsFalse(grill.Contains(waiting), "The wait zone must not occupy the working grill.");
-                    Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
-                        "The entire queued cook must remain inside its own grill's horizontal span.");
-                    Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
-                        "A waiting cook must not spill into the other specialty's grill.");
-                    if (product < 2 && queued == 2)
+                    if (product < 2)
                     {
+                        // 2026-12-05: normal cooks wait at their own table; the leftmost may be partly cut by the screen edge.
                         Rect table = (Rect)Call(layout, "BoundsForProduct", product);
-                        Assert.GreaterOrEqual(waiting.x - 30f, table.xMin - .01f,
-                            "Both waiting normal cooks must stay below their own table.");
+                        Assert.GreaterOrEqual(waiting.x, Mathf.Max(0f, table.xMin), "The waiting cook's feet stay on screen.");
                         Assert.LessOrEqual(waiting.x + 30f, table.xMax + .01f,
-                            "The second waiting normal cook must not appear under the Premium table.");
+                            "A waiting normal cook must not appear under the Premium table.");
+                        if (index == 0 && queued >= 2) Assert.Less(waiting.x, 30f, "Two or more waiters start at the screen's left edge.");
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(waiting.x - 30f, grill.xMin - .01f,
+                            "The entire queued Premium cook must remain inside its own grill's horizontal span.");
+                        Assert.LessOrEqual(waiting.x + 30f, grill.xMax + .01f,
+                            "A waiting cook must not spill into the other specialty's grill.");
                     }
                     Rect otherGrill = (Rect)Call(layout, "GrillBoundsForProduct", product < 2 ? 2 : 0);
                     Assert.IsFalse(waiting.x >= otherGrill.xMin && waiting.x <= otherGrill.xMax,
@@ -531,9 +531,11 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Call(sim, "NextLevel"));
             Assert.AreEqual(12, Get(sim, "LevelIndex"));
             object nextLayout = Layout(sim);
-            Assert.IsTrue((bool)Get(nextLayout, "HasPremiumGrill"));
+            // Argentinos has no Bondiola or Vacío (2026-12-09), so no premium grill either.
+            Assert.IsFalse((bool)Get(nextLayout, "HasPremiumGrill"));
+            // Argentinos (2026-12-09, a pedido) sells Chori, Paty, Coca and Cerveza: a beer barrel but no Fernet table.
             Assert.IsTrue((bool)Get(nextLayout, "HasBeerBarrel"));
-            Assert.IsTrue((bool)Get(nextLayout, "HasFernetTable"));
+            Assert.IsFalse((bool)Get(nextLayout, "HasFernetTable"));
         }
 
         [Test]
@@ -575,7 +577,8 @@ namespace HayChoriYPaty.Tests
             Type t = Runtime("StreetKitchenLayout");
             MethodInfo order = t.GetMethod("TableSlotDepthOrder", BindingFlags.Public | BindingFlags.Static,
                 null, new[] { typeof(int), typeof(bool) }, null);
-            MethodInfo rotation = t.GetMethod("TableSlotRotation", BindingFlags.Public | BindingFlags.Static);
+            MethodInfo rotation = t.GetMethod("TableSlotRotation", BindingFlags.Public | BindingFlags.Static,
+                null, new[] { typeof(int), typeof(int), typeof(bool) }, null);
             foreach (int product in new[] { 0, 1, 2, 3 })
             foreach (bool companion in new[] { false, true })
             {
@@ -746,8 +749,9 @@ namespace HayChoriYPaty.Tests
                 Assert.AreEqual(4, sprites.Length, name);
                 Texture2D decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
                 Assert.IsTrue(ImageConversion.LoadImage(decoded, File.ReadAllBytes(path)), path);
-                int cell = decoded.width / 4;
                 Texture2D importedTexture = sprites[0].texture;
+                // Sprite rects live in the imported (capped) texture, so the authored cell is measured there.
+                int cell = importedTexture.width / 4;
                 Assert.LessOrEqual(importedTexture.width, importer.maxTextureSize, name + " imported texture respects its max-size setting.");
                 Assert.LessOrEqual(importedTexture.height, importer.maxTextureSize, name + " imported texture respects its max-size setting.");
                 Assert.AreEqual(decoded.width / (float)decoded.height, importedTexture.width / (float)importedTexture.height, .01f,
@@ -824,8 +828,9 @@ namespace HayChoriYPaty.Tests
                 string spritePath = "Assets/Resources/ModularKitchen/Sprites/" + artNames[i] + "/" + artNames[i] + ".asset";
                 Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
                 Assert.NotNull(sprite, spritePath);
-                Assert.AreEqual(decoded.width, sprite.texture.width, spritePath);
-                Assert.AreEqual(decoded.height, sprite.texture.height, spritePath);
+                // The texture may be capped (1024 px on Android, 2026-12-15) but keeps the source shape.
+                Assert.LessOrEqual(sprite.texture.width, decoded.width, spritePath);
+                Assert.AreEqual(decoded.width / (float)decoded.height, sprite.texture.width / (float)sprite.texture.height, .01f, spritePath);
                 Assert.Greater(sprite.rect.width, 0f, spritePath);
                 Assert.Greater(sprite.rect.height, 0f, spritePath);
                 if (i == 1)

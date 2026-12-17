@@ -36,6 +36,7 @@ namespace HayChoriYPaty
         internal long TableDepositSequence;
         internal bool PendingTableReturn;
         internal float CookedAge;
+        internal float GrillStartDelay;
         internal float BurnedAge;
     }
 
@@ -46,11 +47,20 @@ namespace HayChoriYPaty
         private readonly IStreetKitchenStock ingredientStock;
         private readonly bool unlimitedSandwiches;
         private readonly bool activeCookSelfDelivery;
+        // 2026-12-14 (a pedido): in the passive campaign kitchens the sandwich tables are always full, whatever
+        // the objectives or what was already delivered. Bought stock is still consumed while it lasts.
+        private readonly bool alwaysFullSandwiches;
         private readonly List<StreetFoodUnit> units = new List<StreetFoodUnit>();
         // Reused per-step order keeps legacy grill transfer rear/top-first without allocating.
         private readonly List<StreetFoodUnit> advanceOrder = new List<StreetFoodUnit>();
         private readonly int[] tableCapacity = new int[7];
+        // 2026-11-24 (a pedido): in the passive Defense kitchens (unlimited sandwiches) the grills stop topping the sandwich table up once it holds what it opened with,
+        // so the piles stay at their starting height instead of growing to the physical capacity. Everywhere else the limit is the capacity.
+        private readonly int[] tableFillLimit = new int[7];
+        private bool TableIsAtFillLimit(int product) =>
+            product >= 0 && product < 4 && unlimitedSandwiches && TableCount(product) >= tableFillLimit[product];
         private readonly int[] grillCapacity = new int[7];
+        private readonly bool narrowGrills;
         private readonly float[] drinkProgress = new float[7];
         private int nextId = 1;
         private long nextTableDepositSequence;
@@ -65,6 +75,8 @@ namespace HayChoriYPaty
                 (product == 5 && tableCapacity[5] > 0) ||
                 (unlimitedSandwiches && product >= 0 && product < 4 && tableCapacity[product] > 0);
         }
+        private bool IsAlwaysFullSandwich(int product) =>
+            alwaysFullSandwiches && product >= 0 && product < 4 && tableCapacity[product] > 0;
         public StreetKitchenProduction(StreetKitchenBalance balance, int[] availableProducts)
             : this(balance, availableProducts, null) { }
 
@@ -85,7 +97,24 @@ namespace HayChoriYPaty
         public StreetKitchenProduction(StreetKitchenBalance balance, int[] availableProducts,
             IStreetKitchenStock ingredientStock, bool activeCooks, bool unlimitedSandwiches,
             bool activeCookSelfDelivery, bool premiumTableStartsLikeNormalTable)
+            : this(balance, availableProducts, ingredientStock, activeCooks, unlimitedSandwiches,
+                activeCookSelfDelivery, premiumTableStartsLikeNormalTable, false) { }
+
+        /// <param name="narrowGrills">Two columns less of food on the grills (see <see cref="StreetKitchenLayout"/>).</param>
+        public StreetKitchenProduction(StreetKitchenBalance balance, int[] availableProducts,
+            IStreetKitchenStock ingredientStock, bool activeCooks, bool unlimitedSandwiches,
+            bool activeCookSelfDelivery, bool premiumTableStartsLikeNormalTable, bool narrowGrills)
+            : this(balance, availableProducts, ingredientStock, activeCooks, unlimitedSandwiches,
+                activeCookSelfDelivery, premiumTableStartsLikeNormalTable, narrowGrills, false) { }
+
+        /// <param name="alwaysFullSandwiches">Sandwich tables open full and every pickup is replaced at once.</param>
+        public StreetKitchenProduction(StreetKitchenBalance balance, int[] availableProducts,
+            IStreetKitchenStock ingredientStock, bool activeCooks, bool unlimitedSandwiches,
+            bool activeCookSelfDelivery, bool premiumTableStartsLikeNormalTable, bool narrowGrills,
+            bool alwaysFullSandwiches)
         {
+            this.narrowGrills = narrowGrills;
+            this.alwaysFullSandwiches = alwaysFullSandwiches && !activeCooks;
             this.balance = balance ?? new StreetKitchenBalance();
             this.ingredientStock = ingredientStock;
             this.unlimitedSandwiches = unlimitedSandwiches && !activeCooks;
@@ -100,10 +129,25 @@ namespace HayChoriYPaty
 
         public bool HasSupply(int product)
         {
-            // Coca/beer barrels, unlocked Fernet and Vélez sandwiches are inexhaustible, not Market-backed inventory.
+            // Coca/beer barrels, unlocked Fernet and the Defense modes' sandwiches are inexhaustible, not Market-backed inventory.
             if (IsUnlimitedServingProduct(product))
                 return product >= 0 && product < tableCapacity.Length && tableCapacity[product] > 0;
+            if (IsAlwaysFullSandwich(product)) return true;
             if (ingredientStock == null || (ActiveCooks && product >= 0 && product < 4)) return true;
+            for (int i = 0; i < units.Count; i++)
+                if (units[i].Product == product && units[i].State != StreetFoodState.Burned) return true;
+            return ingredientStock.CanPrepareFood(product);
+        }
+
+        /// <summary>
+        /// Whether a unit of this product can still reach a customer this round. Unlike <see cref="HasSupply"/>,
+        /// active-cook sandwiches are not assumed available: they need a live unit or preparable stock.
+        /// </summary>
+        public bool CanStillProvide(int product)
+        {
+            if (IsUnlimitedServingProduct(product))
+                return product >= 0 && product < tableCapacity.Length && tableCapacity[product] > 0;
+            if (ingredientStock == null || IsAlwaysFullSandwich(product)) return true;
             for (int i = 0; i < units.Count; i++)
                 if (units[i].Product == product && units[i].State != StreetFoodState.Burned) return true;
             return ingredientStock.CanPrepareFood(product);
@@ -132,7 +176,7 @@ namespace HayChoriYPaty
             // occupied layer first, then move rear-to-front within that layer, so empty
             // lower layers are never left holding visibly suspended sandwiches.
             int legacyBaseSlotCount = !ActiveCooks && product < 4
-                ? (tableCapacity[product ^ 1] > 0 ? 6 : 12)
+                ? (narrowGrills ? (tableCapacity[product ^ 1] > 0 ? 3 : 6) : (tableCapacity[product ^ 1] > 0 ? 6 : 12))
                 : 0;
             StreetFoodUnit selected = null;
             for (int i = 0; i < units.Count; i++)
@@ -150,9 +194,9 @@ namespace HayChoriYPaty
 
             selected.Location = StreetFoodLocation.Carried;
             selected.WorkerId = workerId;
-            if (IsUnlimitedServingProduct(product))
+            if (IsUnlimitedServingProduct(product) || IsAlwaysFullSandwich(product))
             {
-                // Replace inexhaustible barrel/Fernet servings and Vélez sandwiches in the same display slot.
+                // Replace inexhaustible barrel/Fernet servings and Defense-mode sandwiches in the same display slot.
                 Add(product, StreetFoodState.Cooked, StreetFoodLocation.Table, selected.Slot);
             }
             if (ActiveCooks && product < 4)
@@ -202,13 +246,19 @@ namespace HayChoriYPaty
             foreach (StreetFoodUnit unit in units)
                 if (unit.WorkerId == workerId)
                     return unit.Location == StreetFoodLocation.Table && unit.Product == product ? unit : null;
-            // Cook creation order can differ from arrival order: claim the last actual deposit.
+            StreetFoodUnit latest = PeekTableUnitForPickup(product);
+            if (latest != null) latest.WorkerId = workerId;
+            return latest;
+        }
+
+        internal StreetFoodUnit PeekTableUnitForPickup(int product)
+        {
+            // Cook creation order can differ from arrival order: prefer the last actual deposit.
             StreetFoodUnit latest = null;
             foreach (StreetFoodUnit unit in units)
                 if (unit.Location == StreetFoodLocation.Table && unit.Product == product &&
                     unit.State == StreetFoodState.Cooked && unit.WorkerId == 0 &&
                     (latest == null || unit.TableDepositSequence > latest.TableDepositSequence)) latest = unit;
-            if (latest != null) latest.WorkerId = workerId;
             return latest;
         }
         public void ReleaseTableReservation(int workerId)
@@ -321,7 +371,13 @@ namespace HayChoriYPaty
             if (unit == null || unit.Product != product || unit.Location != StreetFoodLocation.Carried || unit.WorkerId != workerId || unit.State != StreetFoodState.Cooked) return false;
             // Active sandwiches, Fernet and Coca/beer barrel units bypass Market/Fridge ingredient stock.
             // Other finite ingredient-backed products retain their reserved-stock transaction.
-            if (!IsUnlimitedServingProduct(product) && !(ActiveCooks && product >= 0 && product < 4) &&
+            if (IsAlwaysFullSandwich(product))
+            {
+                // Nothing on a full table holds stock: each serving takes it here, while there is some left.
+                if (ingredientStock != null && ingredientStock.TryReserveFood(id, product))
+                    ingredientStock.ConsumeReservedFood(id, product);
+            }
+            else if (!IsUnlimitedServingProduct(product) && !(ActiveCooks && product >= 0 && product < 4) &&
                 ingredientStock != null && !ingredientStock.ConsumeReservedFood(id, product)) return false;
             units.Remove(unit);
             return true;
@@ -428,6 +484,7 @@ namespace HayChoriYPaty
                 if (unit.State == StreetFoodState.Raw)
                 {
                     if (!cookingEnabled) continue;
+                    if (unit.GrillStartDelay > 0f) { unit.GrillStartDelay -= delta; continue; }
                     unit.State = StreetFoodState.Cooking;
                     unit.Progress = 0f;
                 }
@@ -439,7 +496,7 @@ namespace HayChoriYPaty
                     {
                         unit.Progress = 1f;
                         unit.State = StreetFoodState.Cooked;
-                        int slot = FirstFreeTableSlot(unit.Product);
+                        int slot = TableIsAtFillLimit(unit.Product) ? -1 : FirstFreeTableSlot(unit.Product);
                         if (slot >= 0)
                         {
                             int grillSlot = unit.Slot;
@@ -453,7 +510,7 @@ namespace HayChoriYPaty
                 }
                 if (unit.State == StreetFoodState.Cooked)
                 {
-                    int slot = FirstFreeTableSlot(unit.Product);
+                    int slot = TableIsAtFillLimit(unit.Product) ? -1 : FirstFreeTableSlot(unit.Product);
                     if (slot >= 0)
                     {
                         int grillSlot = unit.Slot;
@@ -464,6 +521,17 @@ namespace HayChoriYPaty
                         continue;
                     }
                     unit.CookedAge += delta;
+                    // A table that never empties would leave this meat burning forever: clear the grill instead.
+                    if (IsAlwaysFullSandwich(unit.Product))
+                    {
+                        if (unit.CookedAge >= balance.cookSeconds)
+                        {
+                            units.Remove(unit);
+                            ingredientStock?.ReleaseFood(unit.Id);
+                            Add(unit.Product, StreetFoodState.Raw, StreetFoodLocation.Grill, unit.Slot);
+                        }
+                        continue;
+                    }
                     if (unit.CookedAge >= balance.burnAfterSeconds)
                     {
                         unit.State = StreetFoodState.Burned;
@@ -516,21 +584,32 @@ namespace HayChoriYPaty
             tableCapacity[5] = available[5] ? Mathf.Max(1, balance.fernetTableCapacity) : 0;
             tableCapacity[4] = available[4] ? Mathf.Max(1, balance.barrelCapacity) : 0;
             tableCapacity[6] = available[6] ? Mathf.Max(1, balance.barrelCapacity) : 0;
-            SetGrillCapacities(available, 0, 1, 18, 12);
+            if (narrowGrills && available[0] && available[1]) SetGrillCapacities(available, 0, 1, 14, 8); // 2 columns x 4 rows + 2 columns x 3 rows
+            else SetGrillCapacities(available, 0, 1, 18, 12);
             SetGrillCapacities(available, 2, 3, 7, 4);
             if (available[2]) grillCapacity[2] = 6; // User-selected whole Bondiola cooking grid:3 columns x 2 rows.
+            if (narrowGrills && available[2]) grillCapacity[2] = available[3] ? 4 : 8; // 2 x 2 beside the Vacío, or two rows of 4 alone
             if (available[2] && available[3]) grillCapacity[3] = 4; // Fill the right half with four whole Vacíos in a compact 2x2 grid.
             for (int product = 0; product < 7; product++)
             {
                 int capacity = tableCapacity[product];
                 if (capacity <= 0 || (ActiveCooks && product < 4)) continue;
                 if (product == 4 || product == 6) capacity = Mathf.Min(capacity, Mathf.Max(1, balance.barrelCapacity));
-                int initialStock = product < 4 ? Mathf.Min(initialSandwichStock[product], capacity) : capacity;
+                int initialStock = product < 4 && !alwaysFullSandwiches
+                    ? Mathf.Min(initialSandwichStock[product], capacity) : capacity;
+                tableFillLimit[product] = initialStock;
                 for (int slot = 0; slot < initialStock; slot++) Add(product, StreetFoodState.Cooked, StreetFoodLocation.Table, slot);
             }
             if (!ActiveCooks)
                 for (int product = 0; product < 4; product++)
-                    for (int slot = 0; slot < grillCapacity[product]; slot++) Add(product, StreetFoodState.Raw, StreetFoodLocation.Grill, slot);
+                    for (int slot = 0; slot < grillCapacity[product]; slot++)
+                    {
+                        StreetFoodUnit meat = Add(product, StreetFoodState.Raw, StreetFoodLocation.Grill, slot);
+                        // With a table that never takes a turn, stagger the first cook (rear first) across one whole
+                        // cook-and-clear cycle so the pieces keep changing one by one instead of all at once.
+                        if (meat != null && alwaysFullSandwiches)
+                            meat.GrillStartDelay = slot * 2f * balance.cookSeconds / grillCapacity[product];
+                    }
         }
         private void SetGroupCapacities(bool[] available, int first, int second, int capacity)
         {
@@ -620,9 +699,10 @@ namespace HayChoriYPaty
         private StreetFoodUnit Add(int product, StreetFoodState state, StreetFoodLocation location, int slot)
         {
             if (slot < 0 && location == StreetFoodLocation.Table) return null;
-            // Inexhaustible Fernet/Coca/beer plus Vélez and Racing+ sandwiches bypass ingredient reservations.
+            // Inexhaustible Fernet/Coca/beer, Defense-mode sandwiches and active-cook sandwiches bypass ingredient reservations.
             if (!IsUnlimitedServingProduct(product) && !(ActiveCooks && product >= 0 && product < 4) &&
-                ingredientStock != null && !ingredientStock.TryReserveFood(nextId, product)) return null;
+                ingredientStock != null && !IsAlwaysFullSandwich(product) &&
+                !ingredientStock.TryReserveFood(nextId, product)) return null;
             var unit = new StreetFoodUnit { Id = nextId++, Product = product, State = state, Location = location,
                 Slot = slot };
             if (ActiveCooks && product < 4 && location == StreetFoodLocation.Table)

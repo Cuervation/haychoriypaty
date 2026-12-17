@@ -1,0 +1,20 @@
+Corte de verificación: 2026-12-01 09:57 ART (-0300).
+ADB existente en 127.0.0.1:5037; un dispositivo en estado device.
+Modelo: Motorola edge 60 fusion; Android 17, API 37 (getprop).
+Pantalla física: 1220x2712, densidad 450 dpi (wm, sin override indicado).
+Estas medidas no acreditan viewport del juego, área segura ni tamaño táctil.
+Paquete: com.haychoriypaty.game.
+Instalado: 0.2.83, código 85; Package Manager lastUpdateTime 2026-12-01 00:01:50 (reloj del teléfono).
+SHA-256 de base.apk calculado en el teléfono:
+  b0b23bca73171b40a3019c47385e4deb2780c010193896c06ed917ef795296ab
+Comparación con APK local f38d115: coincide.
+Primera lectura: proceso presente, no en primer plano; sesión de cuenta no inspeccionada.
+No se instaló ni borró nada; solo ADB de lectura. Serial, rutas de base.apk y datos de cuenta omitidos.
+
+09:57:43 ART: proceso del juego presente, ventana actual no pertenecía al juego.
+Se buscó solo la firma diagnóstica FirebasePlayerSession en una lectura acotada (300, PID actual, tag Unity); 0 coincidencias. Esto no prueba sesión, ausencia histórica de errores ni sincronización exitosa. No se capturó captura de cuenta ni se midió memoria en segundo plano como línea base.
+
+09:59:35 ART — El operador informó que llegó al Barrio. ADB confirmó la app en primer plano; no hubo captura de pantalla (pantalla exacta y cuenta no comprobadas por ADB).
+dumpsys meminfo, una lectura de proceso: TOTAL PSS 731965 kB; RSS 865577 kB; SWAP PSS 289 kB. Batería: 61 %, temperatura de batería 34,9 °C, USB powered=true.
+La lectura no mide FPS, GPU, consumo sostenido ni tendencia de memoria; no es una traza controlada.
+0 coincidencias en el mismo filtro acotado de diagnóstico Firebase. No certifica sesión/sincronización.

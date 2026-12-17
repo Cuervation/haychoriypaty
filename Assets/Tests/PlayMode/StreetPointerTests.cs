@@ -12,6 +12,19 @@ namespace HayChoriYPaty.Tests
     // Exercise the actual StreetView pointer path while keeping runtime in Assembly-CSharp.
     public sealed class StreetPointerTests
     {
+        // The level tap and the Market's JUGAR PARTIDO now run behind the reward shutter: let it close, run its action and open.
+        private static void SettleShutter(object view)
+        {
+            Type t = view.GetType();
+            FieldInfo started = t.GetField("rewardShutterStarted", BindingFlags.NonPublic | BindingFlags.Instance);
+            MethodInfo update = t.GetMethod("UpdateRewardShutter", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (int i = 0; i < 3 && (float)started.GetValue(view) >= 0f; i++)
+            {
+                started.SetValue(view, Time.unscaledTime - 5f);
+                update.Invoke(view, null);
+            }
+        }
+
         private const BindingFlags PublicInstance = BindingFlags.Public | BindingFlags.Instance;
         private const BindingFlags PrivateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
         private const BindingFlags StaticPrivate = BindingFlags.NonPublic | BindingFlags.Static;
@@ -23,7 +36,8 @@ namespace HayChoriYPaty.Tests
         private Mouse mouse;
         private bool hadSavedProgress;
         private string previousSavedProgress;
-        private bool previousEditorTestInitialization;
+        private bool previousEditorTestInitialization, previousTutorialRepeat;
+        private FieldInfo tutorialRepeatMode;
         private bool hadTutorialCompletion;
         private int previousTutorialCompletion;
         private string tutorialCompletedKey;
@@ -47,6 +61,17 @@ namespace HayChoriYPaty.Tests
         private bool startupResourcesDeferredAtEnable;
         private InputSettings.BackgroundBehavior previousInputBackground;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
+
+        /// <summary>MULTIPLICAR plays a rewarded ad first; tests use an instant simulated one that rewards at once.</summary>
+        private static void UseInstantRewardedAd()
+        {
+            Type managerType = Type.GetType("HayChoriYPaty.Ads.AdsManager, Assembly-CSharp", true);
+            Type simulatedType = Type.GetType("HayChoriYPaty.Ads.SimulatedRewardedProvider, Assembly-CSharp", true);
+            object simulated = Activator.CreateInstance(simulatedType);
+            simulatedType.GetField("Instant").SetValue(simulated, true);
+            object manager = managerType.GetMethod("GetOrCreate").Invoke(null, null);
+            managerType.GetMethod("ReplaceProviderForTesting").Invoke(manager, new[] { simulated });
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -83,6 +108,8 @@ namespace HayChoriYPaty.Tests
                     "The PlayMode fixture must explicitly initialize its isolated local player save.");
             }
             Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+            tutorialRepeatMode = viewType.GetField("RepeatTutorialsForTesting", StaticPrivate);
+            previousTutorialRepeat = (bool)tutorialRepeatMode.GetValue(null);
             tutorialCompletedKey = (string)viewType.GetField("LevelOneTutorialCompletedKey", StaticPrivate).GetRawConstantValue();
             hadTutorialCompletion = PlayerPrefs.HasKey(tutorialCompletedKey);
             previousTutorialCompletion = hadTutorialCompletion ? PlayerPrefs.GetInt(tutorialCompletedKey) : 0;
@@ -132,6 +159,7 @@ namespace HayChoriYPaty.Tests
             string key = (string)gameType.GetField("ProgressKey", BindingFlags.Public | BindingFlags.Static).GetValue(null);
             if (hadSavedProgress) PlayerPrefs.SetString(key, previousSavedProgress);
             else PlayerPrefs.DeleteKey(key);
+            tutorialRepeatMode?.SetValue(null, previousTutorialRepeat);
             if (hadTutorialCompletion) PlayerPrefs.SetInt(tutorialCompletedKey, previousTutorialCompletion);
             else PlayerPrefs.DeleteKey(tutorialCompletedKey);
             if (hadLevelTwoTutorialCompletion) PlayerPrefs.SetInt(levelTwoTutorialCompletedKey, previousLevelTwoTutorialCompletion);
@@ -192,6 +220,7 @@ namespace HayChoriYPaty.Tests
         }
         private void StockSelectedLevel()
         {
+            MarketPermitFixture.Provide(game);
             object market = Get("Market");
             // These tests target gameplay/pointer behavior, not Mercado affordability. Keep a
             // fixture-only cash reserve so realistic cash-only purchases can satisfy their setup.
@@ -223,6 +252,88 @@ namespace HayChoriYPaty.Tests
             return new Vector2(viewport.x + x * scale, Screen.height - (viewport.y + y * verticalScale * scale));
         }
 
+        private void TapFullCanvasPoint(Vector2 point)
+        {
+            Type type = view.GetType();
+            // Full-canvas bounds (selector, Market and result) are already in the current safe logical height.
+            Rect viewport = (Rect)type.GetMethod("CanvasViewport", StaticPrivate)
+                .Invoke(null, new object[] { new Vector2(Screen.width, Screen.height), Screen.safeArea });
+            float scale = viewport.width / 540f;
+            var pixel = new Vector2(viewport.x + point.x * scale, Screen.height - viewport.y - point.y * scale);
+            var pointer = type.GetMethod("HandlePointer", PrivateInstance);
+            pointer.Invoke(view, new object[] { pixel, true, false });
+            pointer.Invoke(view, new object[] { pixel, false, true });
+        }
+
+        [Ignore("Huracán dejó de ser Bonus Track el 2026-11-27; estas pruebas cubrían su resultado de estrellas.")]
+        [UnityTest]
+        public IEnumerator HuracanWinReturnsToSelectorAndCanOpenAnotherLevel() => HuracanReturnKeepsNavigation(true);
+
+        [Ignore("Huracán dejó de ser Bonus Track el 2026-11-27; estas pruebas cubrían su resultado de estrellas.")]
+        [UnityTest]
+        public IEnumerator HuracanZeroStarsReturnsToHubAndCanReplayBonus() => HuracanReturnKeepsNavigation(false);
+
+        private IEnumerator HuracanReturnKeepsNavigation(bool won)
+        {
+            Time.timeScale = 0f;
+            Type type = view.GetType();
+            FieldInfo selector = type.GetField("levelSelectActive", PrivateInstance);
+            FieldInfo market = type.GetField("marketActive", PrivateInstance);
+            FieldInfo hub = type.GetField("hubActive", PrivateInstance);
+            PropertyInfo shutter = type.GetProperty("RewardShutterActive", PrivateInstance);
+            object save = gameType.GetField("save", PrivateInstance).GetValue(game);
+            bool[] unlocks = (bool[])save.GetType().GetField("unlockedLevelIds").GetValue(save);
+            unlocks[1] = true; unlocks[11] = true;
+            Assert.IsTrue((bool)CallGame("SelectLevel", 11));
+            Assert.IsTrue((bool)CallGame("TryStartRound"));
+            yield return null;
+            object bonus = Sim.GetType().GetProperty("BonusTrack").GetValue(Sim);
+            bonus.GetType().GetField("score", PrivateInstance).SetValue(bonus, won ? 3000 : 0);
+            // Both results finish the timed run; a zero-star result isn't the traditional Lost phase.
+            bonus.GetType().GetField("choiceCount", PrivateInstance).SetValue(bonus, 5);
+            SetSim("Elapsed", 119.99f);
+            Invoke(Sim, "Step", .1f);
+            Assert.AreEqual("Won", Phase, "The domain finishes the timed round regardless of stars.");
+            yield return null;
+            yield return new WaitForSecondsRealtime(3.2f);
+
+            float height = (float)type.GetField("logicalCanvasHeight", PrivateInstance).GetValue(view);
+            Rect levels = (Rect)type.GetMethod("BonusResultLevelsBounds", PrivateInstance).Invoke(view, new object[] { height });
+            TapFullCanvasPoint(levels.center);
+            Assert.IsTrue((bool)selector.GetValue(view));
+            Assert.AreEqual("Ready", Phase);
+
+            if (won)
+            {
+                Rect chicago = (Rect)type.GetMethod("LevelSelectCardBounds", StaticPrivate).Invoke(null, new object[] { 1 });
+                TapFullCanvasPoint(chicago.center);
+                Assert.IsTrue((bool)shutter.GetValue(view), "A tap on another unlocked cancha must start the shutter.");
+                yield return new WaitForSecondsRealtime(2.1f);
+                Assert.IsTrue((bool)market.GetValue(view));
+                Assert.AreEqual(1, Sim.GetType().GetProperty("LevelIndex").GetValue(Sim));
+            }
+            else
+            {
+                Rect back = (Rect)type.GetMethod("LevelSelectorBackBounds", StaticPrivate).Invoke(null, new object[] { height });
+                TapFullCanvasPoint(back.center);
+                Assert.IsFalse((bool)selector.GetValue(view));
+                Assert.IsTrue((bool)hub.GetValue(view));
+                int play = (int)type.GetField("HubPlayAction", StaticPrivate).GetRawConstantValue();
+                type.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { play });
+                Assert.IsTrue((bool)selector.GetValue(view));
+                Rect bonusCard = (Rect)type.GetMethod("LevelSelectCardBounds", StaticPrivate).Invoke(null, new object[] { 7 });
+                Rect viewport = (Rect)type.GetMethod("LevelSelectorViewportBounds", StaticPrivate).Invoke(null, new object[] { height });
+                float max = (float)type.GetMethod("LevelSelectorMaxScroll", StaticPrivate).Invoke(null, new object[] { height });
+                float scroll = Mathf.Clamp(bonusCard.center.y - viewport.center.y, 0f, max);
+                type.GetField("levelSelectScroll", PrivateInstance).SetValue(view, scroll);
+                TapFullCanvasPoint(bonusCard.center - new Vector2(0f, scroll));
+                Assert.IsTrue((bool)shutter.GetValue(view));
+                yield return new WaitForSecondsRealtime(2.1f);
+                Assert.AreEqual(11, Sim.GetType().GetProperty("LevelIndex").GetValue(Sim));
+                Assert.AreEqual("Playing", Phase);
+            }
+        }
+
         private IEnumerator Click(float x, float y)
         {
             Vector2 p = Pixel(x, y);
@@ -230,6 +341,36 @@ namespace HayChoriYPaty.Tests
             yield return null; yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = p });
             yield return null; yield return null;
+        }
+        private string StartDiagnostics()
+        {
+            Type t = view.GetType();
+            var sb = new System.Text.StringBuilder();
+            foreach (string f in new[] { "levelOneTutorialActive", "hubActive", "marketActive", "levelSelectActive", "introActive", "roundPriceBoardRemaining" })
+                sb.Append(f).Append('=').Append(t.GetField(f, PrivateInstance)?.GetValue(view)).Append(' ');
+            sb.Append("priceBoard=").Append(t.GetProperty("RoundPriceBoardActive", PrivateInstance)?.GetValue(view));
+            PropertyInfo needs = gameType.GetProperty("NeedsPreparationPermits", PublicInstance | PrivateInstance);
+            sb.Append(" needsPermits=").Append(needs?.GetValue(game, null)).Append(" canStart=").Append(Get("CanStartRound"));
+            sb.Append(" level=").Append(Get("SelectedLevel"));
+            return sb.ToString();
+        }
+        // The board runs first; if a tutorial follows, skip it to start the round.
+        private IEnumerator StartThroughReady()
+        {
+            AdvancePriceBoard();
+            Type t = view.GetType();
+            if ((bool)t.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view))
+            {
+                Rect skip = (Rect)t.GetMethod("LevelOneTutorialSkipBounds", PrivateInstance).Invoke(view, null);
+                yield return Click(skip.center.x, skip.center.y);
+            }
+        }
+        // 2026-11-30: JUGAR first shows a 3 s price board; the round is Playing only after it ends. Tests step it deterministically.
+        private void AdvancePriceBoard()
+        {
+            MethodInfo advance = view.GetType().GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            advance.Invoke(view, new object[] { 3f });
+            advance.Invoke(view, new object[] { .12f });
         }
         private Rect UpgradeTouchBounds(int action)
         {
@@ -243,6 +384,30 @@ namespace HayChoriYPaty.Tests
             game.GetType().GetProperty("Sim",PublicInstance).GetValue(game,null);
             SetSim("Coins",10000); Time.timeScale=0;
         }
+        private void AssertPriceBoardBeforeLevelOneGuide()
+        {
+            Type t = view.GetType();
+            PropertyInfo board = t.GetProperty("RoundPriceBoardActive", PrivateInstance);
+            PropertyInfo digit = t.GetProperty("RoundPriceBoardNumber", PrivateInstance);
+            FieldInfo guide = t.GetField("levelOneTutorialActive", PrivateInstance);
+            MethodInfo advance = t.GetMethod("AdvanceRoundPriceBoard", PrivateInstance);
+            Assert.IsTrue((bool)board.GetValue(view));
+            Assert.AreEqual(3, digit.GetValue(view), "Opening a guide keeps the original countdown.");
+            Assert.IsFalse((bool)guide.GetValue(view), "The guide cannot open over the price board.");
+            advance.Invoke(view, new object[] { 3f });
+            Assert.IsTrue((bool)board.GetValue(view), "The short zero beep is still part of the board.");
+            Assert.AreEqual(0, digit.GetValue(view));
+            Assert.IsFalse((bool)guide.GetValue(view));
+            Assert.AreEqual("Ready", Phase);
+            advance.Invoke(view, new object[] { .12f });
+            Assert.IsFalse((bool)board.GetValue(view));
+            Assert.IsTrue((bool)guide.GetValue(view));
+            Assert.AreEqual("Ready", Phase, "Opening a guide must not start the match.");
+        }
+
+        private bool PriceBoardActive =>
+            (bool)view.GetType().GetProperty("RoundPriceBoardActive", PrivateInstance).GetValue(view);
+
         [Test]
         public void FirstMatchTutorialUsesHalfOpacityBlackBackdropDimmer()
         {
@@ -256,112 +421,159 @@ namespace HayChoriYPaty.Tests
             Assert.That(color.a, Is.EqualTo(.50f).Within(.001f));
         }
 
+        // 2026-12-10 barrio guide: the bubble, the Parrillero, the arrow and the spotlight never cover the target or leave the
+        // canvas; the buttons sit inside the bubble; the arrow ends just outside the yellow ring; the tail reaches the head.
+        private static readonly Type GuideViewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
+        private static readonly Type GuideLayoutType = GuideViewType.GetNestedType("GuideLayout", BindingFlags.NonPublic);
+        private static T GuideField<T>(object layout, string name) => (T)GuideLayoutType.GetField(name).GetValue(layout);
+
+        private static object ComputeGuide(Rect target, float canvasHeight, bool hasIcon, float bodyHeight)
+        {
+            MethodInfo compute = GuideViewType.GetMethod("ComputeGuideLayout", StaticPrivate);
+            Assert.NotNull(compute);
+            return compute.Invoke(null, new object[] { target, canvasHeight, hasIcon, (Func<float, float>)(width => bodyHeight) });
+        }
+
         [Test]
         public void FirstMatchTutorialBubblesStayCompactAndAttachToTargetsAcrossPortraitRatios()
         {
-            Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-            MethodInfo panelBounds = viewType.GetMethod("LevelOneTutorialPanelBounds", StaticPrivate,
-                null, new[] { typeof(int), typeof(Rect), typeof(float) }, null);
-            MethodInfo primaryBounds = viewType.GetMethod("LevelOneTutorialPrimaryBounds", StaticPrivate,
-                null, new[] { typeof(Rect), typeof(float) }, null);
-            MethodInfo skipBounds = viewType.GetMethod("LevelOneTutorialSkipBounds", StaticPrivate,
-                null, new[] { typeof(Rect), typeof(float) }, null);
-            MethodInfo coinBounds = viewType.GetMethod("HudCoinIconBounds", StaticPrivate);
-            MethodInfo statusBounds = viewType.GetMethod("HudStatusCellBounds", StaticPrivate);
-            Assert.NotNull(panelBounds);
-            Assert.NotNull(primaryBounds);
-            Assert.NotNull(skipBounds);
-
-            int[,] portraitSizes = { { 540, 960 }, { 575, 1280 }, { 1080, 1920 }, { 1080, 2400 }, { 1220, 2712 } };
-            for (int size = 0; size < portraitSizes.GetLength(0); size++)
+            float[] canvasHeights = { 600f, 703f, 960f, 1080f, 1200f };
+            foreach (float height in canvasHeights)
             {
-                float verticalScale = portraitSizes[size, 1] / (float)portraitSizes[size, 0] * .5625f;
-                Rect[] targets = {
-                    new Rect(8f, 52f / verticalScale, 524f, 30f / verticalScale),
-                    new Rect(16f, 12f / verticalScale, 30f, 30f / verticalScale),
-                    new Rect(270f, (verticalScale > 1f ? 820f : 786f), 232f, 120f),
-                    new Rect(28f, (verticalScale > 1f ? 820f : 786f), 232f, 120f)
-                };
-                for (int step = 0; step < targets.Length; step++)
+                Rect[] targets =
                 {
-                    Rect panel = (Rect)panelBounds.Invoke(null, new object[] { step, targets[step], verticalScale });
-                    Rect primary = (Rect)primaryBounds.Invoke(null, new object[] { panel, verticalScale });
-                    Rect skip = (Rect)skipBounds.Invoke(null, new object[] { panel, verticalScale });
-                    Assert.That(panel.xMin, Is.GreaterThanOrEqualTo(14f), $"step {step}, {portraitSizes[size,0]}x{portraitSizes[size,1]}");
-                    Assert.That(panel.xMax, Is.LessThanOrEqualTo(526f));
-                    Assert.That(panel.width, Is.EqualTo(320f));
-                    Assert.That(panel.height, Is.EqualTo(140f));
-                    Assert.That(primary.xMin, Is.GreaterThanOrEqualTo(panel.xMin));
-                    Assert.That(primary.xMax, Is.LessThanOrEqualTo(panel.xMax));
-                    Assert.That(skip.xMin, Is.GreaterThanOrEqualTo(panel.xMin));
-                    Assert.That(skip.xMax, Is.LessThanOrEqualTo(panel.xMax));
-                    Assert.That(primary.yMax, Is.LessThan(skip.yMax));
-                    if (step < 2)
-                        Assert.That((panel.y - targets[step].yMax) * verticalScale, Is.EqualTo(56f).Within(.05f));
-                    else
-                        Assert.That((targets[step].yMin - panel.y) * verticalScale, Is.EqualTo(310f).Within(.05f));
-                    Assert.That((primary.y - panel.y) * verticalScale, Is.EqualTo(126f).Within(.05f));
-                    Assert.That((skip.y - panel.y) * verticalScale, Is.EqualTo(188f).Within(.05f));
-                    if (step >= 2)
-                        Assert.That(skip.yMax, Is.LessThan(targets[step].yMin), "Skip must remain above the pointed-to footer card.");
+                    new Rect(150f, 70f, 120f, 46f),                 // HUD quota (top)
+                    new Rect(16f, 14f, 120f, 40f),                  // coins (top left)
+                    new Rect(8f, height - 160f, 126f, 140f),        // footer card, left
+                    new Rect(406f, height - 160f, 126f, 140f),      // footer card, right
+                    new Rect(207f, height - 170f, 126f, 150f),      // footer card, centre
+                };
+                foreach (Rect target in targets)
+                foreach (bool icon in new[] { true, false })
+                foreach (float body in new[] { 30f, 90f })
+                {
+                    string label = $"canvas 540x{height}, target {target}, icon {icon}, body {body}";
+                    object layout = ComputeGuide(target, height, icon, body);
+                    Assert.IsTrue(GuideField<bool>(layout, "Valid"), label);
+                    Rect bubble = GuideField<Rect>(layout, "Bubble"), hole = GuideField<Rect>(layout, "Hole");
+                    Rect parrillero = GuideField<Rect>(layout, "Parrillero");
+                    Rect primary = GuideField<Rect>(layout, "Primary"), skip = GuideField<Rect>(layout, "Skip");
+                    float unit = GuideField<float>(layout, "Unit"), ring = 4f * unit;
+                    Rect lit = new Rect(hole.x - ring, hole.y - ring, hole.width + ring * 2f, hole.height + ring * 2f);
+                    Assert.That(bubble.xMin, Is.GreaterThanOrEqualTo(0f), label);
+                    Assert.That(bubble.xMax, Is.LessThanOrEqualTo(540f), label);
+                    Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(0f), label);
+                    Assert.That(parrillero.yMax, Is.LessThanOrEqualTo(height + .5f), label);
+                    Assert.IsFalse(bubble.Overlaps(lit), "bubble covers the target: " + label);
+                    Assert.IsFalse(parrillero.Overlaps(lit), "Parrillero covers the target: " + label);
+                    foreach (Rect button in new[] { primary, skip })
+                    {
+                        Assert.That(button.xMin, Is.GreaterThanOrEqualTo(bubble.xMin), label);
+                        Assert.That(button.xMax, Is.LessThanOrEqualTo(bubble.xMax), label);
+                        Assert.That(button.yMin, Is.GreaterThanOrEqualTo(bubble.yMin), label);
+                        Assert.That(button.yMax, Is.LessThanOrEqualTo(bubble.yMax), label);
+                        Assert.That(button.height, Is.GreaterThanOrEqualTo(40f), "touch target: " + label);
+                    }
+                    Assert.IsFalse(primary.Overlaps(skip), label);
+
+                    // Arrow: leaves the bubble edge and stops 5u outside the ring, in front of the target's centre.
+                    bool up = GuideField<bool>(layout, "ArrowUp");
+                    Vector2 start = GuideField<Vector2>(layout, "ArrowStart"), end = GuideField<Vector2>(layout, "ArrowEnd");
+                    Assert.That(start.y, Is.EqualTo(up ? bubble.yMin + 3f * unit : bubble.yMax - 3f * unit).Within(.01f), label);
+                    Assert.That(end.x, Is.EqualTo(target.center.x).Within(.01f), label);
+                    Assert.That(up ? end.y - lit.yMax : lit.yMin - end.y, Is.EqualTo(5f * unit).Within(.01f), label);
+                    Assert.That(Mathf.Abs(end.y - start.y), Is.GreaterThanOrEqualTo(44f * unit), "arrow too short: " + label);
+                    MethodInfo bezier = GuideViewType.GetMethod("GuideBezier", StaticPrivate);
+                    for (int i = 1; i < 20; i++)
+                    {
+                        Vector2 point = (Vector2)bezier.Invoke(null, new object[] { layout, i / 20f });
+                        Assert.That(point.x, Is.InRange(0f, 540f), label);
+                        Assert.IsFalse(lit.Contains(point), "arrow crosses the target: " + label);
+                    }
+
+                    // Tail: its base sits on the bubble's straight bottom edge and its tip just above the Parrillero's head.
+                    Vector2 tip = GuideField<Vector2>(layout, "TailTip");
+                    float baseX = GuideField<float>(layout, "TailBaseX"), half = GuideField<float>(layout, "TailHalfWidth");
+                    Assert.That(baseX - half, Is.GreaterThan(bubble.xMin + 28f * unit), label);
+                    Assert.That(baseX + half, Is.LessThan(bubble.xMax - 28f * unit), label);
+                    Assert.That(tip.y, Is.InRange(bubble.yMax + 20f * unit, parrillero.yMin + 2f), label);
+                    Assert.That(tip.x, Is.InRange(parrillero.x + parrillero.width * .31f, parrillero.x + parrillero.width * .69f),
+                        "tail tip must point at the head: " + label);
                 }
             }
-
-            Rect status = (Rect)statusBounds.Invoke(null, new object[] { 0, Rect.zero });
-            Rect coin = (Rect)coinBounds.Invoke(null, new object[] { Rect.zero });
-            Assert.That(coin.width, Is.LessThan(status.width * .2f), "The second step points at the coin icon, not the whole HUD capsule.");
-            Assert.That(coin.xMin, Is.EqualTo(status.xMin + 8f).Within(.01f));
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody(bool tailAbove)
+        [Test]
+        public void GuideWithoutAVisibleTargetStillShowsItsButtons()
         {
-            Type viewType = Type.GetType("HayChoriYPaty.StreetView, Assembly-CSharp", true);
-            MethodInfo create = viewType.GetMethod("CreateLevelOneTutorialBubbleTexture", StaticPrivate);
-            MethodInfo boundsMethod = viewType.GetMethod("LevelOneTutorialBubbleDrawBounds", StaticPrivate);
-            Assert.NotNull(create);
-            Assert.NotNull(boundsMethod);
+            object layout = ComputeGuide(Rect.zero, 960f, false, 40f);
+            Assert.IsTrue(GuideField<bool>(layout, "Valid"));
+            Assert.IsFalse(GuideField<bool>(layout, "HasTarget"));
+            Rect bubble = GuideField<Rect>(layout, "Bubble"), primary = GuideField<Rect>(layout, "Primary");
+            Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(0f));
+            Assert.IsTrue(bubble.Contains(primary.center) && bubble.Contains(GuideField<Rect>(layout, "Skip").center));
+        }
 
-            float baseX = 270f, tailWidth = tailAbove ? 52f : 36f;
-            foreach (float verticalScale in new[] { 1f, 1.25f })
+        [Test]
+        public void FirstMatchTutorialBubblePointerIsOneContinuousSurfaceWithBody()
+        {
+            MethodInfo bubbleTexture = GuideViewType.GetMethod("CreateGuideBubbleTexture", StaticPrivate);
+            MethodInfo arrowTexture = GuideViewType.GetMethod("CreateGuideArrowTexture", StaticPrivate);
+            MethodInfo bezier = GuideViewType.GetMethod("GuideBezier", StaticPrivate);
+            foreach (float height in new[] { 703f, 960f })
+            foreach (Rect target in new[] { new Rect(150f, 70f, 120f, 46f), new Rect(406f, height - 160f, 126f, 140f) })
+            foreach (float raster in new[] { 1f, 2f })
             {
-                // Match the rendered-space geometry used by StreetView: anchor positions scale
-                // vertically, while the bubble body keeps its authored 140-unit height.
-                Rect panel = new Rect(110f, 200f * verticalScale, 320f, 140f);
-                Vector2 tip = new Vector2(baseX, tailAbove ? panel.y - 56f : panel.yMax + 170f);
-                Rect drawBounds = (Rect)boundsMethod.Invoke(null, new object[] { panel, tip, baseX, tailWidth, tailAbove });
-                Texture2D texture = (Texture2D)create.Invoke(null, new object[] { panel, tip, baseX, tailWidth, tailAbove });
+                object layout = ComputeGuide(target, height, true, 60f);
+                string label = $"canvas {height}, target {target}, raster {raster}";
+                var args = new object[] { layout, raster, null };
+                var bubble = (Texture2D)bubbleTexture.Invoke(null, args);
+                Rect bounds = (Rect)args[2];
                 try
                 {
-                    Assert.That(drawBounds.yMin, Is.EqualTo(Mathf.Min(panel.y, tip.y)).Within(.01f));
-                    Assert.That(drawBounds.yMax, Is.EqualTo(Mathf.Max(panel.yMax, tip.y)).Within(.01f));
-                    Color bodyCenter = TutorialBubblePixel(texture, drawBounds, panel.center);
-                    Assert.That(bodyCenter.a, Is.GreaterThan(.95f), "Bubble body must render at its authored panel coordinates");
-                    Assert.That(bodyCenter.r, Is.GreaterThan(.95f), "Cream bubble face must stay behind the tutorial copy");
-
-                    Vector2 baseCenter = new Vector2(baseX, tailAbove ? panel.y : panel.yMax);
-                    for (int i = 0; i <= 32; i++)
+                    Rect body = GuideField<Rect>(layout, "Bubble");
+                    float unit = GuideField<float>(layout, "Unit");
+                    Vector2 tip = GuideField<Vector2>(layout, "TailTip");
+                    float baseX = GuideField<float>(layout, "TailBaseX");
+                    Color centre = TutorialBubblePixel(bubble, bounds, body.center);
+                    Assert.That(centre.a, Is.GreaterThan(.99f), label);
+                    Assert.That(centre.r, Is.GreaterThan(.99f), "white face: " + label);
+                    // From inside the bubble down through the joint: white with no seam while the tail is wider than its outline,
+                    // then solid ink to the tip; never a transparent gap.
+                    Vector2 inside = new Vector2(baseX, body.yMax - 14f * unit);
+                    for (int i = 0; i <= 50; i++)
                     {
-                        float t = Mathf.Lerp(.12f, .94f, i / 32f);
-                        Vector2 sample = Vector2.Lerp(tip, baseCenter, t);
-                        Color pixel = TutorialBubblePixel(texture, drawBounds, sample);
-                        Assert.That(pixel.a, Is.GreaterThan(.95f), $"Transparent gap along pointer at t={t:F2}, tailAbove={tailAbove}, scale={verticalScale}");
-                        Assert.That(pixel.r, Is.GreaterThan(.95f), $"Dark seam along pointer at t={t:F2}, tailAbove={tailAbove}, scale={verticalScale}");
+                        float t = Mathf.Lerp(0f, .90f, i / 50f);
+                        Vector2 sample = Vector2.Lerp(inside, tip, t);
+                        Color pixel = TutorialBubblePixel(bubble, bounds, sample);
+                        Assert.That(pixel.a, Is.GreaterThan(.98f), $"gap along the tail at {sample}: " + label);
+                        if (t <= .5f) Assert.That(pixel.r, Is.GreaterThan(.9f), $"seam along the tail at {sample}: " + label);
                     }
-
-                    for (float offset = -4f; offset <= 9f; offset += .5f)
-                    {
-                        Vector2 join = new Vector2(baseX, tailAbove ? panel.y + offset : panel.yMax - offset);
-                        Color joinedBody = TutorialBubblePixel(texture, drawBounds, join);
-                        Assert.That(joinedBody.a, Is.GreaterThan(.95f), $"Transparent gap at the tail/body join, offset={offset:F1}, tailAbove={tailAbove}, scale={verticalScale}");
-                        Assert.That(joinedBody.r, Is.GreaterThan(.95f), $"Outline seam at the tail/body join, offset={offset:F1}, tailAbove={tailAbove}, scale={verticalScale}");
-                    }
+                    // The tip itself is closed by the black outline, and the bubble edge keeps its outline beside the tail.
+                    Color tipPixel = TutorialBubblePixel(bubble, bounds, Vector2.MoveTowards(tip, new Vector2(baseX, body.yMax), 7f * unit));
+                    Assert.That(tipPixel.a, Is.GreaterThan(.5f), "tail tip must be drawn: " + label);
+                    Assert.That(tipPixel.r, Is.LessThan(.5f), "tail tip must be outlined: " + label);
+                    Color edge = TutorialBubblePixel(bubble, bounds, new Vector2(body.center.x, body.yMin + 2f * unit));
+                    Assert.That(edge.a, Is.GreaterThan(.98f), label);
+                    Assert.That(edge.r, Is.LessThan(.3f), "bubble outline: " + label);
                 }
-                finally
+                finally { UnityEngine.Object.DestroyImmediate(bubble); }
+
+                args = new object[] { layout, raster, null };
+                var arrow = (Texture2D)arrowTexture.Invoke(null, args);
+                bounds = (Rect)args[2];
+                try
                 {
-                    UnityEngine.Object.DestroyImmediate(texture);
+                    for (int i = 1; i <= 18; i++)
+                    {
+                        Vector2 point = (Vector2)bezier.Invoke(null, new object[] { layout, i / 20f * .85f });
+                        Color pixel = TutorialBubblePixel(arrow, bounds, point);
+                        Assert.That(pixel.a, Is.GreaterThan(.98f), $"arrow gap at {point}: " + label);
+                        Assert.That(pixel.r, Is.GreaterThan(.9f), $"arrow core must be yellow at {point}: " + label);
+                        Assert.That(pixel.b, Is.LessThan(.3f), $"arrow core must be yellow at {point}: " + label);
+                    }
                 }
+                finally { UnityEngine.Object.DestroyImmediate(arrow); }
             }
         }
 
@@ -372,22 +584,22 @@ namespace HayChoriYPaty.Tests
             return texture.GetPixel(x, texture.height - 1 - yFromTop);
         }
 
-
         [Test]
-        public void QaStartupClearsOnlyTheTutorialCompletionMarker()
+        public void QaStartupKeepsTheTutorialCompletionMarker()
         {
             const string unrelatedKey = "HayChoriYPaty.Tests.TutorialMarkerUnrelatedSentinel";
             bool hadUnrelated = PlayerPrefs.HasKey(unrelatedKey);
             int previousUnrelated = hadUnrelated ? PlayerPrefs.GetInt(unrelatedKey) : 0;
             try
             {
+                tutorialRepeatMode.SetValue(null, true);
                 PlayerPrefs.SetInt(tutorialCompletedKey, 1);
                 PlayerPrefs.SetInt(unrelatedKey, 42);
                 view.GetType().GetField("introActive", PrivateInstance).SetValue(view, true);
                 view.GetType().GetMethod("OpenHubFromIntro", PrivateInstance).Invoke(view, null);
 
-                Assert.IsFalse(PlayerPrefs.HasKey(tutorialCompletedKey),
-                    "QA startup should remove the stale tutorial-only marker.");
+                Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                    "QA startup must not erase an existing completion marker.");
                 Assert.AreEqual(42, PlayerPrefs.GetInt(unrelatedKey),
                     "Unrelated preferences must be preserved.");
             }
@@ -405,6 +617,8 @@ namespace HayChoriYPaty.Tests
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, true);
             MethodInfo dispatch = viewType.GetMethod("DispatchAction", PrivateInstance);
             dispatch.Invoke(view, new object[] { 30 }); // Select Floresta from the unlocked level selector.
+            SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
 
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Assert.AreEqual(0, viewType.GetField("levelOneTutorialStep", PrivateInstance).GetValue(view));
@@ -434,16 +648,17 @@ namespace HayChoriYPaty.Tests
             }
 
             string caption = (string)viewType.GetMethod("LevelOneTutorialPrimaryCaption", PrivateInstance).Invoke(view, null);
-            Assert.AreEqual("SIGUIENTE", caption, "The reference uses the same label on every tutorial step.");
+            Assert.AreEqual("¡DALE!", caption, "The last guide step starts the match with ¡DALE!.");
             Rect lastButton = (Rect)primaryBounds.Invoke(view, null);
             Assert.AreEqual(primaryAction, hit.Invoke(view, new object[] { lastButton.center }));
             dispatch.Invoke(view, new object[] { 1 });
             Assert.AreEqual("Ready", Phase, "The background Ready button remains blocked even on the final step.");
             yield return Click(lastButton.center.x, lastButton.center.y);
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase);
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
-            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
-                "Temporary QA repetition must not persist the completion marker.");
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                "Once-only mode marks the tutorial after the actual round starts.");
         }
 
         [UnityTest]
@@ -710,6 +925,24 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("Ready", Phase);
             Assert.AreEqual(0, PlayerPrefs.GetInt(levelFourTutorialCompletedKey, 0));
             yield return null;
+        }
+
+        // P-01 (2026-12-10): under the pointer IMGUI draws the hover colour; the tutorial styles copied a white hover from the title
+        // style, so the Independiente headline almost vanished on the cream bubble in the tablet capture.
+        [UnityTest]
+        public IEnumerator TutorialTextKeepsItsColourUnderThePointer()
+        {
+            Type viewType = view.GetType();
+            for (int frame = 0; frame < 3 && viewType.GetField("guideTitleStyle", PrivateInstance).GetValue(view) == null; frame++)
+                yield return new WaitForEndOfFrame();
+            foreach (string name in new[] { "guideTitleStyle", "guideBodyStyle", "guideSkipStyle" })
+            {
+                var style = (GUIStyle)viewType.GetField(name, PrivateInstance).GetValue(view);
+                Assert.IsNotNull(style, name + " is created by the first OnGUI pass.");
+                Assert.AreEqual(style.normal.textColor, style.hover.textColor, name + ": hover");
+                Assert.AreEqual(style.normal.textColor, style.active.textColor, name + ": active");
+                Assert.AreEqual(style.normal.textColor, style.focused.textColor, name + ": focused");
+            }
         }
 
         [UnityTest]
@@ -995,22 +1228,46 @@ namespace HayChoriYPaty.Tests
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, true);
             MethodInfo dispatch = viewType.GetMethod("DispatchAction", PrivateInstance);
             dispatch.Invoke(view, new object[] { 30 });
+            SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
             Rect skipBounds = (Rect)viewType.GetMethod("LevelOneTutorialSkipBounds", PrivateInstance).Invoke(view, null);
             yield return Click(skipBounds.center.x, skipBounds.center.y);
-            Assert.AreEqual("Playing", Phase, "Skip continues directly to the match.");
-            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
-                "Temporary QA repetition must not persist the completion marker.");
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
+            Assert.AreEqual("Playing", Phase);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
+                "Once-only mode marks the tutorial after the actual round starts.");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator DirectReadyStartShowsPriceBoardBeforeGuide()
+        {
+            StockSelectedLevel();
+            Assert.IsTrue((bool)Get("CanStartRound"));
+            Type t = view.GetType();
+            MethodInfo dispatch = t.GetMethod("DispatchAction", PrivateInstance);
+            dispatch.Invoke(view, new object[] { 1 }); // The traditional Ready button.
+            AssertPriceBoardBeforeLevelOneGuide();
+            Assert.AreEqual(0, PlayerPrefs.GetInt(tutorialCompletedKey, 0));
+            int skipAction = (int)t.GetField("LevelOneTutorialSkipAction", StaticPrivate).GetRawConstantValue();
+            dispatch.Invoke(view, new object[] { skipAction });
+            Assert.IsFalse(PriceBoardActive);
+            Assert.AreEqual("Playing", Phase);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0));
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator TemporaryTutorialOverrideReplaysDespiteCompletionFlag()
         {
+            tutorialRepeatMode.SetValue(null, true);
             PlayerPrefs.SetInt(tutorialCompletedKey, 1);
             Type viewType = view.GetType();
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, true);
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { 30 });
+            SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view),
                 "The temporary QA override must show the tutorial even if an old completion marker exists.");
             Assert.AreEqual(0, viewType.GetField("levelOneTutorialStep", PrivateInstance).GetValue(view));
@@ -1018,6 +1275,7 @@ namespace HayChoriYPaty.Tests
 
             int skipAction = (int)viewType.GetField("LevelOneTutorialSkipAction", StaticPrivate).GetRawConstantValue();
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { skipAction });
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase, "Skipping still starts the round.");
             Assert.AreEqual(1, PlayerPrefs.GetInt(tutorialCompletedKey, 0),
                 "The testing override must leave the prior marker unchanged.");
@@ -1166,6 +1424,10 @@ namespace HayChoriYPaty.Tests
             Time.timeScale = 0f;
             float duration = (float)viewType.GetField("IntroDuration", StaticPrivate).GetRawConstantValue();
             yield return new WaitForSecondsRealtime(duration + .1f);
+            // After the splash, the hub opens only once the arrival voice has finished (a few more real seconds).
+            float voiceDeadline = Time.realtimeSinceStartup + 20f;
+            while ((bool)viewType.GetField("introActive", PrivateInstance).GetValue(view) && Time.realtimeSinceStartup < voiceDeadline)
+                yield return null;
             Assert.IsFalse((bool)viewType.GetField("introActive", PrivateInstance).GetValue(view),
                 "The three-phrase presentation should advance automatically.");
             Assert.IsTrue((bool)viewType.GetField("hubActive", PrivateInstance).GetValue(view),
@@ -1183,6 +1445,8 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)gameType.GetProperty("CanStartRound", PublicInstance).GetValue(game, null),
                 "Prepare the selected level's real stock before choosing it.");
             viewType.GetMethod("DispatchAction", PrivateInstance).Invoke(view, new object[] { 30 });
+            SettleShutter(view);
+            AssertPriceBoardBeforeLevelOneGuide();
             Assert.IsFalse((bool)viewType.GetField("levelSelectActive", PrivateInstance).GetValue(view));
             Assert.IsTrue((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view),
                 "A first-time player sees the required Level 1 tutorial before the round.");
@@ -1194,6 +1458,7 @@ namespace HayChoriYPaty.Tests
                 yield return Click(next.center.x, next.center.y);
             }
             Assert.IsFalse((bool)viewType.GetField("levelOneTutorialActive", PrivateInstance).GetValue(view));
+            Assert.IsFalse(PriceBoardActive, "The guide must not reopen the price board.");
             Assert.AreEqual("Playing", Phase, "Completing the tutorial starts Floresta.");
         }
 
@@ -1378,7 +1643,6 @@ namespace HayChoriYPaty.Tests
             const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
             MethodInfo positionAtTime = chulengoType.GetMethod("PositionAtTime", PublicStatic);
             MethodInfo sectorAtPosition = chulengoType.GetMethod("SectorAtPosition", PublicStatic);
-            MethodInfo multiplierNumerator = chulengoType.GetMethod("MultiplierNumerator", PublicStatic);
             viewType.GetField("introActive", PrivateInstance).SetValue(view, false);
             viewType.GetField("levelSelectActive", PrivateInstance).SetValue(view, false);
             object save = gameType.GetField("save", PrivateInstance).GetValue(game);
@@ -1402,9 +1666,20 @@ namespace HayChoriYPaty.Tests
             foreach (float testHeight in new[] { 600f, 720f, 864f, 960f, 1200f })
             {
                 logicalHeightField.SetValue(view, testHeight);
-                Rect next = (Rect)nextBounds.Invoke(view, null);
                 Rect levels = (Rect)resultBounds.Invoke(view, null);
+                // SIGUIENTE PARTIDO and NIVELES are only live on the plain result card (no Chulengo): HitAction returns earlier
+                // while the Chulengo shows, and since VQA-11 that popup grows into the old bottom row. Check the live pair.
+                Rect plainFrame = (Rect)viewType.GetMethod("VictoryPopupBounds", StaticPrivate).Invoke(null, new object[] { testHeight, false });
+                Rect next = (Rect)viewType.GetMethod("VictorySlot", StaticPrivate).Invoke(null, new object[] { plainFrame,
+                    viewType.GetField("VictoryExit", StaticPrivate).GetValue(null) });
                 Assert.IsFalse(next.Overlaps(levels), "Victory actions must not overlap at logical height " + testHeight);
+                Rect chulengoFrame = (Rect)viewType.GetMethod("VictoryPopupBounds", StaticPrivate).Invoke(null, new object[] { testHeight, true });
+                Rect pendingCollect = (Rect)viewType.GetMethod("ChulengoPendingCollectBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
+                    .Invoke(null, new object[] { chulengoFrame, testHeight });
+                Rect pendingMultiply = (Rect)viewType.GetMethod("ChulengoPendingMultiplyBoundsForFrame", BindingFlags.Static | BindingFlags.Public)
+                    .Invoke(null, new object[] { chulengoFrame, testHeight });
+                Assert.IsFalse(pendingCollect.Overlaps(pendingMultiply), "Chulengo choices must not overlap at logical height " + testHeight);
+                Assert.LessOrEqual(pendingCollect.yMax, testHeight - 16f, "COBRAR stays above the lower safe margin at " + testHeight);
             }
             logicalHeightField.SetValue(view, canvasHeight);
             verticalScaleField.SetValue(view, verticalScale);
@@ -1418,6 +1693,24 @@ namespace HayChoriYPaty.Tests
                 "hay-chori-chulengo-pending-" + Screen.width + "x" + Screen.height + ".png");
             try
             {
+                Rect frame = (Rect)viewType.GetMethod("VictoryPopupBounds", StaticPrivate)
+                    .Invoke(null, new object[] { canvasHeight, true });
+                float scale = viewport.width / 540f;
+                int greenSamples = 0;
+                for (int row = 0; row <= 14; row++)
+                for (int col = 0; col <= 40; col++)
+                {
+                    int x = Mathf.RoundToInt(viewport.x + (frame.x + frame.width * (.27f + col * .0115f)) * scale);
+                    int y = Mathf.RoundToInt(Screen.height - viewport.y
+                        - (frame.y + frame.height * (.952f + row * .002f)) * scale);
+                    // VQA-11: the live COBRAR now sits over the old baked slot; only parchment outside it is sampled.
+                    Vector2 layoutPoint = new Vector2(frame.x + frame.width * (.27f + col * .0115f), frame.y + frame.height * (.952f + row * .002f));
+                    Rect liveCollect = (Rect)viewType.GetMethod("ChulengoCollectBounds", PrivateInstance).Invoke(view, null);
+                    if (liveCollect.Contains(layoutPoint)) continue;
+                    Color pixel = chulengoCapture.GetPixel(x, y);
+                    if (pixel.g > .36f && pixel.g > pixel.r + .16f && pixel.g > pixel.b + .08f) greenSamples++;
+                }
+                Assert.LessOrEqual(greenSamples, 2, "The underlying frame must not expose the obsolete green button.");
                 System.IO.File.WriteAllBytes(chulengoCapturePath, chulengoCapture.EncodeToPNG());
                 Debug.Log("Chulengo Game View capture saved to " + chulengoCapturePath + " (" + chulengoCapture.width + "x" + chulengoCapture.height + ")");
             }
@@ -1437,23 +1730,15 @@ namespace HayChoriYPaty.Tests
                 "COBRAR is the available way to settle the ordinary turn reward.");
             Assert.AreEqual(multiplyAction, hit.Invoke(view, new object[] { new Vector2(multiply.center.x, multiply.center.y / verticalScale) }),
                 "MULTIPLICAR is the second pending choice and must have a distinct hit target.");
-            int expectedSector = -1;
-            for (int frame = 0; frame < 120; frame++)
-            {
-                float position = (float)positionAtTime.Invoke(null, new object[] { Time.unscaledTime });
-                int currentSector = (int)sectorAtPosition.Invoke(null, new object[] { position });
-                if ((int)multiplierNumerator.Invoke(null, new object[] { currentSector }) > 2)
-                {
-                    expectedSector = currentSector;
-                    break;
-                }
-                yield return null;
-            }
-            Assert.GreaterOrEqual(expectedSector, 0, "Wait for a >×1 needle sector so the final COBRAR amount is visibly multiplied.");
+            int expectedSector = (int)sectorAtPosition.Invoke(null, new[] { positionAtTime.Invoke(null, new object[] { Time.unscaledTime }) });
+            int[] expectedNumerators = { 2, 2, 3, 4, 3, 2, 2 };
+            long expectedReward = (long)Get("ChulengoBaseRewardCents") * expectedNumerators[expectedSector] / 2L;
             // Exercise the production screen-to-layout pointer path directly. InputSystem mouse
             // events can be swallowed by the Editor Game View when the fixture has timeScale=0.
             MethodInfo handlePointer = viewType.GetMethod("HandlePointer", PrivateInstance);
             Vector2 multiplyPixel = Pixel(multiply.center.x, multiply.center.y / verticalScale);
+            UseInstantRewardedAd();
+            viewType.GetField("ChulengoAdHoldSeconds", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, 0f);
             handlePointer.Invoke(view, new object[] { multiplyPixel, true, false });
             Assert.AreEqual(multiplyAction, viewType.GetField("pressedAction", PrivateInstance).GetValue(view),
                 "The production screen-to-layout transform must map the multiplier tap to its button.");
@@ -1461,8 +1746,8 @@ namespace HayChoriYPaty.Tests
             Assert.IsTrue((bool)Get("HasPendingChulengo"), "Selecting the multiplier records the outcome but keeps its payout escrowed until COBRAR.");
             Assert.IsTrue((bool)Get("ChulengoChoiceLocked"), "The chosen multiplier cannot be rerolled while waiting for collection.");
             Assert.AreEqual(expectedSector, Get("ChulengoSelectedSector"), "The pointer locks the moving needle's exact selected sector.");
-            Assert.Greater((long)Get("ChulengoFinalRewardCents"), (long)Get("ChulengoBaseRewardCents"),
-                "The green COBRAR action must show a genuinely multiplied amount for this fixture.");
+            Assert.AreEqual(expectedReward, Get("ChulengoFinalRewardCents"),
+                "The green COBRAR amount must match the new multiplier at the stopped position.");
             yield return new WaitForEndOfFrame();
             Texture2D multipliedCapture = ScreenCapture.CaptureScreenshotAsTexture();
             Assert.IsNotNull(multipliedCapture);
@@ -1770,8 +2055,11 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator MouseCookAndSpeedPurchasesChargeExactlyOnce()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             yield return Click(270, 585);
-            Assert.AreEqual("Playing", Phase);
+            yield return StartThroughReady();
+            Assert.AreEqual("Playing", Phase, StartDiagnostics());
             ((Behaviour)game).enabled = false; // The view still receives input; the round clock stays fixed.
             Assert.AreEqual(0, Sim.GetType().GetProperty("Coins").GetValue(Sim, null));
             SetSim("Coins", 500); // Simulated income for the purchase-only fixture, not a starting balance.
@@ -1800,11 +2088,14 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator PrimaryTouchCanStartAndPurchaseThroughActualView()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Touchscreen screen = InputSystem.AddDevice<Touchscreen>();
             try
             {
                 yield return Tap(screen, 270, 585, 1);
-                Assert.AreEqual("Playing", Phase);
+                yield return StartThroughReady();
+                Assert.AreEqual("Playing", Phase, StartDiagnostics());
                 ((Behaviour)game).enabled = false;
                 Assert.AreEqual(0, Sim.GetType().GetProperty("Coins").GetValue(Sim, null));
                 SetSim("Coins", 500);
@@ -1818,7 +2109,10 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator UpgradeCardsUpdateNextCostsAndStopAtMaximum()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             yield return Click(270, 585);
+            yield return StartThroughReady();
             ((Behaviour)game).enabled = false; SetSim("Coins", 10000);
             int[] hires = { 15, 40, 75, 135, 210, 300 };
             int[] speeds = { 5, 10, 15, 20, 30, 45, 65, 90, 125 };
@@ -2070,8 +2364,11 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator RiotReturnOpensLevelSelectorWithoutStartingAutomaticallyAndDiscardsCoins()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Tune("levelDurations", new[] { 0.05f, 210f, 240f, 270f, 300f });
             yield return Click(270, 585);
+            yield return StartThroughReady();
             yield return new WaitForSeconds(0.12f);
             Assert.AreEqual("Lost", Phase);
             Type viewType = view.GetType();
@@ -2104,13 +2401,16 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator EveryLevelReadyHasNoPriceTargetAndJugarStartsRound()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Assert.IsFalse((bool)Sim.GetType().GetProperty("CanEditPrices").GetValue(Sim, null));
             MethodInfo hit = view.GetType().GetMethod("HitAction", PrivateInstance);
             Assert.AreEqual(0, hit.Invoke(view, new object[] { new Vector2(270, 502) }));
             Invoke(game, "SetPrice", 0f);
             Assert.AreEqual(5f, Sim.GetType().GetProperty("Price").GetValue(Sim, null));
             yield return Click(270, 585);
-            Assert.AreEqual("Playing", Phase);
+            yield return StartThroughReady();
+            Assert.AreEqual("Playing", Phase, StartDiagnostics());
         }
 
         [UnityTest]
@@ -2249,6 +2549,8 @@ namespace HayChoriYPaty.Tests
         [UnityTest]
         public IEnumerator StandardReadyButtonsUseCoverFontAndPressedStateWithLockedNavigation()
         {
+            PlayerPrefs.SetInt(tutorialCompletedKey, 1); // The first-time Level 1 tutorial would intercept JUGAR.
+            StockSelectedLevel(); // JUGAR only starts when the selected level's stock is ready.
             Type viewType = view.GetType();
             Assert.NotNull(viewType.GetMethod("DrawStandardButton", PrivateInstance));
             // In batch-mode, OnGUI is not guaranteed to run; verify its loaded source asset instead of a lazy GUIStyle.
@@ -2266,6 +2568,7 @@ namespace HayChoriYPaty.Tests
             Assert.AreEqual("Ready", Phase, "Press state must not dispatch before release.");
             InputSystem.QueueStateEvent(mouse, new MouseState { position = start });
             yield return null; yield return null;
+            yield return StartThroughReady();
             Assert.AreEqual("Playing", Phase);
             Assert.AreEqual(0, viewType.GetField("pressedAction", PrivateInstance).GetValue(view));
         }

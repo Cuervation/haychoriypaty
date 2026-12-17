@@ -103,12 +103,19 @@ namespace HayChoriYPaty.Tests
 
             object finalSim = primary;
             int replayCount = 0;
+            int[] attemptStart = beforeRound;
             if (firstPhase == "Lost")
             {
-                CollectionAssert.AreEqual(beforeRound, (int[])Get(market, "Data").GetType().GetField("stockUnits").GetValue(Get(market, "Data")),
-                    "A loss must restore the exact purchased inventory before replay.");
+                // Plan C (2026-12-05): a defeat keeps the cooked stock spent and pays nothing.
+                AssertLossKeepsCookedStockSpent(market, attemptStart);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"), "A defeat pays no sales.");
                 object retry = NewSimulation(balance, level);
-                Assert.IsTrue((bool)Call(market, "BeginAttempt", retry), "A loss may replay using restored stock, without a free kit.");
+                object retryData = Get(market, "Data");
+                retryData.GetType().GetField("balanceCents").SetValue(retryData, (long)Call(market, "MinimumPurchaseCostCents", retry));
+                ExecutePurchases(market, retry, balance, level, purchasePlan);
+                Assert.AreEqual(0L, Get(market, "BalanceCents"), "The retry re-buys exactly the cooked stock.");
+                attemptStart = (int[])((int[])retryData.GetType().GetField("stockUnits").GetValue(retryData)).Clone();
+                Assert.IsTrue((bool)Call(market, "BeginAttempt", retry), "A loss may replay after re-buying the cooked stock, without a free kit.");
                 Call(retry, "BindIngredientStock", market);
                 Call(retry, "StartRound");
                 RunLiveRound(retry, fixture, playerActions, "D", 1);
@@ -126,8 +133,17 @@ namespace HayChoriYPaty.Tests
             if (finalPhase == "Won")
             {
                 Assert.IsTrue((bool)Get(finalSim, "GoalReached"), "A victory must satisfy every product objective, not merely the aggregate.");
-                int[] deliveryConsumption = ConsumptionForDeliveries(finalSim);
-                CollectionAssert.AreEqual(deliveryConsumption, (int[])lastResult.GetType().GetField("consumedUnits").GetValue(lastResult));
+                // 2026-12-14: a full table keeps selling after the bought stock runs out, so every quota
+                // consumes its recipe and an extra sale consumes it only while there is stock left.
+                int[] goalConsumption = ConsumptionFor(finalSim, "GetProductGoal");
+                int[] deliveryConsumption = ConsumptionFor(finalSim, "GetProductDelivered");
+                int[] consumedUnits = (int[])lastResult.GetType().GetField("consumedUnits").GetValue(lastResult);
+                for (int id = 0; id < consumedUnits.Length; id++)
+                {
+                    Assert.GreaterOrEqual(consumedUnits[id], goalConsumption[id], "Ingredient " + id + " covers every quota sale.");
+                    Assert.LessOrEqual(consumedUnits[id], System.Math.Min(deliveryConsumption[id], attemptStart[id]),
+                        "Ingredient " + id + " never exceeds what was sold or bought.");
+                }
                 CollectionAssert.AreEqual((int[])settledData.GetType().GetField("stockUnits").GetValue(settledData),
                     (int[])lastResult.GetType().GetField("remainingUnits").GetValue(lastResult));
                 Assert.Greater((int)Get(finalSim, "CoinsEarned"), 0, "Real deliveries must create sales income.");
@@ -135,8 +151,7 @@ namespace HayChoriYPaty.Tests
             }
             else
             {
-                CollectionAssert.AreEqual(beforeRound, (int[])settledData.GetType().GetField("stockUnits").GetValue(settledData),
-                    "Losses restore the purchased stock exactly; no kit is granted during replay.");
+                AssertLossKeepsCookedStockSpent(market, attemptStart);
                 Assert.IsFalse(((bool[])settledData.GetType().GetField("bonusPaidByLevel").GetValue(settledData))[level],
                     "A loss cannot mark the one-time victory bonus as paid.");
             }
@@ -150,6 +165,18 @@ namespace HayChoriYPaty.Tests
                 "/seed" + Seeds[seedIndex] + " carry=" + carryPercent + "% phase=" + firstPhase + " retry=" + replayCount + " final=" + finalPhase +
                 " goals=" + GoalSummary(finalSim) + " delivered=" + TotalDelivered(finalSim) + " sales=$" + Get(finalSim, "CoinsEarned") +
                 " upgradesStaff=" + Get(finalSim, "StaffCount") + " marketBalance=$" + ((long)Get(market, "BalanceCents") / 100f).ToString("F2"));
+        }
+
+        private static void AssertLossKeepsCookedStockSpent(object market, int[] attemptStart)
+        {
+            object data = Get(market, "Data");
+            object result = data.GetType().GetField("lastResult").GetValue(data);
+            int[] consumed = (int[])result.GetType().GetField("consumedUnits").GetValue(result);
+            int[] stock = (int[])data.GetType().GetField("stockUnits").GetValue(data);
+            // 2026-12-09: a defeat discards ALL the purchased stock (not only the delivered units); no kit is granted.
+            for (int id = 0; id < stock.Length; id++)
+                Assert.AreEqual(0, stock[id], "A loss discards every purchased unit; no kit is granted.");
+            CollectionAssert.AreEqual(stock, (int[])result.GetType().GetField("remainingUnits").GetValue(result));
         }
 
         [Test]
@@ -209,7 +236,7 @@ namespace HayChoriYPaty.Tests
             }
         }
 
-        private static int[] ConsumptionForDeliveries(object sim)
+        private static int[] ConsumptionFor(object sim, string quantity)
         {
             int[] consumed = new int[10];
             bool activeCooks = (bool)Get(sim, "UsesActiveCooks");
@@ -217,13 +244,14 @@ namespace HayChoriYPaty.Tests
             for (int slot = 0; slot < (int)Get(sim, "ProductCount"); slot++)
             {
                 int product = (int)Call(sim, "GetAvailableProduct", slot);
-                if ((activeCooks && product < 4) || (levelIndex == 2 && product < 4) || product == 4 || product == 5 || product == 6)
-                    continue; // Active/Vélez sandwiches and inexhaustible barrels bypass Market ingredients.
+                if ((activeCooks && product < 4) || product == 4 || product == 5 || product == 6)
+                    continue; // Active-cook sandwiches and inexhaustible barrels/Fernet servings bypass Market ingredient consumption (Vélez no longer does, 2026-12-09).
                 int goal = (int)Call(sim, "GetProductGoal", product);
                 int actual = (int)Call(sim, "GetProductDelivered", product);
                 Assert.GreaterOrEqual(actual, goal, "A win completes every required quota; genuine bonus sales may exceed it.");
+                int counted = (int)Call(sim, quantity, product);
                 MethodInfo recipe = Runtime("StreetIngredientCatalog").GetMethod("Recipe", BindingFlags.Public | BindingFlags.Static);
-                foreach (int ingredient in (int[])recipe.Invoke(null, new object[] { product })) consumed[ingredient] += actual;
+                foreach (int ingredient in (int[])recipe.Invoke(null, new object[] { product })) consumed[ingredient] += counted;
             }
             return consumed;
         }

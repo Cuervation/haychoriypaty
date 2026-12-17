@@ -10,6 +10,8 @@ namespace HayChoriYPaty
         private HubCharacterScene hubCharacterScene;
         // The segmented neighborhood character rigs are temporarily paused while their movement is redesigned.
         // The original characters remain visible, still, in the hub master artwork.
+        // Their rig art left the APK on 2026-12-15 (Assets/Archive/Street/StreetHubCharacters, GUIDs kept):
+        // move that folder back under Art/Street/Resources before enabling the rigs again.
         private bool hubCharacterAnimationLayersEnabled = false;
 #if UNITY_EDITOR
         private bool bypassHubCharactersForTesting;
@@ -183,7 +185,6 @@ namespace HayChoriYPaty
             {
                 if (!loadAttempted) LoadResources();
                 if (!resourcesValid) return; // Keep the untouched master rather than expose empty cutout holes.
-                if (owner.settingsActive) return;
                 AdvanceBehavior();
 
                 // Clean every plate first so no patch can erase another overlapping rig.
@@ -226,7 +227,7 @@ namespace HayChoriYPaty
                 if (lastUpdatedFrame == Time.frameCount) return;
                 lastUpdatedFrame = Time.frameCount;
                 float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, .1f);
-                behavior.Tick(dt, owner.hubActive && !owner.settingsActive);
+                behavior.Tick(dt, owner.hubActive);
                 animationClock += dt;
             }
 
