@@ -36,7 +36,7 @@ Pedido: "la tabla un poco más agresiva con 6, 8, 10, 12", "que no cree el máx,
 
 - **Trabajadores:** `maximumWorkersPerRole` 0 (sin tope por rol; ya no aparece «MAX»). Precios por compra de un rol (Parrillero y Cocacolero): 20, 150, 300, 450, 650, 850, 1150, 1400 y +500 desde la novena (1900, 2400…).
 - **Mejora de velocidad:** nueve compras $5, 100, 200, 400, 600, 800, 1000, 1200 y 1400; MAX ×1,54 para cocineros y ×1,90 para el resto, igual que antes.
-- **Ranking:** el máximo de hinchas de una marca de CGT pasa a **400** (cliente y `firebase/firestore.rules` en Git). **Las reglas NO se desplegaron** (hace falta autorización explícita): hasta entonces el servidor rechaza una marca de CGT de más de 240 hinchas. Las marcas anteriores (hasta 240) siguen siendo válidas.
+- **Ranking:** el máximo de hinchas de una marca de CGT pasa a **400** (cliente y `firebase/firestore.rules` en Git). **Reglas desplegadas el 2026-12-17** (autorización explícita del usuario; solo `firestore:rules`, proyecto `haychoriypaty`, la CLI informó «released rules»; no se volvió a descargar la regla activa para compararla). Antes del despliegue el servidor rechazaba una partida de CGT con más de 240 pedidos completados: una partida real (265 pedidos, `levelRankingVersion 2`) quedó trabada en la cola de sincronización del celular y se reintenta sola al abrir el juego. Las marcas anteriores (hasta 240) siguen siendo válidas.
 - **No cambia:** monedas iniciales (20), productos (choripán y Coca), `fanSpeed`, separación, ruta, estaciones preinstaladas, reglas de victoria y derrota.
 - **Balance NO certificado:** con 400 hinchas, ×3,70 y pedidos de hasta 24 unidades, el equipo máximo puede no ganar nunca. Se mide aparte.
 
