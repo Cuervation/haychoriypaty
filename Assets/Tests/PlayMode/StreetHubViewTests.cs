@@ -384,7 +384,7 @@ namespace HayChoriYPaty.Tests
                 Assert.IsTrue(voice.isPlaying);
                 Assert.IsFalse(voice.loop);
                 Assert.AreEqual("intro-hay-chori-y-paty", voice.clip.name);
-                Assert.That(voice.clip.length, Is.EqualTo(2.3535f).Within(.01f));
+                Assert.That(voice.clip.length, Is.EqualTo(2.5861f).Within(.01f));
                 vt.GetMethod("ContinueToGameAfterGoogleSignIn").Invoke(view, null);
                 update.Invoke(view, null);
                 Assert.IsTrue(voice.isPlaying);

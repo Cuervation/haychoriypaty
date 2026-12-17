@@ -49,6 +49,10 @@ namespace HayChoriYPaty
         private LeaderboardEntryView ProfileEntry() => new LeaderboardEntryView {
             uid = ProfileSession?.AccountUid ?? "local", nickname = ProfileNickname ?? "?" };
 
+        // 2026-12-16 (a pedido): light yellow, AA contrast on the blue slats. Given as is: a text colour passed through
+        // Srgb() comes out darker on screen, which turned the gold orange and hard to read here.
+        private static readonly Color HubPointsText = new Color(1f, .93f, .6f);
+
         private void DrawHubProfileCard()
         {
             float previousScale = layoutVerticalScale;
@@ -65,7 +69,7 @@ namespace HayChoriYPaty
                     TextAnchor.MiddleLeft, 1.3f);
                 StreetPlayerStatistics stats = game?.PlayerStatistics;
                 RankingOutlined(new Rect(card.x + 58, card.y + 29, textRight - card.x - 58, 20), ProfileNumber(StreetLeague.Points(stats)) + " PUNTOS", 16,
-                    PersianaGoldText, PersianaBlueOutline, TextAnchor.MiddleLeft, 1.3f);
+                    HubPointsText, PersianaBlueOutline, TextAnchor.MiddleLeft, 1.3f);
                 // Tap affordance: a cream disc with an arrow, as the level arrows of the ranking.
                 Rect arrow = new Rect(card.xMax - 34f, card.center.y - 11f, 22f, 22f);
                 RankingDraw(arrow, RankingDisc(), PersianaNavyRim);
